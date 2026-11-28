@@ -240,12 +240,15 @@ jobs:
 
             Write-Host '=== LAUNCH REAL RECORDLY THROUGH SCOOP SHIM ==='
             $launchCommand = 'call "{0}"' -f $shim
-            $launcher = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $launchCommand) -WorkingDirectory $appRoot -PassThru
+            $stdoutLog = Join-Path $env:RUNNER_TEMP 'recordly-launch-stdout.log'
+            $stderrLog = Join-Path $env:RUNNER_TEMP 'recordly-launch-stderr.log'
+            Remove-Item -LiteralPath $stdoutLog, $stderrLog -Force -ErrorAction SilentlyContinue
+            $launcher = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $launchCommand) -WorkingDirectory $appRoot -PassThru -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
             $deadline = (Get-Date).AddSeconds(35)
             $observed = @()
             while ((Get-Date) -lt $deadline) {
               $observed = @(Get-RecordlyProcesses $appRoots)
-              if ($observed.Count -gt 0 -and (Test-Path -LiteralPath $profilePath -PathType Container)) { break }
+              if ($observed.Count -gt 0) { break }
               Start-Sleep -Seconds 1
             }
             if ($observed.Count -eq 0) {
@@ -253,12 +256,25 @@ jobs:
               if ($launcher.HasExited) { throw "Recordly exited during launch (CMD exit $($launcher.ExitCode))." }
               throw 'Recordly.exe was not observed running from the Scoop app directory.'
             }
-            if (-not (Test-Path -LiteralPath $profilePath -PathType Container)) {
-              throw "Recordly did not create its userData directory in persist: $profilePath"
-            }
             foreach ($process in $observed) {
               Write-Host "OBSERVED RECORDLY PROCESS: PID=$($process.ProcessId) Path=$($process.ExecutablePath)"
             }
+
+            # Recordly's Windows main process creates USER_DATA_PATH\recordings
+            # from app.whenReady(). Wait separately so startup diagnostics are clear.
+            $recordingsPath = Join-Path $profilePath 'recordings'
+            $profileDeadline = (Get-Date).AddSeconds(90)
+            while ((Get-Date) -lt $profileDeadline -and -not (Test-Path -LiteralPath $recordingsPath -PathType Container)) {
+              Start-Sleep -Seconds 1
+            }
+            if (-not (Test-Path -LiteralPath $recordingsPath -PathType Container)) {
+              Write-Host 'Recordly stdout:'
+              if (Test-Path -LiteralPath $stdoutLog) { Get-Content -LiteralPath $stdoutLog | ForEach-Object { Write-Host $_ } }
+              Write-Host 'Recordly stderr:'
+              if (Test-Path -LiteralPath $stderrLog) { Get-Content -LiteralPath $stderrLog | ForEach-Object { Write-Host $_ } }
+              throw "Recordly process started, but app.whenReady() did not create userData recordings at $recordingsPath."
+            }
+            Write-Host "PASS: Recordly created its Electron recordings directory: $recordingsPath."
             Set-Content -LiteralPath $profileMarker -Value "persisted-$version" -Encoding utf8
             if (-not (Test-Path -LiteralPath (Join-Path $appLink 'AppData\Recordly\kirobucket-scoop-persist-lifecycle.txt') -PathType Leaf)) {
               throw 'Recordly profile marker is not visible through the AppData junction.'
