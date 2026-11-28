@@ -5,12 +5,6 @@
     "license": "MIT",
     "url": "https://github.com/CoolNinja2009/ScreenPlus/releases/download/v2.8.4/ScreenPlus-2.8.4-win-x64-portable.zip",
     "hash": "f58e60a717576b1743aacb64c36227bbda78fc49e2ad3f8b746cc037d9cc1221",
-    "bin": [
-        [
-            "ScreenPlus.com",
-            "screenplus"
-        ]
-    ],
     "shortcuts": [
         [
             "ScreenPlus.exe",
@@ -30,5 +24,6 @@
     },
     "autoupdate": {
         "url": "https://github.com/CoolNinja2009/ScreenPlus/releases/download/v$version/ScreenPlus-$version-win-x64-portable.zip"
-    }
+    },
+    "notes": "The upstream Windows portable ZIP does not include the separate ScreenPlus.com command-line helper, so this manifest provides the desktop application shortcut only."
 }
