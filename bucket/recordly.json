@@ -43,8 +43,9 @@
             }
         },
         "hash": {
-            "url": "$baseurl/SHA256SUMS.txt",
-            "find": "$sha256\\s+$basename"
+            "mode": "json",
+            "url": "https://api.github.com/repos/webadderallorg/Recordly/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
     }
 }
