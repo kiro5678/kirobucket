@@ -36,11 +36,13 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          changed_files="$(gh api --paginate "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
+          changed_files="$(gh api "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename')"
+          printf 'Changed paths from GitHub:\\n%s\\n' "$changed_files"
           candidates=(
             "bucket/luma-circle.json"
             "bucket/cometsnap.json"
             "bucket/shelf.json"
+            "bucket/screenplus.json"
             ".github/workflows/pull_request.yml"
           )
           run_tests=false
@@ -84,7 +86,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
@@ -97,7 +99,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -111,7 +113,8 @@ jobs:
           $applications = @(
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
-            @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' }
+            @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
+            @{ Name = 'screenplus'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
@@ -149,6 +152,16 @@ jobs:
             if (-not (Test-Path -LiteralPath (Join-Path $persistRoot $directory))) {
               throw "Cometsnap persistent directory is missing: $directory"
             }
+          }
+
+          $screenPrefix = (& scoop prefix screenplus | Out-String).Trim()
+          $screenData = Join-Path $env:SCOOP 'persist\screenplus\data'
+          if (-not (Test-Path -LiteralPath $screenData -PathType Container)) {
+            throw 'ScreenPlus persistent data directory is missing.'
+          }
+          $configuredData = [Environment]::GetEnvironmentVariable('SCREENPLUS_DATA_DIR', 'User')
+          if (-not [string]::Equals($configuredData, $screenData, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "SCREENPLUS_DATA_DIR does not point to Scoop persist. Actual: $configuredData; expected: $screenData"
           }
           'All requested manifests installed and validated without starting the applications.' |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
