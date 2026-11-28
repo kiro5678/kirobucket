@@ -63,6 +63,29 @@ jobs:
             Write-Host "PASS: AppData Junction -> $target"
           }
 
+          function Assert-WindowsUserDataJunction([string]$PersistUserData) {
+            $knownAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)
+            if ([string]::IsNullOrWhiteSpace($knownAppData)) {
+              throw 'Windows did not return its ApplicationData known-folder path.'
+            }
+            $systemUserData = Join-Path $knownAppData 'Recordly'
+            if (-not (Test-Path -LiteralPath $systemUserData -PathType Container)) {
+              throw "Recordly Windows userData path is missing: $systemUserData"
+            }
+
+            $link = Get-Item -LiteralPath $systemUserData -Force
+            if ($link.LinkType -ne 'Junction') {
+              throw "Recordly Windows userData must be a Junction; received '$($link.LinkType)'."
+            }
+            $target = [string]$link.Target
+            if ([string]::IsNullOrWhiteSpace($target)) {
+              throw 'Recordly Windows userData Junction has no readable target.'
+            }
+            Assert-Equal -Actual (Normalize-Path $target) -Expected (Normalize-Path $PersistUserData) -Message 'Electron Windows userData does not point to Scoop persist.'
+            Write-Host "PASS: Windows Known Folder userData Junction -> $target"
+            return $systemUserData
+          }
+
           function Test-LauncherAppData([string]$AppRoot, [string]$Shim, [string]$PersistAppData, [string]$Label) {
             $exe = Join-Path $AppRoot 'Recordly.exe'
             $backup = Join-Path $AppRoot 'Recordly.exe.test-backup'
@@ -86,6 +109,8 @@ jobs:
               $actual = Normalize-Path $line.Substring(8)
               $expected = Normalize-Path $PersistAppData
               Assert-Equal -Actual $actual -Expected $expected -Message 'Recordly.cmd did not redirect APPDATA to persist.'
+              $persistUserData = Join-Path $PersistAppData 'Recordly'
+              [void](Assert-WindowsUserDataJunction -PersistUserData $persistUserData)
               Write-Host "PASS: $Label APPDATA -> $actual"
             }
             finally {
@@ -132,8 +157,9 @@ jobs:
           if ($hash -notmatch '^[a-f0-9]{64}$') { throw 'Manifest SHA-256 is invalid.' }
           Assert-Equal -Actual ([string]$manifest.persist) -Expected 'AppData' -Message 'persist must be AppData.'
           Assert-Equal -Actual ([string]$manifest.bin) -Expected 'Recordly.cmd' -Message 'bin must use the portable launcher.'
-          if (($manifest.pre_install -join [Environment]::NewLine) -notmatch '(?i)persist\\recordly\\AppData') {
-            throw 'pre_install does not redirect APPDATA into persist\recordly\AppData.'
+          $preInstallText = $manifest.pre_install -join [Environment]::NewLine
+          if ($preInstallText -notmatch '(?i)Prepare-RecordlyPersist\.ps1' -or $preInstallText -notmatch '(?i)persist\\recordly\\AppData') {
+            throw 'pre_install must create the persist bootstrap and redirect APPDATA into persist\recordly\AppData.'
           }
           if (-not $manifest.checkver -or -not $manifest.autoupdate) { throw 'checkver and autoupdate are required.' }
 
@@ -223,17 +249,18 @@ jobs:
           Test-LauncherAppData -AppRoot $appRoot -Shim $shim -PersistAppData $persistAppData -Label 'first-install'
 
           $isolation = Join-Path $env:RUNNER_TEMP 'recordly-isolated'
-          $isolatedAppData = Join-Path $isolation 'appdata'
           $isolatedLocalAppData = Join-Path $isolation 'localappdata'
           $isolatedTemp = Join-Path $isolation 'temp'
-          New-Item -ItemType Directory -Path $isolatedAppData, $isolatedLocalAppData, $isolatedTemp -Force | Out-Null
-          $oldEnvironment = @{ APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA; TEMP = $env:TEMP; TMP = $env:TMP }
+          New-Item -ItemType Directory -Path $isolatedLocalAppData, $isolatedTemp -Force | Out-Null
+          # Keep APPDATA unchanged: Electron resolves the Windows Known Folder path
+          # natively. Recordly.cmd redirects the environment and creates a Junction
+          # at that Known Folder so Electron's app.getPath('userData') reaches persist.
+          $oldEnvironment = @{ LOCALAPPDATA = $env:LOCALAPPDATA; TEMP = $env:TEMP; TMP = $env:TMP }
           $profilePath = Join-Path $persistAppData 'Recordly'
           $profileMarker = Join-Path $profilePath 'kirobucket-scoop-persist-lifecycle.txt'
           $appRoots = @($appLink, $appRoot)
 
           try {
-            $env:APPDATA = $isolatedAppData
             $env:LOCALAPPDATA = $isolatedLocalAppData
             $env:TEMP = $isolatedTemp
             $env:TMP = $isolatedTemp
@@ -275,6 +302,11 @@ jobs:
               throw "Recordly process started, but app.whenReady() did not create userData recordings at $recordingsPath."
             }
             Write-Host "PASS: Recordly created its Electron recordings directory: $recordingsPath."
+            $systemUserData = Assert-WindowsUserDataJunction -PersistUserData $profilePath
+            $stdoutText = if (Test-Path -LiteralPath $stdoutLog) { Get-Content -LiteralPath $stdoutLog -Raw } else { '' }
+            if ($stdoutText -notmatch [regex]::Escape("User Data Path: $systemUserData")) {
+              throw "Recordly startup log did not report the Windows userData path that is junctioned to persist: $systemUserData"
+            }
             Set-Content -LiteralPath $profileMarker -Value "persisted-$version" -Encoding utf8
             if (-not (Test-Path -LiteralPath (Join-Path $appLink 'AppData\Recordly\kirobucket-scoop-persist-lifecycle.txt') -PathType Leaf)) {
               throw 'Recordly profile marker is not visible through the AppData junction.'
@@ -283,7 +315,7 @@ jobs:
           }
           finally {
             try { Stop-RecordlyProcesses $appRoots } catch { Write-Warning "Recordly cleanup: $($_.Exception.Message)" }
-            foreach ($name in @('APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP')) {
+            foreach ($name in @('LOCALAPPDATA', 'TEMP', 'TMP')) {
               [Environment]::SetEnvironmentVariable($name, $oldEnvironment[$name], 'Process')
             }
           }
