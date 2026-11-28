@@ -33,9 +33,5 @@
                 }
             }
         }
-    },
-    "notes": [
-        "Uses Scoop's native MSI archive extraction; the vendor MSI installation sequence is not run.",
-        "The executable path and extraction directory are copied from the existing ScoopInstaller/Extras manifest."
-    ]
+    }
 }
