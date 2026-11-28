@@ -50,12 +50,17 @@ jobs:
             if (-not (Test-Path -LiteralPath $PersistAppData -PathType Container)) {
               throw "Scoop did not create the persistent AppData directory: $PersistAppData"
             }
-            Assert-Equal -Actual (Normalize-Path (Resolve-Path -LiteralPath $appDataLink).Path) -Expected (Normalize-Path (Resolve-Path -LiteralPath $PersistAppData).Path) -Message 'AppData does not resolve to Scoop persist.'
+
             $link = Get-Item -LiteralPath $appDataLink -Force
             if ($link.LinkType -ne 'Junction') {
               throw "Expected a Scoop Junction for AppData; received '$($link.LinkType)'."
             }
-            Write-Host "PASS: AppData Junction -> $PersistAppData"
+            $target = [string]$link.Target
+            if ([string]::IsNullOrWhiteSpace($target)) {
+              throw 'AppData Junction does not expose a target path.'
+            }
+            Assert-Equal -Actual (Normalize-Path $target) -Expected (Normalize-Path $PersistAppData) -Message 'AppData Junction points to the wrong persist directory.'
+            Write-Host "PASS: AppData Junction -> $target"
           }
 
           function Test-LauncherAppData([string]$AppRoot, [string]$Shim, [string]$PersistAppData, [string]$Label) {
