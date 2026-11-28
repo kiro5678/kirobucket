@@ -100,7 +100,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-coolninja2009')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-coolninja2009', 'screenplus-screenplus-group')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
