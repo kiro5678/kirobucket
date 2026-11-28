@@ -64,6 +64,8 @@ jobs:
 
       - name: Install isolated Scoop
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
