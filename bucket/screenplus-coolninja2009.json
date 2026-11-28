@@ -3,7 +3,7 @@
     "description": "Portable live wallpaper manager with video, image, GIF and web wallpaper support",
     "homepage": "https://gitlab.com/screenplus-group/screenplus",
     "license": "MIT",
-    "url": "https://github.com/CoolNinja2009/ScreenPlus/releases/download/v2.8.4/ScreenPlus-2.8.4-win-x64-portable.zip",
+    "url": "https://gitlab.com/screenplus-group/screenplus/-/releases/v2.8.4/downloads/ScreenPlus-2.8.4-win-x64-portable.zip",
     "hash": "f58e60a717576b1743aacb64c36227bbda78fc49e2ad3f8b746cc037d9cc1221",
     "shortcuts": [
         [
@@ -21,7 +21,7 @@
         "regex": "v(?<version>[\\d.]+)"
     },
     "autoupdate": {
-        "url": "https://github.com/CoolNinja2009/ScreenPlus/releases/download/v$version/ScreenPlus-$version-win-x64-portable.zip",
+        "url": "https://gitlab.com/screenplus-group/screenplus/-/releases/v$version/downloads/ScreenPlus-$version-win-x64-portable.zip",
         "hash": {
             "url": "https://api.github.com/repos/CoolNinja2009/ScreenPlus/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == 'ScreenPlus-$version-win-x64-portable.zip')].digest"
