@@ -127,6 +127,13 @@ jobs:
                 Select-Object -ExpandProperty FullName
               throw "Expected executable $($app.Executable) not found for $($app.Name). Files: $($inventory -join '; ')"
             }
+            $relativeExecutable = [System.IO.Path]::GetRelativePath($prefix, $executable.FullName)
+            Write-Host "Executable path for $($app.Name): $relativeExecutable"
+            if ($app.Name -eq 'shelf') {
+              "Shelf executable relative path: $relativeExecutable" |
+                Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+              continue
+            }
             $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
               Select-Object -First 1
             if (-not $shortcut) {
