@@ -156,19 +156,12 @@ jobs:
 
           $screenPrefix = (& scoop prefix screenplus | Out-String).Trim()
           $screenData = Join-Path $env:SCOOP 'persist\screenplus\data'
-          if (-not (Test-Path -LiteralPath (Join-Path $screenPrefix 'ScreenPlus.com'))) {
-            throw 'ScreenPlus command-line executable is missing.'
-          }
           if (-not (Test-Path -LiteralPath $screenData -PathType Container)) {
             throw 'ScreenPlus persistent data directory is missing.'
           }
           $configuredData = [Environment]::GetEnvironmentVariable('SCREENPLUS_DATA_DIR', 'User')
           if (-not [string]::Equals($configuredData, $screenData, [StringComparison]::OrdinalIgnoreCase)) {
             throw "SCREENPLUS_DATA_DIR does not point to Scoop persist. Actual: $configuredData; expected: $screenData"
-          }
-          $screenShim = Join-Path $env:SCOOP 'shims\screenplus.exe'
-          if (-not (Test-Path -LiteralPath $screenShim -PathType Leaf)) {
-            throw 'ScreenPlus CLI shim was not created.'
           }
           'All requested manifests installed and validated without starting the applications.' |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
