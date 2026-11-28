@@ -226,7 +226,7 @@ jobs:
           $appLink = Join-Path $env:SCOOP 'apps\recordly\current'
           if (-not (Test-Path -LiteralPath $appLink -PathType Container)) { throw 'Scoop current directory is missing.' }
           $appRoot = (Resolve-Path -LiteralPath $appLink).Path
-          foreach ($relative in @('Recordly.exe', 'Recordly.cmd', 'resources\app.asar', 'resources\app-update.yml')) {
+          foreach ($relative in @('Recordly.exe', 'Recordly.cmd', 'Prepare-RecordlyPersist.ps1', 'resources\app.asar', 'resources\app-update.yml')) {
             if (-not (Test-Path -LiteralPath (Join-Path $appRoot $relative) -PathType Leaf)) {
               throw "Required extracted file is missing: $relative"
             }
@@ -247,6 +247,55 @@ jobs:
           if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Recordly Start Menu shortcut is missing.' }
 
           Test-LauncherAppData -AppRoot $appRoot -Shim $shim -PersistAppData $persistAppData -Label 'first-install'
+
+          Write-Host '=== TEST LEGACY PROFILE MIGRATION WITHOUT OVERWRITING PERSISTED FILES ==='
+          $migrationRoot = Join-Path $env:RUNNER_TEMP 'recordly-migration-test'
+          $legacyAppData = Join-Path $migrationRoot 'legacy-appdata'
+          $migrationPersistAppData = Join-Path $migrationRoot 'persist-appdata'
+          $legacyUserData = Join-Path $legacyAppData 'Recordly'
+          $migrationPersistUserData = Join-Path $migrationPersistAppData 'Recordly'
+          New-Item -ItemType Directory -Path $legacyUserData, $migrationPersistUserData -Force | Out-Null
+
+          $legacyOnlyFile = Join-Path $legacyUserData 'legacy-only.json'
+          $legacyConflictFile = Join-Path $legacyUserData 'settings-conflict.json'
+          $persistConflictFile = Join-Path $migrationPersistUserData 'settings-conflict.json'
+          $persistOnlyFile = Join-Path $migrationPersistUserData 'persist-only.json'
+          Set-Content -LiteralPath $legacyOnlyFile -Value 'copied-from-old-profile' -Encoding utf8
+          Set-Content -LiteralPath $legacyConflictFile -Value 'old-profile-value' -Encoding utf8
+          Set-Content -LiteralPath $persistConflictFile -Value 'existing-persist-value' -Encoding utf8
+          Set-Content -LiteralPath $persistOnlyFile -Value 'existing-persist-only-value' -Encoding utf8
+          (Get-Item -LiteralPath $persistConflictFile).LastWriteTime = (Get-Date).AddDays(1)
+
+          $oldBootstrapEnvironment = @{
+            RECORDLY_ORIGINAL_APPDATA = $env:RECORDLY_ORIGINAL_APPDATA
+            RECORDLY_PERSIST_APPDATA = $env:RECORDLY_PERSIST_APPDATA
+          }
+          try {
+            $env:RECORDLY_ORIGINAL_APPDATA = $legacyAppData
+            $env:RECORDLY_PERSIST_APPDATA = $migrationPersistAppData
+            & (Join-Path $appRoot 'Prepare-RecordlyPersist.ps1')
+          }
+          finally {
+            $env:RECORDLY_ORIGINAL_APPDATA = $oldBootstrapEnvironment.RECORDLY_ORIGINAL_APPDATA
+            $env:RECORDLY_PERSIST_APPDATA = $oldBootstrapEnvironment.RECORDLY_PERSIST_APPDATA
+          }
+
+          $migrationLink = Get-Item -LiteralPath $legacyUserData -Force
+          if ($migrationLink.LinkType -ne 'Junction') {
+            throw "Legacy profile migration did not replace the original folder with a Junction: $($migrationLink.LinkType)"
+          }
+          Assert-Equal -Actual (Normalize-Path ([string]$migrationLink.Target)) -Expected (Normalize-Path $migrationPersistUserData) -Message 'Migrated userData Junction has the wrong target.'
+          Assert-Equal -Actual (Get-Content -LiteralPath (Join-Path $migrationPersistUserData 'legacy-only.json') -Raw).Trim() -Expected 'copied-from-old-profile' -Message 'Legacy-only profile data was not migrated.'
+          Assert-Equal -Actual (Get-Content -LiteralPath $persistConflictFile -Raw).Trim() -Expected 'existing-persist-value' -Message 'Migration overwrote an existing persisted settings file.'
+          Assert-Equal -Actual (Get-Content -LiteralPath $persistOnlyFile -Raw).Trim() -Expected 'existing-persist-only-value' -Message 'Migration removed an existing persisted-only file.'
+
+          $legacyBackup = Join-Path $migrationRoot 'legacy-appdata\Recordly.kirobucket-backup'
+          if (-not (Test-Path -LiteralPath (Join-Path $legacyBackup 'settings-conflict.json') -PathType Leaf)) {
+            throw 'The original conflicting settings file was not retained in the migration backup.'
+          }
+          Assert-Equal -Actual (Get-Content -LiteralPath (Join-Path $legacyBackup 'settings-conflict.json') -Raw).Trim() -Expected 'old-profile-value' -Message 'The migration backup did not preserve the original conflicting settings file.'
+          Write-Host 'PASS: legacy profile migration copied missing files, preserved existing persist data, and retained conflicting originals in a backup.'
+
 
           $isolation = Join-Path $env:RUNNER_TEMP 'recordly-isolated'
           $isolatedLocalAppData = Join-Path $isolation 'localappdata'
@@ -333,7 +382,7 @@ jobs:
           scoop install recordly
           if ($LASTEXITCODE -ne 0) { throw 'Second scoop install failed.' }
           $secondRoot = (Resolve-Path -LiteralPath $appLink).Path
-          foreach ($relative in @('Recordly.exe', 'Recordly.cmd', 'resources\app.asar', 'resources\app-update.yml')) {
+          foreach ($relative in @('Recordly.exe', 'Recordly.cmd', 'Prepare-RecordlyPersist.ps1', 'resources\app.asar', 'resources\app-update.yml')) {
             if (-not (Test-Path -LiteralPath (Join-Path $secondRoot $relative) -PathType Leaf)) {
               throw "Reinstalled Recordly file is missing: $relative"
             }
@@ -360,6 +409,7 @@ jobs:
             '- Scoop CMD shim and Start Menu shortcut: created and removed'
             '- Recordly.cmd APPDATA redirection: verified through the generated shim'
             '- Real Recordly process launch and Electron userData path: verified'
+            '- Legacy userData migration: copied missing files, retained conflicts in a backup, and did not overwrite persisted files'
             '- Install -> uninstall -> reinstall -> uninstall: passed'
             '- Persisted userData marker: survived both uninstalls and reinstall'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
