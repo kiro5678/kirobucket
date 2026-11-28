@@ -2,7 +2,7 @@ name: Pull Requests
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize, reopened]
   issue_comment:
     types: [created]
 
@@ -20,3 +20,131 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run Pull Request Handler
         uses: ScoopInstaller/GithubActions@5bceeda181721d9d10a18fdcc3ddca6f33467ae6 # v3.0.0
+
+  detect-requested-manifests:
+    name: Detect requested manifest changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      run_tests: ${{ steps.filter.outputs.run_tests }}
+    steps:
+      - name: Check changed files
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          changed_files="$(gh api --paginate "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
+          candidates=(
+            "bucket/luma-circle.json"
+            "bucket/cometsnap.json"
+            "bucket/shelf.json"
+            ".github/workflows/pull_request.yml"
+          )
+          run_tests=false
+          for candidate in "${candidates[@]}"; do
+            if grep -Fxq "$candidate" <<< "$changed_files"; then
+              run_tests=true
+              break
+            fi
+          done
+          echo "run_tests=$run_tests" >> "$GITHUB_OUTPUT"
+
+  requested-manifest-install-tests:
+    name: Check checkver, portable setup and MSI extraction
+    needs: detect-requested-manifests
+    if: needs.detect-requested-manifests.outputs.run_tests == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+
+      - name: Validate checkver for each manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Checking $name"
+            & $checkver -App $manifest -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install manifests without launching applications
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from its manifest"
+            scoop install $manifest
+            if (-not $?) { throw "Scoop installation or extraction failed for $name." }
+          }
+
+      - name: Verify extracted executables, shortcuts and Cometsnap persistence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $applications = @(
+            @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
+            @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
+            @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+
+          foreach ($app in $applications) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop install directory is missing for $($app.Name): $prefix"
+            }
+            $executable = Get-ChildItem -LiteralPath $prefix -Filter $app.Executable -File -Recurse |
+              Select-Object -First 1
+            if (-not $executable) {
+              $inventory = Get-ChildItem -LiteralPath $prefix -File -Recurse |
+                Select-Object -ExpandProperty FullName
+              throw "Expected executable $($app.Executable) not found for $($app.Name). Files: $($inventory -join '; ')"
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
+              Select-Object -First 1
+            if (-not $shortcut) {
+              throw "Start Menu shortcut is missing for $($app.Name): $($app.Shortcut)"
+            }
+            Write-Host "PASS: $($app.Name) -> $($executable.FullName)"
+          }
+
+          $cometPrefix = (& scoop prefix cometsnap | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix 'portable.txt'))) {
+            throw 'Cometsnap portable.txt marker was not created.'
+          }
+          $persistRoot = Join-Path $env:SCOOP 'persist\cometsnap'
+          foreach ($directory in @('CometsnapData', 'Captures')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix $directory))) {
+              throw "Cometsnap portable data link is missing: $directory"
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $persistRoot $directory))) {
+              throw "Cometsnap persistent directory is missing: $directory"
+            }
+          }
+          'All requested manifests installed and validated without starting the applications.' |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
