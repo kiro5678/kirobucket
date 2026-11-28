@@ -43,7 +43,7 @@ jobs:
             "bucket/cometsnap.json"
             "bucket/shelf.json"
             "bucket/screenplus-coolninja2009.json"
-            "bucket/screenplus-screenplus-group.json"
+            "bucket/screenplus-gitlab.json"
             ".github/workflows/pull_request.yml"
           )
           run_tests=false
@@ -87,7 +87,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-coolninja2009', 'screenplus-screenplus-group')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-coolninja2009', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
@@ -100,7 +100,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-coolninja2009', 'screenplus-screenplus-group')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-coolninja2009', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -116,7 +116,7 @@ jobs:
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
             @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
             @{ Name = 'screenplus-coolninja2009'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk' },
-            @{ Name = 'screenplus-screenplus-group'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk' }
+            @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
