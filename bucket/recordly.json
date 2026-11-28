@@ -10,7 +10,6 @@
         }
     },
     "pre_install": [
-        "New-Item -ItemType Directory -Force -Path (Join-Path $dir 'AppData') | Out-Null",
         "$launcher = @('@echo off', 'for %%I in (\"%~dp0..\\..\\..\\persist\\recordly\\AppData\") do set \"APPDATA=%%~fI\"', '\"%~dp0Recordly.exe\" %*')",
         "Set-Content -LiteralPath (Join-Path $dir 'Recordly.cmd') -Value $launcher -Encoding ASCII"
     ],
@@ -39,13 +38,13 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/webadderallorg/Recordly/releases/download/v$version/Recordly-windows-x64.zip"
+                "url": "https://github.com/webadderallorg/Recordly/releases/download/v$version/Recordly-windows-x64.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/webadderallorg/Recordly/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+                }
             }
-        },
-        "hash": {
-            "mode": "json",
-            "url": "https://api.github.com/repos/webadderallorg/Recordly/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
     }
 }
