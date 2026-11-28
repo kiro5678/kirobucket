@@ -8,13 +8,13 @@
     "extract_dir": "PFiles\\OpenJarvis",
     "bin": [
         [
-            "OpenJarvis.exe",
+            "openjarvis-desktop.exe",
             "openjarvis-desktop"
         ]
     ],
     "shortcuts": [
         [
-            "OpenJarvis.exe",
+            "openjarvis-desktop.exe",
             "OpenJarvis Desktop"
         ]
     ],
@@ -32,7 +32,7 @@
         }
     },
     "notes": [
-        "Installs the Windows x64 desktop interface only; it does not install the OpenJarvis backend or Ollama.",
-        "The desktop app expects a local backend at http://localhost:8000. See the upstream Windows setup guide: https://open-jarvis.github.io/OpenJarvis/getting-started/windows-native/"
+        "Extracts the Windows x64 desktop MSI into Scoop. It does not run the upstream native installer, provision the Python backend, install its build prerequisites, clone the source, or register the backend service. The MSI also contains an ollama.exe payload.",
+        "The desktop app expects the OpenJarvis backend at http://localhost:8000. Complete the upstream Windows backend setup: https://open-jarvis.github.io/OpenJarvis/getting-started/windows-native/"
     ]
 }
