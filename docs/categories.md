@@ -21,11 +21,11 @@
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
 | Games & Game Utilities | 9 | [View](#games-game-utilities) |
 | Games Tools | 16 | [View](#games-tools) |
-| Images & Photos | 64 | [View](#images-photos) |
+| Images & Photos | 59 | [View](#images-photos) |
 | Keyboard & Language | 18 | [View](#keyboard-language) |
 | Media & Audio/Video | 64 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
-| Network & DNS | 49 | [View](#network-dns) |
+| Network & DNS | 48 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
 | Notch | 32 | [View](#notch) |
 | Notes & Knowledge | 30 | [View](#notes-knowledge) |
@@ -34,6 +34,7 @@
 | PDF & Documents | 33 | [View](#pdf-documents) |
 | Productivity & Launchers | 37 | [View](#productivity-launchers) |
 | Security | 46 | [View](#security) |
+| Screenshots & Screen Capture | 9 | [View](#screenshots-screen-capture) |
 | Speech-to-Text (STT) | 8 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 34 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
@@ -47,7 +48,7 @@
 | Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 6 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1322**
+**Total unique categorized manifests: 1326**
 
 
 ## Android & Device Tools
@@ -526,8 +527,6 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [softwareok-find-same-images-ok](../bucket/softwareok-find-same-images-ok.json) | 6.16 | 64bit: 1.2 MiB | 2026-10-21 | Find duplicate or similar images. | [Homepage](https://www.softwareok.com/?Download=Find.Same.Images.OK) |
 | [flyphotos](../bucket/flyphotos.json) | 2.7.4 | 64bit: 45.0 MiB / arm64: 41.3 MiB | 2026-10-13 | Fast and modern photo viewer for Windows. | [Homepage](https://github.com/riyasy/FlyPhotos) |
 | [fractus-atlas](../bucket/fractus-atlas.json) | 2.3.0 | 32bit: 13.2 MiB | 2024-06-23 | An image viewer that lets you move images quickly into folders | [Homepage](https://github.com/Jimskapt/fractus-atlas) |
-| [framecapt](../bucket/framecapt.json) | 1.0.1 | 2.9 MiB | — | Windows screenshot capture and annotation tool with scrolling capture, numbered steps, privacy masks, and save profiles. | [Homepage](https://www.framecapt.com/) |
-| [framely](../bucket/framely.json) | 0.4.6 | 135.6 MiB | 2026-11-12 | Native screenshot, annotation, image pinning, screen recording, and offline OCR tool. | [Homepage](https://github.com/wildalley/framely) |
 | [funk-bic](../bucket/funk-bic.json) | 2 | 7.8 MiB | 2025-06-25 | Batch-crops images from a folder and saves cropped outputs to a separate directory. | [Homepage](https://funk.eu/bic-batch-image-cropper/) |
 | [funk-cop](../bucket/funk-cop.json) | 0.0.3.5 | 464.7 KiB | 2025-06-25 | Screen color picker with multiple color-code formats, magnifier, clipboard copy, and a built-in color chart. | [Homepage](https://funk.eu/cop/) |
 | [imageglass](../bucket/imageglass.json) | 10.0.6.906 | 64bit: 41.9 MiB / arm64: 39.6 MiB | 2026-09-05 | A fast, modern, open-source image viewer for Windows | [Homepage](https://imageglass.org) |
@@ -546,7 +545,6 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [photomanager](../bucket/photomanager.json) | 1.0.0.22 | 62.0 MiB | 2026-06-05 | Cross-platform photo manager and lightweight digital asset manager. | [Homepage](https://github.com/Hawkynt/PhotoManager) |
 | [photomanager-nightly](../bucket/photomanager-nightly.json) | 2026.09.11 | 62.0 MiB | 2026-09-11 | Cross-platform photo manager and lightweight digital asset manager (nightly channel). | [Homepage](https://github.com/Hawkynt/PhotoManager) |
 | [pictkura](../bucket/pictkura.json) | 1.0.1 | 64bit: 10.8 MiB | 2026-10-23 | Photo manager for importing from camera cards and browsing RAW, HEIC, AVIF, video and other image files. | [Homepage](https://harusame64.github.io/pictkura/) |
-| [screenit](../bucket/screenit.json) | 0.2.2 | 6.5 MiB | 2026-11-02 | Native Windows screenshot, screen recording, annotation, and OCR tool. | [Homepage](https://github.com/Busbar2297/screenit) |
 | [svg-thumbnail-extension-thiojoe](../bucket/svg-thumbnail-extension-thiojoe.json) | 1.11.1 | 484.0 KiB | 2026-07-28 | Native Windows Explorer thumbnail provider for SVG and SVGZ files; MSI installation. | [Homepage](https://github.com/ThioJoe/win-svg-thumbs-rust) |
 | [selfphotos](../bucket/selfphotos.json) | 0.9.0 | 346.1 MiB | 2026-10-24 | Cross-platform photo and video management desktop app with local-first privacy. | [Homepage](https://selfphotos.com/) |
 | [tagstudio](../bucket/tagstudio.json) | 9.6.4 | 152.6 MiB | 2026-10-02 | A user-focused photo and file management system. | [Homepage](https://github.com/TagStudioDev/TagStudio) |
@@ -580,7 +578,6 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [walpa](../bucket/walpa.json) | 26.10 | 736.7 KiB | 2026-10-10 | Lossless raster icon recoloring tool for Windows. | [Homepage](https://github.com/turkaysoft/walpa) |
 | [zint](../bucket/zint.json) | 2.16.0 | — | — | Zint is a suite of programs to allow easy encoding of data in any of the wide range of public domain barcode standards and to allow integration of this capability into your own programs. | [Homepage](https://sourceforge.net/projects/zint/) |
 
-| [apexshot](../bucket/apexshot.json) | 0.3.2 | 64bit: 173.2 MiB | 2026-11-25 | Windows screenshot and screen recording app with annotation, OCR, QR detection, and video editing. | [Homepage](https://github.com/apex-shot/apexshot) |
 ## Keyboard & Language
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -733,7 +730,6 @@ Desktop software focused on piano learning, music reading, music theory, and ins
 | [vovsoft-serial-port-monitor](../bucket/vovsoft-serial-port-monitor.json) | 2.0 | 2.2 MiB | 2026-08-13 | Portable edition of Vovsoft Serial Port Monitor. | [Homepage](https://vovsoft.com/software/serial-port-monitor/) |
 | [vovsoft-syslog-server](../bucket/vovsoft-syslog-server.json) | 2.4 | 2.1 MiB | 2026-08-13 | Portable edition of Vovsoft Syslog Server. | [Homepage](https://vovsoft.com/software/syslog-server/) |
 | [vovsoft-website-file-collector](../bucket/vovsoft-website-file-collector.json) | 1.8 | 4.6 MiB | 2026-10-25 | Portable edition of Vovsoft Website File Collector. | [Homepage](https://vovsoft.com/software/website-file-collector/) |
-| [vovsoft-website-screenshot-generator](../bucket/vovsoft-website-screenshot-generator.json) | 2.5 | 117.8 MiB | 2026-08-13 | Portable edition of Vovsoft Website Screenshot Generator. | [Homepage](https://vovsoft.com/software/website-screenshot-generator/) |
 | [vovsoft-website-spell-checker](../bucket/vovsoft-website-spell-checker.json) | 1.5 | 16.7 MiB | 2026-08-13 | Portable edition of Vovsoft Website Spell Checker. | [Homepage](https://vovsoft.com/software/website-spell-checker/) |
 | [vovsoft-website-watcher](../bucket/vovsoft-website-watcher.json) | 2.3 | 5.3 MiB | 2026-08-13 | Portable edition of Vovsoft Website Watcher. | [Homepage](https://vovsoft.com/software/website-watcher/) |
 | [softwareok-win-ping](../bucket/softwareok-win-ping.json) | 2.88 | 64bit: 144.0 KiB | 2026-03-18 | Run ping tests against network hosts. | [Homepage](https://www.softwareok.com/?Download=WinPing) |
@@ -1126,6 +1122,20 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [screenlight](../bucket/screenlight.json) | 0.1.0 | 64bit: 433.4 KiB | 2026-11-21 | Windows privacy monitor that detects screen recording, screenshots, keyboard reading, and simulated input. | [Homepage](https://github.com/Zephkek/ScreenLight) |
 
 | [securitycheck-glax24](../bucket/securitycheck-glax24.json) | 1.4.0.58.2026.08.31 | 0.5 MiB | 2026-08-31 | Portable Windows audit utility for outdated or vulnerable applications, security tools, services, and system settings. | [Homepage](https://safezone.cc/resources/security-check-by-glax24.25/) |
+## Screenshots & Screen Capture
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [apexshot](../bucket/apexshot.json) | 0.4.0 | — | — | Windows screenshot and screen recording app with annotation, OCR, QR detection, and video editing. | [Homepage](https://github.com/apex-shot/apexshot) |
+| [cliprecorder](../bucket/cliprecorder.json) | 1.4.4 | — | — | Windows-native screenshot, screen recording, region capture, and translation utility with a system tray interface. | [Homepage](https://github.com/soidaken/ClipRecorder) |
+| [framecapt](../bucket/framecapt.json) | 1.1.6 | — | — | Windows screenshot capture and annotation tool with scrolling capture, numbered steps, privacy masks, and save profiles. | [Homepage](https://www.framecapt.com/) |
+| [framely](../bucket/framely.json) | 0.4.8 | — | — | Native screenshot, annotation, image pinning, screen recording, and offline OCR tool. | [Homepage](https://github.com/wildalley/framely) |
+| [glint](../bucket/glint.json) | 0.2.0 | — | — | Native Windows screenshot and screen-recording tool with annotations, OCR, redaction, transcription and editing. | [Homepage](https://github.com/wobsoriano/glint) |
+| [kacha](../bucket/kacha.json) | 1.2.0 | — | — | Native screenshot tool for capturing screen regions, annotating images, and copying results to the clipboard. | [Homepage](https://github.com/douglarek/kacha) |
+| [screenit](../bucket/screenit.json) | 0.2.34 | — | — | Native Windows screenshot, screen recording, annotation, and OCR tool. | [Homepage](https://github.com/Busbar2297/screenit) |
+| [snipmunk](../bucket/snipmunk.json) | 0.1.2 | — | — | Offline screenshot clipboard with annotation, OCR, screen recording, quick redaction, and step-by-step guides. | [Homepage](https://github.com/Second-Dawn-Lab/snipmunk) |
+| [vovsoft-website-screenshot-generator](../bucket/vovsoft-website-screenshot-generator.json) | 2.5 | 117.8 MiB | 2026-08-13 | Portable edition of Vovsoft Website Screenshot Generator. | [Homepage](https://vovsoft.com/software/website-screenshot-generator/) |
+
 ## Speech-to-Text (STT)
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
