@@ -42,7 +42,8 @@ jobs:
             "bucket/luma-circle.json"
             "bucket/cometsnap.json"
             "bucket/shelf.json"
-            "bucket/screenplus.json"
+            "bucket/screenplus-github.json"
+            "bucket/screenplus-gitlab.json"
             ".github/workflows/pull_request.yml"
           )
           run_tests=false
@@ -86,7 +87,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-github', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
@@ -99,7 +100,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-github', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -114,7 +115,8 @@ jobs:
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
             @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
-            @{ Name = 'screenplus'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk' }
+            @{ Name = 'screenplus-github'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk' },
+            @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
@@ -154,8 +156,8 @@ jobs:
             }
           }
 
-          $screenPrefix = (& scoop prefix screenplus | Out-String).Trim()
-          $screenData = Join-Path $env:SCOOP 'persist\screenplus\data'
+          $screenPrefix = (& scoop prefix screenplus-github | Out-String).Trim()
+          $screenData = Join-Path $env:SCOOP 'persist\screenplus-github\data'
           if (-not (Test-Path -LiteralPath $screenData -PathType Container)) {
             throw 'ScreenPlus persistent data directory is missing.'
           }
