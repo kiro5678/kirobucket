@@ -1,12 +1,12 @@
 {
-    "version": "0.2.4",
+    "version": "0.2.5",
     "description": "Native desktop data workbench for querying and exploring CSV, TSV, Parquet, local folders and S3-compatible storage.",
     "homepage": "https://getbamboo.app/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/OldPanda/bamboo/releases/download/v0.2.4/Bamboo-0.2.4-windows-x64.zip",
-            "hash": "97ea1bc30b52505203dd032abdf1cadbeda24334c0e1156b8fe145a660f96627",
+            "url": "https://github.com/OldPanda/bamboo/releases/download/v0.2.5/Bamboo-0.2.5-windows-x64.zip",
+            "hash": "a3b7caa18339edfeb636e2de45a589055fb365550d670affa77257b98150e23f",
             "bin": "bamboo.exe",
             "shortcuts": [
                 [

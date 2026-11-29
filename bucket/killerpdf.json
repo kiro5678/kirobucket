@@ -1,10 +1,10 @@
 {
-    "version": "1.9.7",
+    "version": "1.9.8",
     "description": "Free and open-source Windows PDF editor installed with the official KillerPDF setup package, including OCR, annotation, text editing, redaction, signing, forms, comparison and conversion.",
     "homepage": "https://killerpdf.net/",
     "license": "GPL-3.0-only",
-    "url": "https://github.com/SteveTheKiller/KillerPDF/releases/download/v1.9.7/KillerPDF.exe",
-    "hash": "0c63a1de878a8d0ed139aa7fb48a6a21e237f786f5dd390a85464a248a0b50da",
+    "url": "https://github.com/SteveTheKiller/KillerPDF/releases/download/v1.9.8/KillerPDF.exe",
+    "hash": "dc293d508abebd4ce731c43721ae2d6e02b12c332256ca4670b32c1f05bcb518",
     "pre_install": [
         "$ErrorActionPreference = 'Stop'",
         "$runtimeRoot = Join-Path $env:ProgramFiles 'dotnet'",
