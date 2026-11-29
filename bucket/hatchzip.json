@@ -1,10 +1,10 @@
 {
-    "version": "0.1.11",
+    "version": "0.1.12",
     "description": "Extracts ZIP, 7z, RAR, and tar archives in place, reusing archive space as files are extracted.",
     "homepage": "https://hatchzip.dev/",
     "license": "MIT",
-    "url": "https://github.com/xevrion/hatchzip/releases/download/v0.1.11/HatchZip-x64-portable.zip",
-    "hash": "33465d4278dbf324df9abb399741cfe1e06cf1c8817c492b7fdde4d7e8715bdb",
+    "url": "https://github.com/xevrion/hatchzip/releases/download/v0.1.12/HatchZip-x64-portable.zip",
+    "hash": "44dad9c32e944ff3c87b464af1ac7a686cfa79c50e358070b03c8fd252cb7a08",
     "bin": [
         [
             "hatchzip.exe",
