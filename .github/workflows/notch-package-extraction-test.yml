@@ -378,13 +378,80 @@ jobs:
                     Add-Report "V-Notch explicit -tNsis extracted files: $($explicitFiles -join '; ')"
                   }
                   if ($exitCode -ne 0) { throw "7-Zip NSIS extraction failed ($exitCode)." }
-                  $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
-                  $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
-                  $found = @(Get-ChildItem -LiteralPath $extractRoot -Filter $expectedFileName -File -Recurse | ForEach-Object {
-                    [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\', '/')
-                  })
-                  if ($found -notcontains $expectedRelative) {
-                    throw "Expected exact NSIS path '$expectedRelative'. Found: $($found -join ', ')"
+
+                  if ($target.Name -eq 'V-Notch') {
+                    # 2.4.2 embeds the real app as a 7-Zip SFX inside the NSIS installer.
+                    $pluginDir = Join-Path $extractRoot '$PLUGINSDIR'
+                    $nestedExtractor = Join-Path $pluginDir 'extract-payload.exe'
+                    if (-not (Test-Path -LiteralPath $nestedExtractor -PathType Leaf)) {
+                      throw 'NSIS archive did not expose $PLUGINSDIR/extract-payload.exe.'
+                    }
+                    Add-Report 'NSIS outer archive: PASS; extract-payload.exe found.'
+
+                    $nestedRoot = Join-Path $targetRoot 'nested-payload'
+                    New-Item -ItemType Directory -Path $nestedRoot -Force | Out-Null
+                    $nestedOutput = & $nestedExtractor -y "-o$nestedRoot" 2>&1
+                    $nestedExit = $LASTEXITCODE
+                    $nestedOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'nested-payload-extraction.log') -Encoding utf8
+                    Add-Report "Embedded 7-Zip SFX exit code: $nestedExit"
+                    $nestedOutput | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
+                    if ($nestedExit -ne 0) {
+                      throw "Embedded extract-payload.exe failed ($nestedExit)."
+                    }
+
+                    $nestedApp = Join-Path $nestedRoot 'V-Notch.exe'
+                    if (-not (Test-Path -LiteralPath $nestedApp -PathType Leaf)) {
+                      $nestedFiles = @(Get-ChildItem -LiteralPath $nestedRoot -File -Recurse -Force | ForEach-Object {
+                        [System.IO.Path]::GetRelativePath($nestedRoot, $_.FullName).Replace('\', '/')
+                      })
+                      throw "Embedded payload did not contain V-Notch.exe. Extracted: $($nestedFiles -join '; ')"
+                    }
+                    $nestedFiles = @(Get-ChildItem -LiteralPath $nestedRoot -File -Recurse -Force | ForEach-Object {
+                      [System.IO.Path]::GetRelativePath($nestedRoot, $_.FullName).Replace('\', '/')
+                    })
+                    Add-Report "Embedded payload extraction: PASS; files: $($nestedFiles -join '; ')"
+
+                    # Prove why the current Scoop extract_dir fails on the outer NSIS layer.
+                    $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+                    $manifestExtractDir = [string]$vNotchManifest.extract_dir
+                    $filterRoot = Join-Path $targetRoot 'current-manifest-filter'
+                    New-Item -ItemType Directory -Path $filterRoot -Force | Out-Null
+                    $filterArgument = '-ir!' + $manifestExtractDir + '\*'
+                    $filterOutput = & $sevenZip x $installerPath "-o$filterRoot" '-xr!*.nsis' '-y' $filterArgument 2>&1
+                    $filterExit = $LASTEXITCODE
+                    $filterOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'current-manifest-filter.log') -Encoding utf8
+                    Add-Report "Current Manifest filtered outer-archive extraction exit code: $filterExit"
+                    $filterOutput | Select-Object -Last 50 | ForEach-Object { Add-Report "  $_" }
+                    if ($filterExit -ne 0) {
+                      throw "Current Manifest 7-Zip filter failed ($filterExit)."
+                    }
+                    $missingSource = Join-Path $filterRoot $manifestExtractDir
+                    if (Test-Path -LiteralPath $missingSource -PathType Container) {
+                      throw "Unexpected: current Manifest extract_dir exists after outer NSIS extraction: $missingSource"
+                    }
+                    Add-Report "Confirmed: current extract_dir '$manifestExtractDir' is absent from the outer NSIS archive."
+
+                    # This reproduces Scoop's movedir/robocopy step against the missing source.
+                    $robocopyOutput = & robocopy.exe $missingSource $filterRoot /e /move 2>&1
+                    $robocopyExit = $LASTEXITCODE
+                    $robocopyOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'current-manifest-robocopy.log') -Encoding utf8
+                    Add-Report "Current Manifest missing-source Robocopy exit code: $robocopyExit"
+                    $robocopyOutput | Select-Object -Last 50 | ForEach-Object { Add-Report "  $_" }
+                    if ($robocopyExit -lt 8) {
+                      throw "Expected Robocopy failure for missing extract_dir, got exit code $robocopyExit."
+                    }
+                    Add-Report "Confirmed Scoop failure mechanism: missing extract_dir causes Robocopy error $robocopyExit."
+                  } else {
+                    $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
+                    $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
+                    $found = @(Get-ChildItem -LiteralPath $extractRoot -Filter $expectedFileName -File -Recurse | ForEach-Object {
+                      [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\', '/')
+                    })
+                    if ($found -notcontains $expectedRelative) {
+                      throw "Expected exact NSIS path '$expectedRelative'. Found: $($found -join ', ')"
+                    }
+                    Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
+                  }
                   }
                   Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
                   if ($target.Name -eq 'V-Notch') {
