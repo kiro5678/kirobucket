@@ -1,0 +1,191 @@
+name: Scoop Tests - FFmpeg Forge, Curio, Mixtape
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/ffmpeg-forge.json"
+      - "bucket/curio.json"
+      - "bucket/mixtape.json"
+      - ".github/workflows/ffmpeg-forge-curio-mixtape-test.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/ffmpeg-forge.json"
+      - "bucket/curio.json"
+      - "bucket/mixtape.json"
+      - ".github/workflows/ffmpeg-forge-curio-mixtape-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Checkver, install, persistence, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install Scoop and seed a local test bucket
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-requested-apps-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-apps-test'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in @('ffmpeg-forge', 'curio', 'mixtape')) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Required manifest is missing: $source"
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed local requested-app test bucket'
+          }
+          finally {
+            Pop-Location
+          }
+
+          $bucketUrl = 'file:///' + $localBucket.Replace('\\', '/')
+          scoop bucket add kirobucket-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+
+      - name: Validate checkver and forced autoupdate hashes
+        shell: pwsh
+        env:
+          SCOOP_HOME: ${{ runner.temp }}\\scoop-requested-apps-test
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP_HOME 'apps\\scoop\\current\\bin\\checkver.ps1'
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-apps-test\\bucket'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver script not found: $checkver"
+          }
+
+          foreach ($name in @('ffmpeg-forge', 'curio', 'mixtape')) {
+            Write-Host "Validating $name checkver and autoupdate hash source"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install all requested apps with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('ffmpeg-forge', 'curio', 'mixtape')) {
+            Write-Host "Installing $name"
+            scoop install $name
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted files, shortcuts, and persistent locations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = Join-Path $env:SCOOP 'apps'
+          $persist = Join-Path $env:SCOOP 'persist'
+          $shortcutDir = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Scoop Apps'
+
+          $executables = @(
+            @{ App = 'ffmpeg-forge'; Path = 'FFmpegForge.exe'; Shortcut = 'FFmpeg Forge.lnk' },
+            @{ App = 'curio'; Path = 'Curio.exe'; Shortcut = 'Curio.lnk' },
+            @{ App = 'mixtape'; Path = 'Mixtape.exe'; Shortcut = 'Mixtape.lnk' }
+          )
+
+          foreach ($entry in $executables) {
+            $exe = Join-Path (Join-Path $apps "$($entry.App)\\current") $entry.Path
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              throw "Expected executable was not extracted: $exe"
+            }
+            $shortcut = Join-Path $shortcutDir $entry.Shortcut
+            if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
+              throw "Start Menu shortcut is missing: $shortcut"
+            }
+            Write-Host "PASS: $($entry.App) executable and shortcut"
+          }
+
+          $persistentPaths = @(
+            (Join-Path $apps 'ffmpeg-forge\\current\\Settings'),
+            (Join-Path $apps 'curio\\current\\Curio data'),
+            (Join-Path $apps 'mixtape\\current\\data'),
+            (Join-Path $env:APPDATA 'Mixtape')
+          )
+          foreach ($path in $persistentPaths) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+              throw "Persistent directory was not created: $path"
+            }
+            $item = Get-Item -LiteralPath $path -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+              throw "Expected Scoop persistence link was not created: $path"
+            }
+            Write-Host "PASS: persistence link $path"
+          }
+
+          $sentinels = @(
+            (Join-Path $persist 'ffmpeg-forge\\Settings\\.scoop-test'),
+            (Join-Path $persist 'curio\\Curio data\\.scoop-test'),
+            (Join-Path $persist 'mixtape\\data\\.scoop-test')
+          )
+          foreach ($sentinel in $sentinels) {
+            New-Item -ItemType File -Path $sentinel -Force | Out-Null
+          }
+          "Persistence links and sentinel files verified." | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Uninstall apps and confirm persisted data survives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('mixtape', 'curio', 'ffmpeg-forge')) {
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop uninstall failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+          $persist = Join-Path $env:SCOOP 'persist'
+          $sentinels = @(
+            (Join-Path $persist 'ffmpeg-forge\\Settings\\.scoop-test'),
+            (Join-Path $persist 'curio\\Curio data\\.scoop-test'),
+            (Join-Path $persist 'mixtape\\data\\.scoop-test')
+          )
+          foreach ($sentinel in $sentinels) {
+            if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) {
+              throw "Persisted data was removed during uninstall: $sentinel"
+            }
+          }
+
+          $mixtapeAppData = Join-Path $env:APPDATA 'Mixtape'
+          if (Test-Path -LiteralPath $mixtapeAppData) {
+            throw "Mixtape's APPDATA junction was not removed during uninstall: $mixtapeAppData"
+          }
+
+          "PASS: all three apps installed, exposed Start Menu shortcuts, persisted their data, and uninstalled without deleting persisted files." | Add-Content $env:GITHUB_STEP_SUMMARY
