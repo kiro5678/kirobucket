@@ -1,16 +1,16 @@
 {
-    "version": "1.8.1",
+    "version": "1.9.1",
     "description": "Native SSH and SFTP client with terminal tabs, split panes, host management and AI assistance.",
     "homepage": "https://github.com/Licoy/sshyard",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Licoy/sshyard/releases/download/v1.8.1/sshyard-1.8.1-windows-amd64-portable.zip",
-            "hash": "1fb659f76bc9b0fa739182a65367d4eb4725514a73d64df572fd37d61ad5d6bd"
+            "url": "https://github.com/Licoy/sshyard/releases/download/v1.9.1/sshyard-1.9.1-windows-amd64-portable.zip",
+            "hash": "f278763d6e7474d1a1d632632bdb4ff1e25c6940775b77391f0a1070281ffeec"
         },
         "arm64": {
-            "url": "https://github.com/Licoy/sshyard/releases/download/v1.8.1/sshyard-1.8.1-windows-arm64-portable.zip",
-            "hash": "be20e3d248e0e5c045cc5b65d3d9f03d1bbcc3dda74ad4e5091eb1723794f49c"
+            "url": "https://github.com/Licoy/sshyard/releases/download/v1.9.1/sshyard-1.9.1-windows-arm64-portable.zip",
+            "hash": "295f368dbe32ce535378a8780dd32d05fd6fbceac0f6b93889681a27a3197388"
         }
     },
     "bin": "SSHYard.exe",
