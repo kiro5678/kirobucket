@@ -360,12 +360,22 @@ jobs:
                   if ($exitCode -ne 0) { throw "7-Zip NSIS extraction failed ($exitCode)." }
 
                   if ($target.Name -eq 'V-Notch') {
-                    Add-Report 'V-Notch NSIS extraction: checking nested 7-Zip SFX payload.'
+                    $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+                    if ($null -ne $vNotchManifest.extract_dir) {
+                      throw 'V-Notch manifest must not use extract_dir for the nested payload.'
+                    }
+                    $preInstallScript = @($vNotchManifest.pre_install) -join [Environment]::NewLine
+                    if ([string]::IsNullOrWhiteSpace($preInstallScript)) {
+                      throw 'V-Notch manifest pre_install hook is missing.'
+                    }
+
+                    # Independently verify the inner archive and the app files it produces.
                     $pluginDir = Join-Path $extractRoot '$PLUGINSDIR'
                     $nestedExtractor = Join-Path $pluginDir 'extract-payload.exe'
                     if (-not (Test-Path -LiteralPath $nestedExtractor -PathType Leaf)) {
                       throw 'NSIS archive did not expose $PLUGINSDIR/extract-payload.exe.'
                     }
+                    Add-Report 'NSIS outer archive: PASS; embedded extractor found.'
 
                     $nestedRoot = Join-Path $targetRoot 'nested-payload'
                     New-Item -ItemType Directory -Path $nestedRoot -Force | Out-Null
@@ -373,52 +383,32 @@ jobs:
                     $nestedExit = $LASTEXITCODE
                     $nestedOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'nested-payload-extraction.log') -Encoding utf8
                     Add-Report "Embedded 7-Zip SFX exit code: $nestedExit"
-                    $nestedOutput | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
-                    if ($nestedExit -ne 0) {
-                      throw "Embedded extract-payload.exe failed ($nestedExit)."
-                    }
-
-                    $nestedApp = Join-Path $nestedRoot 'V-Notch.exe'
-                    if (-not (Test-Path -LiteralPath $nestedApp -PathType Leaf)) {
-                      $nestedFiles = @(Get-ChildItem -LiteralPath $nestedRoot -File -Recurse -Force | ForEach-Object {
-                        [System.IO.Path]::GetRelativePath($nestedRoot, $_.FullName).Replace('\', '/')
-                      })
-                      throw "Embedded payload did not contain V-Notch.exe. Extracted: $($nestedFiles -join '; ')"
+                    $nestedOutput | Select-Object -Last 80 | ForEach-Object { Add-Report "  $_" }
+                    if ($nestedExit -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $nestedRoot 'V-Notch.exe') -PathType Leaf)) {
+                      throw "Embedded SFX did not produce V-Notch.exe (exit $nestedExit)."
                     }
                     $nestedFiles = @(Get-ChildItem -LiteralPath $nestedRoot -File -Recurse -Force | ForEach-Object {
                       [System.IO.Path]::GetRelativePath($nestedRoot, $_.FullName).Replace('\', '/')
                     })
-                    Add-Report "Embedded payload extraction: PASS; files: $($nestedFiles -join '; ')"
+                    Add-Report "Embedded payload extraction: PASS; $($nestedFiles.Count) files."
 
-                    # Reproduce the current Manifest filter and Scoop's robocopy source.
-                    $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
-                    $manifestExtractDir = [string]$vNotchManifest.extract_dir
-                    $filterRoot = Join-Path $targetRoot 'current-manifest-filter'
-                    New-Item -ItemType Directory -Path $filterRoot -Force | Out-Null
-                    $filterArgument = '-ir!' + $manifestExtractDir + '\*'
-                    $filterOutput = & $sevenZip x $installerPath "-o$filterRoot" '-xr!*.nsis' '-y' $filterArgument 2>&1
-                    $filterExit = $LASTEXITCODE
-                    $filterOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'current-manifest-filter.log') -Encoding utf8
-                    Add-Report "Current Manifest filtered outer extraction exit code: $filterExit"
-                    if ($filterExit -ne 0) {
-                      throw "Current Manifest 7-Zip filter failed ($filterExit)."
-                    }
+                    # Execute the manifest hook with the same variable and staging layout used by Scoop.
+                    $preInstallRoot = Join-Path $targetRoot 'manifest-pre-install'
+                    New-Item -ItemType Directory -Path $preInstallRoot -Force | Out-Null
+                    Copy-Item -Path (Join-Path $extractRoot '*') -Destination $preInstallRoot -Recurse -Force
+                    $dir = $preInstallRoot
+                    $preInstallBlock = [scriptblock]::Create($preInstallScript)
+                    Invoke-Command $preInstallBlock
 
-                    $missingSource = Join-Path $filterRoot $manifestExtractDir
-                    if (Test-Path -LiteralPath $missingSource -PathType Container) {
-                      throw "Unexpected: current Manifest extract_dir exists: $missingSource"
+                    $preInstallApp = Join-Path $preInstallRoot 'V-Notch.exe'
+                    if (-not (Test-Path -LiteralPath $preInstallApp -PathType Leaf)) {
+                      throw 'Manifest pre_install hook did not place V-Notch.exe at the installation root.'
                     }
-                    Add-Report "Confirmed current extract_dir '$manifestExtractDir' is absent from the NSIS outer archive."
-
-                    $robocopyOutput = & robocopy.exe $missingSource $filterRoot /e /move 2>&1
-                    $robocopyExit = $LASTEXITCODE
-                    $robocopyOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'current-manifest-robocopy.log') -Encoding utf8
-                    Add-Report "Current Manifest missing-source Robocopy exit code: $robocopyExit"
-                    $robocopyOutput | Select-Object -Last 30 | ForEach-Object { Add-Report "  $_" }
-                    if ($robocopyExit -lt 8) {
-                      throw "Expected Robocopy failure for missing extract_dir, got $robocopyExit."
+                    if (Test-Path -LiteralPath (Join-Path $preInstallRoot '$PLUGINSDIR')) {
+                      throw 'Manifest pre_install hook did not clean the temporary NSIS payload directory.'
                     }
-                    Add-Report "Confirmed Scoop failure mechanism: Robocopy exits $robocopyExit when extract_dir is missing."
+                    $preInstallFiles = @(Get-ChildItem -LiteralPath $preInstallRoot -File -Recurse -Force)
+                    Add-Report "Manifest pre_install simulation: PASS; $($preInstallFiles.Count) files staged at app root; temporary payload directory removed."
                   } else {
                     $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
                     $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
