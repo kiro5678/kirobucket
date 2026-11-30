@@ -77,6 +77,57 @@ jobs:
           $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
           scoop bucket add kirobucket-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip for archive inspection.' }
+
+      - name: Inspect FFmpeg Forge portable RAR payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'ffmpeg-forge-archive-inspection'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          $archive = Join-Path $work 'FFmpegForge-3.0.1.2-Portable.rar'
+          $url = 'https://github.com/Aaronstanley78/FFmpeg-Forge-Desktop/releases/download/3.0.1.2/FFmpegForge-3.0.1.2-Portable.rar'
+          $expected = 'c0e955892ad62b9c28216144acc72f106bcf584287771d6e3b8708cc1c38fe03'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1800
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "FFmpeg Forge RAR SHA-256 mismatch: $actual" }
+
+          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
+          $listing = & $sevenZip l -slt $archive 2>&1
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip could not list the FFmpeg Forge RAR archive.' }
+          $listing | Set-Content (Join-Path $work 'archive-list.txt')
+
+          $extracted = Join-Path $work 'extracted'
+          New-Item -ItemType Directory -Path $extracted -Force | Out-Null
+          & $sevenZip x $archive "-o$extracted" -y -bd 2>&1 | Set-Content (Join-Path $work 'extract.log')
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip could not extract the FFmpeg Forge RAR archive.' }
+
+          $main = Get-ChildItem -LiteralPath $extracted -Filter 'FFmpegForge.exe' -File -Recurse | Select-Object -First 1
+          $ffmpeg = Get-ChildItem -LiteralPath $extracted -Filter 'ffmpeg.exe' -File -Recurse | Select-Object -First 1
+          $ffprobe = Get-ChildItem -LiteralPath $extracted -Filter 'ffprobe.exe' -File -Recurse | Select-Object -First 1
+          $ffplay = Get-ChildItem -LiteralPath $extracted -Filter 'ffplay.exe' -File -Recurse | Select-Object -First 1
+          if (-not $main) { throw 'FFmpegForge.exe was not found in the portable archive.' }
+          if (-not $ffmpeg -or -not $ffprobe -or -not $ffplay) { throw 'One or more FFmpeg command-line executables are missing from the portable archive.' }
+
+          $mainDir = $main.Directory.FullName
+          $relative = [ordered]@{
+            FFmpegForge = [IO.Path]::GetRelativePath($extracted, $main.FullName)
+            FFmpeg = [IO.Path]::GetRelativePath($mainDir, $ffmpeg.FullName)
+            FFprobe = [IO.Path]::GetRelativePath($mainDir, $ffprobe.FullName)
+            FFplay = [IO.Path]::GetRelativePath($mainDir, $ffplay.FullName)
+          }
+          $report = @(
+            "SHA256: $actual",
+            "FFmpegForge.exe: $($relative.FFmpegForge)",
+            "ffmpeg.exe relative to app directory: $($relative.FFmpeg)",
+            "ffprobe.exe relative to app directory: $($relative.FFprobe)",
+            "ffplay.exe relative to app directory: $($relative.FFplay)"
+          ) -join [Environment]::NewLine
+          $report | Tee-Object (Join-Path $work 'report.txt') | Add-Content $env:GITHUB_STEP_SUMMARY
+          Write-Host $report
+          Write-Host 'Full archive listing:'
+          Get-Content (Join-Path $work 'archive-list.txt') | Select-String -Pattern 'Path = |Folder = ' | ForEach-Object { Write-Host $_.Line }
 
       - name: Validate checkver and forced autoupdate hashes
         shell: pwsh
