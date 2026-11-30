@@ -353,9 +353,30 @@ jobs:
                   $listing = & $sevenZip l -slt $installerPath 2>&1
                   if ($LASTEXITCODE -ne 0) { throw '7-Zip could not list the NSIS installer.' }
                   $listing | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-listing.txt') -Encoding utf8
+        if ($target.Name -eq 'V-Notch') {
+          Add-Report 'V-Notch 7-Zip listing (last 100 lines):'
+          $listing | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
+        }
                   $extractOutput = & $sevenZip x $installerPath "-o$extractRoot" '-y' '-bd' 2>&1
                   $exitCode = $LASTEXITCODE
                   $extractOutput | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-extraction.log') -Encoding utf8
+        if ($target.Name -eq 'V-Notch') {
+          Add-Report "V-Notch default 7-Zip extraction exit code: $exitCode"
+          Add-Report 'V-Notch default 7-Zip extraction output:'
+          $extractOutput | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
+
+          $explicitRoot = Join-Path $targetRoot 'explicit-nsis-extraction'
+          New-Item -ItemType Directory -Path $explicitRoot -Force | Out-Null
+          $explicitOutput = & $sevenZip x -tNsis $installerPath "-o$explicitRoot" '-y' '-bd' 2>&1
+          $explicitExit = $LASTEXITCODE
+          $explicitOutput | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-explicit-nsis-extraction.log') -Encoding utf8
+          Add-Report "V-Notch explicit -tNsis extraction exit code: $explicitExit"
+          $explicitOutput | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
+          $explicitFiles = @(Get-ChildItem -LiteralPath $explicitRoot -File -Recurse -Force | ForEach-Object {
+            [System.IO.Path]::GetRelativePath($explicitRoot, $_.FullName).Replace('\', '/')
+          })
+          Add-Report "V-Notch explicit -tNsis extracted files: $($explicitFiles -join '; ')"
+        }
                   if ($exitCode -ne 0) { throw "7-Zip NSIS extraction failed ($exitCode)." }
                   $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
                   $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
@@ -572,5 +593,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notch-package-extraction-report
-          path: ${{ runner.temp }}/notch-package-extraction/extraction-report.txt
+          path: |
+            ${{ runner.temp }}/notch-package-extraction/extraction-report.txt
+            ${{ runner.temp }}/notch-package-extraction/V-Notch/**
           if-no-files-found: warn
