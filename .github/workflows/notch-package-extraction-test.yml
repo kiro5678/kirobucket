@@ -212,10 +212,10 @@ jobs:
             },
             @{
               Name = 'V-Notch'
-              Version = '2.2.1'
+              Version = '2.4.2'
               Kind = 'NSIS'
-              Url = 'https://github.com/w0otdev/V-Notch/releases/download/v2.2.1/V-Notch-Setup.exe'
-              Sha256 = '549fe1cf2c6ae6f493fe2d90fefb1cd9b4d152fe5ca7dcd9d83ed8d4fc5c004b'
+              Url = 'https://github.com/w0otdev/V-Notch/releases/download/v2.4.2/V-Notch-Setup.exe'
+              Sha256 = '483e0ede5a4c05ec04897bfca762c9561975eea40e25786120a82e65a293452d'
               AppExe = '$PLUGINSDIR/payload/V-Notch.exe'
             },
             @{
@@ -366,6 +366,47 @@ jobs:
                     throw "Expected exact NSIS path '$expectedRelative'. Found: $($found -join ', ')"
                   }
                   Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
+                  if ($target.Name -eq 'V-Notch') {
+                    # Reproduce Scoop's exact 7-Zip include filter and movedir operation.
+                    $scoopExtractRoot = Join-Path $targetRoot 'scoop-filter-extraction'
+                    New-Item -ItemType Directory -Path $scoopExtractRoot -Force | Out-Null
+                    $scoopExtractArgs = @(
+                      'x',
+                      $installerPath,
+                      "-o$scoopExtractRoot",
+                      '-xr!*.nsis',
+                      '-y',
+                      '-ir!$PLUGINSDIR\payload\*'
+                    )
+                    $scoopExtractOutput = & $sevenZip @scoopExtractArgs 2>&1
+                    $scoopExtractExit = $LASTEXITCODE
+                    $scoopExtractOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'scoop-filter-extraction.log') -Encoding utf8
+                    if ($scoopExtractExit -ne 0) {
+                      throw "Scoop-style filtered 7-Zip extraction failed ($scoopExtractExit)."
+                    }
+
+                    $scoopPayload = Join-Path $scoopExtractRoot '$PLUGINSDIR\payload'
+                    if (-not (Test-Path -LiteralPath $scoopPayload -PathType Container)) {
+                      $foundPaths = @(Get-ChildItem -LiteralPath $scoopExtractRoot -Force -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+                        [System.IO.Path]::GetRelativePath($scoopExtractRoot, $_.FullName).Replace('\', '/')
+                      })
+                      throw "Scoop-style filter did not create '$PLUGINSDIR/payload'. Extracted paths: $($foundPaths -join '; ')"
+                    }
+                    Add-Report 'Scoop-style 7-Zip include-filter extraction: PASS.'
+
+                    # Scoop's movedir() invokes robocopy <payload> <destination> /e /move.
+                    $robocopyOutput = & robocopy.exe $scoopPayload $scoopExtractRoot /e /move 2>&1
+                    $robocopyExit = $LASTEXITCODE
+                    $robocopyOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'scoop-movedir-robocopy.log') -Encoding utf8
+                    if ($robocopyExit -ge 8) {
+                      throw "Scoop movedir robocopy simulation failed (exit $robocopyExit)."
+                    }
+                    $movedApp = Join-Path $scoopExtractRoot 'V-Notch.exe'
+                    if (-not (Test-Path -LiteralPath $movedApp -PathType Leaf)) {
+                      throw "Robocopy returned $robocopyExit but V-Notch.exe was not placed in Scoop's destination root."
+                    }
+                    Add-Report "Scoop movedir robocopy simulation: PASS (exit code $robocopyExit)."
+                  }
                 }
                 'QuickPill' {
                   $nsisRoot = Join-Path $targetRoot 'nsis-payload'
