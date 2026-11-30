@@ -55,7 +55,7 @@ jobs:
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
           foreach ($name in @('ffmpeg-forge', 'curio', 'mixtape')) {
-            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\\$name.json"
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
               throw "Required manifest is missing: $source"
             }
@@ -74,18 +74,18 @@ jobs:
             Pop-Location
           }
 
-          $bucketUrl = 'file:///' + $localBucket.Replace('\\', '/')
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
           scoop bucket add kirobucket-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
 
       - name: Validate checkver and forced autoupdate hashes
         shell: pwsh
         env:
-          SCOOP_HOME: ${{ runner.temp }}\\scoop-requested-apps-test
+          SCOOP_HOME: ${{ runner.temp }}\scoop-requested-apps-test
         run: |
           $ErrorActionPreference = 'Stop'
-          $checkver = Join-Path $env:SCOOP_HOME 'apps\\scoop\\current\\bin\\checkver.ps1'
-          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-apps-test\\bucket'
+          $checkver = Join-Path $env:SCOOP_HOME 'apps\scoop\current\bin\checkver.ps1'
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-apps-test\bucket'
           if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
             throw "Scoop checkver script not found: $checkver"
           }
@@ -113,7 +113,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           $persist = Join-Path $env:SCOOP 'persist'
-          $shortcutDir = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Scoop Apps'
+          $shortcutDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
 
           $executables = @(
             @{ App = 'ffmpeg-forge'; Path = 'FFmpegForge.exe'; Shortcut = 'FFmpeg Forge.lnk' },
@@ -122,7 +122,7 @@ jobs:
           )
 
           foreach ($entry in $executables) {
-            $exe = Join-Path (Join-Path $apps "$($entry.App)\\current") $entry.Path
+            $exe = Join-Path (Join-Path $apps "$($entry.App)\current") $entry.Path
             if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
               throw "Expected executable was not extracted: $exe"
             }
@@ -134,9 +134,9 @@ jobs:
           }
 
           $persistentPaths = @(
-            (Join-Path $apps 'ffmpeg-forge\\current\\Settings'),
-            (Join-Path $apps 'curio\\current\\Curio data'),
-            (Join-Path $apps 'mixtape\\current\\data'),
+            (Join-Path $apps 'ffmpeg-forge\current\Settings'),
+            (Join-Path $apps 'curio\current\Curio data'),
+            (Join-Path $apps 'mixtape\current\data'),
             (Join-Path $env:APPDATA 'Mixtape')
           )
           foreach ($path in $persistentPaths) {
@@ -151,9 +151,9 @@ jobs:
           }
 
           $sentinels = @(
-            (Join-Path $persist 'ffmpeg-forge\\Settings\\.scoop-test'),
-            (Join-Path $persist 'curio\\Curio data\\.scoop-test'),
-            (Join-Path $persist 'mixtape\\data\\.scoop-test')
+            (Join-Path $persist 'ffmpeg-forge\Settings\.scoop-test'),
+            (Join-Path $persist 'curio\Curio data\.scoop-test'),
+            (Join-Path $persist 'mixtape\data\.scoop-test')
           )
           foreach ($sentinel in $sentinels) {
             New-Item -ItemType File -Path $sentinel -Force | Out-Null
@@ -173,9 +173,9 @@ jobs:
 
           $persist = Join-Path $env:SCOOP 'persist'
           $sentinels = @(
-            (Join-Path $persist 'ffmpeg-forge\\Settings\\.scoop-test'),
-            (Join-Path $persist 'curio\\Curio data\\.scoop-test'),
-            (Join-Path $persist 'mixtape\\data\\.scoop-test')
+            (Join-Path $persist 'ffmpeg-forge\Settings\.scoop-test'),
+            (Join-Path $persist 'curio\Curio data\.scoop-test'),
+            (Join-Path $persist 'mixtape\data\.scoop-test')
           )
           foreach ($sentinel in $sentinels) {
             if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) {
