@@ -353,40 +353,19 @@ jobs:
                   $listing = & $sevenZip l -slt $installerPath 2>&1
                   if ($LASTEXITCODE -ne 0) { throw '7-Zip could not list the NSIS installer.' }
                   $listing | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-listing.txt') -Encoding utf8
-                  if ($target.Name -eq 'V-Notch') {
-                    Add-Report 'V-Notch 7-Zip listing (last 100 lines):'
-                    $listing | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
-                  }
+
                   $extractOutput = & $sevenZip x $installerPath "-o$extractRoot" '-y' '-bd' 2>&1
                   $exitCode = $LASTEXITCODE
                   $extractOutput | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-extraction.log') -Encoding utf8
-                  if ($target.Name -eq 'V-Notch') {
-                    Add-Report "V-Notch default 7-Zip extraction exit code: $exitCode"
-                    Add-Report 'V-Notch default 7-Zip extraction output:'
-                    $extractOutput | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
-          
-                    $explicitRoot = Join-Path $targetRoot 'explicit-nsis-extraction'
-                    New-Item -ItemType Directory -Path $explicitRoot -Force | Out-Null
-                    $explicitOutput = & $sevenZip x -tNsis $installerPath "-o$explicitRoot" '-y' '-bd' 2>&1
-                    $explicitExit = $LASTEXITCODE
-                    $explicitOutput | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-explicit-nsis-extraction.log') -Encoding utf8
-                    Add-Report "V-Notch explicit -tNsis extraction exit code: $explicitExit"
-                    $explicitOutput | Select-Object -Last 100 | ForEach-Object { Add-Report "  $_" }
-                    $explicitFiles = @(Get-ChildItem -LiteralPath $explicitRoot -File -Recurse -Force | ForEach-Object {
-                      [System.IO.Path]::GetRelativePath($explicitRoot, $_.FullName).Replace('\', '/')
-                    })
-                    Add-Report "V-Notch explicit -tNsis extracted files: $($explicitFiles -join '; ')"
-                  }
                   if ($exitCode -ne 0) { throw "7-Zip NSIS extraction failed ($exitCode)." }
 
                   if ($target.Name -eq 'V-Notch') {
-                    # 2.4.2 embeds the real app as a 7-Zip SFX inside the NSIS installer.
+                    Add-Report 'V-Notch NSIS extraction: checking nested 7-Zip SFX payload.'
                     $pluginDir = Join-Path $extractRoot '$PLUGINSDIR'
                     $nestedExtractor = Join-Path $pluginDir 'extract-payload.exe'
                     if (-not (Test-Path -LiteralPath $nestedExtractor -PathType Leaf)) {
                       throw 'NSIS archive did not expose $PLUGINSDIR/extract-payload.exe.'
                     }
-                    Add-Report 'NSIS outer archive: PASS; extract-payload.exe found.'
 
                     $nestedRoot = Join-Path $targetRoot 'nested-payload'
                     New-Item -ItemType Directory -Path $nestedRoot -Force | Out-Null
@@ -411,7 +390,7 @@ jobs:
                     })
                     Add-Report "Embedded payload extraction: PASS; files: $($nestedFiles -join '; ')"
 
-                    # Prove why the current Scoop extract_dir fails on the outer NSIS layer.
+                    # Reproduce the current Manifest filter and Scoop's robocopy source.
                     $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
                     $manifestExtractDir = [string]$vNotchManifest.extract_dir
                     $filterRoot = Join-Path $targetRoot 'current-manifest-filter'
@@ -420,27 +399,26 @@ jobs:
                     $filterOutput = & $sevenZip x $installerPath "-o$filterRoot" '-xr!*.nsis' '-y' $filterArgument 2>&1
                     $filterExit = $LASTEXITCODE
                     $filterOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'current-manifest-filter.log') -Encoding utf8
-                    Add-Report "Current Manifest filtered outer-archive extraction exit code: $filterExit"
-                    $filterOutput | Select-Object -Last 50 | ForEach-Object { Add-Report "  $_" }
+                    Add-Report "Current Manifest filtered outer extraction exit code: $filterExit"
                     if ($filterExit -ne 0) {
                       throw "Current Manifest 7-Zip filter failed ($filterExit)."
                     }
+
                     $missingSource = Join-Path $filterRoot $manifestExtractDir
                     if (Test-Path -LiteralPath $missingSource -PathType Container) {
-                      throw "Unexpected: current Manifest extract_dir exists after outer NSIS extraction: $missingSource"
+                      throw "Unexpected: current Manifest extract_dir exists: $missingSource"
                     }
-                    Add-Report "Confirmed: current extract_dir '$manifestExtractDir' is absent from the outer NSIS archive."
+                    Add-Report "Confirmed current extract_dir '$manifestExtractDir' is absent from the NSIS outer archive."
 
-                    # This reproduces Scoop's movedir/robocopy step against the missing source.
                     $robocopyOutput = & robocopy.exe $missingSource $filterRoot /e /move 2>&1
                     $robocopyExit = $LASTEXITCODE
                     $robocopyOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'current-manifest-robocopy.log') -Encoding utf8
                     Add-Report "Current Manifest missing-source Robocopy exit code: $robocopyExit"
-                    $robocopyOutput | Select-Object -Last 50 | ForEach-Object { Add-Report "  $_" }
+                    $robocopyOutput | Select-Object -Last 30 | ForEach-Object { Add-Report "  $_" }
                     if ($robocopyExit -lt 8) {
-                      throw "Expected Robocopy failure for missing extract_dir, got exit code $robocopyExit."
+                      throw "Expected Robocopy failure for missing extract_dir, got $robocopyExit."
                     }
-                    Add-Report "Confirmed Scoop failure mechanism: missing extract_dir causes Robocopy error $robocopyExit."
+                    Add-Report "Confirmed Scoop failure mechanism: Robocopy exits $robocopyExit when extract_dir is missing."
                   } else {
                     $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
                     $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
@@ -451,49 +429,6 @@ jobs:
                       throw "Expected exact NSIS path '$expectedRelative'. Found: $($found -join ', ')"
                     }
                     Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
-                  }
-                  }
-                  Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
-                  if ($target.Name -eq 'V-Notch') {
-                    # Reproduce Scoop's exact 7-Zip include filter and movedir operation.
-                    $scoopExtractRoot = Join-Path $targetRoot 'scoop-filter-extraction'
-                    New-Item -ItemType Directory -Path $scoopExtractRoot -Force | Out-Null
-                    $scoopExtractArgs = @(
-                      'x',
-                      $installerPath,
-                      "-o$scoopExtractRoot",
-                      '-xr!*.nsis',
-                      '-y',
-                      '-ir!$PLUGINSDIR\payload\*'
-                    )
-                    $scoopExtractOutput = & $sevenZip @scoopExtractArgs 2>&1
-                    $scoopExtractExit = $LASTEXITCODE
-                    $scoopExtractOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'scoop-filter-extraction.log') -Encoding utf8
-                    if ($scoopExtractExit -ne 0) {
-                      throw "Scoop-style filtered 7-Zip extraction failed ($scoopExtractExit)."
-                    }
-
-                    $scoopPayload = Join-Path $scoopExtractRoot '$PLUGINSDIR\payload'
-                    if (-not (Test-Path -LiteralPath $scoopPayload -PathType Container)) {
-                      $foundPaths = @(Get-ChildItem -LiteralPath $scoopExtractRoot -Force -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
-                        [System.IO.Path]::GetRelativePath($scoopExtractRoot, $_.FullName).Replace('\', '/')
-                      })
-                      throw "Scoop-style filter did not create '$PLUGINSDIR/payload'. Extracted paths: $($foundPaths -join '; ')"
-                    }
-                    Add-Report 'Scoop-style 7-Zip include-filter extraction: PASS.'
-
-                    # Scoop's movedir() invokes robocopy <payload> <destination> /e /move.
-                    $robocopyOutput = & robocopy.exe $scoopPayload $scoopExtractRoot /e /move 2>&1
-                    $robocopyExit = $LASTEXITCODE
-                    $robocopyOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'scoop-movedir-robocopy.log') -Encoding utf8
-                    if ($robocopyExit -ge 8) {
-                      throw "Scoop movedir robocopy simulation failed (exit $robocopyExit)."
-                    }
-                    $movedApp = Join-Path $scoopExtractRoot 'V-Notch.exe'
-                    if (-not (Test-Path -LiteralPath $movedApp -PathType Leaf)) {
-                      throw "Robocopy returned $robocopyExit but V-Notch.exe was not placed in Scoop's destination root."
-                    }
-                    Add-Report "Scoop movedir robocopy simulation: PASS (exit code $robocopyExit)."
                   }
                 }
                 'QuickPill' {
