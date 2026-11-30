@@ -6,7 +6,8 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/Aaronstanley78/FFmpeg-Forge-Desktop/releases/download/3.0.1.2/FFmpegForge-3.0.1.2-Portable.rar",
-            "hash": "c0e955892ad62b9c28216144acc72f106bcf584287771d6e3b8708cc1c38fe03"
+            "hash": "c0e955892ad62b9c28216144acc72f106bcf584287771d6e3b8708cc1c38fe03",
+            "extract_dir": "FFmpeg"
         }
     },
     "bin": [
