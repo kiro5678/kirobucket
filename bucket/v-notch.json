@@ -1,5 +1,5 @@
 {
-    "version": "2.4.2",
+    "version": "2.5",
     "description": "Windows Dynamic Island with media controls, synced lyrics, per-app audio, clipboard, system statistics, privacy indicators, and Spotlight search.",
     "homepage": "https://github.com/w0otdev/V-Notch",
     "license": {
@@ -8,8 +8,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/w0otdev/V-Notch/releases/download/v2.4.2/V-Notch-Setup.exe#/dl.7z",
-            "hash": "483e0ede5a4c05ec04897bfca762c9561975eea40e25786120a82e65a293452d"
+            "url": "https://github.com/w0otdev/V-Notch/releases/download/v2.5/V-Notch-Setup.exe#/dl.7z",
+            "hash": "36f62a9fa8126feb47763fa70c06ae25c9dfe30f8d6912f7a1a8810e4b8939ef"
         }
     },
     "bin": "V-Notch.exe",
