@@ -14,9 +14,10 @@
         "        Move-Item -LiteralPath $legacyPath -Destination $dataPath",
         "    } else {",
         "        $backupPath = Join-Path $persist_dir 'legacy-localappdata'",
-        "        if (-not (Test-Path -LiteralPath $backupPath)) {",
-        "            Move-Item -LiteralPath $legacyPath -Destination $backupPath",
+        "        if (Test-Path -LiteralPath $backupPath) {",
+        "            $backupPath = Join-Path $persist_dir ('legacy-localappdata-' + (Get-Date -Format 'yyyyMMddHHmmssfff'))",
         "        }",
+        "        Move-Item -LiteralPath $legacyPath -Destination $backupPath",
         "    }",
         "}",
         "if (-not (Test-Path -LiteralPath (Join-Path $dir 'ScreenPlus.exe') -PathType Leaf)) { throw 'ScreenPlus.exe was not found in the extracted archive.' }",
@@ -45,6 +46,6 @@
     },
     "notes": [
         "The Start Menu shortcut sets SCREENPLUS_DATA_DIR for this launch only, using this manifest's Scoop persistent data folder. No user-wide environment variable is changed.",
-        "On first install/update, existing %LOCALAPPDATA%\\ScreenPlus data is moved into this manifest's persistent data folder. If that folder already contains data, the legacy folder is retained as legacy-localappdata."
+        "On first install/update, existing %LOCALAPPDATA%\\ScreenPlus data is moved into this manifest's persistent data folder. If that folder already contains data, the legacy folder is kept in a separate legacy-localappdata backup."
     ]
 }
