@@ -1,0 +1,30 @@
+{
+    "version": "1.0.6",
+    "description": "A fast file manager for Windows, written in Rust.",
+    "homepage": "https://rustyfiles.com",
+    "license": "MIT",
+    "notes": "Settings live in the data folder, which Scoop keeps across updates (persist).",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/gelenmedya/rustyfiles/releases/download/v1.0.6/rustyfiles-win-Portable.zip",
+            "hash": "eb12c57b5dc19da13e8d52a1e06d8d1dfff8338f64ef77388cdebfea23582b63"
+        }
+    },
+    "shortcuts": [
+        [
+            "rustyfiles.exe",
+            "rustyfiles"
+        ]
+    ],
+    "persist": "data",
+    "checkver": {
+        "github": "https://github.com/gelenmedya/rustyfiles"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/gelenmedya/rustyfiles/releases/download/v$version/rustyfiles-win-Portable.zip"
+            }
+        }
+    }
+}
