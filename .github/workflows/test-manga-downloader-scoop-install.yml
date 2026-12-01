@@ -161,7 +161,7 @@ jobs:
             $path = Join-Path $manifestDir "$name.json"
             $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
             if ($manifest.version -ne '26.1.0') {
-              throw "$name: unexpected version after autoupdate: $($manifest.version)"
+              throw "${name}: unexpected version after autoupdate: $($manifest.version)"
             }
 
             foreach ($arch in $expected[$name].Keys) {
