@@ -1,17 +1,17 @@
 {
     "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
-    "version": "0.1.925-beta",
+    "version": "0.1.926-beta",
     "description": "Desktop app for running, fine-tuning, and serving local LLMs and diffusion models, including GGUF and MLX.",
     "homepage": "https://unsloth.ai/",
     "license": "AGPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/unslothai/unsloth/releases/download/v0.1.925-beta/Unsloth-Desktop-Windows.exe",
-            "hash": "6d8be9711b78c0df9b6d53a9c6600f2fb45f5c914d4c0eea5c4ed5a6062a006f"
+            "url": "https://github.com/unslothai/unsloth/releases/download/v0.1.926-beta/Unsloth-Desktop-Windows.exe",
+            "hash": "ec7f12b18e836eeea7469625ad62ae4f48e86092261f7fae60c6b8e5c66cbc2a"
         },
         "arm64": {
-            "url": "https://github.com/unslothai/unsloth/releases/download/v0.1.925-beta/Unsloth-Desktop-Windows-ARM64.exe",
-            "hash": "eec158e9dc4ae9bfe486d625240918150fb233be33f6922044cc1d4ed5bf606f"
+            "url": "https://github.com/unslothai/unsloth/releases/download/v0.1.926-beta/Unsloth-Desktop-Windows-ARM64.exe",
+            "hash": "3f0ee849484f55108ac07a25f99930a4be93159fbf9a41b3df3653b8cb56ec91"
         }
     },
     "installer": {
