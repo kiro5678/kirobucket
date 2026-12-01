@@ -123,4 +123,3 @@ jobs:
 
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-ventoy-local-bucket\bucket'
           & $checkver -App ventoy -Dir $manifestDir -ThrowError
-          if ($LASTEXITCODE -ne 0) { throw "Scoop checkver failed with exit code $LASTEXITCODE." }
