@@ -37,8 +37,8 @@ jobs:
           (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
-          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
           scoop --version
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap/version verification failed.' }
 
       - name: Register the candidate manifest as a local bucket
         shell: pwsh
