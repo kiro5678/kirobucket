@@ -1,0 +1,126 @@
+name: Test Ventoy Scoop Manifest
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/ventoy.json'
+      - '.github/workflows/test-ventoy-scoop-install.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/ventoy.json'
+      - '.github/workflows/test-ventoy-scoop-install.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify Ventoy with Scoop
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout candidate bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop into an isolated test root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-ventoy-scoop'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          scoop --version
+
+      - name: Register the candidate manifest as a local bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-ventoy-local-bucket'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\ventoy.json') -Destination $manifestDir
+
+          git -C $localBucket init --initial-branch=master
+          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+          git -C $localBucket config user.name 'GitHub Actions'
+          git -C $localBucket config user.email 'actions@github.com'
+          git -C $localBucket add -- bucket/ventoy.json
+          git -C $localBucket commit -m 'Seed Ventoy candidate manifest'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add kirobucket-ventoy-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local Ventoy test bucket.' }
+
+      - name: Install Ventoy without launching it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install ventoy
+          if ($LASTEXITCODE -ne 0) { throw "Scoop installation failed with exit code $LASTEXITCODE." }
+
+      - name: Verify extracted executables, shortcuts, and persistent files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $current = Join-Path $env:SCOOP 'apps\ventoy\current'
+          $expectedFiles = @(
+            'altexe\Ventoy2Disk_X64.exe',
+            'altexe\VentoyPlugson_x64.exe',
+            'VentoyVlnk.exe'
+          )
+
+          foreach ($relativePath in $expectedFiles) {
+            $path = Join-Path $current $relativePath
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected extracted Ventoy file was not found: $path"
+            }
+            Write-Host "PASS: extracted $relativePath"
+          }
+
+          $persist = Join-Path $env:SCOOP 'persist\ventoy'
+          foreach ($file in @('log.txt', 'Ventoy2Disk.ini')) {
+            $path = Join-Path $persist $file
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected persistent Ventoy file was not created: $path"
+            }
+            Write-Host "PASS: persistent file $file"
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($shortcutName in @('Ventoy2Disk', 'VentoyPlugson', 'VentoyVlnk')) {
+            $path = Join-Path $shortcutRoot "$shortcutName.lnk"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected Scoop shortcut was not created: $path"
+            }
+            Write-Host "PASS: Start Menu shortcut $shortcutName"
+          }
+
+          @(
+            'Scoop installed Ventoy successfully and verified the official ZIP archive hash.'
+            'All expected 64-bit executables were extracted beneath apps\ventoy\current.'
+            'Both persistent files and all three Start Menu shortcuts were created.'
+            'No Ventoy executable was launched and no USB disk was modified.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Validate checkver against the upstream GitHub release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver script was not found: $checkver"
+          }
+
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-ventoy-local-bucket\bucket'
+          & $checkver -App ventoy -Dir $manifestDir -ThrowError
+          if ($LASTEXITCODE -ne 0) { throw "Scoop checkver failed with exit code $LASTEXITCODE." }
