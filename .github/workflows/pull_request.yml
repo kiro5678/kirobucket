@@ -115,8 +115,8 @@ jobs:
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
             @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
-            @{ Name = 'screenplus-github'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk' },
-            @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk' }
+            @{ Name = 'screenplus-github'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk'; Launcher = 'ScreenPlus-Scoop.cmd' },
+            @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk'; Launcher = 'ScreenPlus-Scoop.cmd' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
@@ -139,6 +139,25 @@ jobs:
             if (-not $shortcut) {
               throw "Start Menu shortcut is missing for $($app.Name): $($app.Shortcut)"
             }
+            if ($app.Launcher) {
+              $launcherPath = Join-Path $prefix $app.Launcher
+              if (-not (Test-Path -LiteralPath $launcherPath -PathType Leaf)) {
+                throw "ScreenPlus launcher is missing for $($app.Name): $launcherPath"
+              }
+              $persistData = Join-Path $env:SCOOP "persist\$($app.Name)\data"
+              if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+                throw "ScreenPlus persistent data directory is missing for $($app.Name): $persistData"
+              }
+              $launcherContent = Get-Content -LiteralPath $launcherPath -Raw
+              if ($launcherContent -notmatch [regex]::Escape($persistData)) {
+                throw "ScreenPlus launcher for $($app.Name) does not target its own persistent data folder."
+              }
+              $shortcutShell = New-Object -ComObject WScript.Shell
+              $shortcutTarget = $shortcutShell.CreateShortcut($shortcut.FullName).TargetPath
+              if ([System.IO.Path]::GetFileName($shortcutTarget) -ne $app.Launcher) {
+                throw "ScreenPlus shortcut for $($app.Name) does not launch its Scoop wrapper."
+              }
+            }
             Write-Host "PASS: $($app.Name) -> $($executable.FullName)"
           }
 
@@ -156,14 +175,9 @@ jobs:
             }
           }
 
-          $screenPrefix = (& scoop prefix screenplus-github | Out-String).Trim()
-          $screenData = Join-Path $env:SCOOP 'persist\screenplus-github\data'
-          if (-not (Test-Path -LiteralPath $screenData -PathType Container)) {
-            throw 'ScreenPlus persistent data directory is missing.'
-          }
           $configuredData = [Environment]::GetEnvironmentVariable('SCREENPLUS_DATA_DIR', 'User')
-          if (-not [string]::Equals($configuredData, $screenData, [StringComparison]::OrdinalIgnoreCase)) {
-            throw "SCREENPLUS_DATA_DIR does not point to Scoop persist. Actual: $configuredData; expected: $screenData"
+          if ($configuredData -match '\\persist\\screenplus-(github|gitlab)\\data$') {
+            throw "ScreenPlus must not leave a user-wide SCREENPLUS_DATA_DIR value behind: $configuredData"
           }
           'All requested manifests installed and validated without starting the applications.' |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
