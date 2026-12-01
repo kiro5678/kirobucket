@@ -135,3 +135,43 @@ jobs:
             Write-Host "Running checkver for $name"
             & $checkver -App $name -Dir $manifestDir -ThrowError
           }
+
+      - name: Test autoupdate URLs and checksum extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-manga-downloader-local\bucket'
+          $expected = @{
+            'manga-downloader' = @{
+              '32bit' = '60eced16f3c5facb64c36fbb270663b943b9de4c50424347a59d3cd5de01d1bb'
+              '64bit' = '3e0246c41417c2257c466732f34b25cbcd32d5cb3f9c0e8546c48d1c83a278be'
+              'arm64' = '896ceac540ec6341015fdc219518cdae759f6f17f0a8dad2d9b81c102ddc41fe'
+            }
+            'manga-downloader-gui' = @{
+              '64bit' = '8ca5d5ea5545f127ea0203b2cc4c6b5d30876041b66676ec3e055c943bc78941'
+              'arm64' = '24284254f449a2c36580f4f87dbeec274ba075530e85cd2715fcea9ef9ebd4b0'
+            }
+          }
+
+          foreach ($name in @('manga-downloader', 'manga-downloader-gui')) {
+            Write-Host "Forcing checkver/autoupdate for $name"
+            & $checkver -App $name -Dir $manifestDir -ForceUpdate -Update -ThrowError
+
+            $path = Join-Path $manifestDir "$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            if ($manifest.version -ne '26.1.0') {
+              throw "$name: unexpected version after autoupdate: $($manifest.version)"
+            }
+
+            foreach ($arch in $expected[$name].Keys) {
+              $actual = $manifest.architecture.$arch.hash
+              if ($actual -ne $expected[$name][$arch]) {
+                throw "$name [$arch]: autoupdate checksum mismatch. Expected $($expected[$name][$arch]), got $actual"
+              }
+              Write-Host "PASS: $name [$arch] hash resolved from the upstream SHA256SUMS file"
+            }
+          }
+
+          'Scoop refreshed both manifests using the upstream checksum files.' |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
