@@ -524,14 +524,14 @@ The order/download page is already represented by 13 manifests; creating them ag
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [astel](../bucket/astel.json) | 26.11 | 878.7 KiB | 2026-10-10 | Encrypted password manager for Windows. | [Homepage](https://github.com/turkaysoft/astel) |
-| [encryphix](../bucket/encryphix.json) | 26.11 | 724.9 KiB | 2026-10-10 | AES-256 file and folder encryption utility for Windows. | [Homepage](https://github.com/turkaysoft/encryphix) |
-| [turkaysoft-glow](../bucket/turkaysoft-glow.json) | 26.14 | 1.9 MiB | 2026-10-16 | Advanced system analysis software for Windows. | [Homepage](https://github.com/turkaysoft/glow) |
-| [vcardix](../bucket/vcardix.json) | 26.11 | 833.7 KiB | 2026-10-10 | Contact manager and converter for vCard, CSV, and JSON files. | [Homepage](https://github.com/turkaysoft/vcardix) |
-| [vimera](../bucket/vimera.json) | 26.11 | 702.4 KiB | 2026-10-10 | File and text hash analysis and verification tool for Windows. | [Homepage](https://github.com/turkaysoft/vimera) |
-| [walpa](../bucket/walpa.json) | 26.10 | 736.7 KiB | 2026-10-10 | Lossless raster icon recoloring tool for Windows. | [Homepage](https://github.com/turkaysoft/walpa) |
-| [yamira](../bucket/yamira.json) | 26.11 | 667.5 KiB | 2026-10-10 | USB drive protection tool for Windows. | [Homepage](https://github.com/turkaysoft/yamira) |
-| [zafuse](../bucket/zafuse.json) | 26.12 | 731.5 KiB | 2026-10-10 | INI file analysis tool for finding inconsistencies across configuration files. | [Homepage](https://github.com/turkaysoft/zafuse) |
+| [astel-turkaysoft](../bucket/astel-turkaysoft.json) | 26.11 | 878.7 KiB | 2026-10-10 | Encrypted password manager for Windows. | [Homepage](https://github.com/turkaysoft/astel) |
+| [encryphix-turkaysoft](../bucket/encryphix-turkaysoft.json) | 26.11 | 724.9 KiB | 2026-10-10 | AES-256 file and folder encryption utility for Windows. | [Homepage](https://github.com/turkaysoft/encryphix) |
+| [glow-turkaysoft](../bucket/glow-turkaysoft.json) | 26.14 | 1.9 MiB | 2026-10-16 | Advanced system analysis software for Windows. | [Homepage](https://github.com/turkaysoft/glow) |
+| [vcardix-turkaysoft](../bucket/vcardix-turkaysoft.json) | 26.11 | 833.7 KiB | 2026-10-10 | Contact manager and converter for vCard, CSV, and JSON files. | [Homepage](https://github.com/turkaysoft/vcardix) |
+| [vimera-turkaysoft](../bucket/vimera-turkaysoft.json) | 26.11 | 702.4 KiB | 2026-10-10 | File and text hash analysis and verification tool for Windows. | [Homepage](https://github.com/turkaysoft/vimera) |
+| [walpa-turkaysoft](../bucket/walpa-turkaysoft.json) | 26.10 | 736.7 KiB | 2026-10-10 | Lossless raster icon recoloring tool for Windows. | [Homepage](https://github.com/turkaysoft/walpa) |
+| [yamira-turkaysoft](../bucket/yamira-turkaysoft.json) | 26.11 | 667.5 KiB | 2026-10-10 | USB drive protection tool for Windows. | [Homepage](https://github.com/turkaysoft/yamira) |
+| [zafuse-turkaysoft](../bucket/zafuse-turkaysoft.json) | 26.12 | 731.5 KiB | 2026-10-10 | INI file analysis tool for finding inconsistencies across configuration files. | [Homepage](https://github.com/turkaysoft/zafuse) |
 | **TOTAL DOWNLOAD SIZE** | — | **7.05 MiB** | — | — | — |
 
 <a id="aurelitec-suite"></a>

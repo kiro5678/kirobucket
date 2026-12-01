@@ -236,7 +236,7 @@
 | [windows-input-monitoring-tests-thiojoe](../bucket/windows-input-monitoring-tests-thiojoe.json) | 1.0.0 | 30.0 KiB | 2025-01-27 | Test Windows keyboard input monitoring methods, including Raw Input, low-level hooks, and window messages. | [Homepage](https://github.com/ThioJoe/Windows-Input-Monitoring-Tests) |
 | [withdo](../bucket/withdo.json) | 0.15.0 | 16.5 MiB | 2026-11-05 | Local-first AI task manager and desktop assistant with agent integrations. | [Homepage](https://github.com/QingYunA/withdo) |
 | [xfetch](../bucket/xfetch.json) | 1.0.1 | 64bit: 8.3 MiB | 2026-10-25 | A customizable system information fetch tool. | [Homepage](https://xfetch-cli.github.io/web/) |
-| [zafuse](../bucket/zafuse.json) | 26.12 | 731.5 KiB | 2026-10-10 | INI file analysis tool for finding inconsistencies across configuration files. | [Homepage](https://github.com/turkaysoft/zafuse) |
+| [zafuse-turkaysoft](../bucket/zafuse-turkaysoft.json) | 26.12 | 731.5 KiB | 2026-10-10 | INI file analysis tool for finding inconsistencies across configuration files. | [Homepage](https://github.com/turkaysoft/zafuse) |
 
 ## Disk Monitor
 
@@ -373,7 +373,7 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [sordum-streams-remover](../bucket/sordum-streams-remover.json) | 1.0 | 383.6 KiB | 2018-12-13 | Utility for removing Zone.Identifier alternate data streams from downloaded Windows files. | [Homepage](https://www.sordum.org/11263/streams-remover-v1-0/) |
 | [take-ownership](../bucket/take-ownership.json) | 11.1.1.869 | 2.3 MiB | 2025-04-07 | Portable utility that can add or remove a Take Ownership context-menu action. | [Homepage](https://rizonesoft.com/gdm_downloads/take-ownership/) |
 | [softwareok-thisismyfile](../bucket/softwareok-thisismyfile.json) | 4.51 | 64bit: 382.8 KiB | 2026-04-24 | Unlock or delete locked and protected files. | [Homepage](https://www.softwareok.com/?Download=ThisIsMyFile) |
-| [vcardix](../bucket/vcardix.json) | 26.11 | 833.7 KiB | 2026-10-10 | Contact manager and converter for vCard, CSV, and JSON files. | [Homepage](https://github.com/turkaysoft/vcardix) |
+| [vcardix-turkaysoft](../bucket/vcardix-turkaysoft.json) | 26.11 | 833.7 KiB | 2026-10-10 | Contact manager and converter for vCard, CSV, and JSON files. | [Homepage](https://github.com/turkaysoft/vcardix) |
 | [vovsoft-compare-two-lists](../bucket/vovsoft-compare-two-lists.json) | 1.7 | 2.6 MiB | 2026-08-13 | Portable edition of Vovsoft Compare Two Lists. | [Homepage](https://vovsoft.com/software/compare-two-lists/) |
 | [vovsoft-copy-files-into-multiple-folders](../bucket/vovsoft-copy-files-into-multiple-folders.json) | 7.6 | 5.1 MiB | 2026-08-13 | Portable edition of Vovsoft Copy Files Into Multiple Folders. | [Homepage](https://vovsoft.com/software/copy-files-into-multiple-folders/) |
 | [vovsoft-create-multiple-folders](../bucket/vovsoft-create-multiple-folders.json) | 1.0 | 2.5 MiB | 2026-10-16 | Portable edition of Vovsoft Create Multiple Folders. | [Homepage](https://vovsoft.com/software/create-multiple-folders/) |
@@ -575,7 +575,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [vovsoft-watermark-image](../bucket/vovsoft-watermark-image.json) | 2.1 | 2.1 MiB | 2026-08-13 | Portable edition of Vovsoft Watermark Image. | [Homepage](https://vovsoft.com/software/watermark-image/) |
 | [vovsoft-watermark-video](../bucket/vovsoft-watermark-video.json) | 2.2 | 26.4 MiB | 2026-08-13 | Portable edition of Vovsoft Watermark Video. | [Homepage](https://vovsoft.com/software/watermark-video/) |
 | [vovsoft-webp-converter](../bucket/vovsoft-webp-converter.json) | 2.1 | 38.6 MiB | 2026-08-13 | Portable edition of Vovsoft WEBP Converter. | [Homepage](https://vovsoft.com/software/webp-converter/) |
-| [walpa](../bucket/walpa.json) | 26.10 | 736.7 KiB | 2026-10-10 | Lossless raster icon recoloring tool for Windows. | [Homepage](https://github.com/turkaysoft/walpa) |
+| [walpa-turkaysoft](../bucket/walpa-turkaysoft.json) | 26.10 | 736.7 KiB | 2026-10-10 | Lossless raster icon recoloring tool for Windows. | [Homepage](https://github.com/turkaysoft/walpa) |
 | [zint](../bucket/zint.json) | 2.16.0 | — | — | Zint is a suite of programs to allow easy encoding of data in any of the wide range of public domain barcode standards and to allow integration of this capability into your own programs. | [Homepage](https://sourceforge.net/projects/zint/) |
 
 ## Keyboard & Language
@@ -1076,7 +1076,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [2faguard](../bucket/2faguard.json) | 1.8.4 | 64bit: 67.1 MiB | 2026-10-10 | A modern and secure Windows app for managing your 2FA authentication codes. | [Homepage](https://2faguard.app/) |
-| [astel](../bucket/astel.json) | 26.11 | 878.7 KiB | 2026-10-10 | Encrypted password manager for Windows. | [Homepage](https://github.com/turkaysoft/astel) |
+| [astel-turkaysoft](../bucket/astel-turkaysoft.json) | 26.11 | 878.7 KiB | 2026-10-10 | Encrypted password manager for Windows. | [Homepage](https://github.com/turkaysoft/astel) |
 | [Auslogics-anti-malware](../bucket/Auslogics-anti-malware.json) | 1.23.0.4 | 16.0 MiB | 2026-05-19 | Malware scanning and protection utility | [Homepage](https://www.auslogics.com/en/software/anti-malware/) |
 | [fastsigcheck-thiojoe](../bucket/fastsigcheck-thiojoe.json) | 1.0.1 | 42.9 KiB | 2024-06-24 | Verify embedded Windows Authenticode signatures through the native WinVerifyTrust API. | [Homepage](https://github.com/ThioJoe/FastSigCheck) |
 | [fibratus](../bucket/fibratus.json) | 3.1.1 | — | 2026-08-19 | Windows endpoint security sensor for real-time kernel telemetry, threat detection, memory scanning, and forensics. | [Homepage](https://fibratus.io/) |
@@ -1085,7 +1085,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [dgreadiness](../bucket/dgreadiness.json) | 3.6 | 31.7 KiB | 2025-02-14 | Device Guard and Credential Guard hardware readiness tool | [Homepage](https://www.microsoft.com/en-us/download/details.aspx?id=53337) |
 | [easylpac](../bucket/easylpac.json) | 0.8.1.1 | 64bit: 21.9 MiB | 2026-08-23 | lpac GUI Frontend | [Homepage](https://github.com/creamlike1024/EasyLPAC) |
 | [ef-checksum-manager](../bucket/ef-checksum-manager.json) | 26.10 | 64bit: 1.9 MiB | 2026-08-24 | Creates and verifies file checksums, including SFV/CRC32, MD5, BLAKE3, and SHA-family formats. | [Homepage](https://efsoftware.com/cm/e.htm) |
-| [encryphix](../bucket/encryphix.json) | 26.11 | 724.9 KiB | 2026-10-10 | AES-256 file and folder encryption utility for Windows. | [Homepage](https://github.com/turkaysoft/encryphix) |
+| [encryphix-turkaysoft](../bucket/encryphix-turkaysoft.json) | 26.11 | 724.9 KiB | 2026-10-10 | AES-256 file and folder encryption utility for Windows. | [Homepage](https://github.com/turkaysoft/encryphix) |
 | [grc-leaktest](../bucket/grc-leaktest.json) | 2008.03.13 | 25.0 KiB | 2008-03-13 | GRC LeakTest: Legacy outbound-firewall leakage test utility. | [Homepage](https://www.grc.com/lt/leaktest.htm) |
 | [grc-securable](../bucket/grc-securable.json) | 2013.02.22 | 119.4 KiB | 2013-02-22 | GRC SecurAble: Reports processor support for 64-bit instructions, hardware DEP/NX, and virtualization. | [Homepage](https://www.grc.com/securable.htm) |
 | [grc-unplug-n-pray](../bucket/grc-unplug-n-pray.json) | 2001.12.28 | 32.4 KiB | 2001-12-28 | GRC UnPlug n' Pray: Legacy utility for checking and enabling/disabling the historical Windows UPnP service. | [Homepage](https://www.grc.com/unpnp/unpnp.htm) |
@@ -1111,13 +1111,13 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [sordum-webcam-on-off](../bucket/sordum-webcam-on-off.json) | 1.4 | 478.0 KiB | 2026-02-25 | A simple app that allows you to turn your webcam on or off. | [Homepage](https://www.sordum.org/webcam-on-off) |
 | [unquar](../bucket/unquar.json) | 1.26.4.12 | 64bit: 9.9 MiB / 32bit: 7.5 MiB | 2026-04-12 | Portable utility for analyzing and safely extracting files from antivirus quarantine stores. | [Homepage](https://www.unquar.com/) |
 | [veracrypt](../bucket/veracrypt.json) | 1.26.30 | 64bit: 40.5 MiB / arm64: 40.5 MiB | 2026-10-25 | Open-source disk encryption software for creating and mounting encrypted volumes. | [Homepage](https://veracrypt.io/) |
-| [vimera](../bucket/vimera.json) | 26.11 | 702.4 KiB | 2026-10-10 | File and text hash analysis and verification tool for Windows. | [Homepage](https://github.com/turkaysoft/vimera) |
+| [vimera-turkaysoft](../bucket/vimera-turkaysoft.json) | 26.11 | 702.4 KiB | 2026-10-10 | File and text hash analysis and verification tool for Windows. | [Homepage](https://github.com/turkaysoft/vimera) |
 | [virustotal-context-menu](../bucket/virustotal-context-menu.json) | 2.0.0 | 10.9 MiB | 2025-02-23 | Portable Windows context-menu utility for scanning files with VirusTotal | [Homepage](https://github.com/Genbox/VirusTotalContextMenu) |
 | [virustotal-uploader](../bucket/virustotal-uploader.json) | 0.2.1 | 544.4 KiB | 2023-02-19 | Open-source WinForms application for uploading files to VirusTotal | [Homepage](https://github.com/SamuelTulach/VirusTotalUploader) |
 | [vovsoft-cryptocurrency-tracker](../bucket/vovsoft-cryptocurrency-tracker.json) | 2.4 | 3.7 MiB | 2026-08-13 | Portable edition of Vovsoft Cryptocurrency Tracker. | [Homepage](https://vovsoft.com/software/cryptocurrency-tracker/) |
 | [vovsoft-file-checksum-calculator](../bucket/vovsoft-file-checksum-calculator.json) | 2.5 | 2.9 MiB | 2026-08-13 | Portable edition of Vovsoft File Checksum Calculator. | [Homepage](https://vovsoft.com/software/file-checksum-calculator/) |
 | [vovsoft-password-generator](../bucket/vovsoft-password-generator.json) | 2.2 | 2.0 MiB | 2026-08-13 | Portable edition of Vovsoft Password Generator. | [Homepage](https://vovsoft.com/software/password-generator/) |
-| [yamira](../bucket/yamira.json) | 26.11 | 667.5 KiB | 2026-10-10 | USB drive protection tool for Windows. | [Homepage](https://github.com/turkaysoft/yamira) |
+| [yamira-turkaysoft](../bucket/yamira-turkaysoft.json) | 26.11 | 667.5 KiB | 2026-10-10 | USB drive protection tool for Windows. | [Homepage](https://github.com/turkaysoft/yamira) |
 | [oo-safeerase](../bucket/oo-safeerase.json) | 22.0.26169 | — | — | Securely erase files, folders, and storage devices. | [Homepage](https://www.oo-software.com/en/safeerase-hard-drive-data-secure-deletion) |
 | [screenlight](../bucket/screenlight.json) | 0.1.0 | 64bit: 433.4 KiB | 2026-11-21 | Windows privacy monitor that detects screen recording, screenshots, keyboard reading, and simulated input. | [Homepage](https://github.com/Zephkek/ScreenLight) |
 
@@ -1275,7 +1275,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [taskexplorer](../bucket/taskexplorer.json) | 2.0.1 | 64bit: 17.8 MiB | 2026-10-12 | Advanced process and system monitoring tool | [Homepage](https://github.com/DavidXanatos/TaskExplorer) |
 | [test-architecture-speed-thiojoe](../bucket/test-architecture-speed-thiojoe.json) | 1.0.0 | 64bit: 85.1 KiB / 32bit: 55.3 KiB | 2024-12-06 | Benchmark x86 and x64 executable performance across linked lists, allocations, strings, binary trees, and dictionaries; includes a results comparer. | [Homepage](https://github.com/ThioJoe/Test-Architecture-Speed) |
 | [thio-background-app-notifier](../bucket/thio-background-app-notifier.json) | 1.4.1 | 273.8 KiB | 2026-07-28 | Lightweight Windows tool that notifies you about new auto-starting background services and scheduled tasks. | [Homepage](https://github.com/ThioJoe/Thio-Background-App-Notifier) |
-| [turkaysoft-glow](../bucket/turkaysoft-glow.json) | 26.14 | 1.9 MiB | 2026-10-16 | Advanced system analysis software for Windows. | [Homepage](https://github.com/turkaysoft/glow) |
+| [glow-turkaysoft](../bucket/glow-turkaysoft.json) | 26.14 | 1.9 MiB | 2026-10-16 | Advanced system analysis software for Windows. | [Homepage](https://github.com/turkaysoft/glow) |
 | [uefitool](../bucket/uefitool.json) | A76 | 64bit: 6.8 MiB / 32bit: 5.1 MiB | 2026-10-24 | UEFITool is a viewer and editor of firmware images conforming to UEFI Platform Interface (PI) Specifications. | [Homepage](https://github.com/LongSoft/UEFITool) |
 | [universal-intel-chipset-device-updater](../bucket/universal-intel-chipset-device-updater.json) | 2026.09.0019 | 750.2 KiB | 2026-09-09 | Automatically detects Intel chipset hardware and installs the latest matching INF files with safety checks. | [Homepage](https://github.com/FirstEverTech/Universal-Intel-Chipset-Updater) |
 | [universal-intel-wifi-bt-updater](../bucket/universal-intel-wifi-bt-updater.json) | 2026.07.0008 | 739.4 KiB | 2026-07-01 | Automatically detects Intel Wi-Fi and Bluetooth hardware and installs the latest matching official drivers. | [Homepage](https://github.com/FirstEverTech/Universal-Intel-WiFi-BT-Updater) |
