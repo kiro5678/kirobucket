@@ -1,0 +1,177 @@
+name: Test Manga Downloader Scoop Manifests
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/manga-downloader.json'
+      - 'bucket/manga-downloader-gui.json'
+      - '.github/workflows/test-manga-downloader-scoop-install.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/manga-downloader.json'
+      - 'bucket/manga-downloader-gui.json'
+      - '.github/workflows/test-manga-downloader-scoop-install.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify Manga Downloader manifests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout candidate bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop into an isolated test root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-manga-downloader-scoop'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          scoop --version
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap or version verification failed.' }
+
+      - name: Register the candidate manifests as a local bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-manga-downloader-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+
+          foreach ($name in @('manga-downloader', 'manga-downloader-gui')) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Missing candidate manifest: $source"
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          git -C $localBucket init --initial-branch=master
+          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+          git -C $localBucket config user.name 'GitHub Actions'
+          git -C $localBucket config user.email 'actions@github.com'
+          git -C $localBucket add -- bucket
+          git -C $localBucket commit -m 'Seed Manga Downloader candidate manifests'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add kirobucket-manga-downloader-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+
+      - name: Install the CLI and GUI packages without launching the GUI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          scoop install manga-downloader
+          if ($LASTEXITCODE -ne 0) { throw "Manga Downloader CLI install failed with exit code $LASTEXITCODE." }
+
+          scoop install manga-downloader-gui
+          if ($LASTEXITCODE -ne 0) { throw "Manga Downloader GUI install failed with exit code $LASTEXITCODE." }
+
+      - name: Verify extracted binaries, CLI shim, and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = Join-Path $env:SCOOP 'apps'
+          $cli = Join-Path $apps 'manga-downloader\current\manga-downloader.exe'
+          $gui = Join-Path $apps 'manga-downloader-gui\current\manga-downloader-gui.exe'
+
+          foreach ($path in @($cli, $gui)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected extracted executable was not found: $path"
+            }
+            Write-Host "PASS: extracted $path"
+          }
+
+          $cliShim = Join-Path $env:SCOOP 'shims\manga-downloader.exe'
+          if (-not (Test-Path -LiteralPath $cliShim -PathType Leaf)) {
+            throw "Scoop CLI shim was not created: $cliShim"
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($shortcutName in @('Manga Downloader CLI', 'Manga Downloader')) {
+            $path = Join-Path $shortcutRoot "$shortcutName.lnk"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected Start Menu shortcut was not created: $path"
+            }
+            Write-Host "PASS: Start Menu shortcut $shortcutName"
+          }
+
+          # --help is a local CLI smoke test; it does not contact manga sites or download content.
+          & $cli --help *> $null
+          if ($LASTEXITCODE -ne 0) { throw "CLI --help failed with exit code $LASTEXITCODE." }
+
+          @(
+            'Scoop installed the CLI and GUI ZIP packages successfully.'
+            'Both expected executables were extracted under their Scoop current links.'
+            'The CLI shim and both Start Menu shortcuts were created.'
+            'The CLI --help smoke test passed; the GUI was not launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Validate checkver for both manifests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver script was not found: $checkver"
+          }
+
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-manga-downloader-local\bucket'
+          foreach ($name in @('manga-downloader', 'manga-downloader-gui')) {
+            Write-Host "Running checkver for $name"
+            & $checkver -App $name -Dir $manifestDir -ThrowError
+          }
+
+      - name: Test autoupdate URLs and checksum extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-manga-downloader-local\bucket'
+          $expected = @{
+            'manga-downloader' = @{
+              '32bit' = '60eced16f3c5facb64c36fbb270663b943b9de4c50424347a59d3cd5de01d1bb'
+              '64bit' = '3e0246c41417c2257c466732f34b25cbcd32d5cb3f9c0e8546c48d1c83a278be'
+              'arm64' = '896ceac540ec6341015fdc219518cdae759f6f17f0a8dad2d9b81c102ddc41fe'
+            }
+            'manga-downloader-gui' = @{
+              '64bit' = '8ca5d5ea5545f127ea0203b2cc4c6b5d30876041b66676ec3e055c943bc78941'
+              'arm64' = '24284254f449a2c36580f4f87dbeec274ba075530e85cd2715fcea9ef9ebd4b0'
+            }
+          }
+
+          foreach ($name in @('manga-downloader', 'manga-downloader-gui')) {
+            Write-Host "Forcing checkver/autoupdate for $name"
+            & $checkver -App $name -Dir $manifestDir -ForceUpdate -Update -ThrowError
+
+            $path = Join-Path $manifestDir "$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            if ($manifest.version -ne '26.1.0') {
+              throw "${name}: unexpected version after autoupdate: $($manifest.version)"
+            }
+
+            foreach ($arch in $expected[$name].Keys) {
+              $actual = $manifest.architecture.$arch.hash
+              if ($actual -ne $expected[$name][$arch]) {
+                throw "$name [$arch]: autoupdate checksum mismatch. Expected $($expected[$name][$arch]), got $actual"
+              }
+              Write-Host "PASS: $name [$arch] hash resolved from the upstream SHA256SUMS file"
+            }
+          }
+
+          'Scoop refreshed both manifests using the upstream checksum files.' |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
