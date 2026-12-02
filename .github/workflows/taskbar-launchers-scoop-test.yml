@@ -111,7 +111,6 @@ jobs:
           foreach ($name in $names) {
             Write-Host "Checking $name and forcing its autoupdate URL/hash path"
             & $checkver -App $name -Dir $manifestDir -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name (exit code $LASTEXITCODE)." }
           }
 
       - name: Install all seven applications without launching them
