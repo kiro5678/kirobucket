@@ -32,7 +32,7 @@
         "Profiles"
     ],
     "checkver": {
-        "github": "rod-trent/TaskFolder"
+        "github": "https://github.com/rod-trent/TaskFolder"
     },
     "autoupdate": {
         "url": "https://github.com/rod-trent/TaskFolder/releases/download/v$version/TaskFolder.exe"
