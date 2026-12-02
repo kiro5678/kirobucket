@@ -20,9 +20,7 @@
         ]
     ],
     "suggest": {
-        ".NET 10 Desktop Runtime": [
-            "extras/windowsdesktop-runtime-lts"
-        ]
+        ".NET 10 Desktop Runtime": "extras/windowsdesktop-runtime-lts"
     },
     "checkver": {
         "github": "https://github.com/w0otdev/V-Notch"
