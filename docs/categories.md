@@ -401,6 +401,7 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [phials](../bucket/phials.json) | 0.1.21 | — | — | Local-first file manager, workspace, and editor. | [Homepage](https://phials.phoundry.app/) |
 | [arke](../bucket/arke.json) | 0.7.3 | — | — | Fast Windows file explorer with tabs, split panes, indexed search, previews, and optional Explorer integration. | [Homepage](https://github.com/Koimsurai/Arke) |
 | [atlas-filemanager](../bucket/atlas-filemanager.json) | 0.1.6-beta.3 | 64bit: 38.4 MiB | 2026-11-14 | Native, GPU-accelerated, local-first file manager for Windows. | [Homepage](https://github.com/neondeex/atlas-filemanager) |
 | [doublecmd](../bucket/doublecmd.json) | 1.2.9 | 64bit: — / 32bit: — | — | A cross-platform open-source file manager with two panels side by side. | [Homepage](https://doublecmd.sourceforge.io/) |
@@ -1153,6 +1154,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [multi-matter-pro](../bucket/multi-matter-pro.json) | 1.0.0 | — | — | Batch-format, copy, verify, and safely eject multiple USB and SD-card drives. | [Homepage](https://github.com/audiophyleproductions/Multi-Matter) |
 | [Auslogics-disk-defrag](../bucket/Auslogics-disk-defrag.json) | 12.3.0.1 | 25.6 MiB | 2026-08-03 | Auslogics Disk Defrag hard-drive defragmenter | [Homepage](https://www.auslogics.com/en/software/disk-defrag/) |
 | [Auslogics-disk-defrag-ultimate](../bucket/Auslogics-disk-defrag-ultimate.json) | 4.13.0.3 | 15.8 MiB | 2025-11-27 | Disk defragmentation and optimization utility | [Homepage](https://www.auslogics.com/en/software/disk-defrag-ultimate/) |
 | [carbon-cd](../bucket/carbon-cd.json) | 1.0.8 | 1.4 MiB | 2023-09-29 | Portable CD cloning and disc-image utility. | [Homepage](https://rizonesoft.com/downloads/carbon-cd/) |
