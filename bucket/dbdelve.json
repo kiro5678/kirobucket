@@ -12,7 +12,8 @@
                     "dbdelve.exe",
                     "DBDelve"
                 ]
-            ]
+            ],
+            "extract_dir": "dbdelve-$version-windows-x86_64"
         }
     },
     "checkver": {
@@ -33,7 +34,8 @@
                     "url": "https://api.github.com/repos/ShayanAbbas1/dbdelve/releases/tags/v$version",
                     "jsonpath": "$.assets[?(@.name == 'dbdelve-$version-windows-x86_64.zip')].digest",
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
-                }
+                },
+                "extract_dir": "dbdelve-$version-windows-x86_64"
             }
         }
     },
