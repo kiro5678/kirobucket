@@ -3,7 +3,7 @@
     "description": "Fluent Windows taskbar group launcher with customizable flyouts, hover support, and nested groups.",
     "homepage": "https://github.com/Mun1to/TaskbarGroupsFluent",
     "license": "MIT",
-    "url": "https://github.com/Mun1to/TaskbarGroupsFluent/releases/download/v$version/TaskbarGroupsFluent-Setup.exe",
+    "url": "https://github.com/Mun1to/TaskbarGroupsFluent/releases/download/v1.10.12/TaskbarGroupsFluent-Setup.exe",
     "hash": "527365c9b77361f70612583f34b2f537b2481f01429b721c51ff524a45bca39a",
     "innosetup": true,
     "bin": "TaskbarGroups.App.exe",
