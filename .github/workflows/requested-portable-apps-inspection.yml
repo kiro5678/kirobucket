@@ -66,10 +66,10 @@ jobs:
             },
             @{
               Name = 'Wingetix'
-              File = 'Wingetix.1.1.1.exe'
-              Url = 'https://github.com/joselyky/Wingetix/releases/download/v1.1.1/Wingetix.1.1.1.exe'
-              Sha256 = 'bef8aacca5bed13919d8cd0fffe33084374e11efb8d39947fd97cda045307c03'
-              MainExe = 'Wingetix.1.1.1.exe'
+              File = 'Wingetix.1.2.1.exe'
+              Url = 'https://github.com/joselyky/Wingetix/releases/download/v1.2.1/Wingetix.1.2.1.exe'
+              Sha256 = 'd4a8ac4d95a4c4018b17382aaf3c072af3b1e21a172612be92125b42178323c6'
+              MainExe = 'Wingetix.1.2.1.exe'
               Archive = $false
             }
           )
