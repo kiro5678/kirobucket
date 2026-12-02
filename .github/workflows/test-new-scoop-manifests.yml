@@ -136,10 +136,3 @@ jobs:
           }
           Write-Host 'PASS: all three packages installed/extracted. No program was launched.'
 
-      - name: Upload autoupdate test copies
-        if: always()
-        uses: actions/upload-artifact@430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: scoop-autoupdate-test-copies
-          path: ${{ runner.temp }}/autoupdate-manifest-tests
-          if-no-files-found: ignore
