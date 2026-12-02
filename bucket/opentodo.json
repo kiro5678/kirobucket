@@ -7,12 +7,10 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/OpenTodoApp/OpenTodo/releases/download/v1.13.3/opentodo-windows-amd64.exe",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "hash": "4074dfa17dee7a6181c7cdb4f94dd92897938804cb24d6474bf49d36b92427b5"
         }
     },
-    "pre_install": [
-        "Set-Content -LiteralPath (Join-Path $dir 'opentodo.cmd') -Value \"@echo off`r`ncd /d `\"%~dp0`\"`r`n`\"%~dp0opentodo-windows-amd64.exe`\" %*\" -Encoding ascii"
-    ],
+    "pre_install": "Set-Content -LiteralPath (Join-Path $dir 'opentodo.cmd') -Value \"@echo off`r`ncd /d `\"%~dp0`\"`r`n`\"%~dp0opentodo-windows-amd64.exe`\" %*\" -Encoding ascii",
     "persist": "data",
     "bin": [
         [
