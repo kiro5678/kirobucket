@@ -7,7 +7,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/IMakeCoolShit/NotPad/releases/download/v1.0.1/NotPad-1.0.1-setup.exe",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "hash": "f5401114ad865ac033720d4357e099c2cb67a2bb11e5968d2bc38e652a6c2399"
         }
     },
     "innosetup": true,
