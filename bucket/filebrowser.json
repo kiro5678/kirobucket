@@ -1,21 +1,26 @@
 {
-    "version": "2.63.23",
-    "description": "Self-hosted web file manager for managing files in a specified directory.",
-    "homepage": "https://github.com/filebrowser/filebrowser",
+    "version": "2.1.0",
+    "description": "Self-hosted web-based file manager and server (FileBrowser Quantum).",
+    "homepage": "https://github.com/gtsteffaniak/filebrowser",
     "license": "Apache-2.0",
-    "url": "https://github.com/filebrowser/filebrowser/releases/download/v2.63.23/windows-amd64-filebrowser.zip",
-    "hash": "fdb1d86dfafff8b3861867c7797ce786570013088678e03de17cfd9476c72384",
+    "url": "https://github.com/gtsteffaniak/filebrowser/releases/download/v2.1.0-stable/filebrowser.exe",
+    "hash": "653637b683be14633d1fa8fb3e79d066a0d048f2fd17a5d8989649b68c57e2b4",
     "bin": "filebrowser.exe",
+    "persist": [
+        "filebrowser.sqlite",
+        "config.yaml"
+    ],
     "checkver": {
-        "url": "https://api.github.com/repos/filebrowser/filebrowser/releases/latest",
+        "url": "https://api.github.com/repos/gtsteffaniak/filebrowser/releases/latest",
         "jsonpath": "$.tag_name",
-        "regex": "^v(?<version>[\\d.]+)$"
+        "regex": "^v(?<version>[\\d.]+)-stable$"
     },
     "autoupdate": {
-        "url": "https://github.com/filebrowser/filebrowser/releases/download/v$version/windows-amd64-filebrowser.zip"
+        "url": "https://github.com/gtsteffaniak/filebrowser/releases/download/v$version-stable/filebrowser.exe"
     },
     "notes": [
-        "SECURITY WARNING: Upstream archived this project on 2026-09-01 and announced that no further releases or security fixes are planned.",
-        "Upstream documents unresolved command-execution and session/JWT risks. Keep command runners/hooks disabled, do not expose the service directly to the public internet, use independent authentication in front of it, and run it with least privilege and access limited to the intended files."
+        "This is the FileBrowser Quantum project at gtsteffaniak/filebrowser, not the separate filebrowser/filebrowser project.",
+        "This is a command-line web server, not a native desktop GUI. Run filebrowser --help for command-line options; a Start Menu shortcut is intentionally not created.",
+        "Scoop persists the SQLite database and config.yaml across upgrades and uninstallations."
     ]
 }
