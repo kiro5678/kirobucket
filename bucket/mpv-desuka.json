@@ -29,16 +29,16 @@
             "$asset = $release.assets | Where-Object { $_.name -match '^mpv-desuka-v[\\d.]+-ajn-v[\\d.]+-full\\.7z$' } | Select-Object -First 1 -ExpandProperty name",
             "if ($asset) { $asset }"
         ],
-        "regex": "^mpv-desuka-v(?<version>[\\d.]+)-ajn-v(?<ajnVersion>[\\d.]+)-full\\.7z$"
+        "regex": "^mpv-desuka-v(?<version>[\\d.]+)-ajn-v(?<ajnversion>[\\d.]+)-full\\.7z$"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/AlwaysBorderRadius/mpv-desuka/releases/download/v$version/mpv-desuka-v$version-ajn-v$matchAjnVersion-full.7z",
+                "url": "https://github.com/AlwaysBorderRadius/mpv-desuka/releases/download/v$version/mpv-desuka-v$version-ajn-v$matchAjnversion-full.7z",
                 "hash": {
                     "mode": "json",
                     "url": "https://api.github.com/repos/AlwaysBorderRadius/mpv-desuka/releases/tags/v$version",
-                    "jsonpath": "$.assets[?(@.name == 'mpv-desuka-v$version-ajn-v$matchAjnVersion-full.7z')].digest",
+                    "jsonpath": "$.assets[?(@.name == 'mpv-desuka-v$version-ajn-v$matchAjnversion-full.7z')].digest",
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
             }
