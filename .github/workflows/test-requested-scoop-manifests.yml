@@ -14,6 +14,7 @@ on:
       - "bucket/scribe.json"
       - "bucket/folder-icon-maker.json"
       - "bucket/wingetix.json"
+      - "bucket/filebrowser.json"
   pull_request:
     branches:
       - master
@@ -27,6 +28,7 @@ on:
       - "bucket/scribe.json"
       - "bucket/folder-icon-maker.json"
       - "bucket/wingetix.json"
+      - "bucket/filebrowser.json"
 
 permissions:
   contents: read
@@ -69,7 +71,8 @@ jobs:
             'screenlight',
             'scribe',
             'folder-icon-maker',
-            'wingetix'
+            'wingetix',
+            'filebrowser'
           )
           foreach ($name in $names) {
             $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -95,7 +98,7 @@ jobs:
           scoop bucket add kirobucket-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local candidate bucket.' }
 
-      - name: Install the eight applications without launching them
+      - name: Install the nine applications without launching them
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -107,7 +110,8 @@ jobs:
             'screenlight',
             'scribe',
             'folder-icon-maker',
-            'wingetix'
+            'wingetix',
+            'filebrowser'
           )
           foreach ($name in $names) {
             Write-Host "Scoop install $name"
@@ -121,14 +125,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           $checks = @(
-            @{ Name = 'FileFerret'; App = 'fileferret'; RelativePath = 'FileFerret-Portable-1.8.0.exe' },
+            @{ Name = 'FileFerret'; App = 'fileferret'; RelativePath = 'FileFerret-Portable-1.12.1.exe' },
             @{ Name = 'Legacy Router Opener'; App = 'legacy-router-opener-alaa7hany'; RelativePath = 'legacy-router-opener.exe' },
             @{ Name = 'WinOrbit'; App = 'winorbit-mahadi-siraj'; RelativePath = 'WinOrbit.exe' },
             @{ Name = 'GAMING TWEAKS'; App = 'gaming-tweaks-hamsypg'; RelativePath = 'Launcher.bat' },
             @{ Name = 'ScreenLight'; App = 'screenlight'; RelativePath = 'ScreenLight.exe' },
             @{ Name = 'Scribe launcher'; App = 'scribe'; RelativePath = 'scribe.cmd' },
             @{ Name = 'Folder Icon Maker'; App = 'folder-icon-maker'; RelativePath = 'FolderIconMaker.exe' },
-            @{ Name = 'Wingetix'; App = 'wingetix'; RelativePath = 'Wingetix.exe' }
+            @{ Name = 'Wingetix'; App = 'wingetix'; RelativePath = 'Wingetix.exe' },
+            @{ Name = 'FileBrowser Quantum'; App = 'filebrowser'; RelativePath = 'filebrowser.exe' }
           )
 
           foreach ($check in $checks) {
@@ -181,8 +186,8 @@ jobs:
           Write-Host "PASS: WinOrbit Data persistence path is present: $winOrbitData"
 
           @(
-            'Scoop installed all eight manifests successfully.'
-            'All eight expected entry points were found beneath their current links.'
+            'Scoop installed all nine manifests successfully.'
+            'All nine expected entry points were found beneath their current links.'
             'WinOrbit and Scribe persistent data paths are present.'
             'No application executable or tweak launcher was started.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
@@ -197,7 +202,7 @@ jobs:
           }
 
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-local-test\bucket'
-          foreach ($name in @('fileferret','legacy-router-opener-alaa7hany','winorbit-mahadi-siraj','gaming-tweaks-hamsypg','screenlight','scribe','folder-icon-maker','wingetix')) {
+          foreach ($name in @('fileferret','legacy-router-opener-alaa7hany','winorbit-mahadi-siraj','gaming-tweaks-hamsypg','screenlight','scribe','folder-icon-maker','wingetix','filebrowser')) {
             Write-Host "Running checkver.ps1 for $name"
             & $checkver -App $name -Dir $manifestDir -ThrowError
           }
