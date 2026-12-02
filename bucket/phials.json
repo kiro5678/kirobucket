@@ -5,7 +5,7 @@
     "license": "Freeware",
     "architecture": {
         "64bit": {
-            "url": "https://phoundry-releases-a9zht.sevalla.storage/phials/$version/Phials_$version_x64-setup.exe#/dl.7z",
+            "url": "https://phoundry-releases-a9zht.sevalla.storage/phials/0.1.21/Phials_0.1.21_x64-setup.exe#/dl.7z",
             "hash": "72101f60cc2eb2f5e30fe18c9ba9648ce9463e548e027cc5f2cdff832af79d41",
             "extract_dir": "$_39_"
         }
