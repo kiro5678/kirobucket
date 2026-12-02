@@ -14,7 +14,7 @@
     ],
     "persist": "config",
     "checkver": {
-        "github": "cristiancastineiras/AppStack"
+        "github": "https://github.com/cristiancastineiras/AppStack"
     },
     "autoupdate": {
         "url": "https://github.com/cristiancastineiras/AppStack/releases/download/v$version/AppStackClassic-portable.exe"
