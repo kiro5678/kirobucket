@@ -36,5 +36,11 @@
     "notes": [
         "Multi-Matter Pro is source-available but is not released under an OSI-approved open-source licence; its free-use licence restricts redistribution.",
         "Formatting permanently erases data on the selected drives. Verify each drive selection and keep backups before starting a job."
+    ],
+    "pre_install": [
+        "$payload = Get-ChildItem -LiteralPath $dir -Directory | Where-Object { $_.Name -match '^Multi-Matter-Pro-v[\\d.]+-win-x64$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'MultiMatterPro.exe') -PathType Leaf) } | Select-Object -First 1",
+        "if (-not $payload) { throw 'Could not locate MultiMatterPro.exe in the extracted x64 release folder.' }",
+        "Get-ChildItem -LiteralPath $payload.FullName -Force | ForEach-Object { Move-Item -LiteralPath $_.FullName -Destination $dir -Force }",
+        "Remove-Item -LiteralPath $payload.FullName -Recurse -Force"
     ]
 }
