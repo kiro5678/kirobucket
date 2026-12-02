@@ -8,7 +8,7 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/audiophyleproductions/Multi-Matter/releases/download/pro-v$version/Multi-Matter-Pro-v$version-win-x64.zip",
+            "url": "https://github.com/audiophyleproductions/Multi-Matter/releases/download/pro-v1.0.0/Multi-Matter-Pro-v1.0.0-win-x64.zip",
             "hash": "e965d57e5bf033311f9b132b7f4223a1f739ca7e69944e88db6268c1259c5492"
         }
     },
