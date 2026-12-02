@@ -40,14 +40,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'requested-portable-apps'
           New-Item -ItemType Directory -Path $root -Force | Out-Null
           $targets = @(
-            @{
-              Name = 'ScreenLight'
-              File = 'ScreenLight-0.1.0-portable.zip'
-              Url = 'https://github.com/Zephkek/ScreenLight/releases/download/v0.1.0/ScreenLight-0.1.0-portable.zip'
-              Sha256 = 'ade9f7bd8af02c8cac295251ab483f50bb152a0eb63384787ebfb6a362213fd8'
-              MainExe = 'ScreenLight.exe'
-              Archive = $true
-            },
+
             @{
               Name = 'FolderIconMaker'
               File = 'FolderIconMaker-1.3.0.zip'
@@ -76,12 +69,14 @@ jobs:
 
           $summary = [System.Collections.Generic.List[string]]::new()
           $summary.Add('# Requested portable assets inspection')
+$summary.Add('ScreenLight skipped: upstream v0.1.0 currently publishes no downloadable release assets.')
           $summary.Add('')
 
           foreach ($target in $targets) {
             $folder = Join-Path $root $target.Name
             New-Item -ItemType Directory -Path $folder -Force | Out-Null
             $download = Join-Path $folder $target.File
+  Write-Host "Inspecting $($target.Name) from $($target.Url)"
             Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 1200
 
             $actual = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
