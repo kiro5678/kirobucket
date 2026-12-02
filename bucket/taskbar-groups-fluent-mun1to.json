@@ -14,7 +14,7 @@
         ]
     ],
     "checkver": {
-        "github": "Mun1to/TaskbarGroupsFluent"
+        "github": "https://github.com/Mun1to/TaskbarGroupsFluent"
     },
     "autoupdate": {
         "url": "https://github.com/Mun1to/TaskbarGroupsFluent/releases/download/v$version/TaskbarGroupsFluent-Setup.exe"
