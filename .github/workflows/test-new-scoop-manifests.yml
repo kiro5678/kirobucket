@@ -90,6 +90,7 @@ jobs:
           if (-not $?) { throw 'Multi-Matter Pro checkver -Update returned a failure.' }
           $matterUpdated = Get-Content -LiteralPath $matterCopy -Raw | ConvertFrom-Json
           if ($matterUpdated.version -ne '1.0.0') { throw "Unexpected Multi-Matter Pro version: $($matterUpdated.version)" }
+          if ($matterUpdated.architecture.'64bit'.url -notlike '*pro-v1.0.0*' -or $matterUpdated.architecture.'64bit'.url -match '\$version') { throw 'Multi-Matter Pro autoupdate did not resolve the URL template to the release version.' }
           if ($matterUpdated.architecture.'64bit'.hash -notmatch '^(?:sha256:)?e965d57e5bf033311f9b132b7f4223a1f739ca7e69944e88db6268c1259c5492$') { throw "Unexpected Multi-Matter Pro SHA-256: $($matterUpdated.architecture.'64bit'.hash)" }
           Write-Host 'PASS: Multi-Matter Pro updated URL/hash from the official GitHub release API.'
 
