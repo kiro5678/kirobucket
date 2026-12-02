@@ -120,6 +120,25 @@ jobs:
           Write-Host "EXTRACTED_FILE_COUNT=$($files.Count)"
           $files | Select-Object -First 100 | ForEach-Object { Write-Host "EXTRACTED_FILE=$($_.FullName.Substring($extractRoot.Length).TrimStart('\')) SIZE=$($_.Length)" }
 
+          $payloadRoot = Join-Path $extractRoot '$_39_'
+          $payloadExe = Join-Path $payloadRoot 'Phials.exe'
+          if (Test-Path -LiteralPath $payloadExe -PathType Leaf) {
+            $payloadInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($payloadExe)
+            Write-Host "PAYLOAD_EXE=$payloadExe"
+            Write-Host "PAYLOAD_PRODUCT=$($payloadInfo.ProductName)"
+            Write-Host "PAYLOAD_FILE_VERSION=$($payloadInfo.FileVersion)"
+            $installIni = Join-Path $payloadRoot 'phials-install.ini'
+            $releaseJson = Join-Path $payloadRoot 'phials-release.json'
+            if (Test-Path -LiteralPath $installIni) {
+              Write-Host "INSTALL_INI=$((Get-Content -LiteralPath $installIni -Raw).Trim())"
+            }
+            if (Test-Path -LiteralPath $releaseJson) {
+              Write-Host "RELEASE_JSON=$((Get-Content -LiteralPath $releaseJson -Raw).Trim())"
+            }
+          } else {
+            Write-Warning "The expected application entry point was not found at $payloadExe"
+          }
+
           # Try the repository's pinned Inno Setup unpacker as a read-only fallback.
           $helperUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip'
           $helperHash = '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd'
@@ -152,6 +171,9 @@ jobs:
             "- Setup was not executed or installed."
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-          if ($listExit -ne 0 -and $innoExit -ne 0) {
+          if ($listExit -ne 0 -and $extractExit -ne 0 -and $innoExit -ne 0) {
             throw 'Neither 7-Zip nor innounp could successfully inspect/extract the setup.'
+          }
+          if ($extractExit -eq 0 -and $files.Count -gt 0 -and (Test-Path -LiteralPath $payloadExe -PathType Leaf)) {
+            Write-Host 'PASS: 7-Zip extracted the NSIS payload and found Phials.exe. innounp failure is expected for non-Inno installers.'
           }
