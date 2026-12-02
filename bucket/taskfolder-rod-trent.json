@@ -21,7 +21,6 @@
         [
             "TaskFolder.exe",
             "TaskFolder",
-            "",
             "--portable"
         ]
     ],
