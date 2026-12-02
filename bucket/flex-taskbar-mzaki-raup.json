@@ -14,7 +14,7 @@
     ],
     "persist": "FlexTaskbarData",
     "checkver": {
-        "github": "mzaki-raup/flex-taskbar"
+        "github": "https://github.com/mzaki-raup/flex-taskbar"
     },
     "autoupdate": {
         "url": "https://github.com/mzaki-raup/flex-taskbar/releases/download/v$version/FlexTaskbar.exe"
