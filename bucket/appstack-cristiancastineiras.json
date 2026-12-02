@@ -3,7 +3,7 @@
     "description": "Native Rust and Win32 launcher for taskbar app groups, nested subgroups, and customizable popups.",
     "homepage": "https://github.com/cristiancastineiras/AppStack",
     "license": "MIT",
-    "url": "https://github.com/cristiancastineiras/AppStack/releases/download/v$version/AppStackClassic-portable.exe",
+    "url": "https://github.com/cristiancastineiras/AppStack/releases/download/v1.2.0/AppStackClassic-portable.exe",
     "hash": "631bf2ae6bc9585c0550e23d27e387da62f27c51c701ab023db9ec912645f3b9",
     "bin": "AppStackClassic-portable.exe",
     "shortcuts": [
