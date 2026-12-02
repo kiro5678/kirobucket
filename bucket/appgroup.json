@@ -3,7 +3,7 @@
     "description": "Organize, customize, and launch app groups from the Windows taskbar.",
     "homepage": "https://github.com/iandiv/AppGroup",
     "license": "MIT",
-    "url": "https://github.com/iandiv/AppGroup/releases/download/v$version/AppGroup_v$version.win-x64-Bundled.zip",
+    "url": "https://github.com/iandiv/AppGroup/releases/download/v1.6.0/AppGroup_v1.6.0.win-x64-Bundled.zip",
     "hash": "9a98a8c7101eff049f177e75ff7459421fd7b8458fab5ea4524441c53e0e8685",
     "persist": "config",
     "bin": "AppGroup.exe",
