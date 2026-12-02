@@ -13,7 +13,7 @@
                     "DBDelve"
                 ]
             ],
-            "extract_dir": "dbdelve-$version-windows-x86_64"
+            "extract_dir": "dbdelve-0.8.0-windows-x86_64"
         }
     },
     "checkver": {
