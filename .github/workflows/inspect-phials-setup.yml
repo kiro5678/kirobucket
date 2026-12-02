@@ -1,0 +1,157 @@
+name: Inspect Phials Windows Setup
+
+on:
+  push:
+    branches:
+      - inspect-phials-official-download
+    paths:
+      - ".github/workflows/inspect-phials-setup.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download the current official Windows x64 setup
+        id: target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = 'https://phoundry-releases-a9zht.sevalla.storage/phials/0.1.21/Phials_0.1.21_x64-setup.exe'
+          $path = Join-Path $env:RUNNER_TEMP 'Phials_0.1.21_x64-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $path -MaximumRedirection 10 -TimeoutSec 900
+          $item = Get-Item -LiteralPath $path
+          if ($item.Length -lt 10000000) { throw "Unexpectedly small setup file: $($item.Length) bytes" }
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          $signature = Get-AuthenticodeSignature -LiteralPath $path
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($path)
+          Write-Host "FILE=$($item.Name)"
+          Write-Host "SIZE=$($item.Length)"
+          Write-Host "SHA256=$hash"
+          Write-Host "AUTHENTICODE=$($signature.Status)"
+          Write-Host "SIGNER=$($signature.SignerCertificate.Subject)"
+          Write-Host "PRODUCT=$($info.ProductName)"
+          Write-Host "FILE_VERSION=$($info.FileVersion)"
+          "installer_path=$path" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          @(
+            "## Phials setup metadata"
+            ""
+            "- Version: 0.1.21"
+            "- Size: $($item.Length) bytes"
+            "- SHA-256: $hash"
+            "- Authenticode: $($signature.Status)"
+            "- Signer: $($signature.SignerCertificate.Subject)"
+            "- The setup file was not executed."
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Identify installer using Detect It Easy
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          TARGET_SHA256: ${{ steps.target.outputs.sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'kirobucket-installer-inspector'; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers $headers -TimeoutSec 60
+          $asset = $release.assets | Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip$' } | Select-Object -First 1
+          if (-not $asset) { throw 'Detect It Easy x64 portable archive was not found.' }
+          $toolZip = Join-Path $env:RUNNER_TEMP $asset.name
+          $toolDir = Join-Path $env:RUNNER_TEMP 'die-tool'
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $toolZip -MaximumRedirection 10 -TimeoutSec 300
+          if ($asset.digest -match '^sha256:(?<hash>[a-f0-9]{64})$') {
+            $actual = (Get-FileHash -LiteralPath $toolZip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $Matches.hash) { throw 'Detect It Easy tool archive hash mismatch.' }
+          }
+          Expand-Archive -LiteralPath $toolZip -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe not found in the portable Detect It Easy archive.' }
+          $output = @(& $diec.FullName -d -u -b -a $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $exitCode = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host "DIE=$_"}
+          if ($exitCode -ne 0 -or $output.Count -eq 0) { throw "Detect It Easy scan failed with exit code $exitCode." }
+          $output | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'phials-die-report.txt') -Encoding utf8
+          @(
+            "## Detect It Easy"
+            ""
+            "- Release: $($release.tag_name)"
+            "- Target SHA-256: $env:TARGET_SHA256"
+            ""
+            $output
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Test archive extraction without running setup
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
+          if (-not $sevenZip) {
+            foreach ($candidate in @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe")) {
+              if (Test-Path -LiteralPath $candidate) { $sevenZip = $candidate; break }
+            }
+          }
+          if (-not $sevenZip) {
+            choco install 7zip.install --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install the 7-Zip inspection utility.' }
+            $sevenZip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (-not $sevenZip) { throw '7z.exe not found after installing the inspection utility.' }
+
+          $listing = & $sevenZip l -slt $env:INSTALLER_PATH 2>&1
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'phials-7zip-listing.txt') -Encoding utf8
+          Write-Host "7ZIP_LIST_EXIT=$listExit"
+          $listing | Select-Object -First 100 | ForEach-Object { Write-Host "7ZIP_LIST=$_"}
+          $extractRoot = Join-Path $env:RUNNER_TEMP 'phials-7zip-extracted'
+          New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
+          $extractOutput = & $sevenZip x $env:INSTALLER_PATH "-o$extractRoot" -y -bd 2>&1
+          $extractExit = $LASTEXITCODE
+          $extractOutput | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'phials-7zip-extraction.txt') -Encoding utf8
+          Write-Host "7ZIP_EXTRACT_EXIT=$extractExit"
+          $extractOutput | Select-Object -Last 80 | ForEach-Object { Write-Host "7ZIP_EXTRACT=$_"}
+          $files = @(Get-ChildItem -LiteralPath $extractRoot -File -Recurse -ErrorAction SilentlyContinue)
+          Write-Host "EXTRACTED_FILE_COUNT=$($files.Count)"
+          $files | Select-Object -First 100 | ForEach-Object { Write-Host "EXTRACTED_FILE=$($_.FullName.Substring($extractRoot.Length).TrimStart('\')) SIZE=$($_.Length)" }
+
+          # Try the repository's pinned Inno Setup unpacker as a read-only fallback.
+          $helperUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip'
+          $helperHash = '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd'
+          $helperZip = Join-Path $env:RUNNER_TEMP 'innounp-helper.zip'
+          $helperRoot = Join-Path $env:RUNNER_TEMP 'innounp-helper'
+          Invoke-WebRequest -Uri $helperUrl -OutFile $helperZip -MaximumRedirection 5 -TimeoutSec 120
+          $helperActual = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperActual -ne $helperHash) { throw 'Pinned innounp helper archive hash mismatch.' }
+          Expand-Archive -LiteralPath $helperZip -DestinationPath $helperRoot -Force
+          $innounp = Get-ChildItem -LiteralPath $helperRoot -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'Pinned innounp.exe not found.' }
+          $innoRoot = Join-Path $env:RUNNER_TEMP 'phials-innounp-extracted'
+          New-Item -ItemType Directory -Path $innoRoot -Force | Out-Null
+          $innoOutput = & $innounp.FullName '-x' "-d$innoRoot" $env:INSTALLER_PATH '-y' '-c{app}' 2>&1
+          $innoExit = $LASTEXITCODE
+          Write-Host "INNOUNP_EXIT=$innoExit"
+          $innoOutput | Select-Object -Last 80 | ForEach-Object { Write-Host "INNOUNP=$_"}
+          $innoFiles = @(Get-ChildItem -LiteralPath $innoRoot -File -Recurse -ErrorAction SilentlyContinue)
+          Write-Host "INNOUNP_FILE_COUNT=$($innoFiles.Count)"
+          $innoFiles | Select-Object -First 100 | ForEach-Object { Write-Host "INNOUNP_FILE=$($_.FullName.Substring($innoRoot.Length).TrimStart('\')) SIZE=$($_.Length)" }
+
+          @(
+            "## Extraction attempts"
+            ""
+            "- 7-Zip list exit: $listExit"
+            "- 7-Zip extraction exit: $extractExit"
+            "- 7-Zip extracted files: $($files.Count)"
+            "- innounp extraction exit: $innoExit"
+            "- innounp extracted files: $($innoFiles.Count)"
+            "- Setup was not executed or installed."
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          if ($listExit -ne 0 -and $innoExit -ne 0) {
+            throw 'Neither 7-Zip nor innounp could successfully inspect/extract the setup.'
+          }
