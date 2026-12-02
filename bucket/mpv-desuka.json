@@ -44,5 +44,5 @@
             }
         }
     },
-    "notes": "The bundled components retain their own licenses; see THIRD-PARTY-NOTICES.md in the distribution."
+    "notes": "Use the Full portable archive, not the patch archive: it includes the AnimeJaNai base. Scoop extracts the mpv desuka folder and persists portable_config across updates."
 }

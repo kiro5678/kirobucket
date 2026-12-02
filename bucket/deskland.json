@@ -37,5 +37,5 @@
             }
         }
     },
-    "notes": "Requires Microsoft Edge WebView2 Runtime. The original NSIS setup installs it when missing; the Scoop extraction does not run that bootstrapper. Settings and logs are stored in %LOCALAPPDATA%\\DesklandPreview."
+    "notes": "Scoop extracts the NSIS payload into the Scoop app directory and does not run the setup bootstrapper. Microsoft Edge WebView2 Runtime must already be installed. Application settings and cache remain under %LOCALAPPDATA%\\DesklandPreview; NSIS registry registration and its bundled WebView2 bootstrapper are intentionally skipped."
 }

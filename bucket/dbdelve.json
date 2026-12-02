@@ -39,5 +39,5 @@
             }
         }
     },
-    "notes": "The portable build stores connections and query history in %APPDATA%\\dbdelve; passwords are stored in Windows Credential Manager."
+    "notes": "The Windows ZIP is portable and has a versioned top-level folder, extracted with extract_dir. Connections and query history remain in %APPDATA%\\dbdelve; passwords are stored in Windows Credential Manager."
 }

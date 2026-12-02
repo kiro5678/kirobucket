@@ -38,5 +38,5 @@
             }
         }
     },
-    "notes": "The standalone executable is used directly; the upstream install.ps1 is intentionally not run because it changes the default file manager association."
+    "notes": "The upstream standalone EXE is used directly. Do not run upstream install.ps1: it installs outside Scoop and changes the default file-manager association. The upstream project currently documents Windows 11 testing."
 }
