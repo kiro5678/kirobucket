@@ -37,7 +37,7 @@ jobs:
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
           scoop install 7zip
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install the 7-Zip extraction helper.' }
+          if (-not $?) { throw 'Could not install the 7-Zip extraction helper.' }
 
       - name: Validate JSON and checkver for all three apps
         shell: pwsh
@@ -53,7 +53,7 @@ jobs:
             if (-not $manifest.version) { throw "Manifest version missing: $name" }
             Write-Host "Checkver: $name"
             & $checkver -App $manifestPath -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
+            if (-not $?) { throw "checkver failed for $name." }
           }
 
       - name: Exercise autoupdate definitions using temporary outdated copies
@@ -73,7 +73,7 @@ jobs:
           $phials | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $phialsCopy -Encoding utf8
           Write-Host 'Testing Phials autoupdate from version 0.1.20.'
           & $checkver -App $phialsCopy -Update -ThrowError
-          if ($LASTEXITCODE -ne 0) { throw 'Phials checkver -Update returned a failure.' }
+          if (-not $?) { throw 'Phials checkver -Update returned a failure.' }
           $phialsUpdated = Get-Content -LiteralPath $phialsCopy -Raw | ConvertFrom-Json
           if ($phialsUpdated.version -ne '0.1.21') { throw "Unexpected Phials version: $($phialsUpdated.version)" }
           if ($phialsUpdated.architecture.'64bit'.hash -eq ('0' * 64)) { throw 'Phials autoupdate did not replace the test SHA-256.' }
@@ -87,7 +87,7 @@ jobs:
           $matter | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $matterCopy -Encoding utf8
           Write-Host 'Testing Multi-Matter Pro autoupdate from version 0.9.9.'
           & $checkver -App $matterCopy -Update -ThrowError
-          if ($LASTEXITCODE -ne 0) { throw 'Multi-Matter Pro checkver -Update returned a failure.' }
+          if (-not $?) { throw 'Multi-Matter Pro checkver -Update returned a failure.' }
           $matterUpdated = Get-Content -LiteralPath $matterCopy -Raw | ConvertFrom-Json
           if ($matterUpdated.version -ne '1.0.0') { throw "Unexpected Multi-Matter Pro version: $($matterUpdated.version)" }
           if ($matterUpdated.architecture.'64bit'.hash -notmatch '^(?:sha256:)?e965d57e5bf033311f9b132b7f4223a1f739ca7e69944e88db6268c1259c5492$') { throw "Unexpected Multi-Matter Pro SHA-256: $($matterUpdated.architecture.'64bit'.hash)" }
@@ -103,7 +103,7 @@ jobs:
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing from $manifestPath"
             scoop install $manifestPath
-            if ($LASTEXITCODE -ne 0) { throw "Scoop install/extraction failed for $name." }
+            if (-not $?) { throw "Scoop install/extraction failed for $name." }
           }
 
       - name: Verify extracted executables and shortcuts
