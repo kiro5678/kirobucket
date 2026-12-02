@@ -17,8 +17,7 @@
                     "AnimeJaNaiManager.exe",
                     "AnimeJaNai Manager"
                 ]
-            ],
-            "persist": "portable_config"
+            ]
         }
     },
     "checkver": {
@@ -44,5 +43,6 @@
             }
         }
     },
-    "notes": "Use the Full portable archive, not the patch archive: it includes the AnimeJaNai base. Scoop extracts the mpv desuka folder and persists portable_config across updates."
+    "notes": "Use the Full portable archive, not the patch archive: it includes the AnimeJaNai base. Scoop extracts the mpv desuka folder and persists portable_config across updates.",
+    "persist": "portable_config"
 }
