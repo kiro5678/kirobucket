@@ -1,0 +1,151 @@
+name: V-Notch Scoop Install Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/v-notch.json"
+      - ".github/workflows/v-notch-scoop-install-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install, verify, and uninstall V-Notch with Scoop
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop in an isolated test root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-v-notch-test'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop --version
+
+      - name: Validate the V-Notch manifest and PowerShell hook
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\v-notch.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+
+          if ($manifest.version -ne '2.5') {
+            throw "Unexpected V-Notch version: $($manifest.version)"
+          }
+          if ($manifest.architecture.'64bit'.hash -ne '36f62a9fa8126feb47763fa70c06ae25c9dfe30f8d6912f7a1a8810e4b8939ef') {
+            throw 'The V-Notch 2.5 SHA-256 does not match the verified upstream release asset.'
+          }
+          if ($manifest.suggest.'.NET 10 Desktop Runtime' -ne 'extras/windowsdesktop-runtime-lts') {
+            throw 'The V-Notch .NET 10 Desktop Runtime suggestion is incorrect.'
+          }
+
+          $script = @($manifest.pre_install) -join [Environment]::NewLine
+          if ([string]::IsNullOrWhiteSpace($script)) {
+            throw 'The V-Notch pre_install hook is missing.'
+          }
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseInput(
+            $script,
+            [ref]$tokens,
+            [ref]$errors
+          )
+          if ($errors.Count -gt 0) {
+            $details = $errors | ForEach-Object { "$($_.Extent.StartLineNumber): $($_.Message)" }
+            throw "V-Notch pre_install PowerShell syntax validation failed: $($details -join '; ')"
+          }
+
+          Write-Host "PASS: V-Notch $($manifest.version) manifest and pre_install syntax."
+          "Validated manifest version: $($manifest.version)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Install V-Notch from the checked-out manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\v-notch.json'
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop install failed for V-Notch (exit code $LASTEXITCODE)."
+          }
+
+      - name: Verify extracted application, shims, and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $appDir = Join-Path $env:SCOOP 'apps\v-notch\current'
+          foreach ($relativePath in @('V-Notch.exe', 'vnotch_rust.dll')) {
+            $path = Join-Path $appDir $relativePath
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Required V-Notch application file is missing: $path"
+            }
+            Write-Host "PASS: $relativePath"
+          }
+
+          $pluginDir = Join-Path $appDir '$PLUGINSDIR'
+          if (Test-Path -LiteralPath $pluginDir) {
+            throw "Temporary NSIS payload directory remains after installation: $pluginDir"
+          }
+
+          foreach ($shimName in @('V-Notch.shim', 'V-Notch.exe')) {
+            $shimPath = Join-Path $env:SCOOP "shims\$shimName"
+            if (-not (Test-Path -LiteralPath $shimPath -PathType Leaf)) {
+              throw "Expected Scoop shim component is missing: $shimPath"
+            }
+            Write-Host "PASS: $shimName"
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'V-Notch.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcut) {
+            throw 'V-Notch Start Menu shortcut was not created.'
+          }
+
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutTarget = $shell.CreateShortcut($shortcut.FullName).TargetPath
+          if ($shortcutTarget -ne (Join-Path $appDir 'V-Notch.exe')) {
+            throw "V-Notch shortcut target mismatch: $shortcutTarget"
+          }
+
+          @(
+            '## V-Notch Scoop installation'
+            ''
+            '- Scoop installed V-Notch from the repository manifest.'
+            '- V-Notch.exe and vnotch_rust.dll exist under apps\v-notch\current.'
+            '- Both Scoop shim files were created.'
+            '- The V-Notch Start Menu shortcut points to the current application executable.'
+            '- The temporary $PLUGINSDIR directory was removed.'
+            '- The application was not launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Uninstall V-Notch
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            $appPath = Join-Path $env:SCOOP 'apps\v-notch'
+            if (Test-Path -LiteralPath $appPath -PathType Container) {
+              scoop uninstall v-notch
+              if ($LASTEXITCODE -ne 0) {
+                throw "Scoop uninstall failed for V-Notch (exit code $LASTEXITCODE)."
+              }
+            }
+          }
