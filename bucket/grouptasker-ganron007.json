@@ -17,7 +17,7 @@
         "shortcut"
     ],
     "checkver": {
-        "github": "Ganron007/GroupTasker"
+        "github": "https://github.com/Ganron007/GroupTasker"
     },
     "autoupdate": {
         "url": "https://github.com/Ganron007/GroupTasker/releases/download/v$version/GroupTasker-v$version-win-x64.zip"
