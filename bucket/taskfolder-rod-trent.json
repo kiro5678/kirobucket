@@ -3,7 +3,7 @@
     "description": "Portable Windows 11 tray launcher for apps, shortcuts, PWAs, profiles, and notes.",
     "homepage": "https://github.com/rod-trent/TaskFolder",
     "license": "MIT",
-    "url": "https://github.com/rod-trent/TaskFolder/releases/download/v$version/TaskFolder.exe",
+    "url": "https://github.com/rod-trent/TaskFolder/releases/download/v1.3.0/TaskFolder.exe",
     "hash": "19a432f474eb458588283c1adaf1937e7e9e0de5e410037a3c56ca9c09122002",
     "pre_install": [
         "ensure \"$dir\" | Out-Null",
