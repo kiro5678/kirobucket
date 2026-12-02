@@ -42,6 +42,10 @@ jobs:
             "bucket/luma-circle.json"
             "bucket/cometsnap.json"
             "bucket/shelf.json"
+            "bucket/autumndeck.json"
+            "bucket/plugged.json"
+            "bucket/notpad.json"
+            "bucket/opentodo.json"
             "bucket/screenplus-github.json"
             "bucket/screenplus-gitlab.json"
             ".github/workflows/pull_request.yml"
@@ -80,6 +84,31 @@ jobs:
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
 
+      - name: Calculate release SHA-256 and prepare local test manifests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $packages = @(
+            @{ Name = 'autumndeck'; Url = 'https://github.com/Shreyas123g/AutumnDeck/releases/download/v2.1.6/AutumnDeck-2.1.6-Portable.zip' }
+            @{ Name = 'plugged'; Url = 'https://github.com/TriptoAfsin/plugged/releases/download/v0.8.3/Plugged_0.8.3_x64_portable.zip' }
+            @{ Name = 'notpad'; Url = 'https://github.com/IMakeCoolShit/NotPad/releases/download/v1.0.1/NotPad-1.0.1-setup.exe' }
+            @{ Name = 'opentodo'; Url = 'https://github.com/OpenTodoApp/OpenTodo/releases/download/v1.13.3/opentodo-windows-amd64.exe' }
+          )
+          $downloadRoot = Join-Path $env:RUNNER_TEMP 'requested-scoop-release-hashes'
+          New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null
+          foreach ($package in $packages) {
+            $archive = Join-Path $downloadRoot (Split-Path $package.Url -Leaf)
+            Write-Host "Downloading official release asset for $($package.Name)"
+            Invoke-WebRequest -Uri $package.Url -OutFile $archive
+            $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Host "SHA256-$($package.Name)=$hash"
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($package.Name).json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+            $manifest.architecture['64bit'].hash = $hash
+            $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          }
+
       - name: Validate checkver for each manifest
         shell: pwsh
         env:
@@ -87,7 +116,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'screenplus-github', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
@@ -100,7 +129,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'screenplus-github', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -115,6 +144,10 @@ jobs:
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
             @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
+            @{ Name = 'autumndeck'; Executable = 'AutumnDeck.exe'; Shortcut = 'AutumnDeck.lnk' },
+            @{ Name = 'plugged'; Executable = 'plugged.exe'; Shortcut = 'Plugged.lnk' },
+            @{ Name = 'notpad'; Executable = 'NotPad.exe'; Shortcut = 'NotPad.lnk' },
+            @{ Name = 'opentodo'; Executable = 'opentodo-windows-amd64.exe'; Shortcut = 'OpenTodo Server.lnk' },
             @{ Name = 'screenplus-github'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk'; Launcher = 'ScreenPlus-Scoop.cmd' },
             @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk'; Launcher = 'ScreenPlus-Scoop.cmd' }
           )
@@ -174,6 +207,31 @@ jobs:
               throw "Cometsnap persistent directory is missing: $directory"
             }
           }
+
+          $autumnPrefix = (& scoop prefix autumndeck | Out-String).Trim()
+          $autumnPersist = Join-Path $env:SCOOP 'persist\autumndeck\Data'
+          if (-not (Test-Path -LiteralPath (Join-Path $autumnPrefix 'Data') -PathType Container) -or
+              -not (Test-Path -LiteralPath $autumnPersist -PathType Container)) {
+            throw 'AutumnDeck Data folder is not linked to Scoop persist.'
+          }
+          Write-Host 'PASS: AutumnDeck portable Data directory is persisted.'
+
+          $openTodoPrefix = (& scoop prefix opentodo | Out-String).Trim()
+          $openTodoLauncher = Join-Path $openTodoPrefix 'opentodo.cmd'
+          $openTodoPersist = Join-Path $env:SCOOP 'persist\opentodo\data'
+          if (-not (Test-Path -LiteralPath $openTodoLauncher -PathType Leaf)) {
+            throw "OpenTodo launcher was not generated: $openTodoLauncher"
+          }
+          $openTodoLauncherText = Get-Content -LiteralPath $openTodoLauncher -Raw
+          if ($openTodoLauncherText -notmatch 'cd /d "%~dp0"' -or
+              $openTodoLauncherText -notmatch 'opentodo-windows-amd64\.exe') {
+            throw 'OpenTodo launcher does not set its working directory and start the server binary.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $openTodoPrefix 'data') -PathType Container) -or
+              -not (Test-Path -LiteralPath $openTodoPersist -PathType Container)) {
+            throw 'OpenTodo data folder is not linked to Scoop persist.'
+          }
+          Write-Host 'PASS: OpenTodo starts from its app directory and persists its data.'
 
           $configuredData = [Environment]::GetEnvironmentVariable('SCREENPLUS_DATA_DIR', 'User')
           if ($configuredData -match '\\persist\\screenplus-(github|gitlab)\\data$') {
