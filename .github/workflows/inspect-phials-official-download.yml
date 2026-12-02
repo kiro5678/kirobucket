@@ -35,13 +35,24 @@ jobs:
           $contentBlocks = [System.Collections.Generic.List[string]]::new()
           $contentBlocks.Add($html)
           $linkPattern = '(?is)(?:href|src|data-href|data-url)\s*=\s*["''](?<url>[^"'']+)["'']'
+          $downloadUri = [uri]::new($base, '/download')
+          $downloadPage = Invoke-WebRequest -Uri $downloadUri -Headers $headers -MaximumRedirection 10 -TimeoutSec 120
+          $downloadHtml = [string]$downloadPage.Content
+          $contentBlocks.Add($downloadHtml)
+          $downloadTitle = [regex]::Match($downloadHtml, '(?is)<title[^>]*>(.*?)</title>').Groups[1].Value
+          Write-Host "DOWNLOAD_PAGE_STATUS=$([int]$downloadPage.StatusCode)"
+          Write-Host "DOWNLOAD_PAGE_TITLE=$([Net.WebUtility]::HtmlDecode($downloadTitle))"
+          Write-Host "DOWNLOAD_PAGE_BYTES=$([Text.Encoding]::UTF8.GetByteCount($downloadHtml))"
+
           $scriptUrls = [System.Collections.Generic.List[string]]::new()
-          foreach ($match in [regex]::Matches($html, $linkPattern)) {
+          foreach ($block in $contentBlocks) {
+            foreach ($match in [regex]::Matches($block, $linkPattern)) {
             $value = [Net.WebUtility]::HtmlDecode($match.Groups['url'].Value)
             if ($value -match '(?i)\.js(?:\?|$)' -and $value -notmatch '^(?:data:|javascript:|#)') {
               $resolved = [uri]::new($base, $value).AbsoluteUri
               if (-not $scriptUrls.Contains($resolved)) { $scriptUrls.Add($resolved) }
             }
+          }
           }
 
           Write-Host "SCRIPT_COUNT=$($scriptUrls.Count)"
@@ -65,11 +76,35 @@ jobs:
             }
           }
 
-          foreach ($match in [regex]::Matches($html, $linkPattern)) {
+          foreach ($block in $contentBlocks) {
+          foreach ($match in [regex]::Matches($block, $linkPattern)) {
             $value = [Net.WebUtility]::HtmlDecode($match.Groups['url'].Value)
             if ($value -match '(?i)download|windows|\.exe|\.msi|\.zip|\.7z|\.msix|\.appx') {
               $resolved = [uri]::new($base, $value).AbsoluteUri
               if (-not $candidates.Contains($resolved)) { $candidates.Add($resolved) }
+            }
+          }
+          }
+
+          $rawUrlPattern = '(?i)https?://[^\s"'']+'
+          foreach ($block in $contentBlocks) {
+            foreach ($match in [regex]::Matches($block, $rawUrlPattern)) {
+              $candidate = $match.Value.Replace('\/', '/').Replace('&amp;', '&').TrimEnd(')',']','}',',',';','.')
+              if ($candidate -match '(?i)(\.exe|\.msi|\.zip|\.7z|\.msix|\.appx|releases/download|download\?)') {
+                if (-not $candidates.Contains($candidate)) { $candidates.Add($candidate) }
+              }
+            }
+          }
+
+          foreach ($block in $contentBlocks) {
+            foreach ($term in @('windows','download','installer','.exe','.msi','.zip','release','portable','version')) {
+              $position = $block.IndexOf($term, [StringComparison]::OrdinalIgnoreCase)
+              if ($position -ge 0) {
+                $start = [Math]::Max(0, $position - 220)
+                $length = [Math]::Min(650, $block.Length - $start)
+                $snippet = $block.Substring($start, $length) -replace '\s+', ' '
+                Write-Host "PAGE_SNIPPET[$term]=$snippet"
+              }
             }
           }
 
@@ -92,6 +127,7 @@ jobs:
           @(
             "Official Phials homepage inspected: $($base.AbsoluteUri)"
             "Homepage title: $([Net.WebUtility]::HtmlDecode($title))"
+            "Download page title: $([Net.WebUtility]::HtmlDecode($downloadTitle))"
             "Scripts inspected: $($scriptUrls.Count)"
             "Download candidates found: $($candidates.Count)"
             "No installer was executed or installed."
