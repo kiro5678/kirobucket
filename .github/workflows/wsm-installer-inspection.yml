@@ -335,7 +335,7 @@ jobs:
         if: steps.identify.outputs.engine == 'Inno Setup'
         shell: pwsh
         env:
-          INSTALLER_PATH: \${{ steps.target.outputs.installer_path }}
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
