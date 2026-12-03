@@ -141,6 +141,7 @@ jobs:
             $report.Add('Installer type identification will continue with Detect It Easy.')
           }
           $report | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
+          "engine=$engine" >> $env:GITHUB_OUTPUT
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($report -join [Environment]::NewLine)
 
@@ -222,7 +223,6 @@ jobs:
             'Neither the installer nor any extracted application executable was run.'
           )
           $report | Set-Content -LiteralPath (Join-Path $root 'installer-family-report.txt') -Encoding utf8
-          "engine=$engine" >> $env:GITHUB_OUTPUT
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($report -join [Environment]::NewLine)
 
@@ -230,7 +230,7 @@ jobs:
         if: steps.identify.outputs.engine == 'Inno Setup'
         shell: pwsh
         env:
-          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          INSTALLER_PATH: \${{ steps.target.outputs.installer_path }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
@@ -242,40 +242,29 @@ jobs:
             'X-GitHub-Api-Version' = '2022-11-28'
           }
           $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers -TimeoutSec 60
-          $asset = $release.assets | Where-Object { $_.name -match '^innoextract[0-9]+[.]zip        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: wsm-0.2.1-installer-inspection
-          path: ${{ runner.temp }}/wsm-inspection/*.txt
-          if-no-files-found: warn
-          retention-days: 14
- } | Select-Object -First 1
+          if ([int]$release.tag_name -lt 670) { throw "The Windows innoextract release is older than the version required for WSM (6.4.0.1): $($release.tag_name)" }
+          $asset = $release.assets | Where-Object { $_.name -match '^innoextract[0-9]+[.]zip$' } | Select-Object -First 1
           if (-not $asset) { throw "No Windows innoextract ZIP found in release $($release.tag_name)." }
-          if ($asset.digest -notmatch '^sha256:(?<expected>[0-9a-fA-F]{64})        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: wsm-0.2.1-installer-inspection
-          path: ${{ runner.temp }}/wsm-inspection/*.txt
-          if-no-files-found: warn
-          retention-days: 14
-) {
+          if ($asset.digest -notmatch '^sha256:(?<expected>[0-9a-fA-F]{64})$') {
             throw 'The innoextract release asset did not provide a SHA-256 digest.'
           }
+          $expectedHash = $Matches.expected.ToLowerInvariant()
 
           $zip = Join-Path $root $asset.name
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -MaximumRedirection 10 -TimeoutSec 600
           $actualHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actualHash -ne $Matches.expected.ToLowerInvariant()) {
-            throw "innoextract ZIP SHA-256 mismatch. Expected $($Matches.expected); received $actualHash."
+          if ($actualHash -ne $expectedHash) {
+            throw "innoextract ZIP SHA-256 mismatch. Expected $expectedHash; received $actualHash."
           }
           $toolDir = Join-Path $root 'innoextract-tool'
           Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
           $tool = Get-ChildItem -LiteralPath $toolDir -Filter 'innoextract.exe' -File -Recurse | Select-Object -First 1
           if (-not $tool) { throw 'innoextract.exe was not found in the verified release archive.' }
 
-          $toolVersionOutput = @(& $tool.FullName '--version' 2>&1 | ForEach-Object { "$_" })
-          $versionExit = $LASTEXITCODE
-          if ($versionExit -ne 0) { throw "innoextract --version failed with exit code $versionExit." }
+          $versionOut = Join-Path $root 'innoextract-version.stdout.txt'
+          $versionErr = Join-Path $root 'innoextract-version.stderr.txt'
+          $versionProcess = Start-Process -FilePath $tool.FullName -ArgumentList @('--version') -Wait -PassThru -NoNewWindow -RedirectStandardOutput $versionOut -RedirectStandardError $versionErr
+          if ($versionProcess.ExitCode -ne 0) { throw "innoextract --version failed with exit code $($versionProcess.ExitCode)." }
 
           $listingOut = Join-Path $root 'innoextract-list.stdout.txt'
           $listingErr = Join-Path $root 'innoextract-list.stderr.txt'
@@ -309,22 +298,10 @@ jobs:
           $requiredResults = foreach ($name in $requiredNames) {
             [PSCustomObject]@{ File = $name; Found = ($foundNames -icontains $name) }
           }
-          $details = foreach ($exe in $executables) {
-            $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
-            [PSCustomObject]@{
-              Path = [System.IO.Path]::GetRelativePath($payload, $exe.FullName).Replace('\', '/')
-              Bytes = $exe.Length
-              Product = $info.ProductName
-              Description = $info.FileDescription
-              Version = $info.FileVersion
-            }
-          }
-
           $report = [System.Collections.Generic.List[string]]::new()
           $report.Add('# WSM Inno Setup extraction result')
           $report.Add('')
           $report.Add("innoextract release: $($release.tag_name)")
-          $report.Add("Tool version output: $($toolVersionOutput -join ' ')")
           $report.Add("Tool ZIP: $($asset.name)")
           $report.Add("Tool ZIP SHA-256: $actualHash")
           $report.Add("Extraction exit code: $($extractProcess.ExitCode)")
@@ -336,8 +313,10 @@ jobs:
           }
           $report.Add('')
           $report.Add('## Executables found')
-          foreach ($exe in $details) {
-            $report.Add("$($exe.Path) | $($exe.Bytes) bytes | $($exe.Product) | $($exe.Description) | $($exe.Version)")
+          foreach ($exe in $executables) {
+            $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            $relative = [System.IO.Path]::GetRelativePath($payload, $exe.FullName).Replace('\', '/')
+            $report.Add("$relative | $($exe.Length) bytes | $($info.ProductName) | $($info.FileDescription) | $($info.FileVersion)")
           }
           $report.Add('')
           $report.Add('## Top-level layout')
