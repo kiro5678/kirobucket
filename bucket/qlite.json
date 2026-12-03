@@ -6,7 +6,6 @@
     "license": "GPL-3.0-or-later",
     "url": "https://github.com/DavidMoffatt-web/qlite/releases/download/v0.1.1/qlite-0.1.1-win-x64.zip",
     "hash": "bb39f1aa8080ee9032d9a63a9b0264e646936c28949f49e09c2bf845f090824b",
-    "extract_dir": "qlite-$version",
     "bin": "qlite.exe",
     "shortcuts": [
         [
@@ -60,8 +59,7 @@
         "}"
     ],
     "checkver": {
-        "github": "https://github.com/DavidMoffatt-web/qlite",
-        "regex": "v([\\d.]+)"
+        "github": "https://github.com/DavidMoffatt-web/qlite"
     },
     "autoupdate": {
         "url": "https://github.com/DavidMoffatt-web/qlite/releases/download/v$version/qlite-$version-win-x64.zip",
@@ -74,5 +72,14 @@
         "Uses the publisher's ZIP package; qlite.exe and pdfium.dll remain together under the Scoop version directory.",
         "The publisher does not code-sign qlite.exe, so Windows may show a SmartScreen warning on first launch.",
         "Settings in %APPDATA%\\qlite and logs in %LOCALAPPDATA%\\qlite are redirected to Scoop persist. Existing files are migrated only when the persist destination is empty."
+    ],
+    "pre_install": [
+        "$packageDir = Join-Path $dir ('qlite-' + $version)",
+        "if (-not (Test-Path -LiteralPath $packageDir -PathType Container)) { throw ('Expected official QLite ZIP root folder was not found: ' + $packageDir) }",
+        "foreach ($file in @('qlite.exe', 'pdfium.dll', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt')) {",
+        "  if (-not (Test-Path -LiteralPath (Join-Path $packageDir $file) -PathType Leaf)) { throw ('QLite ZIP payload is missing: ' + $file) }",
+        "}",
+        "foreach ($entry in @(Get-ChildItem -LiteralPath $packageDir -Force)) { Move-Item -LiteralPath $entry.FullName -Destination $dir }",
+        "Remove-Item -LiteralPath $packageDir -Recurse -Force"
     ]
 }
