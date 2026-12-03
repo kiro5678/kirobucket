@@ -1,6 +1,13 @@
 name: OpenPixel and Cosmos Reader Scoop Test
 
 on:
+  push:
+    branches:
+      - add-openpixel-cosmos-reader-manifests
+    paths:
+      - 'bucket/openpixel.json'
+      - 'bucket/cosmos-reader.json'
+      - '.github/workflows/openpixel-cosmos-reader-scoop-test.yml'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
