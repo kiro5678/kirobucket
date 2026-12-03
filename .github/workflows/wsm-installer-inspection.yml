@@ -1,0 +1,230 @@
+name: WSM Setup Installer Inspection
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/wsm-installer-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect WSM 0.2.1 setup without executing it
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download official WSM setup and verify release digest
+        id: target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $url = 'https://github.com/mxhm11cr/WSM/releases/download/v0.2.1/WSM-Setup-0.2.1.exe'
+          $expected = '329020ee45c061cda54594715e95842b94d977a46d4c93f6f7e45071339fba4d'
+          $file = Join-Path $root 'WSM-Setup-0.2.1.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
+
+          $item = Get-Item -LiteralPath $file
+          if ($item.Length -ne 64760877) {
+            throw "Unexpected WSM setup size: $($item.Length) bytes."
+          }
+          $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) {
+            throw "WSM setup SHA-256 mismatch. Expected $expected; received $actual."
+          }
+
+          $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { '(no signer certificate)' }
+
+          $stream = [System.IO.File]::OpenRead($file)
+          try {
+            $reader = [System.IO.BinaryReader]::new($stream)
+            if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Downloaded setup does not have an MZ header.' }
+            $stream.Position = 0x3C
+            $peOffset = $reader.ReadInt32()
+            if ($peOffset -lt 64 -or $peOffset + 6 -gt $stream.Length) { throw 'Invalid PE header offset.' }
+            $stream.Position = $peOffset
+            if ($reader.ReadUInt32() -ne 0x00004550) { throw 'Downloaded setup does not have a valid PE signature.' }
+            $machine = $reader.ReadUInt16()
+            $architecture = switch ($machine) {
+              0x8664 { 'x64 (AMD64)' }
+              0x014c { 'x86 (i386)' }
+              0xAA64 { 'ARM64' }
+              default { 'Unknown PE machine 0x{0:X4}' -f $machine }
+            }
+          } finally {
+            if ($reader) { $reader.Dispose() } else { $stream.Dispose() }
+          }
+
+          $metadata = @(
+            '# WSM 0.2.1 official setup inspection'
+            ''
+            "Download URL: $url"
+            "Size: $($item.Length) bytes"
+            "SHA-256: $actual (matches GitHub release asset digest)"
+            "PE architecture: $architecture"
+            "Authenticode: $($signature.Status)"
+            "Signer: $signer"
+            "Product: $($version.ProductName)"
+            "Description: $($version.FileDescription)"
+            "File version: $($version.FileVersion)"
+            'The installer was not executed.'
+          )
+          $metadata | Set-Content -LiteralPath (Join-Path $root 'metadata.txt') -Encoding utf8
+          $metadata | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "installer_path=$file" >> $env:GITHUB_OUTPUT
+          "sha256=$actual" >> $env:GITHUB_OUTPUT
+
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            $command = Get-Command '7z.exe' -ErrorAction SilentlyContinue
+            if (-not $command) { throw '7z.exe was not found after installing 7-Zip.' }
+            $sevenZip = $command.Source
+          }
+          "SEVEN_ZIP=$sevenZip" >> $env:GITHUB_ENV
+
+      - name: Attempt non-executing 7-Zip listing and extraction
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $outer = Join-Path $root '7zip-extracted'
+          New-Item -ItemType Directory -Path $outer -Force | Out-Null
+          $listingPath = Join-Path $root '7zip-listing.txt'
+          $listing = @(& $env:SEVEN_ZIP l -slt $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath $listingPath -Encoding utf8
+          "7-Zip listing exit code: $listExit"
+          if ($listExit -eq 0) {
+            $extractLog = @(& $env:SEVEN_ZIP x $env:INSTALLER_PATH "-o$outer" -y -bd 2>&1 | ForEach-Object { "$_" })
+            $extractExit = $LASTEXITCODE
+            $extractLog | Set-Content -LiteralPath (Join-Path $root '7zip-extraction.txt') -Encoding utf8
+            if ($extractExit -ne 0) {
+              "7-Zip extraction: FAILED (exit $extractExit)" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+              Write-Warning "7-Zip listed the setup but extraction failed with exit $extractExit."
+            } else {
+              $files = @(Get-ChildItem -LiteralPath $outer -File -Recurse -Force)
+              $executables = @($files | Where-Object Extension -IEQ '.exe')
+              $report = @(
+                "7-Zip listing: PASS"
+                "7-Zip extraction: PASS"
+                "Extracted files: $($files.Count)"
+                "Extracted EXEs:"
+                ($executables | ForEach-Object { [System.IO.Path]::GetRelativePath($outer, $_.FullName).Replace('\', '/') })
+              )
+              $report | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
+              $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+            }
+          } else {
+            @(
+              '7-Zip could not identify the setup as a supported archive.'
+              "7-Zip listing exit code: $listExit"
+              'This alone does not identify the installer engine; see Detect It Easy results.'
+            ) | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
+            Get-Content -LiteralPath (Join-Path $root '7zip-report.txt') | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Download verified Detect It Easy portable tool
+        id: die
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-wsm-installer-inspection'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers $headers -TimeoutSec 60
+          $asset = $release.assets |
+            Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip$' } |
+            Select-Object -First 1
+          if (-not $asset) { throw "No Windows x64 Detect It Easy portable ZIP was found in $($release.tag_name)." }
+
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $zip = Join-Path $root $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -MaximumRedirection 10 -TimeoutSec 600
+          if ((Get-Item -LiteralPath $zip).Length -lt 100000) { throw 'Detect It Easy ZIP is unexpectedly small.' }
+          if ($asset.digest -match '^sha256:(?<expected>[0-9a-fA-F]{64})$') {
+            $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy ZIP hash mismatch: $actual" }
+          }
+          $toolDir = Join-Path $root 'die-tool'
+          Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in Detect It Easy ZIP.' }
+          "diec_path=$($diec.FullName)" >> $env:GITHUB_OUTPUT
+          "DIE_RELEASE=$($release.tag_name)" >> $env:GITHUB_ENV
+
+      - name: Identify installer engine and embedded payload
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          DIEC_PATH: ${{ steps.die.outputs.diec_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $output = @(& $env:DIEC_PATH -d -u -b -a $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $exitCode = $LASTEXITCODE
+          $output | Set-Content -LiteralPath (Join-Path $root 'detect-it-easy.txt') -Encoding utf8
+          if ($output.Count -eq 0 -or $exitCode -ne 0) {
+            throw "Detect It Easy failed with exit code $exitCode."
+          }
+          $joined = $output -join [Environment]::NewLine
+          $engine = if ($joined -match '(?i)Inno Setup') {
+            'Inno Setup'
+          } elseif ($joined -match '(?i)Nullsoft|NSIS') {
+            'NSIS'
+          } elseif ($joined -match '(?i)WixBundle|WiX Burn') {
+            'WiX Burn'
+          } elseif ($joined -match '(?i)7zS\.sfx|7-Zip SFX') {
+            '7-Zip SFX'
+          } elseif ($joined -match '(?i)InstallShield') {
+            'InstallShield'
+          } else {
+            'Unknown/custom — review full Detect It Easy output'
+          }
+          $report = @(
+            '# Detect It Easy results'
+            ''
+            "DIE release: $env:DIE_RELEASE"
+            "Installer family candidate: $engine"
+            "Scan exit code: $exitCode"
+            ''
+            'Full static scan output:'
+            $output
+            ''
+            'Neither the installer nor any extracted application executable was run.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'installer-family-report.txt') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
+      - name: Upload WSM inspection evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wsm-0.2.1-installer-inspection
+          path: ${{ runner.temp }}/wsm-inspection/
+          if-no-files-found: warn
+          retention-days: 14
