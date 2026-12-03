@@ -24,7 +24,7 @@
         "if ($LASTEXITCODE -ne 0) { abort 'Could not compile the Stable FPS capture helper.' }",
         "& $csc /nologo /target:exe /main:Preview /optimize+ /platform:x64 /reference:System.Web.Extensions.dll (('/out:' + (Join-Path $dir 'Start Capture Preview.exe'))) (Join-Path $native 'Preview.cs') (Join-Path $native 'CaptureBroker.cs') (Join-Path $native 'DxgiProbe.cs')",
         "if ($LASTEXITCODE -ne 0) { abort 'Could not compile the Stable FPS capture preview.' }",
-        "@('@echo off', 'start "" "%~dp0Start Capture Preview.exe"') | Set-Content -LiteralPath (Join-Path $dir 'Start Stable FPS Finder.cmd') -Encoding ascii"
+        "@('@echo off', 'start \"\" \"%~dp0Start Capture Preview.exe\"') | Set-Content -LiteralPath (Join-Path $dir 'Start Stable FPS Finder.cmd') -Encoding ascii"
     ],
     "notes": [
         "Live DXGI capture requires Windows 11 22H2 or later (x64).",
