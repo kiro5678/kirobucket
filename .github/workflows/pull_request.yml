@@ -46,6 +46,10 @@ jobs:
             "bucket/plugged.json"
             "bucket/notpad.json"
             "bucket/opentodo.json"
+            "bucket/easy-notch.json"
+            "bucket/prism-monitor.json"
+            "bucket/orbit-file-manager.json"
+            "bucket/still-clock.json"
             "bucket/screenplus-github.json"
             "bucket/screenplus-gitlab.json"
             ".github/workflows/pull_request.yml"
@@ -94,6 +98,10 @@ jobs:
             @{ Name = 'plugged'; Url = 'https://github.com/TriptoAfsin/plugged/releases/download/v0.8.3/Plugged_0.8.3_x64_portable.zip' }
             @{ Name = 'notpad'; Url = 'https://github.com/IMakeCoolShit/NotPad/releases/download/v1.0.1/NotPad-1.0.1-setup.exe' }
             @{ Name = 'opentodo'; Url = 'https://github.com/OpenTodoApp/OpenTodo/releases/download/v1.13.3/opentodo-windows-amd64.exe' }
+            @{ Name = 'easy-notch'; Url = 'https://github.com/danny19862025/easy-notch/releases/download/v0.2.4/EasyNotch.exe' }
+            @{ Name = 'prism-monitor'; Url = 'https://github.com/danny19862025/prism-monitor/releases/download/v1.1.0/PrismMonitor-windows.zip' }
+            @{ Name = 'orbit-file-manager'; Url = 'https://github.com/danny19862025/orbit-file-manager/releases/download/v1.0.3/Orbit-1.0.3-win-x64.zip' }
+            @{ Name = 'still-clock'; Url = 'https://github.com/danny19862025/still-clock/releases/download/v2.7.0/Still-win-x64.zip' }
           )
           $downloadRoot = Join-Path $env:RUNNER_TEMP 'requested-scoop-release-hashes'
           New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null
@@ -116,7 +124,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
@@ -129,7 +137,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -148,6 +156,10 @@ jobs:
             @{ Name = 'plugged'; Executable = 'plugged.exe'; Shortcut = 'Plugged.lnk' },
             @{ Name = 'notpad'; Executable = 'NotPad.exe'; Shortcut = 'NotPad.lnk' },
             @{ Name = 'opentodo'; Executable = 'opentodo-windows-amd64.exe'; Shortcut = 'OpenTodo Server.lnk' },
+            @{ Name = 'easy-notch'; Executable = 'EasyNotch.exe'; Shortcut = 'Easy Notch.lnk' },
+            @{ Name = 'prism-monitor'; Executable = 'PrismMonitor.exe'; Shortcut = 'Prism Monitor.lnk' },
+            @{ Name = 'orbit-file-manager'; Executable = 'Orbit.exe'; Shortcut = 'Orbit File Manager.lnk' },
+            @{ Name = 'still-clock'; Executable = 'Still.exe'; Shortcut = 'Still.lnk' },
             @{ Name = 'screenplus-github'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk'; Launcher = 'ScreenPlus-Scoop.cmd' },
             @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk'; Launcher = 'ScreenPlus-Scoop.cmd' }
           )
