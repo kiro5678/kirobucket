@@ -60,8 +60,7 @@
         "}"
     ],
     "checkver": {
-        "github": "https://github.com/s1dashu/quiet-md",
-        "regex": "v([\\d.]+)"
+        "github": "https://github.com/s1dashu/quiet-md"
     },
     "autoupdate": {
         "url": "https://github.com/s1dashu/quiet-md/releases/download/v$version/quiet-md-$version-windows-x64-setup.exe",
