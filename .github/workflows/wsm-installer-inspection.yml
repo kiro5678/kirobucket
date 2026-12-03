@@ -104,43 +104,45 @@ jobs:
           INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $false
           $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
           $outer = Join-Path $root '7zip-extracted'
           New-Item -ItemType Directory -Path $outer -Force | Out-Null
-          $listingPath = Join-Path $root '7zip-listing.txt'
-          $listing = @(& $env:SEVEN_ZIP l -slt $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
-          $listExit = $LASTEXITCODE
-          $listing | Set-Content -LiteralPath $listingPath -Encoding utf8
-          "7-Zip listing exit code: $listExit"
+
+          $listOut = Join-Path $root '7zip-listing.stdout.txt'
+          $listErr = Join-Path $root '7zip-listing.stderr.txt'
+          $listProcess = Start-Process -FilePath $env:SEVEN_ZIP -ArgumentList @('l', '-slt', $env:INSTALLER_PATH) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $listOut -RedirectStandardError $listErr
+          $listExit = $listProcess.ExitCode
+          $listing = @()
+          if (Test-Path -LiteralPath $listOut) { $listing += Get-Content -LiteralPath $listOut }
+          if (Test-Path -LiteralPath $listErr) { $listing += Get-Content -LiteralPath $listErr }
+          $listing | Set-Content -LiteralPath (Join-Path $root '7zip-listing.txt') -Encoding utf8
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add("7-Zip listing exit code: $listExit")
           if ($listExit -eq 0) {
-            $extractLog = @(& $env:SEVEN_ZIP x $env:INSTALLER_PATH "-o$outer" -y -bd 2>&1 | ForEach-Object { "$_" })
-            $extractExit = $LASTEXITCODE
-            $extractLog | Set-Content -LiteralPath (Join-Path $root '7zip-extraction.txt') -Encoding utf8
-            if ($extractExit -ne 0) {
-              "7-Zip extraction: FAILED (exit $extractExit)" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-              Write-Warning "7-Zip listed the setup but extraction failed with exit $extractExit."
-            } else {
+            $extractOut = Join-Path $root '7zip-extraction.stdout.txt'
+            $extractErr = Join-Path $root '7zip-extraction.stderr.txt'
+            $extractProcess = Start-Process -FilePath $env:SEVEN_ZIP -ArgumentList @('x', $env:INSTALLER_PATH, "-o$outer", '-y', '-bd') -Wait -PassThru -NoNewWindow -RedirectStandardOutput $extractOut -RedirectStandardError $extractErr
+            $extractExit = $extractProcess.ExitCode
+            $report.Add("7-Zip extraction exit code: $extractExit")
+            if ($extractExit -eq 0) {
               $files = @(Get-ChildItem -LiteralPath $outer -File -Recurse -Force)
               $executables = @($files | Where-Object Extension -IEQ '.exe')
-              $report = @(
-                "7-Zip listing: PASS"
-                "7-Zip extraction: PASS"
-                "Extracted files: $($files.Count)"
-                "Extracted EXEs:"
-                ($executables | ForEach-Object { [System.IO.Path]::GetRelativePath($outer, $_.FullName).Replace('\', '/') })
-              )
-              $report | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
-              $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+              $report.Add("Extracted files: $($files.Count)")
+              $report.Add('Extracted EXEs:')
+              foreach ($exe in $executables) {
+                $report.Add([System.IO.Path]::GetRelativePath($outer, $exe.FullName).Replace('\', '/'))
+              }
+            } else {
+              $report.Add('7-Zip recognized the setup but could not fully extract it.')
             }
           } else {
-            @(
-              '7-Zip could not identify the setup as a supported archive.'
-              "7-Zip listing exit code: $listExit"
-              'This alone does not identify the installer engine; see Detect It Easy results.'
-            ) | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
-            Get-Content -LiteralPath (Join-Path $root '7zip-report.txt') | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+            $report.Add('7-Zip did not recognize this setup as a supported archive.')
+            $report.Add('Installer type identification will continue with Detect It Easy.')
           }
+          $report | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
 
       - name: Download verified Detect It Easy portable tool
         id: die
@@ -227,6 +229,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: wsm-0.2.1-installer-inspection
-          path: ${{ runner.temp }}/wsm-inspection/
+          path: ${{ runner.temp }}/wsm-inspection/*.txt
           if-no-files-found: warn
           retention-days: 14
