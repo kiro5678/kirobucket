@@ -180,6 +180,7 @@ jobs:
           "DIE_RELEASE=$($release.tag_name)" >> $env:GITHUB_ENV
 
       - name: Identify installer engine and embedded payload
+        id: identify
         shell: pwsh
         env:
           INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
@@ -221,6 +222,132 @@ jobs:
             'Neither the installer nor any extracted application executable was run.'
           )
           $report | Set-Content -LiteralPath (Join-Path $root 'installer-family-report.txt') -Encoding utf8
+          "engine=$engine" >> $env:GITHUB_OUTPUT
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
+      - name: Extract Inno Setup payload without running the installer
+        if: steps.identify.outputs.engine == 'Inno Setup'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $apiUrl = 'https://api.github.com/repos/UserUnknownFactor/innoextract_win/releases/latest'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-wsm-innoextract-test'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers -TimeoutSec 60
+          $asset = $release.assets | Where-Object { $_.name -match '^innoextract[0-9]+[.]zip        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wsm-0.2.1-installer-inspection
+          path: ${{ runner.temp }}/wsm-inspection/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+ } | Select-Object -First 1
+          if (-not $asset) { throw "No Windows innoextract ZIP found in release $($release.tag_name)." }
+          if ($asset.digest -notmatch '^sha256:(?<expected>[0-9a-fA-F]{64})        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wsm-0.2.1-installer-inspection
+          path: ${{ runner.temp }}/wsm-inspection/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+) {
+            throw 'The innoextract release asset did not provide a SHA-256 digest.'
+          }
+
+          $zip = Join-Path $root $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -MaximumRedirection 10 -TimeoutSec 600
+          $actualHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $Matches.expected.ToLowerInvariant()) {
+            throw "innoextract ZIP SHA-256 mismatch. Expected $($Matches.expected); received $actualHash."
+          }
+          $toolDir = Join-Path $root 'innoextract-tool'
+          Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
+          $tool = Get-ChildItem -LiteralPath $toolDir -Filter 'innoextract.exe' -File -Recurse | Select-Object -First 1
+          if (-not $tool) { throw 'innoextract.exe was not found in the verified release archive.' }
+
+          $toolVersionOutput = @(& $tool.FullName '--version' 2>&1 | ForEach-Object { "$_" })
+          $versionExit = $LASTEXITCODE
+          if ($versionExit -ne 0) { throw "innoextract --version failed with exit code $versionExit." }
+
+          $listingOut = Join-Path $root 'innoextract-list.stdout.txt'
+          $listingErr = Join-Path $root 'innoextract-list.stderr.txt'
+          $listProcess = Start-Process -FilePath $tool.FullName -ArgumentList @('--list', '--silent', $env:INSTALLER_PATH) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $listingOut -RedirectStandardError $listingErr
+          if ($listProcess.ExitCode -ne 0) {
+            $listText = @()
+            if (Test-Path $listingOut) { $listText += Get-Content $listingOut }
+            if (Test-Path $listingErr) { $listText += Get-Content $listingErr }
+            $listText | Set-Content (Join-Path $root 'innoextract-list.txt') -Encoding utf8
+            throw "innoextract could not list WSM contents (exit $($listProcess.ExitCode))."
+          }
+
+          $payload = Join-Path $root 'innoextract-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extractOut = Join-Path $root 'innoextract-extract.stdout.txt'
+          $extractErr = Join-Path $root 'innoextract-extract.stderr.txt'
+          $extractProcess = Start-Process -FilePath $tool.FullName -ArgumentList @('--silent', '--output-dir', $payload, $env:INSTALLER_PATH) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $extractOut -RedirectStandardError $extractErr
+          if ($extractProcess.ExitCode -ne 0) {
+            $extractText = @()
+            if (Test-Path $extractOut) { $extractText += Get-Content $extractOut }
+            if (Test-Path $extractErr) { $extractText += Get-Content $extractErr }
+            $extractText | Set-Content (Join-Path $root 'innoextract-extraction.txt') -Encoding utf8
+            throw "innoextract failed to extract WSM (exit $($extractProcess.ExitCode))."
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'innoextract returned success but extracted no files.' }
+          $executables = @($files | Where-Object Extension -IEQ '.exe')
+          $requiredNames = @('wsm.exe', 'wsmd.exe', 'WsmManager.exe', 'wsmlaunch.exe')
+          $foundNames = @($executables | ForEach-Object Name)
+          $requiredResults = foreach ($name in $requiredNames) {
+            [PSCustomObject]@{ File = $name; Found = ($foundNames -icontains $name) }
+          }
+          $details = foreach ($exe in $executables) {
+            $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            [PSCustomObject]@{
+              Path = [System.IO.Path]::GetRelativePath($payload, $exe.FullName).Replace('\', '/')
+              Bytes = $exe.Length
+              Product = $info.ProductName
+              Description = $info.FileDescription
+              Version = $info.FileVersion
+            }
+          }
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('# WSM Inno Setup extraction result')
+          $report.Add('')
+          $report.Add("innoextract release: $($release.tag_name)")
+          $report.Add("Tool version output: $($toolVersionOutput -join ' ')")
+          $report.Add("Tool ZIP: $($asset.name)")
+          $report.Add("Tool ZIP SHA-256: $actualHash")
+          $report.Add("Extraction exit code: $($extractProcess.ExitCode)")
+          $report.Add("Extracted files: $($files.Count)")
+          $report.Add('')
+          $report.Add('## Expected WSM runtime executables')
+          foreach ($result in $requiredResults) {
+            $report.Add("$($result.File): $($result.Found)")
+          }
+          $report.Add('')
+          $report.Add('## Executables found')
+          foreach ($exe in $details) {
+            $report.Add("$($exe.Path) | $($exe.Bytes) bytes | $($exe.Product) | $($exe.Description) | $($exe.Version)")
+          }
+          $report.Add('')
+          $report.Add('## Top-level layout')
+          foreach ($entry in (Get-ChildItem -LiteralPath $payload -Force | Sort-Object Name)) {
+            $kind = if ($entry.PSIsContainer) { 'Directory' } else { 'File' }
+            $report.Add("$kind | $($entry.Name)")
+          }
+          $report.Add('')
+          $report.Add('Only static extraction was performed; no installer, setup script, service, or application executable was launched.')
+          $report | Set-Content -LiteralPath (Join-Path $root 'innoextract-report.txt') -Encoding utf8
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($report -join [Environment]::NewLine)
 
