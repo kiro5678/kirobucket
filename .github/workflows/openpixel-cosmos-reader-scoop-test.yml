@@ -3,6 +3,7 @@ name: OpenPixel and Cosmos Reader Scoop Test
 on:
   push:
     branches:
+      - master
       - add-openpixel-cosmos-reader-manifests
     paths:
       - 'bucket/openpixel.json'
