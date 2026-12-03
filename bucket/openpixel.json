@@ -86,6 +86,11 @@
         "Installs the publisher's self-contained Windows ZIP; the bundled .NET runtime is included.",
         "OpenPixel starts an internal updater 6 seconds after launch and checks GitHub Releases every 10 minutes. It can replace files inside the Scoop version directory without updating Scoop's version record; Scoop and the in-app updater can therefore become out of sync.",
         "The app registers Windows Installed Apps and shell integration on first launch. Scoop uninstall removes the Scoop shortcuts and data junctions but does not run OpenPixel's own uninstaller to reverse those app-created registrations.",
-        "OpenPixel data under %LOCALAPPDATA%\\OpenPixel and %APPDATA%\\OpenPixel is redirected to Scoop persist. Existing files are migrated only when the matching persist folder is empty."
-    ]
+        "OpenPixel data under %LOCALAPPDATA%\\OpenPixel and %APPDATA%\\OpenPixel is redirected to Scoop persist. Existing files are migrated only when the matching persist folder is empty.",
+        "The upstream license is a custom source-available personal-use license, not an SPDX license. Review its terms before redistributing or using a public package-manager feed."
+    ],
+    "license": {
+        "identifier": "Unknown",
+        "url": "https://github.com/JustNightt/OpenPixel/blob/main/LICENSE"
+    }
 }

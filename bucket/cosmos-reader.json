@@ -30,6 +30,8 @@
     },
     "notes": [
         "Tracks the first release returned by the GitHub Releases API, including prereleases; the current upstream release is v0.1.0 and is marked prerelease.",
-        "The upstream project does not yet publish its source or a data-directory specification. This manifest only installs the official executable and does not redirect or delete app-created user data."
-    ]
+        "The upstream project does not yet publish its source or a data-directory specification. This manifest only installs the official executable and does not redirect or delete app-created user data.",
+        "No license file or explicit license grant was found in the upstream repository."
+    ],
+    "license": "Unknown"
 }
