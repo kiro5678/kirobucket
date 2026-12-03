@@ -223,6 +223,7 @@ jobs:
             'Neither the installer nor any extracted application executable was run.'
           )
           $report | Set-Content -LiteralPath (Join-Path $root 'installer-family-report.txt') -Encoding utf8
+          "engine=$engine" >> $env:GITHUB_OUTPUT
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($report -join [Environment]::NewLine)
 
@@ -230,7 +231,7 @@ jobs:
         if: steps.identify.outputs.engine == 'Inno Setup'
         shell: pwsh
         env:
-          INSTALLER_PATH: \${{ steps.target.outputs.installer_path }}
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
