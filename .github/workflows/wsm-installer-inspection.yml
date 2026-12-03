@@ -331,6 +331,82 @@ jobs:
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($report -join [Environment]::NewLine)
 
+      - name: Test Scoop innounp helper against WSM
+        if: steps.identify.outputs.engine == 'Inno Setup'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: \${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' -TimeoutSec 90 | Invoke-Expression
+          $scoopCommand = Get-Command scoop -ErrorAction Stop
+          & $scoopCommand.Source install innounp
+          if ($LASTEXITCODE -ne 0) { throw "Scoop could not install its innounp helper (exit $LASTEXITCODE)." }
+
+          $prefixOutput = @(& $scoopCommand.Source prefix innounp)
+          if ($LASTEXITCODE -ne 0 -or $prefixOutput.Count -eq 0) { throw 'Could not resolve Scoop innounp helper directory.' }
+          $helperDir = ($prefixOutput[-1] | Out-String).Trim()
+          $helper = Join-Path $helperDir 'innounp.exe'
+          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Scoop's innounp executable was not found: $helper" }
+
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $payload = Join-Path $root 'scoop-innounp-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $stdout = Join-Path $root 'scoop-innounp.stdout.txt'
+          $stderr = Join-Path $root 'scoop-innounp.stderr.txt'
+
+          # Mirror Scoop's Expand-InnoArchive argument order and {app} selection.
+          $arguments = @('-x', "-d$payload", $env:INSTALLER_PATH, '-y', '-c{app}')
+          $process = Start-Process -FilePath $helper -ArgumentList $arguments -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if ($process.ExitCode -ne 0) {
+            $failure = @()
+            if (Test-Path $stdout) { $failure += Get-Content $stdout }
+            if (Test-Path $stderr) { $failure += Get-Content $stderr }
+            $failure | Set-Content (Join-Path $root 'scoop-innounp-failure.txt') -Encoding utf8
+            throw "Scoop's innounp extraction failed with exit code $($process.ExitCode)."
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'Scoop innounp returned success but extracted no application files.' }
+          $required = @('wsm.exe', 'wsmd.exe', 'WsmManager.exe', 'wsmlaunch.exe')
+          $found = @($files | Where-Object { $_.Extension -ieq '.exe' } | ForEach-Object Name)
+          $missing = @($required | Where-Object { $found -inotcontains $_ })
+          if ($missing.Count -gt 0) { throw "Scoop innounp extraction is missing required WSM executables: $($missing -join ', ')." }
+
+          $requiredPaths = @(
+            (Join-Path $payload 'bin\wsm.exe'),
+            (Join-Path $payload 'bin\wsmd.exe'),
+            (Join-Path $payload 'bin\WsmManager.exe'),
+            (Join-Path $payload 'bin\wsmlaunch.exe')
+          )
+          $missingPaths = @($requiredPaths | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          if ($missingPaths.Count -gt 0) {
+            $reportFiles = $files | ForEach-Object { [System.IO.Path]::GetRelativePath($payload, $_.FullName).Replace('\', '/') }
+            $reportFiles | Set-Content (Join-Path $root 'scoop-innounp-layout.txt') -Encoding utf8
+            throw "Scoop innounp found WSM executables but not in the expected bin layout. Review scoop-innounp-layout.txt."
+          }
+          foreach ($directory in @('ui', 'runtime', 'src', 'licenses')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $payload $directory) -PathType Container)) {
+              throw "Scoop innounp extraction is missing the expected $directory directory."
+            }
+          }
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('# Scoop innounp extraction test')
+          $report.Add('')
+          $report.Add("Scoop helper: $helper")
+          $report.Add("Extraction command: innounp $($arguments -join ' ')")
+          $report.Add("Exit code: $($process.ExitCode)")
+          $report.Add("Extracted files: $($files.Count)")
+          $report.Add('Required executables: all four found under bin\')
+          $report.Add('Required directories: bin, ui, runtime, src, licenses')
+          $report.Add('No Inno Setup installer or extracted application executable was executed.')
+          $report | Set-Content -LiteralPath (Join-Path $root 'scoop-innounp-report.txt') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
       - name: Upload WSM inspection evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
