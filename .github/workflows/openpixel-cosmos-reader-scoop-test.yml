@@ -1,0 +1,159 @@
+name: OpenPixel and Cosmos Reader Scoop Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - 'bucket/openpixel.json'
+      - 'bucket/cosmos-reader.json'
+      - '.github/workflows/openpixel-cosmos-reader-scoop-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Scoop install lifecycle (${ matrix.shell }})
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${ matrix.shell }}
+
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install isolated Scoop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-openpixel-cosmos'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+      - name: Validate manifests and install both apps
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+
+          foreach ($name in @('openpixel', 'cosmos-reader')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $null = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -ErrorAction Stop
+            & $checkver -App $manifest -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+
+            scoop install $manifest
+            if (-not $?) { throw "Scoop installation failed for $name." }
+          }
+
+      - name: Verify installed payloads, shims, shortcuts and OpenPixel persistence
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+
+          $openPixelPrefix = (& scoop prefix openpixel | Out-String).Trim()
+          $cosmosPrefix = (& scoop prefix cosmos-reader | Out-String).Trim()
+
+          foreach ($entry in @(
+            @{ Path = (Join-Path $openPixelPrefix 'OpenPixel.exe'); Name = 'OpenPixel.exe' },
+            @{ Path = (Join-Path $cosmosPrefix 'cosmos-reader.exe'); Name = 'cosmos-reader.exe' }
+          )) {
+            if (-not (Test-Path -LiteralPath $entry.Path -PathType Leaf)) {
+              throw "Missing installed executable: $($entry.Name)"
+            }
+            $stream = [IO.File]::OpenRead($entry.Path)
+            try {
+              $magic = New-Object byte[] 2
+              if ($stream.Read($magic, 0, 2) -ne 2 -or $magic[0] -ne 0x4D -or $magic[1] -ne 0x5A) {
+                throw "$($entry.Name) is not a valid Windows PE executable."
+              }
+            }
+            finally { $stream.Dispose() }
+          }
+
+          foreach ($name in @('openpixel', 'cosmos-reader')) {
+            $shim = Join-Path $env:SCOOP "shims\$name.exe"
+            if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) {
+              throw "Expected Scoop shim was not created: $shim"
+            }
+          }
+
+          foreach ($shortcutName in @('OpenPixel.lnk', 'Cosmos Reader.lnk')) {
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $shortcutName -File -Recurse |
+              Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut is missing: $shortcutName" }
+          }
+
+          $openPixelLinks = @(
+            @{ Path = (Join-Path $env:LOCALAPPDATA 'OpenPixel'); Target = (Join-Path $env:SCOOP 'persist\openpixel\local') },
+            @{ Path = (Join-Path $env:APPDATA 'OpenPixel'); Target = (Join-Path $env:SCOOP 'persist\openpixel\roaming') }
+          )
+          foreach ($link in $openPixelLinks) {
+            if (-not (Test-Path -LiteralPath $link.Path -PathType Container)) {
+              throw "OpenPixel data path is missing: $($link.Path)"
+            }
+            $item = Get-Item -LiteralPath $link.Path -Force
+            if ($item.LinkType -ne 'Junction') {
+              throw "OpenPixel data path is not a Junction: $($link.Path)"
+            }
+            if ([IO.Path]::GetFullPath([string]$item.Target) -ine [IO.Path]::GetFullPath($link.Target)) {
+              throw "OpenPixel data path has an unexpected target: $($item.Target)"
+            }
+            Set-Content -LiteralPath (Join-Path $link.Target 'kirobucket-persist-test.txt') -Value 'OpenPixel' -Encoding utf8
+          }
+
+          Write-Host 'PASS: both executables, PE headers, Scoop shims, shortcuts and OpenPixel Junctions.'
+
+      - name: Uninstall and verify data preservation
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+          scoop uninstall cosmos-reader
+          if (-not $?) { throw 'Scoop uninstall failed for cosmos-reader.' }
+          scoop uninstall openpixel
+          if (-not $?) { throw 'Scoop uninstall failed for openpixel.' }
+
+          foreach ($marker in @(
+            (Join-Path $env:SCOOP 'persist\openpixel\local\kirobucket-persist-test.txt'),
+            (Join-Path $env:SCOOP 'persist\openpixel\roaming\kirobucket-persist-test.txt')
+          )) {
+            if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+              throw "Scoop uninstall removed persisted user data: $marker"
+            }
+          }
+
+          foreach ($path in @(
+            (Join-Path $env:LOCALAPPDATA 'OpenPixel'),
+            (Join-Path $env:APPDATA 'OpenPixel')
+          )) {
+            if (Test-Path -LiteralPath $path) {
+              $item = Get-Item -LiteralPath $path -Force
+              if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Scoop-owned junction remains after uninstall: $path"
+              }
+            }
+          }
+
+          @(
+            'OpenPixel v0.5.141 ZIP and Cosmos Reader v0.1.0 EXE installed successfully.',
+            'Scoop checkver ran for both manifests, including Cosmos Reader prerelease discovery.',
+            'Both PE executables, Scoop shims and Start Menu shortcuts were verified.',
+            'OpenPixel LocalAppData and Roaming Junctions pointed to Scoop persist.',
+            'Scoop uninstall removed the Junctions and preserved both persist marker files.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
