@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   install:
-    name: Scoop install lifecycle (${ matrix.shell }})
+    name: Scoop install lifecycle (${{ matrix.shell }})
     runs-on: windows-latest
     timeout-minutes: 60
     strategy:
@@ -25,13 +25,13 @@ jobs:
         shell: [powershell, pwsh]
     defaults:
       run:
-        shell: ${ matrix.shell }}
+        shell: ${{ matrix.shell }}
 
     steps:
       - name: Checkout pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install isolated Scoop
         run: |
