@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - ".github/workflows/wsm-installer-inspection.yml"
+      - "bucket/wsm-mxhm11cr.json"
   workflow_dispatch:
 
 permissions:
@@ -406,6 +407,75 @@ jobs:
           $report | Set-Content -LiteralPath (Join-Path $root 'scoop-innounp-report.txt') -Encoding utf8
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($report -join [Environment]::NewLine)
+
+          # Exercise Scoop's real manifest installation, including the innosetup dependency.
+          & $scoopCommand.Source bucket add kirobucket 'https://github.com/kiro5678/kirobucket'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add the kirobucket bucket to the test Scoop instance.' }
+          & $scoopCommand.Source install wsm-mxhm11cr
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install wsm-mxhm11cr failed with exit $LASTEXITCODE." }
+
+          $prefixOutput = @(& $scoopCommand.Source prefix wsm-mxhm11cr)
+          if ($LASTEXITCODE -ne 0 -or $prefixOutput.Count -eq 0) { throw 'Could not resolve the installed WSM prefix.' }
+          $prefix = ($prefixOutput[-1] | Out-String).Trim()
+          $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE 'scoop' }
+          $persistRoot = Join-Path $scoopRoot 'persist\wsm-mxhm11cr'
+          $persistPaths = @(
+            'fs',
+            'runtime/apps',
+            'runtime/config',
+            'runtime/reims-ctl/installers',
+            'runtime/reims-ctl/vms',
+            'runtime/shared',
+            'runtime/templates',
+            'cache/webview2'
+          )
+          foreach ($relative in $persistPaths) {
+            $sourcePath = Join-Path $prefix $relative
+            $targetPath = Join-Path $persistRoot $relative
+            if (-not (Test-Path -LiteralPath $sourcePath -PathType Container)) {
+              throw "Scoop install is missing persisted source directory: $relative"
+            }
+            if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) {
+              throw "Scoop did not create the persistent data target for: $relative"
+            }
+          }
+          foreach ($relative in @('bin/wsm.exe', 'bin/WsmManager.exe', 'ui/index.html', 'runtime/reims-ctl/qemu/current/bin/qemu-system-x86_64.exe', 'cache/cargo/bin/reims-ctl.exe')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $relative) -PathType Leaf)) {
+              throw "Installed WSM payload is missing: $relative"
+            }
+          }
+
+          $sentinel = Join-Path $persistRoot 'runtime/config/wsm-scoop-persist-test.txt'
+          Set-Content -LiteralPath $sentinel -Value 'persist-ok' -Encoding ascii
+          & $scoopCommand.Source uninstall wsm-mxhm11cr
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed during the persistence test.' }
+          if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) {
+            throw 'Scoop uninstall removed a persisted WSM configuration sentinel.'
+          }
+
+          & $scoopCommand.Source install wsm-mxhm11cr
+          if ($LASTEXITCODE -ne 0) { throw "Scoop reinstall wsm-mxhm11cr failed with exit $LASTEXITCODE." }
+          $prefixOutput = @(& $scoopCommand.Source prefix wsm-mxhm11cr)
+          $prefix = ($prefixOutput[-1] | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $prefix 'runtime/config/wsm-scoop-persist-test.txt') -PathType Leaf)) {
+            throw 'Scoop reinstall did not reattach the persisted WSM configuration.'
+          }
+          Remove-Item -LiteralPath $sentinel -Force
+
+          $installReport = @(
+            '# Full Scoop install and persistence test'
+            ''
+            "Scoop app: wsm-mxhm11cr"
+            "Installed prefix: $prefix"
+            'Install: PASS'
+            'Inno Setup extraction through Scoop: PASS'
+            "Persistent directories created: $($persistPaths.Count)"
+            'Uninstall retained the sentinel: PASS'
+            'Reinstall reattached the sentinel: PASS'
+            'No WSM executable, setup wizard, or installer program was launched.'
+          )
+          $installReport | Set-Content -LiteralPath (Join-Path $root 'scoop-install-report.txt') -Encoding utf8
+          $installReport | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Upload WSM inspection evidence
         if: always()
