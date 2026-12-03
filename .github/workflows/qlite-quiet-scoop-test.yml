@@ -1,0 +1,167 @@
+name: QLite and Quiet Scoop Install Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - 'bucket/qlite.json'
+      - 'bucket/quiet-md.json'
+      - '.github/workflows/qlite-quiet-scoop-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Scoop install lifecycle (${{ matrix.shell }})
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install isolated Scoop
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-qlite-quiet'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+      - name: Validate checkver and install both manifests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('qlite', 'quiet-md')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            & $checkver -App $manifest -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+            scoop install $manifest
+            if (-not $?) { throw "Scoop installation or extraction failed for $name." }
+          }
+
+      - name: Verify extracted payloads, shortcuts and persistent data links
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $applications = @(
+            @{
+              Name = 'qlite'
+              Executable = 'qlite.exe'
+              RequiredFiles = @('qlite.exe', 'pdfium.dll', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt')
+              Shortcut = 'QLite.lnk'
+              Links = @(
+                @{ Path = (Join-Path $env:APPDATA 'qlite'); Target = (Join-Path $env:SCOOP 'persist\qlite\roaming') },
+                @{ Path = (Join-Path $env:LOCALAPPDATA 'qlite'); Target = (Join-Path $env:SCOOP 'persist\qlite\local') }
+              )
+            },
+            @{
+              Name = 'quiet-md'
+              Executable = 'quiet_md.exe'
+              RequiredFiles = @('quiet_md.exe', 'quiet.exe', 'vcruntime140.dll')
+              Shortcut = 'Quiet.lnk'
+              Links = @(
+                @{ Path = (Join-Path $env:LOCALAPPDATA 'quiet.md'); Target = (Join-Path $env:SCOOP 'persist\quiet-md\local-quiet-md') },
+                @{ Path = (Join-Path $env:LOCALAPPDATA 'quiet-md'); Target = (Join-Path $env:SCOOP 'persist\quiet-md\local-quiet-md-data') }
+              )
+            }
+          )
+
+          foreach ($app in $applications) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop app directory is missing for $($app.Name): $prefix"
+            }
+            foreach ($file in $app.RequiredFiles) {
+              if (-not (Test-Path -LiteralPath (Join-Path $prefix $file) -PathType Leaf)) {
+                throw "$($app.Name): expected extracted file is missing: $file"
+              }
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $app.Executable) -PathType Leaf)) {
+              throw "$($app.Name): main executable is missing."
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
+              Select-Object -First 1
+            if (-not $shortcut) { throw "$($app.Name): Start Menu shortcut is missing: $($app.Shortcut)" }
+
+            foreach ($link in $app.Links) {
+              if (-not (Test-Path -LiteralPath $link.Path -PathType Container)) {
+                throw "$($app.Name): data path was not created: $($link.Path)"
+              }
+              $item = Get-Item -LiteralPath $link.Path -Force
+              if ($item.LinkType -ne 'Junction') {
+                throw "$($app.Name): expected a Junction at $($link.Path), found $($item.LinkType)."
+              }
+              if ([IO.Path]::GetFullPath([string]$item.Target) -ine [IO.Path]::GetFullPath($link.Target)) {
+                throw "$($app.Name): junction points to an unexpected target: $($item.Target)"
+              }
+              $marker = Join-Path $link.Target 'kirobucket-persist-test.txt'
+              Set-Content -LiteralPath $marker -Value $app.Name -Encoding utf8
+            }
+            Write-Host "PASS: $($app.Name) payload, shortcut and persist junctions."
+          }
+
+          $quietCli = Join-Path ((& scoop prefix quiet-md | Out-String).Trim()) 'quiet.exe'
+          & $quietCli --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Quiet CLI smoke test failed.' }
+
+      - name: Uninstall and verify persisted data survives
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop uninstall quiet-md
+          if (-not $?) { throw 'Scoop uninstall failed for quiet-md.' }
+          scoop uninstall qlite
+          if (-not $?) { throw 'Scoop uninstall failed for qlite.' }
+
+          $markers = @(
+            (Join-Path $env:SCOOP 'persist\qlite\roaming\kirobucket-persist-test.txt'),
+            (Join-Path $env:SCOOP 'persist\qlite\local\kirobucket-persist-test.txt'),
+            (Join-Path $env:SCOOP 'persist\quiet-md\local-quiet-md\kirobucket-persist-test.txt'),
+            (Join-Path $env:SCOOP 'persist\quiet-md\local-quiet-md-data\kirobucket-persist-test.txt')
+          )
+          foreach ($marker in $markers) {
+            if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+              throw "Scoop uninstall removed persisted data: $marker"
+            }
+          }
+
+          foreach ($path in @(
+            (Join-Path $env:APPDATA 'qlite'),
+            (Join-Path $env:LOCALAPPDATA 'qlite'),
+            (Join-Path $env:LOCALAPPDATA 'quiet.md'),
+            (Join-Path $env:LOCALAPPDATA 'quiet-md')
+          )) {
+            if (Test-Path -LiteralPath $path) {
+              $item = Get-Item -LiteralPath $path -Force
+              if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Scoop-owned junction remains after uninstall: $path"
+              }
+            }
+          }
+
+          @(
+            'QLite and Quiet installed successfully in Windows PowerShell and PowerShell 7.',
+            'QLite ZIP extraction and Quiet Inno Setup extraction were verified through Scoop.',
+            'Main executable files, dependent DLLs, Start Menu shortcuts and persist Junctions were checked.',
+            'Quiet CLI --help ran successfully.',
+            'Scoop uninstall removed the owned Junctions and retained all four persist test files.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
