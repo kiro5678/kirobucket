@@ -104,6 +104,7 @@ jobs:
           INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
           $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
           $outer = Join-Path $root '7zip-extracted'
           New-Item -ItemType Directory -Path $outer -Force | Out-Null
@@ -183,6 +184,7 @@ jobs:
           DIEC_PATH: ${{ steps.die.outputs.diec_path }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
           $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
           $output = @(& $env:DIEC_PATH -d -u -b -a $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
           $exitCode = $LASTEXITCODE
