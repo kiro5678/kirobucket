@@ -12,7 +12,7 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/marcimastro98/Xenon/releases/download/v$version/Xenon-Setup-x64.exe",
+            "url": "https://github.com/marcimastro98/Xenon/releases/download/v5.3.1/Xenon-Setup-x64.exe",
             "hash": "912c1af4b1c8e68655c4196175c654b1ad468be3a4d702a1b104a4bd6f7e7846",
             "installer": {
                 "file": "Xenon-Setup-x64.exe",
