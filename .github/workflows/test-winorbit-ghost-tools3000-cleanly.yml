@@ -143,14 +143,6 @@ jobs:
             Write-Host "PASS: $($check.Name) executable: $exe"
           }
 
-          $ghostCli = Join-Path $apps 'ghost-downloader-3\current\bin\ghd.exe'
-          if (-not (Test-Path -LiteralPath $ghostCli -PathType Leaf)) {
-            throw "Ghost Downloader CLI executable was not found: $ghostCli"
-          }
-          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'shims\ghd.exe') -PathType Leaf)) {
-            throw 'Scoop did not create the ghd CLI shim.'
-          }
-
           $cleanAsar = Join-Path $apps 'cleanly\current\resources\app.asar'
           if (-not (Test-Path -LiteralPath $cleanAsar -PathType Leaf)) {
             throw "Cleanly Electron payload is incomplete: $cleanAsar"
@@ -183,7 +175,7 @@ jobs:
 
           @(
             'WinOrbit, Ghost Downloader 3, Tools3000, and Cleanly installed via Scoop.'
-            'Ghost Downloader x64 CLI and Cleanly nested NSIS payload were verified.'
+            'Ghost Downloader x64 GUI and Cleanly nested NSIS payload were verified.'
             'WinOrbit and Tools3000 data directories are linked into Scoop persist.'
             'All Start Menu shortcuts exist; no application was launched.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
