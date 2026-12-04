@@ -9,10 +9,10 @@
             "hash": "c16b67c64240caff33de0c624aaa1a892d0b7096c96706686c8e0a5f11eb562d"
         }
     },
-    "bin": "FolderSizeExplorer.exe",
+    "bin": "FolderSizeExplorerDX.exe",
     "shortcuts": [
         [
-            "FolderSizeExplorer.exe",
+            "FolderSizeExplorerDX.exe",
             "Folder Size Explorer"
         ]
     ],
