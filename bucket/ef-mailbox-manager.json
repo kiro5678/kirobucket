@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/mm",
-            "extract_dir": "ef_mailbox_manager_64",
             "shortcuts": [
                 [
-                    "EFMM.EXE",
+                    "EF_Mailbox_Manager_26.11_64.exe",
                     "EF Mailbox Manager"
                 ]
             ]
