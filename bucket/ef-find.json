@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/fn",
-            "extract_dir": "ef_find_64",
             "shortcuts": [
                 [
-                    "EFFind.exe",
+                    "EF_Find_26.11_64.exe",
                     "EF Find"
                 ]
             ]
