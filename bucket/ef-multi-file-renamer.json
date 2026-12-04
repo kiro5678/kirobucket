@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/mr",
-            "extract_dir": "ef_multi_file_renamer_64",
             "shortcuts": [
                 [
-                    "EFMR.EXE",
+                    "EF_Multi_File_Renamer_26.11_64.exe",
                     "EF Multi File Renamer"
                 ]
             ]
