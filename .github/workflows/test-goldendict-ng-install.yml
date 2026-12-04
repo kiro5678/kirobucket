@@ -1,0 +1,77 @@
+name: Test GoldenDict-ng Scoop installation
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/goldendict-ng.json'
+      - '.github/workflows/test-goldendict-ng-install.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install, verify, and uninstall GoldenDict-ng
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install GoldenDict-ng through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+
+          $scoopShims = Join-Path $env:USERPROFILE 'scoop\shims'
+          $env:PATH = "$scoopShims;$env:PATH"
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop was not added to PATH.'
+          }
+
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\goldendict-ng.json'
+          $parsed = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -ErrorAction Stop
+          if ($parsed.pre_install -notcontains 'Remove-Item -Path $unzip_dir -Recurse -Force') {
+            throw 'The corrected pre_install cleanup command is missing.'
+          }
+
+          scoop install $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation of GoldenDict-ng failed.' }
+
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          $appCurrent = Join-Path $scoopRoot 'apps\goldendict-ng\current'
+          $persistRoot = Join-Path $scoopRoot 'persist\goldendict-ng'
+          $executable = Join-Path $appCurrent 'GoldenDict.exe'
+          if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+            throw "GoldenDict.exe was not found after Scoop installation: $executable"
+          }
+
+          foreach ($directory in @('content', 'portable')) {
+            $persisted = Join-Path $persistRoot $directory
+            if (-not (Test-Path -LiteralPath $persisted -PathType Container)) {
+              throw "Scoop did not create the persisted directory: $persisted"
+            }
+          }
+
+          $marker = Join-Path $persistRoot 'content\scoop-install-test.txt'
+          Set-Content -LiteralPath $marker -Value 'goldendict-persist-ok' -Encoding ASCII
+          scoop uninstall goldendict-ng
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall of GoldenDict-ng failed.' }
+
+          if (Test-Path -LiteralPath $appCurrent) {
+            throw 'GoldenDict-ng current application link remained after uninstall.'
+          }
+          if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne 'goldendict-persist-ok') {
+            throw 'GoldenDict-ng persistent content was not preserved after uninstall.'
+          }
+
+          Write-Host 'GoldenDict-ng Scoop install, archive flattening, executable path, persist setup, and uninstall tests passed.'
