@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/as",
-            "extract_dir": "ef_autosync_64",
             "shortcuts": [
                 [
-                    "EFAS.EXE",
+                    "EF_AutoSync_26.11_64.exe",
                     "EF AutoSync"
                 ]
             ]
