@@ -9,6 +9,10 @@ on:
       - '.github/workflows/repair-excavator-73.yml'
   workflow_dispatch:
 
+concurrency:
+  group: excavator-73-manifest-repair
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
