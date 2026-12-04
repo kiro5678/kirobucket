@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+Write-Host 'Repair workflow revision: isolated-test-v2'
 $ProgressPreference = 'SilentlyContinue'
 $bucketPath = Join-Path $env:GITHUB_WORKSPACE 'bucket'
 if (-not (Test-Path -LiteralPath $bucketPath -PathType Container)) { throw "Bucket directory not found: $bucketPath" }
