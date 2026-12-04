@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/sm",
-            "extract_dir": "ef_system_monitor_64",
             "shortcuts": [
                 [
-                    "EFSysMon.exe",
+                    "EF_System_Monitor_26.11_64.exe",
                     "EF System Monitor"
                 ]
             ]
