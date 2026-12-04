@@ -19,7 +19,8 @@
         "download"
     ],
     "checkver": {
-        "github": "https://github.com/kamiertop/videodown"
+        "github": "https://github.com/kamiertop/videodown",
+        "regex": "^v(?<version>\\d+\\.\\d+\\.\\d+-[A-Za-z0-9.]+)$"
     },
     "autoupdate": {
         "url": "https://github.com/kamiertop/videodown/releases/download/v$version/videodown-windows-amd64.zip",
