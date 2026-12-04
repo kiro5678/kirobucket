@@ -66,6 +66,18 @@ $newPropertyLine = @'
 '@
 if (-not $source.Contains($oldPropertyLine)) { throw 'Could not locate the Scoop PropertyHelper null-value branch.' }
 $source = $source.Replace($oldPropertyLine, $newPropertyLine.TrimEnd())
+$oldSetHashLine = '                        `$Manifest.architecture.`$arch.hash, `$hasPropertyChanged = PropertyHelper -Property `$Manifest.architecture.`$arch.hash -Value `$newHash'
+$newSetHashLine = @'
+                        $hashProperty = $Manifest.architecture.$arch.PSObject.Properties['hash']
+                        if ($null -eq $hashProperty) {
+                            $Manifest.architecture.$arch | Add-Member -MemberType NoteProperty -Name 'hash' -Value $newHash -Force
+                            $hasPropertyChanged = $true
+                        } else {
+                            $Manifest.architecture.$arch.hash, $hasPropertyChanged = PropertyHelper -Property $hashProperty.Value -Value $newHash
+                        }
+'@
+if (-not $source.Contains($oldSetHashLine)) { throw 'Could not locate Scoop missing-hash property assignment.' }
+$source = $source.Replace($oldSetHashLine, $newSetHashLine.TrimEnd())
 [System.IO.File]::WriteAllText($autoupdatePath, $source, [System.Text.UTF8Encoding]::new($false))
 Write-Host 'Applied two runner-local Scoop compatibility guards.'
 
