@@ -122,7 +122,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
           }
 
-      - name: Verify executables, CLI shim, shortcuts, and persistent folders
+      - name: Verify executables, shortcuts, and persistent folders
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
