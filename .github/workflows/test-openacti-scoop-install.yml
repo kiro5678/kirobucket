@@ -29,15 +29,16 @@ jobs:
           scoop install 7zip
           if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
 
-          $bucketDir = Join-Path $env:SCOOP 'buckets\openacti-test\bucket'
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          $bucketDir = Join-Path $scoopRoot 'buckets\openacti-test\bucket'
           New-Item -ItemType Directory -Path $bucketDir -Force | Out-Null
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\openacti.json') -Destination (Join-Path $bucketDir 'openacti.json') -Force
 
           scoop install openacti-test/openacti
           if ($LASTEXITCODE -ne 0) { throw 'Scoop installation of OpenActi failed.' }
 
-          $appDir = Join-Path $env:SCOOP 'apps\openacti\current'
-          $persistDir = Join-Path $env:SCOOP 'persist\openacti\data'
+          $appDir = Join-Path $scoopRoot 'apps\openacti\current'
+          $persistDir = Join-Path $scoopRoot 'persist\openacti\data'
           $localAppData = Join-Path $env:LOCALAPPDATA 'Acti\online'
           $required = @(
             'Acti.exe',
