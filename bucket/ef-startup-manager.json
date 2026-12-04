@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/su",
-            "extract_dir": "ef_startup_manager_64",
             "shortcuts": [
                 [
-                    "EFSUM.EXE",
+                    "EF_StartUp_Manager_26.11_64.exe",
                     "EF StartUp Manager"
                 ]
             ]
