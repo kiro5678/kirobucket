@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/cw",
-            "extract_dir": "ef_commander_64",
             "shortcuts": [
                 [
-                    "EFCW.EXE",
+                    "EF_Commander_26.11_64.exe",
                     "EF Commander"
                 ]
             ]
