@@ -1,0 +1,160 @@
+name: Test requested portable Scoop manifests
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "bucket/whatsmyspeed.json"
+      - "bucket/roomy.json"
+      - "bucket/lydie.json"
+      - "bucket/ultimate-file-manager-pro.json"
+      - ".github/workflows/test-requested-portable-tools.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify requested applications
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout candidate bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop and 7-Zip into an isolated root
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-tools-test'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest JSON and required Scoop fields
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('whatsmyspeed', 'roomy', 'lydie', 'ultimate-file-manager-pro')
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate', 'url', 'hash')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing required field '$field'." }
+            }
+            if (@($manifest.shortcuts).Count -eq 0) { throw "$name does not define a Start Menu shortcut." }
+            Write-Host "PASS: $name manifest JSON and required fields."
+          }
+
+      - name: Register the candidate manifests as an isolated local Scoop bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-tools-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          $names = @('whatsmyspeed', 'roomy', 'lydie', 'ultimate-file-manager-pro')
+          foreach ($name in $names) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed requested portable manifests for Scoop install testing'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+          }
+          finally { Pop-Location }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add kirobucket-portable-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+
+      - name: Install all four applications without launching them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('whatsmyspeed', 'roomy', 'lydie', 'ultimate-file-manager-pro')) {
+            Write-Host "Scoop install $name"
+            scoop install "kirobucket-portable-test/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify extracted application files, Scoop persistence, and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = Join-Path $env:SCOOP 'apps'
+          $checks = @(
+            @{ Name = 'WhatsMySpeed'; App = 'whatsmyspeed'; File = 'WhatsMySpeed.exe'; Shortcut = 'WhatsMySpeed.lnk' },
+            @{ Name = 'Roomy'; App = 'roomy'; File = 'Roomy-portable.exe'; Shortcut = 'Roomy.lnk' },
+            @{ Name = 'Lydie'; App = 'lydie'; File = 'Lydie.exe'; Shortcut = 'Lydie.lnk' },
+            @{ Name = 'Ultimate File Manager Pro'; App = 'ultimate-file-manager-pro'; File = 'ufm-windows-portable.exe'; Shortcut = 'Ultimate File Manager Pro Companion.lnk' }
+          )
+          foreach ($check in $checks) {
+            $current = Join-Path $apps "$($check.App)\current"
+            $exe = Join-Path $current $check.File
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $current -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+              throw "$($check.Name): expected executable missing: $exe. Files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: $($check.Name) executable exists in Scoop current."
+          }
+
+          $lydieAsar = Join-Path $apps 'lydie\current\resources\app.asar'
+          if (-not (Test-Path -LiteralPath $lydieAsar -PathType Leaf)) {
+            throw "Lydie Electron payload is incomplete: $lydieAsar"
+          }
+          if (Test-Path -LiteralPath (Join-Path $apps 'lydie\current\$PLUGINSDIR')) {
+            throw 'Lydie temporary NSIS payload was not removed.'
+          }
+
+          foreach ($app in @('whatsmyspeed', 'lydie')) {
+            $currentData = Join-Path $apps "$app\current\data"
+            $persistData = Join-Path $env:SCOOP "persist\$app\data"
+            if (-not (Test-Path -LiteralPath $currentData -PathType Container)) { throw "$app data folder is missing from current." }
+            if (-not (Test-Path -LiteralPath $persistData -PathType Container)) { throw "$app persisted data target is missing." }
+            Write-Host "PASS: $app data folder is linked into Scoop persist."
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($check in $checks) {
+            $shortcut = Join-Path $shortcutRoot $check.Shortcut
+            if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
+              throw "$($check.Name) Start Menu shortcut is missing: $shortcut"
+            }
+            Write-Host "PASS: shortcut exists: $shortcut"
+          }
+
+          @(
+            'Scoop installed all four requested applications successfully.'
+            'All expected Windows executables and the Lydie Electron payload exist in the current app directories.'
+            'WhatsMySpeed and Lydie data folders are linked into Scoop persist.'
+            'All Start Menu shortcuts exist; no application executable was launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Check upstream versions with Scoop checkver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver script not found: $checkver" }
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-tools-local\bucket'
+          foreach ($name in @('whatsmyspeed', 'roomy', 'lydie', 'ultimate-file-manager-pro')) {
+            Write-Host "Running checkver for $name"
+            & $checkver -App $name -Dir $manifestDir -ThrowError
+            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name (exit $LASTEXITCODE)." }
+          }
