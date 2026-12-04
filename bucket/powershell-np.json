@@ -39,7 +39,8 @@
             "$release = $releases | Where-Object { -not $_.prerelease -and ($_.assets.name -contains ('PowerShell-' + ($_.tag_name -replace '^v','') + '-win-x64.msi')) } | Select-Object -First 1",
             "if ($null -eq $release) { throw 'No stable PowerShell release with a Windows x64 MSI was found.' }",
             "$release.tag_name -replace '^v',''"
-        ]
+        ],
+        "regex": "^(?<version>\\d+(?:\\.\\d+)*)$"
     },
     "autoupdate": {
         "architecture": {
