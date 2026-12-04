@@ -1,0 +1,97 @@
+name: Inspect official OpenActi Windows release
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/inspect-openacti-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch official Windows stable download metadata and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = 'https://api.openacti.com/api/v5/desktop/updates/download?platform=WINDOWS&arch=x86_64&channel=stable&redirect=true'
+          $handler = [System.Net.Http.HttpClientHandler]::new()
+          $handler.AllowAutoRedirect = $false
+          $client = [System.Net.Http.HttpClient]::new($handler)
+          try {
+            $response = $client.GetAsync($url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+            Write-Host "Initial HTTP status: $([int]$response.StatusCode)"
+            Write-Host "Initial Content-Type: $($response.Content.Headers.ContentType)"
+            Write-Host "Initial Content-Length: $($response.Content.Headers.ContentLength)"
+            if ($response.Headers.Location) {
+              $location = [Uri]::new([Uri]$url, $response.Headers.Location)
+              Write-Host "Redirect host: $($location.Host)"
+              Write-Host "Redirect path: $($location.AbsolutePath)"
+              Write-Host "Redirect filename: $([IO.Path]::GetFileName($location.AbsolutePath))"
+            }
+            if ([int]$response.StatusCode -lt 200 -or [int]$response.StatusCode -ge 400) {
+              $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+              throw "OpenActi API returned HTTP $([int]$response.StatusCode): $body"
+            }
+          }
+          finally {
+            if ($response) { $response.Dispose() }
+            $client.Dispose()
+            $handler.Dispose()
+          }
+
+          $downloadHandler = [System.Net.Http.HttpClientHandler]::new()
+          $downloadClient = [System.Net.Http.HttpClient]::new($downloadHandler)
+          $destination = Join-Path $env:RUNNER_TEMP 'OpenActi-Windows-Stable.exe'
+          try {
+            $download = $downloadClient.GetAsync($url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+            $download.EnsureSuccessStatusCode()
+            $finalUri = $download.RequestMessage.RequestUri
+            Write-Host "Final download host: $($finalUri.Host)"
+            Write-Host "Final download path: $($finalUri.AbsolutePath)"
+            Write-Host "Final download filename: $([IO.Path]::GetFileName($finalUri.AbsolutePath))"
+            Write-Host "Final Content-Type: $($download.Content.Headers.ContentType)"
+            Write-Host "Final Content-Length: $($download.Content.Headers.ContentLength)"
+            $stream = $download.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+            $file = [IO.File]::Create($destination)
+            try { $stream.CopyTo($file) } finally { $file.Dispose(); $stream.Dispose() }
+          }
+          finally {
+            if ($download) { $download.Dispose() }
+            $downloadClient.Dispose()
+            $downloadHandler.Dispose()
+          }
+
+          $item = Get-Item -LiteralPath $destination
+          $hash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant()
+          $versionInfo = $item.VersionInfo
+          Write-Host "Downloaded size: $($item.Length)"
+          Write-Host "SHA256: $hash"
+          Write-Host "FileVersion: $($versionInfo.FileVersion)"
+          Write-Host "ProductVersion: $($versionInfo.ProductVersion)"
+          Write-Host "ProductName: $($versionInfo.ProductName)"
+          Write-Host "OriginalFilename: $($versionInfo.OriginalFilename)"
+          Write-Host "CompanyName: $($versionInfo.CompanyName)"
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $destination
+          Write-Host "Authenticode status: $($signature.Status)"
+          if ($signature.SignerCertificate) {
+            Write-Host "Signer subject: $($signature.SignerCertificate.Subject)"
+            Write-Host "Signer issuer: $($signature.SignerCertificate.Issuer)"
+          }
+
+          Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to install 7-Zip for installer inspection.' }
+          $sevenZip = Join-Path $env:USERPROFILE 'scoop\apps\7zip\current\7z.exe'
+          Write-Host 'Installer archive signature / format inspection:'
+          & $sevenZip l $destination
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning '7-Zip could not list this executable as an archive. The file may use a non-archive bootstrapper.'
+          }
