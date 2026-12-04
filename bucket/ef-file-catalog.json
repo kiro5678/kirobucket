@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/fc",
-            "extract_dir": "ef_file_catalog_64",
             "shortcuts": [
                 [
-                    "EFCat.exe",
+                    "EF_File_Catalog_26.11_64.exe",
                     "EF File Catalog"
                 ]
             ]
