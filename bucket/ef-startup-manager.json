@@ -1,11 +1,11 @@
 {
-    "version": "26.10",
+    "version": "26.11",
     "description": "Manages programs that launch with Windows and can control startup order and delays.",
     "homepage": "https://efsoftware.com/su/e.htm",
     "license": "Shareware",
     "architecture": {
         "64bit": {
-            "url": "https://efsoftware.com/_p4/su",
+            "url": "https://www.efsoftware.com/_64/su",
             "extract_dir": "ef_startup_manager_64",
             "shortcuts": [
                 [
@@ -36,7 +36,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://efsoftware.com/_p4/su",
+                "url": "https://www.efsoftware.com/_64/su",
                 "extract_dir": "ef_startup_manager_64"
             }
         }
