@@ -1,0 +1,160 @@
+name: Test requested OddSnap, BatteryTray, and WinOrbit manifests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/odd-snap-jasperdevs.json"
+      - "bucket/batterytray.json"
+      - "bucket/winorbit-mahadi-siraj.json"
+      - ".github/workflows/test-odd-snap-batterytray.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify requested manifests
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout candidate bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop into an isolated test root
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-apps-test'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the 7-Zip test helper.' }
+
+      - name: Validate manifest JSON and required fields
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('odd-snap-jasperdevs', 'batterytray', 'winorbit-mahadi-siraj')
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing required manifest field '$field'." }
+            }
+            $hasShortcuts = @($manifest.shortcuts).Count -gt 0
+            if (-not $hasShortcuts -and $manifest.architecture) {
+              foreach ($architecture in $manifest.architecture.PSObject.Properties.Value) {
+                if (@($architecture.shortcuts).Count -gt 0) { $hasShortcuts = $true }
+              }
+            }
+            if (-not $hasShortcuts) { throw "$name does not define any shortcuts." }
+            Write-Host "PASS: $name JSON, required fields, and shortcut definitions."
+          }
+
+      - name: Register a local copy of the candidate bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-local-test'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in @('odd-snap-jasperdevs', 'batterytray', 'winorbit-mahadi-siraj')) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed local requested Scoop manifests'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
+          }
+          finally { Pop-Location }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add kirobucket-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register local test bucket.' }
+
+      - name: Test portable archive integrity before installation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw "7-Zip executable not found: $sevenZip" }
+          $archive = Join-Path $env:RUNNER_TEMP 'OddSnap-Portable-x64.zip'
+          $url = 'https://github.com/jasperdevs/odd-snap/releases/download/v0.9.0/App-OddSnap-Portable-x64.zip'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = '1a230aaff18eeb943cbd80ef4cb5bae2aa2cd5061a89324e1641d0e03fea033a'
+          if ($actual -ne $expected) { throw "OddSnap SHA-256 mismatch: expected $expected; got $actual" }
+          & $sevenZip t $archive
+          if ($LASTEXITCODE -ne 0) { throw "OddSnap ZIP integrity test failed: exit $LASTEXITCODE" }
+          $listing = & $sevenZip l $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list OddSnap portable ZIP.' }
+          if (($listing -join "`n") -notmatch 'current[\\/]OddSnap\.exe') {
+            throw 'OddSnap portable ZIP does not contain current/OddSnap.exe; inspect the archive and correct manifest paths.'
+          }
+          Write-Host 'PASS: OddSnap portable ZIP checksum, integrity, and expected Velopack layout.'
+
+      - name: Install the three applications without launching them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('odd-snap-jasperdevs', 'batterytray', 'winorbit-mahadi-siraj')) {
+            Write-Host "Scoop install $name"
+            scoop install "kirobucket-test/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify executables, persistent folders, and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'OddSnap'; App = 'odd-snap-jasperdevs'; RelativePath = 'current\OddSnap.exe'; Shortcut = 'OddSnap.lnk' },
+            @{ Name = 'BatteryTray'; App = 'batterytray'; RelativePath = 'BatteryTray.exe'; Shortcut = 'BatteryTray.lnk' },
+            @{ Name = 'WinOrbit'; App = 'winorbit-mahadi-siraj'; RelativePath = 'WinOrbit.exe'; Shortcut = 'WinOrbit.lnk' }
+          )
+          foreach ($check in $checks) {
+            $current = Join-Path $env:SCOOP "apps\$($check.App)\current"
+            $exe = Join-Path $current $check.RelativePath
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $current -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+              throw "$($check.Name): expected executable missing: $exe. Files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: $($check.Name) executable: $exe"
+          }
+
+          foreach ($relative in @('OddSnap', 'Screenshots')) {
+            $path = Join-Path $env:SCOOP "apps\odd-snap-jasperdevs\current\$relative"
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "OddSnap persistent folder missing: $path" }
+          }
+          $oddData = Join-Path $env:SCOOP 'persist\odd-snap-jasperdevs\OddSnap'
+          $oddShots = Join-Path $env:SCOOP 'persist\odd-snap-jasperdevs\Screenshots'
+          foreach ($path in @($oddData, $oddShots)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "OddSnap persisted data target missing: $path" }
+          }
+
+          $winOrbitData = Join-Path $env:SCOOP 'apps\winorbit-mahadi-siraj\current\Data'
+          if (-not (Test-Path -LiteralPath $winOrbitData -PathType Container)) { throw "WinOrbit persisted Data folder missing: $winOrbitData" }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($name in @('OddSnap', 'BatteryTray', 'WinOrbit')) {
+            $shortcut = Join-Path $shortcutRoot "$name.lnk"
+            if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "Start Menu shortcut missing: $shortcut" }
+            Write-Host "PASS: shortcut exists: $shortcut"
+          }
+          Write-Host 'PASS: all applications installed/extracted; executables were not launched.'
