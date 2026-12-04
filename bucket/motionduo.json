@@ -10,11 +10,11 @@
         }
     },
     "innosetup": true,
-    "bin": "bin\\mousehop.exe",
+    "bin": "bin\\motionduo-ui.exe",
     "shortcuts": [
         [
-            "bin\\mousehop.exe",
-            "Mousehop"
+            "bin\\motionduo-ui.exe",
+            "MotionDuo"
         ]
     ],
     "checkver": {
@@ -32,5 +32,5 @@
             }
         }
     },
-    "notes": "The application was renamed from Mousehop to MotionDuo; the Windows installer still contains the legacy mousehop executable and service names."
+    "notes": "The Windows installer installs the MotionDuo UI and its local daemon. The executable and service were renamed from the former Mousehop release."
 }
