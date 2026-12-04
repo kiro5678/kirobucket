@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 Write-Host 'Repair workflow revision: isolated-test-v2'
 $ProgressPreference = 'SilentlyContinue'
 # Final 73-manifest validation after resolving version-regex and portable-release edge cases.
+# Re-run after syncing the latest master documentation and OpenActi manifest.
 $bucketPath = Join-Path $env:GITHUB_WORKSPACE 'bucket'
 if (-not (Test-Path -LiteralPath $bucketPath -PathType Container)) { throw "Bucket directory not found: $bucketPath" }
 
