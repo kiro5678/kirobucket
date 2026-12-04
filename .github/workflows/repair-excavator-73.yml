@@ -1,10 +1,16 @@
 name: Isolated repair test for 73 Scoop manifests
 
 on:
+  pull_request:
+    paths:
+      - '.github/scripts/checkver-diagnostics.ps1'
+      - '.github/scripts/repair-excavator-73.ps1'
+      - '.github/workflows/repair-excavator-73.yml'
   push:
     branches:
       - improve-checkver-error-reporting
     paths:
+      - '.github/scripts/checkver-diagnostics.ps1'
       - '.github/scripts/repair-excavator-73.ps1'
       - '.github/workflows/repair-excavator-73.yml'
   workflow_dispatch:
