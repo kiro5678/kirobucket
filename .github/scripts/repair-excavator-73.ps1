@@ -23,6 +23,9 @@ $autoupdatePath = Join-Path $env:SCOOP_HOME 'lib\autoupdate.ps1'
 $checkverPath = Join-Path $env:SCOOP_HOME 'bin\checkver.ps1'
 if (-not (Test-Path -LiteralPath $autoupdatePath -PathType Leaf)) { throw 'Scoop autoupdate.ps1 was not found.' }
 if (-not (Test-Path -LiteralPath $checkverPath -PathType Leaf)) { throw 'Scoop checkver.ps1 was not found.' }
+$diagnosticsPath = Join-Path $env:GITHUB_WORKSPACE '.github\scripts\checkver-diagnostics.ps1'
+if (-not (Test-Path -LiteralPath $diagnosticsPath -PathType Leaf)) { throw 'Checkver diagnostics helper was not found.' }
+. $diagnosticsPath
 $source = [System.IO.File]::ReadAllText($autoupdatePath)
 
 $oldBranch = @'
@@ -149,95 +152,57 @@ $names = @(
     'vovsoft-bulk-barcode-generator'
     'vovsoft-contact-manager'
     'vovsoft-health-break-reminder'
-    'vovsoft-keep-software-alive'
-    'vovsoft-read-mode'
-    'vovsoft-text-statistics-analyzer'
-    'vovsoft-tree-notes'
-    'vovsoft-vov-music-player'
-    'vt-uploader-denis-anisimov'
-    'windhawk-backup-manager'
-    'WinIslands-JudeKwong'
-    'winlestia'
-)
-$failures = [System.Collections.Generic.List[string]]::new()
-$passed = [System.Collections.Generic.List[string]]::new()
-$skipped = [System.Collections.Generic.List[string]]::new()
-$reportPath = Join-Path $env:RUNNER_TEMP 'excavator-73-repair-report.txt'
-
-foreach ($name in $names) {
-    $manifestPath = Join-Path $bucketPath "$name.json"
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-        $failures.Add("$name :: manifest file missing")
-        continue
-    }
-    try {
-        $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
-        if (-not $manifest.checkver) {
-            $skipped.Add($name)
-            Write-Host "SKIP $name :: no checkver"
-            continue
-        }
-        Write-Host "========== Checkver: $name =========="
-        $output = @(& $checkverPath -App $name -Dir $bucketPath -Update -ThrowError *>&1)
-        foreach ($line in $output) { Write-Output ([string]$line) }
-        $passed.Add($name)
-        Write-Host "PASS $name"
-        $diagnostics = ($output | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
-        if ($diagnostics -match '(?i)API rate limit exceeded|secondary rate.?limit|rate limit exceeded|too many requests|\b429\b') {
-            Write-Warning 'GitHub rate limit detected; sleeping 90 seconds.'
-            Start-Sleep -Seconds 90
-        } else {
-            Start-Sleep -Milliseconds 1200
-        }
-    } catch {
-        $message = $_.Exception.Message -replace '[\r\n]+', ' '
-        $stack = $_.ScriptStackTrace -replace '[\r\n]+', ' | '
-        $detail = ($_ | Format-List * -Force | Out-String).Trim() -replace '[\r\n]+', ' | '
-        $failures.Add("$name :: $message :: $stack :: $detail")
-        Write-Output "FAIL $name :: $message"
-        if ($output) { foreach ($rawLine in $output) { Write-Output "RAW $name :: $rawLine" } }
-        Write-Output "STACK $name :: $stack"
-        Write-Output "DETAIL $name :: $detail"
-        if ($message -match '(?i)API rate limit exceeded|secondary rate.?limit|rate limit exceeded|too many requests|\b429\b') {
-            Write-Warning 'GitHub rate limit detected; sleeping 90 seconds.'
-            Start-Sleep -Seconds 90
-        } else {
-            Start-Sleep -Milliseconds 1200
-        }
-    }
-}
+    'vovsoft-keep-software$batch = Invoke-CheckverBatch -Names $names -BucketPath $bucketPath -CheckverPath $checkverPath
+$passed = @($batch.Passed)
+$skipped = @($batch.Skipped)
+$failures = @($batch.Failures)
 
 $report = [System.Collections.Generic.List[string]]::new()
 $report.Add('Excavator 73-manifest isolated repair test')
-$report.Add("Total requested: $($names.Count)")
+$report.Add("Total requested: $($batch.Total)")
 $report.Add("Passed Checkver invocation: $($passed.Count)")
 $report.Add("Skipped (no checkver): $($skipped.Count)")
 $report.Add("Failed: $($failures.Count)")
 $report.Add('')
 $report.Add('FAILED:')
-foreach ($item in $failures) { $report.Add("- $item") }
-$report.Add('')
+foreach ($failure in $failures) {
+    $httpLabel = if ($null -ne $failure.HttpStatus) { "HTTP $($failure.HttpStatus)" } else { 'No HTTP status' }
+    $report.Add("$($failure.Name) :: $($failure.Classification) :: $httpLabel")
+    $report.Add($failure.Details)
+    $report.Add('')
+}
 $report.Add('PASSED:')
 foreach ($item in $passed) { $report.Add("- $item") }
 $report.Add('')
 $report.Add('SKIPPED:')
 foreach ($item in $skipped) { $report.Add("- $item") }
-[System.IO.File]::WriteAllLines($reportPath, $report, [System.Text.UTF8Encoding]::new($false))
+
+$reportPath = Join-Path $env:RUNNER_TEMP 'excavator-73-repair-report.txt'
+[System.IO.File]::WriteAllText($reportPath, ($report -join [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false))
+
+$jsonPath = Join-Path $env:RUNNER_TEMP 'excavator-73-repair-report.json'
+$failureJson = ConvertTo-Json -InputObject ([object[]]$failures) -Depth 10
+[System.IO.File]::WriteAllText($jsonPath, $failureJson, [System.Text.UTF8Encoding]::new($false))
 
 $patchPath = Join-Path $env:RUNNER_TEMP 'excavator-73-manifest-diff.patch'
 git diff -- bucket | Out-File -LiteralPath $patchPath -Encoding utf8
-$summary = @(
-    '## Isolated Excavator repair test',
-    "- Requested manifests: $($names.Count)",
-    "- Passed: $($passed.Count)",
-    "- Skipped: $($skipped.Count)",
-    "- Failed: $($failures.Count)",
-    '- No changes were pushed or committed by this workflow.'
-)
+$summary = [System.Collections.Generic.List[string]]::new()
+$summary.Add('## Isolated Excavator repair test')
+$summary.Add("- Requested manifests: $($batch.Total)")
+$summary.Add("- Passed: $($passed.Count)")
+$summary.Add("- Skipped: $($skipped.Count)")
+$summary.Add("- Failed: $($failures.Count)")
+$summary.Add('- Full multi-line diagnostics are available in the repair report artifact.')
+$summary.Add('- No changes were pushed or committed by this workflow.')
 if ($failures.Count -gt 0) {
-    $summary += ''
-    $summary += '### Failures'
-    foreach ($item in $failures) { $summary += "- $item" }
+    $summary.Add('')
+    $summary.Add('### Failures')
+    foreach ($failure in $failures) {
+        $httpLabel = if ($null -ne $failure.HttpStatus) { "HTTP $($failure.HttpStatus)" } else { 'No HTTP status' }
+        $summary.Add("- **$($failure.Name)** — $($failure.Classification), $httpLabel. $($failure.SuggestedAction)")
+    }
 }
 Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($summary -join [Environment]::NewLine)
+
 Write-Host "Repair test finished. Passed=$($passed.Count); Skipped=$($skipped.Count); Failed=$($failures.Count)."
+Assert-CheckverBatchSucceeded -Result $batch
