@@ -91,9 +91,43 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Unable to install 7-Zip for installer inspection.' }
           $sevenZip = Join-Path $env:USERPROFILE 'scoop\apps\7zip\current\7z.exe'
           Write-Host 'Installer archive signature / format inspection:'
-          & $sevenZip l $destination
-          if ($LASTEXITCODE -ne 0) {
-            Write-Warning '7-Zip could not list this executable as an archive. The file may use a non-archive bootstrapper.'
+          & $sevenZip l -tNSIS $destination
+          $nsisListExit = $LASTEXITCODE
+          Write-Host "7-Zip NSIS listing exit code: $nsisListExit"
+          $extractDir = Join-Path $env:RUNNER_TEMP 'Acti-NSIS-Extracted'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+          & $sevenZip x -tNSIS "-o$extractDir" -y $destination
+          $nsisExtractExit = $LASTEXITCODE
+          Write-Host "7-Zip NSIS extraction exit code: $nsisExtractExit"
+          if ($nsisExtractExit -eq 0) {
+            Get-ChildItem -LiteralPath $extractDir -Force -Recurse -File -ErrorAction SilentlyContinue |
+              Select-Object -First 80 FullName, Length |
+              Format-Table -AutoSize | Out-String | Write-Host
+          }
+
+          $installDir = Join-Path $env:RUNNER_TEMP 'Acti-Silent-Install-Probe'
+          New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+          Write-Host "Trying NSIS silent installation in the disposable runner: $installDir"
+          $process = Start-Process -FilePath $destination -ArgumentList @('/S', "/D=$installDir") -PassThru
+          if (-not $process.WaitForExit(120000)) {
+            Write-Warning 'NSIS installer did not exit within 120 seconds; terminating the disposable test process.'
+            $process.Kill($true)
+            $process.WaitForExit()
+          } else {
+            Write-Host "NSIS silent installer exit code: $($process.ExitCode)"
+          }
+          foreach ($candidate in @(
+            $installDir,
+            (Join-Path $env:LOCALAPPDATA 'Programs\Acti'),
+            (Join-Path $env:ProgramFiles 'Acti'),
+            (Join-Path $env:LOCALAPPDATA 'Acti')
+          )) {
+            if (Test-Path -LiteralPath $candidate -PathType Container) {
+              Write-Host "Candidate installed directory: $candidate"
+              Get-ChildItem -LiteralPath $candidate -Force -Recurse -File -ErrorAction SilentlyContinue |
+                Select-Object -First 80 FullName, Length |
+                Format-Table -AutoSize | Out-String | Write-Host
+            }
           }
 
           $rawBytes = [IO.File]::ReadAllBytes($destination)
