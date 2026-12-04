@@ -11,7 +11,7 @@
     },
     "shortcuts": [
         [
-            "fig.exe",
+            "Fig\\fig.exe",
             "Fig"
         ]
     ],
@@ -32,6 +32,6 @@
             }
         }
     },
-    "bin": "fig.exe",
+    "bin": "Fig\\fig.exe",
     "notes": "The portable ZIP contains the application executable; no installer is run."
 }
