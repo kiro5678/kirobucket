@@ -145,6 +145,30 @@ jobs:
           Get-ChildItem -LiteralPath $asarDir -File -Recurse -Include '*.js','*.cjs','*.mjs','*.json' -ErrorAction SilentlyContinue |
             Select-String -Pattern $patterns -List |
             ForEach-Object { Write-Host "Code marker: $($_.Path) -> $($_.Matches.Value -join ', ')" }
+          $mainJs = Join-Path $asarDir 'dist\main.js'
+          if (Test-Path -LiteralPath $mainJs -PathType Leaf) {
+            $mainText = Get-Content -LiteralPath $mainJs -Raw
+            foreach ($needle in @('APPDATA','userData','appData','setLoginItemSettings','autoLaunch','service.exe','app.setName')) {
+              $matches = [regex]::Matches($mainText, [regex]::Escape($needle), [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+              foreach ($match in ($matches | Select-Object -First 6)) {
+                $start = [Math]::Max(0, $match.Index - 120)
+                $length = [Math]::Min(320, $mainText.Length - $start)
+                $context = $mainText.Substring($start, $length) -replace '[\r\n\t]+', ' '
+                Write-Host "MAIN.JS $needle context: $context"
+              }
+            }
+          }
+          $page = Invoke-WebRequest -Uri 'https://openacti.com/desktop/' -MaximumRedirection 5
+          $pageHtml = $page.Content
+          foreach ($match in [regex]::Matches($pageHtml, '.{0,100}Windows.{0,140}', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase) | Select-Object -First 8) {
+            Write-Host "Official desktop page Windows text: $($match.Value -replace '[\r\n\t]+',' ')"
+          }
+          $downloadMetaUrl = $url.Replace('redirect=true','redirect=false')
+          $metaResponse = Invoke-WebRequest -Uri $downloadMetaUrl -MaximumRedirection 0 -SkipHttpErrorCheck
+          Write-Host "redirect=false HTTP status: $([int]$metaResponse.StatusCode)"
+          Write-Host "redirect=false Content-Type: $($metaResponse.Headers['Content-Type'])"
+          Write-Host "redirect=false Content-Disposition: $($metaResponse.Headers['Content-Disposition'])"
+          Write-Host "redirect=false Content-Length: $($metaResponse.Headers['Content-Length'])"
           $rawBytes = [IO.File]::ReadAllBytes($destination)
           $ascii = [Text.Encoding]::ASCII.GetString($rawBytes)
           $markers = @('Inno Setup', 'Nullsoft', 'NSIS', '$PLUGINSDIR', 'WiX Toolset', 'Burn Engine', 'Squirrel', 'electron-builder', 'app.asar', 'Tauri', 'InstallShield', 'Advanced Installer', 'Setup Factory', 'Acti Setup')
