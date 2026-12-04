@@ -1,0 +1,119 @@
+name: Test requested software manifests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/instafast-plus.json"
+      - "bucket/shadetube.json"
+      - "bucket/xenon.json"
+      - ".github/workflows/test-requested-software-manifests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-install:
+    name: Validate checkver and install packages
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-app-tests'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest JSON and checkver
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('instafast-plus', 'shadetube', 'xenon')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.architecture.'64bit'.url) {
+              throw "Required manifest fields are missing: $name"
+            }
+            Write-Host "checkver: $name"
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install portable ZIP manifests and verify extracted files
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(
+            @{ Name = 'instafast-plus'; Exe = 'instafast-plus.exe'; Shortcut = 'InstaFast Plus.lnk' },
+            @{ Name = 'shadetube'; Exe = 'ShadeTube.exe'; Shortcut = 'ShadeTube.lnk' }
+          )
+          foreach ($package in $packages) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$($package.Name).json"
+            Write-Host "Installing $($package.Name) from its manifest."
+            scoop install $manifest
+            if (-not $?) { throw "Scoop install/extraction failed for $($package.Name)." }
+            $prefix = (& scoop prefix $package.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $package.Exe) -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Expected executable missing for $($package.Name): $($package.Exe). Extracted files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: $($package.Exe) extracted under $prefix"
+            $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $package.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut missing for $($package.Name): $($package.Shortcut)" }
+            Write-Host "PASS: shortcut exists: $($shortcut.FullName)"
+          }
+
+      - name: Verify Xenon NSIS setup and Scoop install location
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\xenon.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $url = $manifest.architecture.'64bit'.url
+          $installer = Join-Path $env:RUNNER_TEMP 'Xenon-Setup-x64.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $manifest.architecture.'64bit'.hash) {
+            throw "Xenon SHA-256 mismatch: expected $($manifest.architecture.'64bit'.hash), received $actual"
+          }
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          if ($signature.Status -ne 'Valid') { throw "Xenon setup Authenticode signature is not valid: $($signature.Status)" }
+          Write-Host "PASS: Xenon release hash and Authenticode signature verified."
+
+          scoop install $manifestPath
+          if (-not $?) { throw 'Scoop installation failed for Xenon.' }
+          $prefix = (& scoop prefix xenon | Out-String).Trim()
+          foreach ($relative in @('xenon-native.exe', 'uninstall.exe')) {
+            $path = Join-Path $prefix $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Xenon file missing after NSIS install: $relative. Files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: Xenon file found: $path"
+          }
+          Write-Host 'The Xenon app was not launched; its separate Complete setup step was not run.'
+          Write-Host 'The runner is disposable; the vendor uninstaller is intentionally not invoked here because it displays a user data retention prompt.'
+      
