@@ -7,13 +7,11 @@ on:
     paths:
       - '.github/scripts/repair-excavator-73.ps1'
       - '.github/workflows/repair-excavator-73.yml'
-  pull_request:
-    branches:
-      - master
-    paths:
-      - '.github/scripts/repair-excavator-73.ps1'
-      - '.github/workflows/repair-excavator-73.yml'
   workflow_dispatch:
+
+concurrency:
+  group: excavator-73-manifest-repair
+  cancel-in-progress: true
 
 permissions:
   contents: read

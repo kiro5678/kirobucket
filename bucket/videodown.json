@@ -1,10 +1,10 @@
 {
-    "version": "1.0.0-alpha.4",
+    "version": "1.0.0-beta.1",
     "description": "Native desktop video downloader for Bilibili, Douyin, and YouTube.",
     "homepage": "https://github.com/kamiertop/videodown",
     "license": "GPL-3.0",
-    "url": "https://github.com/kamiertop/videodown/releases/download/v1.0.0-alpha.4/videodown-windows-amd64.zip",
-    "hash": "b2bd64e55fc692a58c143a5518fa3b32527e51de9ab35dd182a4ef28b61b347b",
+    "url": "https://github.com/kamiertop/videodown/releases/download/v1.0.0-beta.1/videodown-windows-amd64.zip",
+    "hash": "88cabdc772413a1b9d5cc26eeae631749290a64489ef378306253d4c55cf635f",
     "extract_dir": "videodown",
     "bin": "videodown.exe",
     "shortcuts": [
@@ -19,10 +19,16 @@
         "download"
     ],
     "checkver": {
-        "github": "https://github.com/kamiertop/videodown"
+        "github": "https://github.com/kamiertop/videodown",
+        "regex": "^v(?<version>\\d+\\.\\d+\\.\\d+-[A-Za-z0-9.]+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/kamiertop/videodown/releases/download/v$version/videodown-windows-amd64.zip"
+        "url": "https://github.com/kamiertop/videodown/releases/download/v$version/videodown-windows-amd64.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/kamiertop/videodown/releases/tags/v$version",
+            "jp": "$.assets[?(@.name == 'videodown-windows-amd64.zip')].digest"
+        }
     },
     "notes": "VideoDown has an in-app updater. Use Scoop as the update authority to avoid concurrent updates."
 }
