@@ -1,11 +1,11 @@
 {
-    "version": "26.10",
+    "version": "26.11",
     "description": "Dual-pane file manager with archive handling, file viewer, FTP/SFTP/FTPS/SCP client, hexadecimal editor, and synchronization tools.",
     "homepage": "https://efsoftware.com/cw/e.htm",
     "license": "Shareware",
     "architecture": {
         "64bit": {
-            "url": "https://efsoftware.com/_p4/cw",
+            "url": "https://www.efsoftware.com/_64/cw",
             "extract_dir": "ef_commander_64",
             "shortcuts": [
                 [
@@ -36,7 +36,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://efsoftware.com/_p4/cw",
+                "url": "https://www.efsoftware.com/_64/cw",
                 "extract_dir": "ef_commander_64"
             }
         }
