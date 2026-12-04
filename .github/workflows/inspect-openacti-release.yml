@@ -183,6 +183,28 @@ jobs:
               }
             }
           }
+          Write-Host 'Searching compiled application files for the exact environment dataDirectory value:'
+          Get-ChildItem -LiteralPath $asarDir -File -Recurse -Include '*.js','*.cjs','*.mjs','*.json' -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              $fileText = Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
+              if ($fileText -and $fileText -match 'dataDirectory') {
+                foreach ($match in [regex]::Matches($fileText, '.{0,180}dataDirectory.{0,260}', [System.Text.RegularExpressions.RegexOptions]::Singleline) | Select-Object -First 8) {
+                  Write-Host "DATA DIRECTORY CONFIG $($_.FullName): $($match.Value -replace '[\r\n\t]+',' ')"
+                }
+              }
+            }
+          if (Test-Path -LiteralPath $mainJs -PathType Leaf) {
+            $mainText = Get-Content -LiteralPath $mainJs -Raw
+            foreach ($needle in @('ServiceSupervisor','spawn(','spawnSync(','new Service','serviceExecutable','Windows service','dataDirectory')) {
+              $index = $mainText.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase)
+              if ($index -ge 0) {
+                $start = [Math]::Max(0, $index - 300)
+                $length = [Math]::Min(900, $mainText.Length - $start)
+                $context = $mainText.Substring($start, $length) -replace '[\r\n\t]+', ' '
+                Write-Host "SERVICE / DATA $needle context: $context"
+              }
+            }
+          }
           $rawBytes = [IO.File]::ReadAllBytes($destination)
           $ascii = [Text.Encoding]::ASCII.GetString($rawBytes)
           $markers = @('Inno Setup', 'Nullsoft', 'NSIS', '$PLUGINSDIR', 'WiX Toolset', 'Burn Engine', 'Squirrel', 'electron-builder', 'app.asar', 'Tauri', 'InstallShield', 'Advanced Installer', 'Setup Factory', 'Acti Setup')
