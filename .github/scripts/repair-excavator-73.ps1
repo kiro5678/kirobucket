@@ -48,13 +48,6 @@ $source = $source.Replace($oldConfig, $newConfig.TrimEnd())
 Write-Host 'Applied two runner-local Scoop compatibility guards.'
 
 $names = @(
-    'airdrop-bridge'
-    'beaver-notes'
-    'bloatynosy'
-    'byr-client'
-    'candle'
-    'contextmenumgrplus'
-    'easylpac'
     'ef-autosync'
     'ef-checksum-manager'
     'ef-commander'
@@ -68,59 +61,7 @@ $names = @(
     'ef-startup-manager'
     'ef-system-monitor'
     'ef-talk-scriber'
-    'eric-amcacheparser'
-    'eric-appcompatcacheparser'
-    'eric-evtxecmd'
-    'eric-iis-geolocate'
-    'eric-mftecmd'
-    'eric-pecmd'
-    'eric-rbcmd'
-    'eric-recentfilecacheparser'
-    'eric-sqlecmd'
-    'eric-sumecmd'
-    'eric-timeline-explorer'
-    'eric-wxtcmd'
-    'fig'
-    'foldersizeexplorer'
-    'goldendict-ng'
-    'golder'
-    'gorequest'
-    'hd2-font-maker'
-    'kando'
-    'kotae'
-    'launchyqt'
-    'motionduo'
-    'my-quickstart-go'
-    'nemorous'
-    'netrix-desktop'
-    'nomeiryoui'
-    'nova-island'
-    'nova'
-    'numdeck'
-    'omniget-openselena'
-    'omniget-tomhowtf'
-    'otool'
-    'powershell-np'
-    'quick-scan'
-    'sukut'
-    'sun-ray'
-    'tangit'
-    'tinywall-shirazadam'
-    'unsloth'
-    'videodown'
-    'vovsoft-3d-box-maker'
-    'vovsoft-bulk-barcode-generator'
-    'vovsoft-contact-manager'
-    'vovsoft-health-break-reminder'
-    'vovsoft-keep-software-alive'
-    'vovsoft-read-mode'
-    'vovsoft-text-statistics-analyzer'
-    'vovsoft-tree-notes'
-    'vovsoft-vov-music-player'
     'vt-uploader-denis-anisimov'
-    'windhawk-backup-manager'
-    'WinIslands-JudeKwong'
-    'winlestia'
 )
 $failures = [System.Collections.Generic.List[string]]::new()
 $passed = [System.Collections.Generic.List[string]]::new()
@@ -154,8 +95,12 @@ foreach ($name in $names) {
         }
     } catch {
         $message = $_.Exception.Message -replace '[\r\n]+', ' '
-        $failures.Add("$name :: $message")
+        $stack = $_.ScriptStackTrace -replace '[\r\n]+', ' | '
+        $detail = ($_ | Format-List * -Force | Out-String).Trim() -replace '[\r\n]+', ' | '
+        $failures.Add("$name :: $message :: $stack :: $detail")
         Write-Output "FAIL $name :: $message"
+        Write-Output "STACK $name :: $stack"
+        Write-Output "DETAIL $name :: $detail"
         if ($message -match '(?i)API rate limit exceeded|secondary rate.?limit|rate limit exceeded|too many requests|\b429\b') {
             Write-Warning 'GitHub rate limit detected; sleeping 90 seconds.'
             Start-Sleep -Seconds 90
