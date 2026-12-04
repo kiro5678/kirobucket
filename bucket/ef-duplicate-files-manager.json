@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/dm",
-            "extract_dir": "ef_duplicate_files_manager_64",
             "shortcuts": [
                 [
-                    "EFDFM.EXE",
+                    "EF_Duplicate_Files_Manager_26.11_64.exe",
                     "EF Duplicate Files Manager"
                 ]
             ]
