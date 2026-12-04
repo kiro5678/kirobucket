@@ -104,6 +104,30 @@ jobs:
               Select-Object -First 80 FullName, Length |
               Format-Table -AutoSize | Out-String | Write-Host
           }
+          $nestedArchive = Join-Path $extractDir '$PLUGINSDIR\app-64.7z'
+          if (-not (Test-Path -LiteralPath $nestedArchive -PathType Leaf)) {
+            throw "NSIS payload did not contain the expected app-64.7z archive: $nestedArchive"
+          }
+          Write-Host 'Listing nested application payload archive:'
+          & $sevenZip l $nestedArchive
+          $payloadDir = Join-Path $env:RUNNER_TEMP 'Acti-App-Payload'
+          New-Item -ItemType Directory -Path $payloadDir -Force | Out-Null
+          & $sevenZip x "-o$payloadDir" -y $nestedArchive
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract Acti app-64.7z (exit $LASTEXITCODE)." }
+          Write-Host 'Extracted application payload inventory:'
+          Get-ChildItem -LiteralPath $payloadDir -Force -Recurse -File -ErrorAction SilentlyContinue |
+            Select-Object -First 160 FullName, Length |
+            Format-Table -AutoSize | Out-String | Write-Host
+          Get-ChildItem -LiteralPath $payloadDir -Filter '*.exe' -File -Recurse -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              $info = $_.VersionInfo
+              Write-Host "Payload EXE: $($_.FullName) FileVersion=$($info.FileVersion) ProductVersion=$($info.ProductVersion) ProductName=$($info.ProductName)"
+            }
+          $appAsar = Get-ChildItem -LiteralPath $payloadDir -Filter 'app.asar' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($appAsar) {
+            Write-Host "Electron ASAR found: $($appAsar.FullName)"
+            & $sevenZip l $appAsar.FullName | Select-Object -First 80
+          }
 
           $installDir = Join-Path $env:RUNNER_TEMP 'Acti-Silent-Install-Probe'
           New-Item -ItemType Directory -Path $installDir -Force | Out-Null
