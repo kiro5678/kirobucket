@@ -44,6 +44,14 @@ $newConfig = @'
 '@
 if (-not $source.Contains($oldConfig)) { throw 'Could not locate the expected Scoop null hash-config access.' }
 $source = $source.Replace($oldConfig, $newConfig.TrimEnd())
+$oldHashLine = "                        `$newHash = HashHelper -AppName `$AppName -Version `$Version -HashExtraction (arch_specific 'hash' `$Manifest.autoupdate `$arch) -URL `$newURL -Substitutions `$Substitutions"
+$newHashLine = @'
+                        if ([string]::IsNullOrWhiteSpace([string]$newURL)) { throw "Autoupdate URL resolved to empty for $AppName ($arch)." }
+                        Write-Host "SCOOP_HASH_URL [$AppName][$arch] $newURL"
+                        $newHash = HashHelper -AppName $AppName -Version $Version -HashExtraction (arch_specific 'hash' $Manifest.autoupdate $arch) -URL $newURL -Substitutions $Substitutions
+'@
+if (-not $source.Contains($oldHashLine)) { throw 'Could not locate the expected Scoop HashHelper call.' }
+$source = $source.Replace($oldHashLine, $newHashLine.TrimEnd())
 [System.IO.File]::WriteAllText($autoupdatePath, $source, [System.Text.UTF8Encoding]::new($false))
 Write-Host 'Applied two runner-local Scoop compatibility guards.'
 
@@ -99,6 +107,7 @@ foreach ($name in $names) {
         $detail = ($_ | Format-List * -Force | Out-String).Trim() -replace '[\r\n]+', ' | '
         $failures.Add("$name :: $message :: $stack :: $detail")
         Write-Output "FAIL $name :: $message"
+        if ($output) { foreach ($rawLine in $output) { Write-Output "RAW $name :: $rawLine" } }
         Write-Output "STACK $name :: $stack"
         Write-Output "DETAIL $name :: $detail"
         if ($message -match '(?i)API rate limit exceeded|secondary rate.?limit|rate limit exceeded|too many requests|\b429\b') {
