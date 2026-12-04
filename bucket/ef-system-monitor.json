@@ -1,11 +1,11 @@
 {
-    "version": "26.10",
+    "version": "26.11",
     "description": "Monitors local and remote system resources and performance, including CPU, memory, disks, and other metrics.",
     "homepage": "https://efsoftware.com/sm/e.htm",
     "license": "Shareware",
     "architecture": {
         "64bit": {
-            "url": "https://efsoftware.com/_p4/sm",
+            "url": "https://www.efsoftware.com/_64/sm",
             "extract_dir": "ef_system_monitor_64",
             "shortcuts": [
                 [
@@ -36,7 +36,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://efsoftware.com/_p4/sm",
+                "url": "https://www.efsoftware.com/_64/sm",
                 "extract_dir": "ef_system_monitor_64"
             }
         }
