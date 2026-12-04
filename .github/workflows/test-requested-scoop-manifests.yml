@@ -125,7 +125,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           $checks = @(
-            @{ Name = 'FileFerret'; App = 'fileferret'; RelativePath = 'FileFerret-Portable-1.12.1.exe' },
+            @{ Name = 'FileFerret'; App = 'fileferret'; RelativePath = 'FileFerret-Portable-*.exe' },
             @{ Name = 'Legacy Router Opener'; App = 'legacy-router-opener-alaa7hany'; RelativePath = 'legacy-router-opener.exe' },
             @{ Name = 'WinOrbit'; App = 'winorbit'; RelativePath = 'WinOrbit.exe' },
             @{ Name = 'GAMING TWEAKS'; App = 'gaming-tweaks-hamsypg'; RelativePath = 'Launcher.bat' },
@@ -139,6 +139,10 @@ jobs:
           foreach ($check in $checks) {
             $current = Join-Path $apps "$($check.App)\current"
             $target = Join-Path $current $check.RelativePath
+            if ($check.RelativePath.Contains('*')) {
+              $match = Get-ChildItem -LiteralPath $current -Filter $check.RelativePath -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($match) { $target = $match.FullName }
+            }
             if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
               throw "$($check.Name): expected file was not found under the Scoop current link: $target"
             }
