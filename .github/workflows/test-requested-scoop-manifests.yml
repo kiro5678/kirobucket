@@ -8,7 +8,7 @@ on:
       - ".github/workflows/test-requested-scoop-manifests.yml"
       - "bucket/fileferret.json"
       - "bucket/legacy-router-opener-alaa7hany.json"
-      - "bucket/winorbit-mahadi-siraj.json"
+      - "bucket/winorbit.json"
       - "bucket/gaming-tweaks-hamsypg.json"
       - "bucket/screenlight.json"
       - "bucket/scribe.json"
@@ -22,7 +22,7 @@ on:
       - ".github/workflows/test-requested-scoop-manifests.yml"
       - "bucket/fileferret.json"
       - "bucket/legacy-router-opener-alaa7hany.json"
-      - "bucket/winorbit-mahadi-siraj.json"
+      - "bucket/winorbit.json"
       - "bucket/gaming-tweaks-hamsypg.json"
       - "bucket/screenlight.json"
       - "bucket/scribe.json"
@@ -66,7 +66,7 @@ jobs:
           $names = @(
             'fileferret',
             'legacy-router-opener-alaa7hany',
-            'winorbit-mahadi-siraj',
+            'winorbit',
             'gaming-tweaks-hamsypg',
             'screenlight',
             'scribe',
@@ -105,7 +105,7 @@ jobs:
           $names = @(
             'fileferret',
             'legacy-router-opener-alaa7hany',
-            'winorbit-mahadi-siraj',
+            'winorbit',
             'gaming-tweaks-hamsypg',
             'screenlight',
             'scribe',
@@ -125,9 +125,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           $checks = @(
-            @{ Name = 'FileFerret'; App = 'fileferret'; RelativePath = 'FileFerret-Portable-1.12.1.exe' },
+            @{ Name = 'FileFerret'; App = 'fileferret'; RelativePath = 'FileFerret-Portable-*.exe' },
             @{ Name = 'Legacy Router Opener'; App = 'legacy-router-opener-alaa7hany'; RelativePath = 'legacy-router-opener.exe' },
-            @{ Name = 'WinOrbit'; App = 'winorbit-mahadi-siraj'; RelativePath = 'WinOrbit.exe' },
+            @{ Name = 'WinOrbit'; App = 'winorbit'; RelativePath = 'WinOrbit.exe' },
             @{ Name = 'GAMING TWEAKS'; App = 'gaming-tweaks-hamsypg'; RelativePath = 'Launcher.bat' },
             @{ Name = 'ScreenLight'; App = 'screenlight'; RelativePath = 'ScreenLight.exe' },
             @{ Name = 'Scribe launcher'; App = 'scribe'; RelativePath = 'scribe.cmd' },
@@ -139,6 +139,10 @@ jobs:
           foreach ($check in $checks) {
             $current = Join-Path $apps "$($check.App)\current"
             $target = Join-Path $current $check.RelativePath
+            if ($check.RelativePath.Contains('*')) {
+              $match = Get-ChildItem -LiteralPath $current -Filter $check.RelativePath -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($match) { $target = $match.FullName }
+            }
             if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
               throw "$($check.Name): expected file was not found under the Scoop current link: $target"
             }
@@ -179,7 +183,7 @@ jobs:
             Write-Host "PASS: Start Menu shortcut exists: $shortcutPath"
           }
 
-          $winOrbitData = Join-Path $apps 'winorbit-mahadi-siraj\current\Data'
+          $winOrbitData = Join-Path $apps 'winorbit\current\Data'
           if (-not (Test-Path -LiteralPath $winOrbitData)) {
             throw "WinOrbit's persistent Data folder was not created: $winOrbitData"
           }
@@ -202,7 +206,7 @@ jobs:
           }
 
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-local-test\bucket'
-          foreach ($name in @('fileferret','legacy-router-opener-alaa7hany','winorbit-mahadi-siraj','gaming-tweaks-hamsypg','screenlight','scribe','folder-icon-maker','wingetix','filebrowser')) {
+          foreach ($name in @('fileferret','legacy-router-opener-alaa7hany','winorbit','gaming-tweaks-hamsypg','screenlight','scribe','folder-icon-maker','wingetix','filebrowser')) {
             Write-Host "Running checkver.ps1 for $name"
             & $checkver -App $name -Dir $manifestDir -ThrowError
           }

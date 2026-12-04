@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - ".github/workflows/cleanly-nsis-extraction-test.yml"
+      - "bucket/cleanly.json"
   push:
     branches:
       - master
     paths:
       - ".github/workflows/cleanly-nsis-extraction-test.yml"
+      - "bucket/cleanly.json"
   workflow_dispatch:
 
 permissions:

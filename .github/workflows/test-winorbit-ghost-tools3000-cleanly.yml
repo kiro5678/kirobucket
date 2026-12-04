@@ -1,0 +1,181 @@
+name: Test renamed WinOrbit, Ghost Downloader, Tools3000, and Cleanly manifests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/winorbit.json"
+      - "bucket/winorbit-mahadi-siraj.json"
+      - "bucket/ghost-downloader-3.json"
+      - "bucket/tools3000.json"
+      - "bucket/cleanly.json"
+      - ".github/workflows/test-winorbit-ghost-tools3000-cleanly.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify portable app payloads
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout candidate bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop and 7-Zip into an isolated test root
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-apps-test'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate candidate manifest JSON and required fields
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('winorbit', 'ghost-downloader-3', 'tools3000', 'cleanly')
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing required field '$field'." }
+            }
+            if ($null -eq $manifest.architecture.'64bit') { throw "$name has no 64-bit Windows package." }
+            $hasShortcuts = @($manifest.shortcuts).Count -gt 0
+            if (-not $hasShortcuts -and $manifest.architecture) {
+              foreach ($architecture in $manifest.architecture.PSObject.Properties.Value) {
+                if (@($architecture.shortcuts).Count -gt 0) { $hasShortcuts = $true }
+              }
+            }
+            if (-not $hasShortcuts) { throw "$name does not define a Start Menu shortcut." }
+            Write-Host "PASS: $name JSON, metadata, 64-bit payload, and shortcut."
+          }
+
+      - name: Register the candidate manifests in a local Scoop bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-apps-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          $names = @('winorbit', 'ghost-downloader-3', 'tools3000', 'cleanly')
+          foreach ($name in $names) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed portable app manifests for Scoop install testing'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
+          }
+          finally { Pop-Location }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add kirobucket-portable-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register local test bucket.' }
+
+      - name: Verify the Ghost Downloader ARM64 ZIP and its SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
+          $archive = Join-Path $env:RUNNER_TEMP 'Ghost-Downloader-Windows-arm64.zip'
+          $url = 'https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v4.6.4/Ghost-Downloader-v4.6.4-Windows-arm64.zip'
+          $expected = 'b701340efc0ce11082067d89ca4f5f24c533e9a1dd6b55112ca061aebead16df'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Ghost Downloader ARM64 SHA-256 mismatch: expected $expected; got $actual" }
+          & $sevenZip t $archive
+          if ($LASTEXITCODE -ne 0) { throw "Ghost Downloader ARM64 ZIP integrity test failed: exit $LASTEXITCODE" }
+          $listing = & $sevenZip l $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Could not list the Ghost Downloader ARM64 ZIP.' }
+          if (($listing -join "`n") -notmatch 'Ghost-Downloader-3\.exe') {
+            throw 'Ghost Downloader ARM64 ZIP does not contain Ghost-Downloader-3.exe.'
+          }
+          Write-Host 'PASS: Ghost Downloader ARM64 ZIP checksum and archive integrity.'
+
+      - name: Install the four applications without launching them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('winorbit', 'ghost-downloader-3', 'tools3000', 'cleanly')) {
+            Write-Host "Scoop install $name"
+            scoop install "kirobucket-portable-test/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify executables, shortcuts, and persistent folders
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = Join-Path $env:SCOOP 'apps'
+          $checks = @(
+            @{ Name = 'WinOrbit'; App = 'winorbit'; RelativePath = 'WinOrbit.exe'; Shortcut = 'WinOrbit.lnk' },
+            @{ Name = 'Ghost Downloader 3'; App = 'ghost-downloader-3'; RelativePath = 'Ghost-Downloader-3.exe'; Shortcut = 'Ghost Downloader 3.lnk' },
+            @{ Name = 'Tools3000'; App = 'tools3000'; RelativePath = 'Tools3000.exe'; Shortcut = 'Tools3000.lnk' },
+            @{ Name = 'Cleanly'; App = 'cleanly'; RelativePath = 'Cleanly.exe'; Shortcut = 'Cleanly.lnk' }
+          )
+          foreach ($check in $checks) {
+            $current = Join-Path $apps "$($check.App)\current"
+            $exe = Join-Path $current $check.RelativePath
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $current -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+              throw "$($check.Name): expected executable missing: $exe. Files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: $($check.Name) executable: $exe"
+          }
+
+          $cleanAsar = Join-Path $apps 'cleanly\current\resources\app.asar'
+          if (-not (Test-Path -LiteralPath $cleanAsar -PathType Leaf)) {
+            throw "Cleanly Electron payload is incomplete: $cleanAsar"
+          }
+          $cleanPlugins = Join-Path $apps 'cleanly\current\$PLUGINSDIR'
+          if (Test-Path -LiteralPath $cleanPlugins) {
+            throw "Cleanly temporary NSIS payload was not removed: $cleanPlugins"
+          }
+
+          $persistence = @(
+            @{ App = 'winorbit'; Relative = 'Data' },
+            @{ App = 'tools3000'; Relative = 'data' }
+          )
+          foreach ($item in $persistence) {
+            $currentPath = Join-Path $apps "$($item.App)\current\$($item.Relative)"
+            $persistPath = Join-Path $env:SCOOP "persist\$($item.App)\$($item.Relative)"
+            if (-not (Test-Path -LiteralPath $currentPath -PathType Container)) { throw "App data junction is missing: $currentPath" }
+            if (-not (Test-Path -LiteralPath $persistPath -PathType Container)) { throw "Persisted data target is missing: $persistPath" }
+            Write-Host "PASS: $($item.App) persists $($item.Relative)."
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($check in $checks) {
+            $shortcut = Join-Path $shortcutRoot $check.Shortcut
+            if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
+              throw "$($check.Name) Start Menu shortcut is missing: $shortcut"
+            }
+            Write-Host "PASS: shortcut exists: $shortcut"
+          }
+
+          @(
+            'WinOrbit, Ghost Downloader 3, Tools3000, and Cleanly installed via Scoop.'
+            'Ghost Downloader x64 GUI and Cleanly nested NSIS payload were verified.'
+            'WinOrbit and Tools3000 data directories are linked into Scoop persist.'
+            'All Start Menu shortcuts exist; no application was launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
