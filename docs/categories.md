@@ -15,7 +15,7 @@
 | Download Managers | 27 | [View](#download-managers) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
 | File Management | 81 | [View](#file-management) |
-| File Managers & Explorers | 15 | [View](#file-managers-explorers) |
+| File Managers & Explorers | 17 | [View](#file-managers-explorers) |
 | Local File Sharing | 2 | [View](#local-file-sharing) |
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
@@ -28,7 +28,7 @@
 | Network & DNS | 48 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
 | Notch | 32 | [View](#notch) |
-| Notes & Knowledge | 30 | [View](#notes-knowledge) |
+| Notes & Knowledge | 31 | [View](#notes-knowledge) |
 | Other Utilities | 141 | [View](#other-utilities) |
 | Package Management | 14 | [View](#package-management) |
 | PDF & Documents | 33 | [View](#pdf-documents) |
@@ -36,9 +36,9 @@
 | Security | 46 | [View](#security) |
 | Screenshots & Screen Capture | 9 | [View](#screenshots-screen-capture) |
 | Speech-to-Text (STT) | 8 | [View](#speech-to-text-stt) |
-| Storage & Disk Tools | 34 | [View](#storage-disk-tools) |
+| Storage & Disk Tools | 36 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 79 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
@@ -47,8 +47,8 @@
 | Weather & Information | 1 | [View](#weather-information) |
 | Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
-| Windows Update & Management | 6 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1330**
+| Windows Update & Management | 7 | [View](#windows-update-management) |
+**Total unique categorized manifests: 1334**
 
 
 ## Android & Device Tools
@@ -419,6 +419,7 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 | [vovsoft-hierarchical-file-manager](../bucket/vovsoft-hierarchical-file-manager.json) | 1.3 | 2.1 MiB | 2026-08-26 | Portable edition of Vovsoft Hierarchical File Manager. | [Homepage](https://vovsoft.com/software/hierarchical-file-manager/) |
 | [xyplorer](../bucket/xyplorer.json) | 28.40.0600 | — | — | Portable file manager for Windows with tabbed browsing, powerful search, preview, and customization. | [Homepage](https://www.xyplorer.com/) |
 | [zexor](../bucket/zexor.json) | 1.16.0 | 63.9 MiB | 2026-10-04 | Visual Windows file manager with instant previews and the proprietary .zex container format. | [Homepage](https://github.com/metalbug/Zexor) |
+| [ultimate-file-manager-pro](../bucket/ultimate-file-manager-pro.json) | 2.2.9 | 64bit: 14.3 MiB | 2026-12-04 | Windows companion for dual-pane file transfers and Android device management over LAN. | [Homepage](https://github.com/Kilowatch/ultimate-file-manager-pro) |
 ## Local File Sharing
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -827,6 +828,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [vovsoft-vov-sticky-notes](../bucket/vovsoft-vov-sticky-notes.json) | 11.1 | 6.9 MiB | 2026-10-16 | Portable edition of Vovsoft Vov Sticky Notes. | [Homepage](https://vovsoft.com/software/vov-sticky-notes/) |
 | [zinc](../bucket/zinc.json) | 2.0.1 | 37.2 MiB | 2026-10-23 | Offline-first notes app with local Wi-Fi sync between desktop and mobile. | [Homepage](https://zincnotes.com/) |
 | [znote](../bucket/znote.json) | 4.9.3 | 64bit: 224.9 MiB | 2026-09-14 | Markdown-based note-taking app for developers. | [Homepage](https://github.com/alagrede/znote-app) |
+| [lydie](../bucket/lydie.json) | 2.0.0-alpha.7 | 64bit: 120.6 MiB | 2026-12-03 | Markdown writing app for local folders and hosted workspaces. | [Homepage](https://lydie.co) |
 
 ## Other Utilities
 
@@ -1191,6 +1193,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [oo-diskcommander](../bucket/oo-diskcommander.json) | 5.1.1020 | — | — | Analyze drives and inspect storage contents. | [Homepage](https://www.oo-software.com/en/oodiskcommander) |
 | [oo-defrag](../bucket/oo-defrag.json) | 32.1.26138 | — | — | Defragment and optimize Windows storage drives. | [Homepage](https://www.oo-software.com/en/products/oodefrag) |
 | [kostricani-hdd-rescue](../bucket/kostricani-hdd-rescue.json) | 0.14.0 | 175.3 MiB | — | Windows file-recovery application with read-only source scanning and recovery to another drive. | [Homepage](https://kostricani.com/hdd-rescue/) |
+| [roomy](../bucket/roomy.json) | 0.1.7 | 64bit: 73.4 MiB | 2026-11-27 | Disk space analyzer and cleaner for temporary files, caches, and large files. | [Homepage](https://github.com/krezio/roomy) |
 
 
 ## Sync & Backup
@@ -1295,6 +1298,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [watermin](../bucket/watermin.json) | 11.8.3.8535 | 3.9 MiB | 2024-12-09 | Memory optimizer for Waterfox and compatible browsers. | [Homepage](https://rizonesoft.com/downloads/firemin/) |
 | [sysinternals](../bucket/sysinternals.json) | 2026.11.05 | — | 2026-11-05 | One Scoop app containing the Sysinternals Suite, Ctrl2Cap, RootkitRevealer, and 64-bit/ARM64 PortMon. | [Homepage](https://learn.microsoft.com/sysinternals/downloads/) |
 | [oo-deskinfo](../bucket/oo-deskinfo.json) | 2.0.1033 | 64bit: 76.3 MiB | 2026-01-28 | Portable desktop system information overlay and resource monitor. | [Homepage](https://www.oo-software.com/en/oodeskinfo) |
+| [whatsmyspeed](../bucket/whatsmyspeed.json) | 1.0.0 | 64bit: 3.2 MiB | 2026-11-27 | Live upload/download speed monitor and speed test for the Windows taskbar. | [Homepage](https://github.com/theshubh77/WhatsMySpeed) |
 
 
 ## Text-to-Speech (TTS)
