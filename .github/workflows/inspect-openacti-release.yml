@@ -124,36 +124,27 @@ jobs:
               Write-Host "Payload EXE: $($_.FullName) FileVersion=$($info.FileVersion) ProductVersion=$($info.ProductVersion) ProductName=$($info.ProductName)"
             }
           $appAsar = Get-ChildItem -LiteralPath $payloadDir -Filter 'app.asar' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($appAsar) {
-            Write-Host "Electron ASAR found: $($appAsar.FullName)"
-            & $sevenZip l $appAsar.FullName | Select-Object -First 80
+          if (-not $appAsar) { throw 'Electron app.asar was not found in the extracted application payload.' }
+          Write-Host "Electron ASAR found: $($appAsar.FullName)"
+          npm install --global @electron/asar
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install @electron/asar for application inspection.' }
+          $asarCommand = Get-Command asar.cmd -ErrorAction Stop
+          $asarDir = Join-Path $env:RUNNER_TEMP 'Acti-ASAR-Source'
+          & $asarCommand.Source extract $appAsar.FullName $asarDir
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract Electron app.asar.' }
+          $packageJson = Join-Path $asarDir 'package.json'
+          if (Test-Path -LiteralPath $packageJson -PathType Leaf) {
+            $package = Get-Content -LiteralPath $packageJson -Raw | ConvertFrom-Json
+            Write-Host "Application package name: $($package.name)"
+            Write-Host "Application package version: $($package.version)"
+            Write-Host "Application package main: $($package.main)"
+            Write-Host "Application product name: $($package.productName)"
           }
-
-          $installDir = Join-Path $env:RUNNER_TEMP 'Acti-Silent-Install-Probe'
-          New-Item -ItemType Directory -Path $installDir -Force | Out-Null
-          Write-Host "Trying NSIS silent installation in the disposable runner: $installDir"
-          $process = Start-Process -FilePath $destination -ArgumentList @('/S', "/D=$installDir") -PassThru
-          if (-not $process.WaitForExit(120000)) {
-            Write-Warning 'NSIS installer did not exit within 120 seconds; terminating the disposable test process.'
-            $process.Kill($true)
-            $process.WaitForExit()
-          } else {
-            Write-Host "NSIS silent installer exit code: $($process.ExitCode)"
-          }
-          foreach ($candidate in @(
-            $installDir,
-            (Join-Path $env:LOCALAPPDATA 'Programs\Acti'),
-            (Join-Path $env:ProgramFiles 'Acti'),
-            (Join-Path $env:LOCALAPPDATA 'Acti')
-          )) {
-            if (Test-Path -LiteralPath $candidate -PathType Container) {
-              Write-Host "Candidate installed directory: $candidate"
-              Get-ChildItem -LiteralPath $candidate -Force -Recurse -File -ErrorAction SilentlyContinue |
-                Select-Object -First 80 FullName, Length |
-                Format-Table -AutoSize | Out-String | Write-Host
-            }
-          }
-
+          Write-Host 'Scanning packaged Electron code for app-data and startup behavior:'
+          $patterns = @('getPath\(["'']userData', 'setPath\(["'']userData', 'getPath\(["'']appData', 'setLoginItemSettings', 'auto-launch', 'CurrentVersion\\Run', 'appData', 'userData')
+          Get-ChildItem -LiteralPath $asarDir -File -Recurse -Include '*.js','*.cjs','*.mjs','*.json' -ErrorAction SilentlyContinue |
+            Select-String -Pattern $patterns -List |
+            ForEach-Object { Write-Host "Code marker: $($_.Path) -> $($_.Matches.Value -join ', ')" }
           $rawBytes = [IO.File]::ReadAllBytes($destination)
           $ascii = [Text.Encoding]::ASCII.GetString($rawBytes)
           $markers = @('Inno Setup', 'Nullsoft', 'NSIS', '$PLUGINSDIR', 'WiX Toolset', 'Burn Engine', 'Squirrel', 'electron-builder', 'app.asar', 'Tauri', 'InstallShield', 'Advanced Installer', 'Setup Factory', 'Acti Setup')
@@ -161,44 +152,3 @@ jobs:
             if ($ascii.Contains($marker)) { Write-Host "Embedded installer marker: $marker" }
           }
           [Array]::Clear($rawBytes, 0, $rawBytes.Length)
-          $installDir = Join-Path $env:RUNNER_TEMP 'Acti-Silent-Install-Probe'
-          New-Item -ItemType Directory -Path $installDir -Force | Out-Null
-          Write-Host "Trying common silent install options in the disposable runner: $installDir"
-          $arguments = @('/S', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=' + $installDir, '/D=' + $installDir)
-          $process = Start-Process -FilePath $destination -ArgumentList $arguments -PassThru
-          if (-not $process.WaitForExit(120000)) {
-            Write-Warning 'Installer did not exit within 120 seconds; terminating the disposable test process.'
-            $process.Kill($true)
-            $process.WaitForExit()
-          } else {
-            Write-Host "Silent installer exit code: $($process.ExitCode)"
-          }
-          $candidates = @(
-            $installDir,
-            (Join-Path $env:LOCALAPPDATA 'Programs\Acti'),
-            (Join-Path $env:ProgramFiles 'Acti'),
-            (Join-Path $env:LOCALAPPDATA 'Acti')
-          )
-          foreach ($candidate in $candidates) {
-            if (Test-Path -LiteralPath $candidate -PathType Container) {
-              Write-Host "Candidate installed directory: $candidate"
-              Get-ChildItem -LiteralPath $candidate -Force -Recurse -File -ErrorAction SilentlyContinue |
-                Select-Object -First 40 FullName, Length |
-                Format-Table -AutoSize | Out-String | Write-Host
-            }
-          }
-          $uninstall = @(
-            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
-            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
-            'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
-          )
-          foreach ($root in $uninstall) {
-            if (Test-Path $root) {
-              Get-ChildItem $root -ErrorAction SilentlyContinue | ForEach-Object {
-                $entry = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
-                if ($entry.DisplayName -match 'Acti') {
-                  Write-Host "Uninstall registry entry: $($entry.DisplayName) $($entry.DisplayVersion) $($entry.InstallLocation) $($entry.UninstallString)"
-                }
-              }
-            }
-          }
