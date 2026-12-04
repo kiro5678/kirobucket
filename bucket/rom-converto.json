@@ -1,12 +1,12 @@
 {
-    "version": "0.25.0",
+    "version": "0.26.0",
     "description": "Desktop GUI for converting, compressing, decompressing, encrypting, and inspecting ROMs and disc images.",
     "homepage": "https://github.com/DevYukine/rom-converto",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/DevYukine/rom-converto/releases/download/v0.25.0/rom-converto-gui-windows-x64.exe",
-            "hash": "8aeb69a0ca869459e54b9dba96638d477e9eee13e62ba3266d171aeb392f208f"
+            "url": "https://github.com/DevYukine/rom-converto/releases/download/v0.26.0/rom-converto-gui-windows-x64.exe",
+            "hash": "280b5c6974c2573af01fd69a8536158f7906b175e858e8d0b2fbfc481544f8ab"
         }
     },
     "shortcuts": [
