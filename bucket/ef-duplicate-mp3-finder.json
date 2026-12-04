@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/d3",
-            "extract_dir": "ef_duplicate_mp3_finder_64",
             "shortcuts": [
                 [
-                    "EFD3F.EXE",
+                    "EF_Duplicate_MP3_Finder_26.11_64.exe",
                     "EF Duplicate MP3 Finder"
                 ]
             ]
