@@ -1,12 +1,12 @@
 {
-    "version": "0.1.1",
+    "version": "0.6.3",
     "description": "Portable native desktop client for the BYR forum with account management, browsing, and local session storage.",
     "homepage": "https://github.com/VeinsureLee/BYR-Client",
     "license": "Unknown",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/VeinsureLee/BYR-Client/releases/download/v0.1.1/BYR.Client.exe",
-            "hash": "9a397cf1647f2cc085ccea5c75a712115efa54d5e0b79f73f197d20a07b5a7b6"
+            "url": "https://github.com/VeinsureLee/BYR-Client/releases/download/v0.6.3/BYR-Client-windows-amd64-setup.exe",
+            "hash": "c19c764fd94049fbd43bff287aed86644336a9ea8ac4ef243f705af318718828"
         }
     },
     "bin": "BYR.Client.exe",
@@ -22,11 +22,11 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/VeinsureLee/BYR-Client/releases/download/v$version/BYR.Client.exe",
+                "url": "https://github.com/VeinsureLee/BYR-Client/releases/download/v$version/BYR-Client-windows-amd64-setup.exe",
                 "hash": {
                     "mode": "json",
                     "url": "https://api.github.com/repos/VeinsureLee/BYR-Client/releases/tags/v$version",
-                    "jp": "$.assets[?(@.name == 'BYR.Client.exe')].digest"
+                    "jp": "$.assets[?(@.name == 'BYR-Client-windows-amd64-setup.exe')].digest"
                 }
             }
         }
