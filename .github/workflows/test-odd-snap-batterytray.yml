@@ -7,7 +7,7 @@ on:
     paths:
       - "bucket/odd-snap-jasperdevs.json"
       - "bucket/batterytray.json"
-      - "bucket/winorbit-mahadi-siraj.json"
+      - "bucket/winorbit.json"
       - ".github/workflows/test-odd-snap-batterytray.yml"
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('odd-snap-jasperdevs', 'batterytray', 'winorbit-mahadi-siraj')
+          $names = @('odd-snap-jasperdevs', 'batterytray', 'winorbit')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
@@ -70,7 +70,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-local-test'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          foreach ($name in @('odd-snap-jasperdevs', 'batterytray', 'winorbit-mahadi-siraj')) {
+          foreach ($name in @('odd-snap-jasperdevs', 'batterytray', 'winorbit')) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
           }
           Push-Location $localBucket
@@ -113,7 +113,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('odd-snap-jasperdevs', 'batterytray', 'winorbit-mahadi-siraj')) {
+          foreach ($name in @('odd-snap-jasperdevs', 'batterytray', 'winorbit')) {
             Write-Host "Scoop install $name"
             scoop install "kirobucket-test/$name"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
@@ -126,7 +126,7 @@ jobs:
           $checks = @(
             @{ Name = 'OddSnap'; App = 'odd-snap-jasperdevs'; RelativePath = 'current\OddSnap.exe'; Shortcut = 'OddSnap.lnk' },
             @{ Name = 'BatteryTray'; App = 'batterytray'; RelativePath = 'BatteryTray.exe'; Shortcut = 'BatteryTray.lnk' },
-            @{ Name = 'WinOrbit'; App = 'winorbit-mahadi-siraj'; RelativePath = 'WinOrbit.exe'; Shortcut = 'WinOrbit.lnk' }
+            @{ Name = 'WinOrbit'; App = 'winorbit'; RelativePath = 'WinOrbit.exe'; Shortcut = 'WinOrbit.lnk' }
           )
           foreach ($check in $checks) {
             $current = Join-Path $env:SCOOP "apps\$($check.App)\current"
@@ -148,7 +148,7 @@ jobs:
             if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "OddSnap persisted data target missing: $path" }
           }
 
-          $winOrbitData = Join-Path $env:SCOOP 'apps\winorbit-mahadi-siraj\current\Data'
+          $winOrbitData = Join-Path $env:SCOOP 'apps\winorbit\current\Data'
           if (-not (Test-Path -LiteralPath $winOrbitData -PathType Container)) { throw "WinOrbit persisted Data folder missing: $winOrbitData" }
 
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
