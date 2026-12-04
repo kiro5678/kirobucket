@@ -49,6 +49,7 @@ $newHashLine = @'
                         if ([string]::IsNullOrWhiteSpace([string]$newURL)) { throw "Autoupdate URL resolved to empty for $AppName ($arch)." }
                         Write-Host "SCOOP_HASH_URL [$AppName][$arch] $newURL"
                         $newHash = HashHelper -AppName $AppName -Version $Version -HashExtraction (arch_specific 'hash' $Manifest.autoupdate $arch) -URL $newURL -Substitutions $Substitutions
+                        if ($null -eq $newHash -or @($newHash).Count -eq 0) { throw "HashHelper returned an empty hash for $AppName ($arch). URL=$newURL" }
 '@
 if (-not $source.Contains($oldHashLine)) { throw 'Could not locate the expected Scoop HashHelper call.' }
 $source = $source.Replace($oldHashLine, $newHashLine.TrimEnd())
@@ -90,7 +91,7 @@ foreach ($name in $names) {
             continue
         }
         Write-Host "========== Checkver: $name =========="
-        $output = @(& $checkverPath -App $name -Dir $bucketPath -Update -SkipUpdated -ThrowError *>&1)
+        $output = @(& $checkverPath -App $name -Dir $bucketPath -Update -ForceUpdate -ThrowError *>&1)
         foreach ($line in $output) { Write-Output ([string]$line) }
         $passed.Add($name)
         Write-Host "PASS $name"
