@@ -49,7 +49,9 @@ $newHashLine = @'
                         if ([string]::IsNullOrWhiteSpace([string]$newURL)) { throw "Autoupdate URL resolved to empty for $AppName ($arch)." }
                         Write-Host "SCOOP_HASH_URL [$AppName][$arch] $newURL"
                         $newHash = HashHelper -AppName $AppName -Version $Version -HashExtraction (arch_specific 'hash' $Manifest.autoupdate $arch) -URL $newURL -Substitutions $Substitutions
-                        if ($null -eq $newHash -or @($newHash).Count -eq 0) { throw "HashHelper returned an empty hash for $AppName ($arch). URL=$newURL" }
+                        $validHashes = @($newHash | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+                        if ($validHashes.Count -eq 0) { throw "HashHelper returned no non-empty hash for $AppName ($arch). URL=$newURL; resultType=$(if ($null -eq $newHash) { 'null' } else { $newHash.GetType().FullName })" }
+                        $newHash = $validHashes
 '@
 if (-not $source.Contains($oldHashLine)) { throw 'Could not locate the expected Scoop HashHelper call.' }
 $source = $source.Replace($oldHashLine, $newHashLine.TrimEnd())
@@ -58,19 +60,6 @@ Write-Host 'Applied two runner-local Scoop compatibility guards.'
 
 $names = @(
     'ef-autosync'
-    'ef-checksum-manager'
-    'ef-commander'
-    'ef-duplicate-files-manager'
-    'ef-duplicate-mp3-finder'
-    'ef-file-catalog'
-    'ef-find'
-    'ef-mailbox-manager'
-    'ef-multi-file-renamer'
-    'ef-process-manager'
-    'ef-startup-manager'
-    'ef-system-monitor'
-    'ef-talk-scriber'
-    'vt-uploader-denis-anisimov'
 )
 $failures = [System.Collections.Generic.List[string]]::new()
 $passed = [System.Collections.Generic.List[string]]::new()
