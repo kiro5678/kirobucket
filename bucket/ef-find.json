@@ -1,11 +1,11 @@
 {
-    "version": "26.10",
+    "version": "26.11",
     "description": "Searches for files, text, hexadecimal sequences, and regular expressions, including inside supported archives.",
     "homepage": "https://efsoftware.com/fn/e.htm",
     "license": "Shareware",
     "architecture": {
         "64bit": {
-            "url": "https://efsoftware.com/_p4/fn",
+            "url": "https://www.efsoftware.com/_64/fn",
             "extract_dir": "ef_find_64",
             "shortcuts": [
                 [
@@ -36,7 +36,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://efsoftware.com/_p4/fn",
+                "url": "https://www.efsoftware.com/_64/fn",
                 "extract_dir": "ef_find_64"
             }
         }
