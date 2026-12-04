@@ -3,8 +3,16 @@
     "description": "Cross-platform download manager for HTTP, BitTorrent and streaming media.",
     "homepage": "https://github.com/XiaoYouChR/Ghost-Downloader-3",
     "license": "GPL-3.0-only",
-    "url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v4.6.4/Ghost-Downloader-v4.6.4-Windows-x86_64.zip",
-    "hash": "c0e355daecafafb2b639eba21d7c0d137bc54f6ab63de2a71f617f4c716340fb",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v4.6.4/Ghost-Downloader-v4.6.4-Windows-x86_64.zip",
+            "hash": "c0e355daecafafb2b639eba21d7c0d137bc54f6ab63de2a71f617f4c716340fb"
+        },
+        "arm64": {
+            "url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v4.6.4/Ghost-Downloader-v4.6.4-Windows-arm64.zip",
+            "hash": "b701340efc0ce11082067d89ca4f5f24c533e9a1dd6b55112ca061aebead16df"
+        }
+    },
     "bin": [
         [
             "bin\\ghd.exe",
@@ -21,14 +29,25 @@
         "github": "https://github.com/XiaoYouChR/Ghost-Downloader-3"
     },
     "autoupdate": {
-        "url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v$version/Ghost-Downloader-v$version-Windows-x86_64.zip",
-        "hash": {
-            "url": "https://api.github.com/repos/XiaoYouChR/Ghost-Downloader-3/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == 'Ghost-Downloader-v$version-Windows-x86_64.zip')].digest"
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v$version/Ghost-Downloader-v$version-Windows-x86_64.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/XiaoYouChR/Ghost-Downloader-3/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'Ghost-Downloader-v$version-Windows-x86_64.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            },
+            "arm64": {
+                "url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/releases/download/v$version/Ghost-Downloader-v$version-Windows-arm64.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/XiaoYouChR/Ghost-Downloader-3/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'Ghost-Downloader-v$version-Windows-arm64.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            }
         }
-    },
-    "notes": [
-        "Uses the official Windows x86_64 portable ZIP, not the Inno Setup installer.",
-        "The archive was extracted with 7-Zip in GitHub Actions. Ghost-Downloader-3.exe is at the archive root; the optional ghd command is bin\\ghd.exe."
-    ]
+    }
 }
