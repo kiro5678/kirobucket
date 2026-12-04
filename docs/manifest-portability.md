@@ -4,6 +4,18 @@
 
 ## Runtime behaviour checks
 
+### Clickity 1.0.5 — Inno Setup payload extraction
+
+- The latest stable upstream release inspected is v1.0.5, published on 2026-12-03. Its Windows x64 asset, `Clickity-windows-x64.exe`, is 3,159,197 bytes; GitHub publishes SHA-256 `0d3d82c58bb2390ceb36c57cd0e815bffb5a392404e9f2aef1e4865045f2ccde`.
+- The upstream `installer/windows/clickity.iss` identifies Inno Setup and declares a single application payload, `clickity.exe`, under `{app}`. The installer-created Start Menu/optional desktop shortcuts and post-install launch action are not required to extract or run the application.
+- The manifest uses Scoop's `innosetup: true` payload extraction and creates its own Start Menu shortcut. It does not execute the vendor installer.
+- The application stores settings in `%APPDATA%\\keythock\\settings.txt`; sound-pack ZIP files remain at the location selected by the user. Neither location is inside the extracted application directory.
+- No upstream license file or license declaration was found; the manifest records `Unknown`.
+- Scope: the release metadata, README, and Inno Setup script were inspected. The SHA-256 is taken from GitHub release metadata. A real Scoop install/launch/uninstall lifecycle has not yet been independently verified.
+- Evidence: [manifest](../bucket/clickity.json), [upstream README](https://github.com/frypan05/clickity/blob/main/README.md), [Inno Setup script](https://github.com/frypan05/clickity/blob/main/installer/windows/clickity.iss), and [v1.0.5 release](https://github.com/frypan05/clickity/releases/tag/v1.0.5).
+
+
+
 
 
 ### Dainvo PDF 0.2.3 — Official Windows x64 MSI
