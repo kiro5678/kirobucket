@@ -169,6 +169,20 @@ jobs:
           Write-Host "redirect=false Content-Type: $($metaResponse.Headers['Content-Type'])"
           Write-Host "redirect=false Content-Disposition: $($metaResponse.Headers['Content-Disposition'])"
           Write-Host "redirect=false Content-Length: $($metaResponse.Headers['Content-Length'])"
+          Write-Host "redirect=false body: $($metaResponse.Content)"
+          $mainJs = Join-Path $asarDir 'dist\main.js'
+          if (Test-Path -LiteralPath $mainJs -PathType Leaf) {
+            $mainText = Get-Content -LiteralPath $mainJs -Raw
+            foreach ($needle in @('function dataRoot', 'const dataRoot', 'dataRoot =', 'LOCALAPPDATA', 'setPath("userData"', 'ACTI_DATA')) {
+              $index = $mainText.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase)
+              if ($index -ge 0) {
+                $start = [Math]::Max(0, $index - 250)
+                $length = [Math]::Min(900, $mainText.Length - $start)
+                $context = $mainText.Substring($start, $length) -replace '[\r\n\t]+', ' '
+                Write-Host "DATA ROOT $needle context: $context"
+              }
+            }
+          }
           $rawBytes = [IO.File]::ReadAllBytes($destination)
           $ascii = [Text.Encoding]::ASCII.GetString($rawBytes)
           $markers = @('Inno Setup', 'Nullsoft', 'NSIS', '$PLUGINSDIR', 'WiX Toolset', 'Burn Engine', 'Squirrel', 'electron-builder', 'app.asar', 'Tauri', 'InstallShield', 'Advanced Installer', 'Setup Factory', 'Acti Setup')
