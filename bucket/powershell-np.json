@@ -36,7 +36,7 @@
             "$headers = @{ 'User-Agent' = 'KiroBucket-ScoopCheckver'; 'Accept' = 'application/vnd.github+json' }",
             "if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { $headers['Authorization'] = \"Bearer $env:GITHUB_TOKEN\" }",
             "$releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=30' -Headers $headers -TimeoutSec 30",
-            "$release = $releases | Where-Object { -not $_.prerelease -and ($_.assets.name -contains 'PowerShell-' + ($_.tag_name -replace '^v','') + '-win-x64.msi') } | Select-Object -First 1",
+            "$release = $releases | Where-Object { -not $_.prerelease -and ($_.assets.name -contains ('PowerShell-' + ($_.tag_name -replace '^v','') + '-win-x64.msi')) } | Select-Object -First 1",
             "if ($null -eq $release) { throw 'No stable PowerShell release with a Windows x64 MSI was found.' }",
             "$release.tag_name -replace '^v',''"
         ]
