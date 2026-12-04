@@ -23,7 +23,7 @@
 | Games Tools | 16 | [View](#games-tools) |
 | Images & Photos | 59 | [View](#images-photos) |
 | Keyboard & Language | 18 | [View](#keyboard-language) |
-| Media & Audio/Video | 64 | [View](#media-audio-video) |
+| Media & Audio/Video | 65 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 48 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
@@ -48,7 +48,7 @@
 | Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1334**
+**Total unique categorized manifests: 1335**
 
 
 ## Android & Device Tools
@@ -612,6 +612,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [1by1-martin-pesch](../bucket/1by1-martin-pesch.json) | 2.17 | 355.3 KiB | 2026-08-21 | Lightweight directory-based audio player with gapless playback, resume, audio enhancing, and file management. | [Homepage](https://mpesch3.de/1by1.html) |
 | [allplayer](../bucket/allplayer.json) | 9.6 | 88.4 MiB | 2026-02-24 | Free multimedia player with built-in codecs and automatic subtitles. | [Homepage](https://allplayer.com/) |
 | [blur](../bucket/blur.json) | 2.45 | 64bit: 7.3 MiB | 2026-05-12 | Native desktop application for adding motion blur to videos through frame blending and frame interpolation. | [Homepage](https://github.com/f0e/blur) |
+| [clickity](../bucket/clickity.json) | 1.0.5 | 64bit: 3.0 MiB | 2026-12-03 | Mechanical keyboard sound effects using compatible Mechvibes sound packs. | [Homepage](https://frypan05.github.io/clickity/) |
 | [concat](../bucket/concat.json) | 0.2.9 | 64bit: 95.5 MiB | 2026-11-05 | Open-source cross-platform video editor with a multi-track timeline, effects, captions, and local processing. | [Homepage](https://github.com/jub0t/Concat) |
 | [cue](../bucket/cue.json) | 1.1 | 16.7 MiB | 2026-10-31 | Free Windows video and audio player with subtitles and playback-position saving. | [Homepage](https://github.com/tinypeep/cue) |
 | [drift](../bucket/drift.json) | 0.9.2 | 64bit: 143.5 MiB | 2026-11-14 | Open-source desktop video editor with multitrack editing, effects, captions, masking, color grading, and 3D clips. | [Homepage](https://cutwire.org/drift) |
