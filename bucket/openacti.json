@@ -16,7 +16,7 @@
         "}"
     ],
     "post_install": [
-        "$appData = Join-Path $env:LOCALAPPDATA 'Acti'",
+        "$appData = Join-Path $env:LOCALAPPDATA 'Acti\\online'",
         "$persistData = Join-Path $persist_dir 'data'",
         "New-Item -ItemType Directory -Path (Split-Path -Parent $appData) -Force | Out-Null",
         "New-Item -ItemType Directory -Path $persistData -Force | Out-Null",
@@ -39,15 +39,15 @@
         "if (-not (Test-Path -LiteralPath $appData)) { New-Item -ItemType Junction -Path $appData -Target $persistData | Out-Null }",
         "$junction = Get-Item -LiteralPath $appData -Force",
         "$junctionTarget = [string]$junction.Target",
-        "if (($junction.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or [string]::IsNullOrWhiteSpace($junctionTarget) -or [IO.Path]::GetFullPath($junctionTarget) -ine [IO.Path]::GetFullPath($persistData)) { throw 'Acti LocalAppData junction does not resolve to Scoop persistent data.' }"
+        "if (($junction.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or [string]::IsNullOrWhiteSpace($junctionTarget) -or [IO.Path]::GetFullPath($junctionTarget) -ine [IO.Path]::GetFullPath($persistData)) { throw 'Acti online LocalAppData junction does not resolve to Scoop persistent data.' }"
     ],
     "pre_uninstall": [
-        "$appData = Join-Path $env:LOCALAPPDATA 'Acti'",
+        "$appData = Join-Path $env:LOCALAPPDATA 'Acti\\online'",
         "$persistData = Join-Path $persist_dir 'data'",
         "$appDataItem = Get-Item -LiteralPath $appData -Force -ErrorAction SilentlyContinue",
         "if ($null -ne $appDataItem -and (($appDataItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) {",
         "    $actualTarget = [string]$appDataItem.Target",
-        "    if ([string]::IsNullOrWhiteSpace($actualTarget) -or [IO.Path]::GetFullPath($actualTarget) -ine [IO.Path]::GetFullPath($persistData)) { throw 'Refusing to remove Acti LocalAppData reparse point because its target is not the Scoop persistent folder.' }",
+        "    if ([string]::IsNullOrWhiteSpace($actualTarget) -or [IO.Path]::GetFullPath($actualTarget) -ine [IO.Path]::GetFullPath($persistData)) { throw 'Refusing to remove Acti online LocalAppData reparse point because its target is not the Scoop persistent folder.' }",
         "    Remove-Item -LiteralPath $appData -Force",
         "}"
     ],
