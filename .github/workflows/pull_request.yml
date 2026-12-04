@@ -343,6 +343,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\xenon.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
           $url = $manifest.architecture.'64bit'.url
