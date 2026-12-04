@@ -12,10 +12,10 @@
             "hash": "4aba14dbd64da4c73c05cbef6a36757a4c0d05514c5483ec3f5a2fef1c9e7ef7"
         }
     },
-    "bin": "Launchy/Launchy.exe",
+    "bin": "Launchy.exe",
     "shortcuts": [
         [
-            "Launchy/Launchy.exe",
+            "Launchy.exe",
             "LaunchyQt"
         ]
     ],
