@@ -152,7 +152,17 @@ $names = @(
     'vovsoft-bulk-barcode-generator'
     'vovsoft-contact-manager'
     'vovsoft-health-break-reminder'
-    'vovsoft-keep-software$batch = Invoke-CheckverBatch -Names $names -BucketPath $bucketPath -CheckverPath $checkverPath
+    'vovsoft-keep-software-alive'
+    'vovsoft-read-mode'
+    'vovsoft-text-statistics-analyzer'
+    'vovsoft-tree-notes'
+    'vovsoft-vov-music-player'
+    'vt-uploader-denis-anisimov'
+    'windhawk-backup-manager'
+    'WinIslands-JudeKwong'
+    'winlestia'
+)
+$batch = Invoke-CheckverBatch -Names $names -BucketPath $bucketPath -CheckverPath $checkverPath
 $passed = @($batch.Passed)
 $skipped = @($batch.Skipped)
 $failures = @($batch.Failures)
