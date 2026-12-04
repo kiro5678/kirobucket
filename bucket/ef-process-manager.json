@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/pm",
-            "extract_dir": "ef_process_manager_64",
             "shortcuts": [
                 [
-                    "EFPrcMan.exe",
+                    "EF_Process_Manager_26.11_64.exe",
                     "EF Process Manager"
                 ]
             ]
