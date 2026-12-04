@@ -55,11 +55,35 @@ $newHashLine = @'
 '@
 if (-not $source.Contains($oldHashLine)) { throw 'Could not locate the expected Scoop HashHelper call.' }
 $source = $source.Replace($oldHashLine, $newHashLine.TrimEnd())
+$oldPropertyLine = '    if (@($Property).Length -lt @($Value).Length) {'
+$newPropertyLine = @'
+    if ($null -eq $Property) {
+        if ($null -ne $Value) {
+            $Property = $Value
+            $hasChanged = $true
+        }
+    } elseif (@($Property).Length -lt @($Value).Length) {
+'@
+if (-not $source.Contains($oldPropertyLine)) { throw 'Could not locate the Scoop PropertyHelper null-value branch.' }
+$source = $source.Replace($oldPropertyLine, $newPropertyLine.TrimEnd())
 [System.IO.File]::WriteAllText($autoupdatePath, $source, [System.Text.UTF8Encoding]::new($false))
 Write-Host 'Applied two runner-local Scoop compatibility guards.'
 
 $names = @(
     'ef-autosync'
+    'ef-checksum-manager'
+    'ef-commander'
+    'ef-duplicate-files-manager'
+    'ef-duplicate-mp3-finder'
+    'ef-file-catalog'
+    'ef-find'
+    'ef-mailbox-manager'
+    'ef-multi-file-renamer'
+    'ef-process-manager'
+    'ef-startup-manager'
+    'ef-system-monitor'
+    'ef-talk-scriber'
+    'vt-uploader-denis-anisimov'
 )
 $failures = [System.Collections.Generic.List[string]]::new()
 $passed = [System.Collections.Generic.List[string]]::new()
