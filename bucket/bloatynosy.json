@@ -20,5 +20,6 @@
             "url": "https://api.github.com/repos/builtbybel/Bloatynosy/releases/tags/$version",
             "jp": "$.assets[?(@.name == 'Bloatynosy-$version-net11.0.zip')].digest"
         }
-    }
+    },
+    "extract_dir": "Bloatynosy-1.12.10-net11.0-win"
 }
