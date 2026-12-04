@@ -77,6 +77,18 @@
 
 
 
+
+### ZapFast Plus 0.26.0 — Official Windows portable ZIP
+
+- The latest stable release inspected is v0.26.0, published on 2026-12-04. GitHub publishes SHA-256 digests for both Windows ZIP assets: x64 `6fd9ec23eb1fdd6558c661d7ae2ad3f01a31e88647219b34f95c2af34c03e1f0` (33,442,332 bytes) and ARM64 `0cc69c33361bf26edb63c0398bb676b96bf4aa0eee1ca166e2ec0a0e74a578b7` (31,638,701 bytes).
+- The upstream release workflow builds each Windows ZIP from a target-specific directory containing `zapfast.exe`, `README.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, and `packaging/zapfast-portable.txt`. The manifest uses the exact directory names created by that workflow as `extract_dir`; it does not run the separate Windows MSI.
+- The `zapfast-portable.txt` marker identifies the portable package for the built-in updater. The manifest provides both x64 and ARM64 assets and their published release digests.
+- Application configuration, state, and cache use the standard per-user directories. The fork retains the same profile paths as upstream ZapFast: `%APPDATA%\\paolino\\zapfast\\config` and `%LOCALAPPDATA%\\paolino\\zapfast\\data`. The two variants therefore share a profile and should not be run simultaneously.
+- The built-in updater can replace application files independently of Scoop; use one update method consistently. The application is an unofficial WhatsApp client, and its README warns of possible WhatsApp terms-of-service/account-suspension risk.
+- Scope: release metadata, the Windows packaging workflow, the portable marker, application data-path implementation, and license declaration were inspected. The official asset digests were used. A real Scoop install/launch/uninstall lifecycle has not yet been independently verified.
+- Evidence: [manifest](../bucket/zapfast-plus.json), [upstream README](https://github.com/lucasapolinarioo/zapfast-plus/blob/main/README.md), [release workflow](https://github.com/lucasapolinarioo/zapfast-plus/blob/main/.github/workflows/release.yml), [path implementation](https://github.com/lucasapolinarioo/zapfast-plus/blob/main/src/paths.rs), and [v0.26.0 release](https://github.com/lucasapolinarioo/zapfast-plus/releases/tag/v0.26.0).
+
+
 ## Portable candidate lifecycle checks — November 19, 2026
 
 
