@@ -4,6 +4,18 @@
 
 ## Runtime behaviour checks
 
+### OpenActi 1.0.0 — NSIS payload extraction and Scoop lifecycle
+
+- The official Windows stable update API reports version 1.0.0, build 1.0.0.14, x86_64, minimum Windows build 17763, package size 125,230,080 bytes, and SHA-256 `2285a9c7864fbcdbaf36cb3045f158ac585d0cee1965cf4e4ec1b6bb730dc1d7`. The API's `redirect=false` response provides the version and digest; `redirect=true` redirects to the official Windows package.
+- The downloaded `Setup.exe` is an unsigned NSIS bootstrapper, not a normal 7-Zip archive. Scoop's default PE extraction does not expose its app payload, so the manifest retains the executable as `dl.exe` and explicitly calls `Expand-7zipArchive -Switches '-tNSIS'`. It then extracts the nested `$PLUGINSDIR/app-64.7z` payload into the Scoop version directory without running the vendor setup program.
+- The extracted app contains `Acti.exe`, `resources/acti-service.exe`, `resources/acti-ocr.exe`, and `resources/app.asar`. The packaged Electron environment declares the production data directory as `Acti/online` under `%LOCALAPPDATA%`; its `userData` and logs are beneath that root. The manifest creates a guarded Junction only for `%LOCALAPPDATA%\\Acti\\online`, targeting Scoop's `persist/openacti/data`. Existing data is moved only if the persistent target is empty; unexpected existing junctions or conflicting data cause a safe failure.
+- The included `acti-service.exe` is spawned and supervised as a child process by the desktop application; inspection found no Windows-service registration in the package. The manifest does not register a system service.
+- The real Scoop lifecycle workflow passed on a disposable Windows runner: download and SHA-256 validation, explicit NSIS extraction, required application files, Start Menu shortcut, LocalAppData Junction target, Checkver plus JSON-provided update hash, uninstall with persisted marker retained, and reinstall with the marker reattached through the Junction.
+- The package is not Authenticode-signed. The publisher's API-provided SHA-256 is used as the integrity check. The publisher's manifest metadata did not provide a verifiable license declaration, so the Scoop manifest records `Unknown`.
+- Scope: the workflow verifies Scoop install, extraction, shortcut, Checkver, uninstall, persistence, and reinstall. It does not claim interactive verification of microphone, dictation, sign-in, AI, or cross-device features.
+- Evidence: [OpenActi manifest](../bucket/openacti.json), [Windows Scoop lifecycle workflow](../.github/workflows/test-openacti-scoop-install.yml), [successful lifecycle run](https://github.com/kiro5678/kirobucket/actions/runs/47381795460), [official desktop page](https://openacti.com/desktop/), and [official Windows stable update metadata](https://api.openacti.com/api/v5/desktop/updates/download?platform=WINDOWS&arch=x86_64&channel=stable&redirect=false).
+
+
 ### Clickity 1.0.5 — Inno Setup payload extraction
 
 - The latest stable upstream release inspected is v1.0.5, published on 2026-12-03. Its Windows x64 asset, `Clickity-windows-x64.exe`, is 3,159,197 bytes; GitHub publishes SHA-256 `0d3d82c58bb2390ceb36c57cd0e815bffb5a392404e9f2aef1e4865045f2ccde`.
