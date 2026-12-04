@@ -18,9 +18,7 @@
         "if (-not (Test-Path -LiteralPath $mainExe -PathType Leaf)) { throw 'Cleanly.exe was not found after extracting the NSIS payload.' }",
         "if (-not (Test-Path -LiteralPath $appAsar -PathType Leaf)) { throw 'resources\\app.asar was not found after extracting the NSIS payload.' }"
     ],
-    "post_install": [
-        "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR'), (Join-Path $dir '$R0') -Recurse -Force -ErrorAction SilentlyContinue"
-    ],
+    "post_install": "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR'), (Join-Path $dir '$R0') -Recurse -Force -ErrorAction SilentlyContinue",
     "shortcuts": [
         [
             "Cleanly.exe",
