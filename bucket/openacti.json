@@ -72,5 +72,6 @@
             "url": "https://api.openacti.com/api/v5/desktop/updates/download?platform=WINDOWS&arch=x86_64&channel=stable&redirect=false",
             "jsonpath": "$.data.release.sha256"
         }
-    }
+    },
+    "notes": "Extracts the official NSIS payload into the Scoop app directory without running the setup program. Redirects only %LOCALAPPDATA%\\Acti\\online to Scoop persist. The upstream Setup.exe is not Authenticode-signed; its SHA-256 is checked against the official OpenActi update API."
 }
