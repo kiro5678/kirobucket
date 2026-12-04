@@ -6,10 +6,9 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/ts",
-            "extract_dir": "ef_talk_scriber_64",
             "shortcuts": [
                 [
-                    "EFTS.EXE",
+                    "EF_Talk_Scriber_26.11_64.exe",
                     "EF Talk Scriber"
                 ]
             ]
