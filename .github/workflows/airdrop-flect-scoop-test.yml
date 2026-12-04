@@ -73,7 +73,7 @@ jobs:
           $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\airdrop-bridge.json'
           $appRoot = Join-Path $env:USERPROFILE 'scoop\apps\airdrop-bridge'
           $persistRoot = Join-Path $env:USERPROFILE 'scoop\persist\airdrop-bridge'
-          $configFile = Join-Path $persistRoot 'Roaming\jorjanion\AirDropBridge\config\config.json'
+          $configFile = Join-Path $persistRoot 'Roaming\jorjanion\DropBridge\config\config.json'
 
           function Invoke-Scoop {
             param([string[]]$Arguments)
