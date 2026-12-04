@@ -46,7 +46,8 @@
         }
     },
     "notes": [
-        "Extracts the app-64.7z payload from the official NSIS setup into the Scoop app directory; the setup is never executed. Cleanly's Electron user data remains under the user's %APPDATA%.",
+        "Extracts the app-64.7z payload from the official NSIS setup into the Scoop app directory; the setup is never executed. Cleanly keeps its Electron user data under the user's %APPDATA%.",
+        "The upstream package.json declares UNLICENSED and no LICENSE file is published; confirm the legal terms before redistribution.",
         "Review cleanup categories before use: caches, temporary files, and logs are permanently deleted; personal files are sent to the Recycle Bin."
     ]
 }
