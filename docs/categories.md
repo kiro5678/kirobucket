@@ -20,7 +20,7 @@
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
 | Games & Game Utilities | 9 | [View](#games-game-utilities) |
-| Games Tools | 16 | [View](#games-tools) |
+| Games Tools | 17 | [View](#games-tools) |
 | Images & Photos | 59 | [View](#images-photos) |
 | Keyboard & Language | 18 | [View](#keyboard-language) |
 | Media & Audio/Video | 65 | [View](#media-audio-video) |
@@ -48,7 +48,7 @@
 | Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1336**
+**Total unique categorized manifests: 1337**
 
 
 ## Android & Device Tools
@@ -510,6 +510,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [game-overlay](../bucket/game-overlay.json) | 1.0.20 | 64bit: 13.6 MiB | 2026-08-11 | Customizable in-game overlay for FPS, frame-time lows, CPU/GPU usage and temperatures, ping, and packet loss. | [Homepage](https://github.com/kynemyers/game-overlay) |
 | [game-presence](../bucket/game-presence.json) | 1.0.0 | 4.9 MiB | 2026-11-17 | Windows tray app that shows any running game on Discord with a custom name and cover. | [Homepage](https://github.com/JoaoVitorOli/gamepresence) |
 | [nightlight-launcher](../bucket/nightlight-launcher.json) | 5.3.0 | 64bit: 110.7 MiB | 2026-10-21 | Electron game launcher for managing a Steam library and launching games. | [Homepage](https://github.com/onajlikezz/Nightlight-Launcher) |
+| [irori](../bucket/irori.json) | 1.5.0 | 64bit: 50.2 MiB / arm64: 47.4 MiB | 2026-12-04 | Native game launcher for managing Steam, Epic Games, GOG, Amazon Games, itch.io, emulators, and local games. | [Homepage](https://irori.app) |
 | [nova](../bucket/nova.json) | 0.1.0 | 6.0 MiB | 2026-11-17 | Native Windows game launcher that finds installed games, displays Steam artwork and starts games. | [Homepage](https://github.com/yaffalhakim1/nova) |
 | [openspeedy](../bucket/openspeedy.json) | 3.3.17 | 5.2 MiB | 2026-10-18 | A Windows utility that speeds up games and applications by modifying process timing. | [Homepage](https://github.com/game1024/OpenSpeedy) |
 | [rstgametranslation](../bucket/rstgametranslation.json) | 6.2 | 64bit: 309.9 MiB | 2026-11-05 | Real-time game screen OCR and translation tool. | [Homepage](https://github.com/thanhkeke97/RSTGameTranslation) |
