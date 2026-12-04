@@ -18,7 +18,9 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/krezio/roomy"
+        "url": "https://api.github.com/repos/krezio/roomy/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
         "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-portable.exe",
