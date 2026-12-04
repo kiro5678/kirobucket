@@ -175,7 +175,7 @@ foreach ($name in $names) {
             continue
         }
         Write-Host "========== Checkver: $name =========="
-        $output = @(& $checkverPath -App $name -Dir $bucketPath -Update -ForceUpdate -ThrowError *>&1)
+        $output = @(& $checkverPath -App $name -Dir $bucketPath -Update -ThrowError *>&1)
         foreach ($line in $output) { Write-Output ([string]$line) }
         $passed.Add($name)
         Write-Host "PASS $name"
