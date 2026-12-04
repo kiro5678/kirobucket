@@ -66,7 +66,7 @@ $newPropertyLine = @'
 '@
 if (-not $source.Contains($oldPropertyLine)) { throw 'Could not locate the Scoop PropertyHelper null-value branch.' }
 $source = $source.Replace($oldPropertyLine, $newPropertyLine.TrimEnd())
-$oldSetHashLine = '                        `$Manifest.architecture.`$arch.hash, `$hasPropertyChanged = PropertyHelper -Property `$Manifest.architecture.`$arch.hash -Value `$newHash'
+$oldSetHashLine = '                        $Manifest.architecture.$arch.hash, $hasPropertyChanged = PropertyHelper -Property $Manifest.architecture.$arch.hash -Value $newHash'
 $newSetHashLine = @'
                         $hashProperty = $Manifest.architecture.$arch.PSObject.Properties['hash']
                         if ($null -eq $hashProperty) {
