@@ -1,18 +1,20 @@
 {
-    "version": "4.4.0",
+    "version": "5.0.1",
     "description": "A privacy-focused note-taking application",
     "homepage": "https://beavernotes.com/",
     "license": "MIT",
     "architecture": {
         "64bit": {
+            "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.1/Beaver.Notes_5.0.1_x64-setup.exe#/dl.7z",
+            "hash": "2116267290c1fa0ceae4e992070618a46a53dd5188ed3345c36c1277825d6147",
             "pre_install": "Expand-7zipArchive -Path \"$dir\\`$PLUGINSDIR\\app-64.7z\" -DestinationPath \"$dir\""
         },
         "arm64": {
+            "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.1/Beaver.Notes_5.0.1_arm64-setup.exe#/dl.7z",
+            "hash": "f16397974b944aa0192b02f6216c8fca345f206eafa7b416bc8215a6b9e76f18",
             "pre_install": "Expand-7zipArchive -Path \"$dir\\`$PLUGINSDIR\\app-arm64.7z\" -DestinationPath \"$dir\""
         }
     },
-    "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/4.4.0/Beaver-Notes-4.4.0-portable.exe#/dl.7z",
-    "hash": "40cf1132a38a1c89c7290301cd5838afe74eb6b4764dd151838bf0b830347f5a",
     "post_install": [
         "$ScriptBlock = [scriptblock]{Remove-Item -Path \"$dir\\`$PLUGINSDIR\" -Force -Recurse}",
         "Try {$ScriptBlock.Invoke()} Catch {Start-Sleep -Milliseconds 50; $ScriptBlock.Invoke()}"
@@ -36,9 +38,28 @@
         "}"
     ],
     "checkver": {
-        "github": "https://github.com/Beaver-Notes/Beaver-Notes"
+        "url": "https://api.github.com/repos/Beaver-Notes/Beaver-Notes/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/$version/Beaver-Notes-$version-portable.exe#/dl.7z"
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v$version/Beaver.Notes_$version_x64-setup.exe#/dl.7z",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/Beaver-Notes/Beaver-Notes/releases/tags/v$version",
+                    "jp": "$.assets[?(@.name == 'Beaver.Notes_$version_x64-setup.exe')].digest"
+                }
+            },
+            "arm64": {
+                "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v$version/Beaver.Notes_$version_arm64-setup.exe#/dl.7z",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/Beaver-Notes/Beaver-Notes/releases/tags/v$version",
+                    "jp": "$.assets[?(@.name == 'Beaver.Notes_$version_arm64-setup.exe')].digest"
+                }
+            }
+        }
     }
 }
