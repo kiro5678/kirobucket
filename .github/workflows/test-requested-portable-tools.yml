@@ -156,5 +156,5 @@ jobs:
           foreach ($name in @('whatsmyspeed', 'roomy', 'lydie', 'ultimate-file-manager-pro')) {
             Write-Host "Running checkver for $name"
             & $checkver -App $name -Dir $manifestDir -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name (exit $LASTEXITCODE)." }
+            if (-not $?) { throw "checkver failed for $name." }
           }
