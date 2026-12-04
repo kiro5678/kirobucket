@@ -1,11 +1,11 @@
 {
-    "version": "26.10",
+    "version": "26.11",
     "description": "Combines a text editor and audio player to support keyboard-driven transcription of recordings.",
     "homepage": "https://efsoftware.com/ts/e.htm",
     "license": "Shareware",
     "architecture": {
         "64bit": {
-            "url": "https://efsoftware.com/_p4/ts",
+            "url": "https://www.efsoftware.com/_64/ts",
             "extract_dir": "ef_talk_scriber_64",
             "shortcuts": [
                 [
@@ -36,7 +36,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://efsoftware.com/_p4/ts",
+                "url": "https://www.efsoftware.com/_64/ts",
                 "extract_dir": "ef_talk_scriber_64"
             }
         }
