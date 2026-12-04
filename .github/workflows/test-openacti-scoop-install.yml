@@ -1,0 +1,102 @@
+name: Test OpenActi Scoop installation
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "bucket/openacti.json"
+      - ".github/workflows/test-openacti-scoop-install.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenActi through Scoop and verify persistence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          $bucketDir = Join-Path $scoopRoot 'buckets\openacti-test\bucket'
+          New-Item -ItemType Directory -Path $bucketDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\openacti.json') -Destination (Join-Path $bucketDir 'openacti.json') -Force
+
+          scoop install openacti-test/openacti
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation of OpenActi failed.' }
+
+          $appDir = Join-Path $scoopRoot 'apps\openacti\current'
+          $persistDir = Join-Path $scoopRoot 'persist\openacti\data'
+          $localAppData = Join-Path $env:LOCALAPPDATA 'Acti\online'
+          $required = @(
+            'Acti.exe',
+            'resources\acti-service.exe',
+            'resources\acti-ocr.exe',
+            'resources\app.asar'
+          )
+          foreach ($relative in $required) {
+            $path = Join-Path $appDir $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Installed app is missing $relative" }
+          }
+
+          if (-not (Test-Path -LiteralPath $localAppData -PathType Container)) { throw 'Acti online data junction was not created.' }
+          $junction = Get-Item -LiteralPath $localAppData -Force
+          $target = [string]$junction.Target
+          if (($junction.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) { throw 'Acti online data path is not a junction.' }
+          if ([IO.Path]::GetFullPath($target) -ine [IO.Path]::GetFullPath($persistDir)) { throw "Acti junction points to an unexpected target: $target" }
+
+          $shortcutRoots = @(
+            (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+            (Join-Path $env:USERPROFILE 'Start Menu\Programs')
+          ) | Select-Object -Unique
+          $shortcut = $null
+          foreach ($root in $shortcutRoots) {
+            if (Test-Path -LiteralPath $root) {
+              $shortcut = Get-ChildItem -LiteralPath $root -Filter 'Acti.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($shortcut) { break }
+            }
+          }
+          if (-not $shortcut) { throw 'Acti Start Menu shortcut was not created.' }
+
+          $marker = Join-Path $localAppData 'scoop-persist-test.txt'
+          Set-Content -LiteralPath $marker -Value 'openacti-persist-ok' -Encoding ASCII
+          if ((Get-Content -LiteralPath (Join-Path $persistDir 'scoop-persist-test.txt') -Raw).Trim() -ne 'openacti-persist-ok') {
+            throw 'Writing through the Acti LocalAppData junction did not reach Scoop persist.'
+          }
+
+          $checkver = Join-Path $scoopRoot 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver.ps1 was not found: $checkver" }
+          & $checkver 'openacti' $bucketDir -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed for OpenActi.' }
+
+          scoop uninstall openacti
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall of OpenActi failed.' }
+          if (Test-Path -LiteralPath $localAppData) { throw 'Acti LocalAppData junction remained after uninstall.' }
+          if ((Get-Content -LiteralPath (Join-Path $persistDir 'scoop-persist-test.txt') -Raw).Trim() -ne 'openacti-persist-ok') {
+            throw 'Scoop uninstall removed or changed persisted Acti data.'
+          }
+
+          scoop install openacti-test/openacti
+          if ($LASTEXITCODE -ne 0) { throw 'OpenActi reinstall failed.' }
+          $junction = Get-Item -LiteralPath $localAppData -Force
+          if (($junction.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) { throw 'Acti LocalAppData junction was not restored on reinstall.' }
+          if ((Get-Content -LiteralPath (Join-Path $localAppData 'scoop-persist-test.txt') -Raw).Trim() -ne 'openacti-persist-ok') {
+            throw 'Persisted Acti data was not reattached after reinstall.'
+          }
+
+          Write-Host "Installed application: $appDir"
+          Write-Host "Persist directory: $persistDir"
+          Write-Host "Shortcut: $($shortcut.FullName)"
+          Write-Host 'OpenActi Scoop install, extraction, shortcut, checkver, uninstall and persist tests passed.'

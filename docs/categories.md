@@ -35,7 +35,7 @@
 | Productivity & Launchers | 37 | [View](#productivity-launchers) |
 | Security | 46 | [View](#security) |
 | Screenshots & Screen Capture | 9 | [View](#screenshots-screen-capture) |
-| Speech-to-Text (STT) | 8 | [View](#speech-to-text-stt) |
+| Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 36 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
 | System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
@@ -48,7 +48,7 @@
 | Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1337**
+**Total unique categorized manifests: 1338**
 
 
 ## Android & Device Tools
@@ -1156,6 +1156,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [vovsoft-speech-to-text-converter](../bucket/vovsoft-speech-to-text-converter.json) | 6.0 | 255.1 MiB | 2026-10-07 | Portable edition of Vovsoft Speech to Text Converter. | [Homepage](https://vovsoft.com/software/speech-to-text-converter/) |
 | [yogurt](../bucket/yogurt.json) | 0.3.59 | 64bit: 402.3 MiB | 2026-11-20 | Local-first AI desktop app for meeting transcription, notes, and summaries. | [Homepage](https://github.com/FrigadeHQ/yogurt) |
 | [scribe](../bucket/scribe.json) | 0.2.0 | 64bit: 12.6 MiB | 2026-11-21 | Local, offline, CPU-only speech-to-text terminal application powered by whisper.cpp. | [Homepage](https://github.com/programmersd21/scribe) |
+| [openacti](../bucket/openacti.json) | 1.0.0 | 64bit: 119.4 MiB | 2026-12-02 | Voice typing, translation, AI assistance, and desktop clipboard tools. | [Homepage](https://openacti.com/desktop/) |
 
 ## Storage & Disk Tools
 
