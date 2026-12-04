@@ -50,10 +50,17 @@ jobs:
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
             $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
-            foreach ($field in @('version', 'description', 'homepage', 'license', 'shortcuts', 'checkver', 'autoupdate')) {
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
               if ($null -eq $manifest.$field) { throw "$name is missing required manifest field '$field'." }
             }
-            Write-Host "PASS: $name JSON and required fields."
+            $hasShortcuts = @($manifest.shortcuts).Count -gt 0
+            if (-not $hasShortcuts -and $manifest.architecture) {
+              foreach ($architecture in $manifest.architecture.PSObject.Properties.Value) {
+                if (@($architecture.shortcuts).Count -gt 0) { $hasShortcuts = $true }
+              }
+            }
+            if (-not $hasShortcuts) { throw "$name does not define any shortcuts." }
+            Write-Host "PASS: $name JSON, required fields, and shortcut definitions."
           }
 
       - name: Register a local copy of the candidate bucket
