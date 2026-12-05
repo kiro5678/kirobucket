@@ -544,9 +544,9 @@ jobs:
           $duoaudioPrefix = (& scoop prefix duoaudio | Out-String).Trim()
           foreach ($relative in @(
             'DuoAudio.exe',
-            'resources\\app.asar',
-            'resources\\runtime\\node.exe',
-            'resources\\bin\\duoaudio_endpoint.exe'
+            'resources\app.asar',
+            'resources\runtime\node.exe',
+            'resources\bin\duoaudio_endpoint.exe'
           )) {
             $path = Join-Path $duoaudioPrefix $relative
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -574,7 +574,6 @@ jobs:
             Select-Object -First 1
           if (-not $kinetikShortcut) { throw 'Kinetik Stats Start Menu shortcut is missing.' }
           Write-Host 'PASS: KinetikStats.exe and Kinetik Stats shortcut exist.'
-          
           @(
             'Rust Blender MCP: extracted CLI, bridge DLL and command shim verified; application not started.'
             'Stickie: extracted executable and shortcut verified; uninstaller preserved user notes and removed app-owned startup entries.'
