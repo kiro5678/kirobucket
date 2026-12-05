@@ -17,6 +17,12 @@
         }
     },
     "pre_install": [
+        "$payloads = @(Get-ChildItem -LiteralPath $dir -Directory -Force | Where-Object { (Test-Path -LiteralPath (Join-Path $_.FullName 'installer\\install.ps1') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'runtime\\python\\python.exe') -PathType Leaf) })",
+        "if ($payloads.Count -gt 1) { throw 'Found more than one Tactwell release payload folder; refusing to choose an ambiguous directory.' }",
+        "if ($payloads.Count -eq 1) {",
+        "    Get-ChildItem -LiteralPath $payloads[0].FullName -Force | Move-Item -Destination $dir",
+        "    Remove-Item -LiteralPath $payloads[0].FullName -Force",
+        "}",
         "$envFile = Join-Path $dir '.env'",
         "$exampleFile = Join-Path $dir '.env.example'",
         "if (-not (Test-Path -LiteralPath $envFile -PathType Leaf) -and (Test-Path -LiteralPath $exampleFile -PathType Leaf)) { Copy-Item -LiteralPath $exampleFile -Destination $envFile }"
@@ -65,6 +71,5 @@
         "hash": {
             "mode": "download"
         }
-    },
-    "extract_dir": "release"
+    }
 }
