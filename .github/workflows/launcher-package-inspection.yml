@@ -158,11 +158,12 @@ jobs:
 
           $report | Set-Content -LiteralPath (Join-Path $root 'inspection-report.md') -Encoding utf8
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $report | ForEach-Object { Write-Host $_ }
 
       - name: Upload inspection report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: requested-launcher-package-inspection
-          path: ${{ runner.temp }}/launcher-package-inspection/
+          path: ${{ runner.temp }}/launcher-package-inspection/inspection-report.md
           if-no-files-found: ignore
