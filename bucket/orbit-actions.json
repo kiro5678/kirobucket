@@ -1,0 +1,37 @@
+{
+    "version": "0.1.10",
+    "description": "Native radial menu launcher for Windows to open apps, files, websites, hotkeys, macros, and scripts.",
+    "homepage": "https://github.com/Goldingeng/Orbit-Actions",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Goldingeng/Orbit-Actions/releases/download/v0.1.10/Orbit-Actions-0.1.10-windows-x64.zip",
+            "hash": "32ee9868d766878cadef73fd8676eb4f50211c8e98877806191ee3ae4f9c2340"
+        }
+    },
+    "bin": "orbit-actions.exe",
+    "shortcuts": [
+        [
+            "orbit-actions.exe",
+            "Orbit Actions"
+        ]
+    ],
+    "persist": [
+        "menus.json",
+        "config.json",
+        "trusted-actions.json"
+    ],
+    "checkver": {
+        "github": "https://github.com/Goldingeng/Orbit-Actions"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Goldingeng/Orbit-Actions/releases/download/v$version/Orbit-Actions-$version-windows-x64.zip"
+            }
+        },
+        "hash": {
+            "url": "https://github.com/Goldingeng/Orbit-Actions/releases/download/v$version/SHA256SUMS.txt"
+        }
+    }
+}

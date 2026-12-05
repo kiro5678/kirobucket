@@ -1,0 +1,32 @@
+{
+    "version": "2.27.0",
+    "description": "Customizable Windows desktop island for music, focus, live lyrics, productivity tools, and an optional AI companion.",
+    "homepage": "https://nabyscape.vercel.app/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/BillyNabil/nabyscape/releases/download/v2.27.0/NabyScape-win-x64-Portable.zip",
+            "hash": "fc1fdeb722b11ca87494caf077f50920c50ab2816020c319f7a20f9f92300a12"
+        }
+    },
+    "bin": "NabyScape.exe",
+    "shortcuts": [
+        [
+            "NabyScape.exe",
+            "NabyScape"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/BillyNabil/nabyscape"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/BillyNabil/nabyscape/releases/download/v$version/NabyScape-win-x64-Portable.zip"
+            }
+        },
+        "hash": {
+            "url": "https://github.com/BillyNabil/nabyscape/releases/download/v$version/SHA256SUMS"
+        }
+    }
+}
