@@ -546,11 +546,3 @@ jobs:
             'Flow Network Monitor: extracted executable, command alias and shortcut verified.'
           ) | Add-Content $env:GITHUB_STEP_SUMMARY
 
-      - name: Upload inspection logs
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: misc-scoop-app-manifest-tests
-          path: ${{ runner.temp }}/
-          if-no-files-found: ignore
-          retention-days: 7
