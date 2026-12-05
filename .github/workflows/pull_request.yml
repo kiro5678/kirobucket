@@ -81,7 +81,9 @@ jobs:
             "bucket/rust-blender-mcp.json" \
             "bucket/stickie.json" \
             "bucket/tactwell.json" \
-            "bucket/flow-network-monitor.json"; do
+            "bucket/flow-network-monitor.json" \
+            "bucket/duoaudio.json" \
+            "bucket/kinetik.json"; do
             if grep -Fxq "$candidate" <<< "$changed_files"; then
               requested_misc=true
               break
@@ -388,7 +390,7 @@ jobs:
 
 
   requested-misc-app-manifest-tests:
-    name: Test Rust Blender MCP, Stickie, Tactwell and Flow Network Monitor
+    name: Test Rust Blender MCP, Stickie, Tactwell, Flow Network Monitor, DuoAudio and Kinetik
     needs: detect-requested-manifests
     if: needs.detect-requested-manifests.outputs.run_requested_misc == 'true'
     runs-on: windows-latest
@@ -420,7 +422,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor')
+          $names = @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor', 'duoaudio', 'kinetik')
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -441,7 +443,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $startMenu = [Environment]::GetFolderPath('Programs')
 
-          foreach ($name in @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor')) {
+          foreach ($name in @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor', 'duoaudio', 'kinetik')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest."
             scoop install $manifestPath
@@ -539,10 +541,45 @@ jobs:
           if (-not $flowShortcut) { throw 'Flow Network Monitor Start Menu shortcut is missing.' }
           Write-Host 'PASS: Flow Network Monitor executable, alias shim and shortcut exist.'
 
+          $duoaudioPrefix = (& scoop prefix duoaudio | Out-String).Trim()
+          foreach ($relative in @(
+            'DuoAudio.exe',
+            'resources\app.asar',
+            'resources\runtime\node.exe',
+            'resources\bin\duoaudio_endpoint.exe'
+          )) {
+            $path = Join-Path $duoaudioPrefix $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "DuoAudio extracted payload file missing: $relative"
+            }
+            Write-Host "PASS: DuoAudio file: $relative"
+          }
+          $duoaudioShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'DuoAudio.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $duoaudioShortcut) { throw 'DuoAudio Start Menu shortcut is missing.' }
+          $duoaudioShell = New-Object -ComObject WScript.Shell
+          $duoaudioTarget = $duoaudioShell.CreateShortcut($duoaudioShortcut.FullName).TargetPath
+          if ([System.IO.Path]::GetFullPath($duoaudioTarget) -ne [System.IO.Path]::GetFullPath((Join-Path $duoaudioPrefix 'DuoAudio.exe'))) {
+            throw "DuoAudio shortcut target is incorrect: $duoaudioTarget"
+          }
+          Write-Host 'PASS: DuoAudio NSIS payload extracted without running the vendor installer.'
+
+          $kinetikPrefix = (& scoop prefix kinetik | Out-String).Trim()
+          $kinetikExe = Join-Path $kinetikPrefix 'KinetikStats.exe'
+          if (-not (Test-Path -LiteralPath $kinetikExe -PathType Leaf)) {
+            $inventory = @(Get-ChildItem -LiteralPath $kinetikPrefix -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "KinetikStats.exe missing after ZIP extraction. Files: $($inventory -join '; ')"
+          }
+          $kinetikShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Kinetik Stats.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $kinetikShortcut) { throw 'Kinetik Stats Start Menu shortcut is missing.' }
+          Write-Host 'PASS: KinetikStats.exe and Kinetik Stats shortcut exist.'
           @(
             'Rust Blender MCP: extracted CLI, bridge DLL and command shim verified; application not started.'
             'Stickie: extracted executable and shortcut verified; uninstaller preserved user notes and removed app-owned startup entries.'
             'Tactwell: bundled runtime and files verified; Scoop persist attached; setup dry-run only, terms not accepted automatically.'
             'Flow Network Monitor: extracted executable, command alias and shortcut verified.'
+            'DuoAudio: the NSIS app-64.7z payload, bundled Node runtime, native audio helper and shortcut were verified; installer was not run.'
+            'Kinetik Stats: portable ZIP executable and Start Menu shortcut verified; application was not launched.'
           ) | Add-Content $env:GITHUB_STEP_SUMMARY
 
