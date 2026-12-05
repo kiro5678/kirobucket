@@ -33,7 +33,7 @@
         "$paramMarker = '    [switch]$NoLaunch,     # set up and add the shortcut, but don''t start it'",
         "if (-not $setupScript.Contains($paramMarker)) { throw 'Tactwell installer changed: expected NoLaunch parameter was not found; refusing to patch it.' }",
         "if ($setupScript.Contains('[switch]$Silent')) { throw 'Tactwell installer already has a Silent parameter; review the upstream script before changing the manifest patch.' }",
-        "$setupScript = $setupScript.Replace($paramMarker, $paramMarker + \"`n    [switch]$Silent,   # Scoop mode: skip optional Ollama setup and prompts\")",
+        "$setupScript = $setupScript.Replace($paramMarker, $paramMarker + \"`n    [switch]`$Silent,   # Scoop mode: skip optional Ollama setup and prompts\")",
         "$startMarker = '# ---- 2b. Free local chat with Ollama: say what''s missing, ask before installing or downloading'",
         "$endMarker = '# ---- 3. One question, then start.ps1 does the setup'",
         "$startIndex = $setupScript.IndexOf($startMarker, [StringComparison]::Ordinal)",
@@ -100,5 +100,11 @@
         "& $powershell -NoProfile -ExecutionPolicy Bypass -File $setup -AcceptTerms -Yes -NoLaunch -Silent",
         "if ($LASTEXITCODE -ne 0) { throw \"Tactwell silent setup failed with exit code $LASTEXITCODE.\" }",
         "if (-not (Test-Path -LiteralPath (Join-Path $dir 'installer\\terms-accepted.txt') -PathType Leaf)) { throw 'Tactwell terms acceptance marker was not created.' }"
+    ],
+    "shortcuts": [
+        [
+            "Install Tactwell.cmd",
+            "Tactwell Setup"
+        ]
     ]
 }
