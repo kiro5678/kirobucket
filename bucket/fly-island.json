@@ -1,0 +1,22 @@
+{
+    "version": "3.6.6",
+    "description": "Windows Dynamic Island with AI agent session tracking, WeChat and QQ alerts, synced lyrics, clipboard, file shelf, and translation.",
+    "homepage": "https://island.flyliu.org",
+    "license": "GPL-3.0",
+    "url": "https://github.com/flyl1u/fly-island/releases/download/v3.6.6/fly-island_3.6.6_x64-setup.exe#/dl.7z",
+    "hash": "563a2f02c03f5b0abe708d493c8e20686c2529e643fd94969bc41f5ef0bb6445",
+    "post_install": "Remove-Item -LiteralPath (Join-Path $dir 'uninstall.exe') -Force -ErrorAction SilentlyContinue",
+    "bin": "fly-island.exe",
+    "shortcuts": [
+        [
+            "fly-island.exe",
+            "Fly Island"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/flyl1u/fly-island"
+    },
+    "autoupdate": {
+        "url": "https://github.com/flyl1u/fly-island/releases/download/v$version/fly-island_$version_x64-setup.exe#/dl.7z"
+    }
+}
