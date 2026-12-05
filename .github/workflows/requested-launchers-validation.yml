@@ -31,6 +31,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-launcher-test'
           "SCOOP=$env:SCOOP" | Out-File $env:GITHUB_ENV -Append
+          "$env:SCOOP\shims" | Out-File $env:GITHUB_PATH -Append
           Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod https://get.scoop.sh | Invoke-Expression
           scoop --version
@@ -54,7 +55,14 @@ jobs:
 
             & $checkver -App $path -ThrowError
             if (-not $?) { throw "checkver failed: $name" }
-            Write-Host "PASS checkver: $name $($manifest.version)"
+
+            $copy = Join-Path $env:RUNNER_TEMP "$name-autoupdate.json"
+            Copy-Item $path $copy -Force
+            & $checkver -App $copy -ForceUpdate -ThrowError
+            if (-not $?) { throw "Forced autoupdate failed: $name" }
+            $updated = Get-Content $copy -Raw | ConvertFrom-Json -AsHashtable
+            if ($updated.version -ne $manifest.version) { throw "Unexpected autoupdate version: $name" }
+            Write-Host "PASS checkver and forced autoupdate: $name $($manifest.version)"
           }
 
       - name: Install packages and verify extracted files and shortcuts
