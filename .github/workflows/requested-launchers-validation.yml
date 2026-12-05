@@ -13,6 +13,15 @@ on:
       - "bucket/lume.json"
       - "bucket/orbit-actions.json"
       - "bucket/quiver.json"
+      - "bucket/djobar.json"
+      - "bucket/pinpoint.json"
+      - "bucket/waypoint-launcher.json"
+      - "bucket/orbit-dynamic-island.json"
+      - "bucket/quiera-island.json"
+      - "bucket/ghostyak-notes.json"
+      - "bucket/ghostyak-boxes.json"
+      - "bucket/tomoyo.json"
+      - "bucket/rovyl.json"
       - ".github/workflows/requested-launchers-validation.yml"
       - ".github/workflows/launcher-package-inspection.yml"
 
@@ -41,7 +50,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver')
+          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl')
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -102,7 +111,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $names = @('quiver','orbit-actions','lume','wydscop','pc-island','sora-notch','nabyscape','flowdesk','look')
+          $names = @('rovyl','tomoyo','ghostyak-boxes','ghostyak-notes','quiera-island','orbit-dynamic-island','waypoint-launcher','pinpoint','djobar','quiver','orbit-actions','lume','wydscop','pc-island','sora-notch','nabyscape','flowdesk','look')
           foreach ($name in $names) {
             if (Get-Command scoop -ErrorAction SilentlyContinue) {
               scoop uninstall $name
