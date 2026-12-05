@@ -1,23 +1,18 @@
 # Manifest Compatibility Exceptions
 
-## USBCD 0.6.28 — rejected for Scoop installation
+## USBCD 0.6.28 — nonportable Scoop manifest added
 
-USBCD currently publishes a Windows setup executable, not a portable archive. Its official Inno Setup project declares `PrivilegesRequired=admin` and installs into Program Files by default. The setup does considerably more than copy application files:
+USBCD is packaged as a nonportable installer, not as an extracted or portable application. The official Inno Setup package requires elevation, installs under Program Files, registers the `USBCDHelper` service as LocalSystem, installs the MttVDD virtual display driver, and registers the webcam COM class under HKLM.
 
-- Installs a virtual display driver and creates the `Root\\MttVDD` device.
-- Registers `USBCDHelper` as a Windows service running as LocalSystem.
-- Registers the tablet webcam COM class under HKLM.
-- May install the optional VB-CABLE virtual audio driver.
-- Hardens the application directory and system data directories with explicit ACLs. The installer source explains that only Administrators may modify the app directory because the helper service and webcam run with system privileges.
-- The official uninstaller has to stop/remove the service, device, driver package, camera service lock, and related scheduled-task remnants.
+The Scoop manifest deliberately leaves the vendor-managed application directory outside Scoop's versioned folders. This avoids breaking the restrictive ACLs which protect the helper service and webcam DLL. Scoop update and uninstall call the official Inno Setup uninstaller so that the service, virtual display device/driver package, webcam registration, and application files are handled by the publisher's own cleanup logic.
 
-This is incompatible with the normal Scoop lifecycle. The app-folder ACL hardening can prevent a normal-user Scoop process from replacing or deleting version files. In addition, installing and removing the service and kernel/display/audio driver packages requires privileged system changes that cannot safely be represented as ordinary extraction and file cleanup. A manifest that merely extracts the setup would leave the application non-functional; a manifest that silently runs the installer would make Scoop responsible for privileged system state and driver removal.
+The manifest preserves the user's `%LOCALAPPDATA%\\USBCD\\usbcd.toml` configuration in Scoop `persist` before the official uninstaller removes it, then restores it after updates or reinstalls. The optional VB-CABLE task is excluded from unattended installation; tablet-speaker routing is not configured unless the user installs that separate audio driver. The silent uninstaller also leaves a pre-existing/shared VB-CABLE driver in place.
 
-For those reasons, no `usbcd.json` manifest is provided. Use the publisher's official installer when you intentionally want its system-level driver, service, and webcam integration.
+The installer still triggers UAC because the vendor requires administrator privileges. It runs with `/NORESTART`, so a driver-triggered restart is left to the user. The dedicated CI validation downloads and verifies the setup executable and tests the manifest hooks, but does not execute the driver/service installer on a runner.
 
 Evidence reviewed on 2026-12-05:
 
-- [USBCD v0.6.28 release](https://github.com/samuelgoestomars2607/USBCD/releases/tag/v0.6.28)
+- [USBCD v0.6.28 release and SHA-256](https://github.com/samuelgoestomars2607/USBCD/releases/tag/v0.6.28)
 - [Official Inno Setup definition](https://github.com/samuelgoestomars2607/USBCD/blob/main/installer/USBCD.iss)
 - [Official privileged setup helper](https://github.com/samuelgoestomars2607/USBCD/blob/main/installer/setup-helper.ps1)
-- [Official installer build script](https://github.com/samuelgoestomars2607/USBCD/blob/main/installer/build-installer.ps1)
+- [Official application configuration path](https://github.com/samuelgoestomars2607/USBCD/blob/main/host/src/config.rs)
