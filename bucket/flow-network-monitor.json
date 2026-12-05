@@ -14,7 +14,12 @@
             "hash": "0173a65a1bb2f6ab9089cf908b4128c09f7833664f88f539964fc9f0113c0dc5"
         }
     },
-    "bin": "flow.exe",
+    "bin": [
+        [
+            "flow.exe",
+            "flow-network-monitor"
+        ]
+    ],
     "shortcuts": [
         [
             "flow.exe",
