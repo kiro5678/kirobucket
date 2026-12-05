@@ -4,7 +4,7 @@
     "homepage": "https://github.com/KevinGandler/Quiver",
     "license": "MIT",
     "url": "https://github.com/KevinGandler/Quiver/releases/download/v0.20.1/quiver.exe",
-    "hash": "631398f6f3d72c5cbcc71e2ec3f1fd8d28c2461598a673a4d03d4f11c0c79e56",
+    "hash": "6ea8f1f0552c709916e99268991d695cde19ddcbe0debc3cd72977d9cff79c38",
     "bin": "quiver.exe",
     "shortcuts": [
         [
