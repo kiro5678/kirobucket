@@ -14,6 +14,7 @@ on:
       - "bucket/orbit-actions.json"
       - "bucket/quiver.json"
       - ".github/workflows/requested-launchers-validation.yml"
+      - ".github/workflows/launcher-package-inspection.yml"
 
 permissions:
   contents: read
