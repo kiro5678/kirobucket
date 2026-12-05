@@ -59,7 +59,6 @@
         "config",
         "voices"
     ],
-    "shortcuts": [],
     "uninstaller": {
         "script": [
             "$shortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tactwell.lnk'",
