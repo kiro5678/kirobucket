@@ -1,0 +1,101 @@
+name: Requested launcher manifest validation
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "bucket/look.json"
+      - "bucket/flowdesk.json"
+      - "bucket/nabyscape.json"
+      - "bucket/sora-notch.json"
+      - "bucket/pc-island.json"
+      - "bucket/wydscop.json"
+      - "bucket/lume.json"
+      - "bucket/orbit-actions.json"
+      - "bucket/quiver.json"
+      - ".github/workflows/requested-launchers-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-test:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-launcher-test'
+          "SCOOP=$env:SCOOP" | Out-File $env:GITHUB_ENV -Append
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod https://get.scoop.sh | Invoke-Expression
+          scoop --version
+
+      - name: Validate JSON and checkver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver')
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable
+            if (-not $manifest.version -or -not $manifest.checkver -or -not $manifest.autoupdate) {
+              throw "Required manifest fields are missing: $name"
+            }
+            if (-not $manifest.hash -and -not $manifest.architecture.'64bit'.hash) {
+              throw "SHA-256 is missing: $name"
+            }
+            if (-not $manifest.shortcuts) { throw "Shortcut is missing: $name" }
+
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "checkver failed: $name" }
+            Write-Host "PASS checkver: $name $($manifest.version)"
+          }
+
+      - name: Install packages and verify extracted files and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver')
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable
+            scoop install $path
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $name" }
+
+            $app = Join-Path $env:SCOOP "apps\$name\current"
+            $targets = @()
+            if ($manifest.bin -is [string]) { $targets += $manifest.bin }
+            foreach ($shortcut in @($manifest.shortcuts)) {
+              if ($shortcut.Count -gt 0) { $targets += [string]$shortcut[0] }
+            }
+            foreach ($target in ($targets | Select-Object -Unique)) {
+              if (-not (Test-Path (Join-Path $app $target) -PathType Leaf)) {
+                throw "Extracted file is missing: $name -> $target"
+              }
+            }
+
+            foreach ($shortcut in @($manifest.shortcuts)) {
+              $shortcutName = [string]$shortcut[1]
+              $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+              $found = Get-ChildItem $startMenu -Filter "$shortcutName.lnk" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if (-not $found) { throw "Start Menu shortcut missing: $name -> $shortcutName" }
+            }
+            Write-Host "PASS install and shortcuts: $name"
+          }
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $names = @('quiver','orbit-actions','lume','wydscop','pc-island','sora-notch','nabyscape','flowdesk','look')
+          foreach ($name in $names) {
+            if (Get-Command scoop -ErrorAction SilentlyContinue) {
+              scoop uninstall $name
+            }
+          }
