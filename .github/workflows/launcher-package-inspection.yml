@@ -69,6 +69,13 @@ jobs:
               Sha256 = 'bf49edf095e492bf16b520a8ba0e1eb9effa0da47655dd34cb2784c7d80cd031'
             },
             @{
+              Name = 'Fly Island NSIS setup'
+              File = 'fly-island_3.6.6_x64-setup.exe'
+              Url = 'https://github.com/flyl1u/fly-island/releases/download/v3.6.6/fly-island_3.6.6_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '563a2f02c03f5b0abe708d493c8e20686c2529e643fd94969bc41f5ef0bb6445'
+            },
+            @{
               Name = 'Fly Island MSI'
               File = 'fly-island_3.6.6_x64_en-US.msi'
               Url = 'https://github.com/flyl1u/fly-island/releases/download/v3.6.6/fly-island_3.6.6_x64_en-US.msi'
