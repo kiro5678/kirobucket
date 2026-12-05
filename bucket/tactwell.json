@@ -7,8 +7,8 @@
         "url": "https://github.com/benkilcoyne10-dev/tactwell/blob/v0.1.1-beta.1/LICENSE"
     },
     "notes": [
-        "Portable one-click ZIP. Run 'Tactwell Setup' from Start menu once to verify the bundled runtime, accept the included end-user terms and create the app shortcut. Scoop does not run this interactive setup or install optional Ollama components.",
-        "The application stays in the Scoop folder. Settings, personal data, configuration and voices are persisted. This beta is unsigned; do not disable Windows security protections if SmartScreen warns."
+        "Scoop verifies the bundled one-click ZIP, patches the bundled setup with a guarded non-interactive mode, then runs it with -AcceptTerms -Yes -NoLaunch. This reflects the user's explicit consent to accept the included end-user terms; optional Ollama installation and model downloads are skipped, and the app is not launched.",
+        "Settings, personal data, configuration and voices are persisted in Scoop. The setup creates the normal Tactwell Start Menu shortcut. This beta is unsigned; do not disable Windows security protections if SmartScreen warns."
     ],
     "architecture": {
         "64bit": {
@@ -25,7 +25,31 @@
         "}",
         "$envFile = Join-Path $dir '.env'",
         "$exampleFile = Join-Path $dir '.env.example'",
-        "if (-not (Test-Path -LiteralPath $envFile -PathType Leaf) -and (Test-Path -LiteralPath $exampleFile -PathType Leaf)) { Copy-Item -LiteralPath $exampleFile -Destination $envFile }"
+        "if (-not (Test-Path -LiteralPath $envFile -PathType Leaf) -and (Test-Path -LiteralPath $exampleFile -PathType Leaf)) { Copy-Item -LiteralPath $exampleFile -Destination $envFile }",
+        "$installScript = Join-Path $dir 'installer\\install.ps1'",
+        "if (-not (Test-Path -LiteralPath $installScript -PathType Leaf)) { throw 'Tactwell installer script was not found.' }",
+        "$setupScript = [IO.File]::ReadAllText($installScript)",
+        "$paramMarker = '    [switch]$NoLaunch,     # set up and add the shortcut, but don''t start it'",
+        "if (-not $setupScript.Contains($paramMarker)) { throw 'Tactwell installer changed: expected NoLaunch parameter was not found; refusing to patch it.' }",
+        "if ($setupScript.Contains('[switch]$Silent')) { throw 'Tactwell installer already has a Silent parameter; review the upstream script before changing the manifest patch.' }",
+        "$setupScript = $setupScript.Replace($paramMarker, $paramMarker + \"`r`n    [switch]$Silent,   # Scoop mode: skip optional Ollama setup and prompts\")",
+        "$startMarker = '# ---- 2b. Free local chat with Ollama: say what''s missing, ask before installing or downloading'",
+        "$endMarker = '# ---- 3. One question, then start.ps1 does the setup'",
+        "$startIndex = $setupScript.IndexOf($startMarker, [StringComparison]::Ordinal)",
+        "$endIndex = $setupScript.IndexOf($endMarker, [StringComparison]::Ordinal)",
+        "if ($startIndex -lt 0 -or $endIndex -le $startIndex) { throw 'Tactwell installer changed: could not isolate optional Ollama setup; refusing to patch it.' }",
+        "$ollamaSection = $setupScript.Substring($startIndex, $endIndex - $startIndex)",
+        "if ($ollamaSection -notmatch 'Request-Install.*Ollama') { throw 'Tactwell installer changed: Ollama setup section did not match the expected code.' }",
+        "$replacement = \"if (`$Silent) {`r`n    Say ''`r`n    Say 'Silent setup: skipped optional Ollama installation and model downloads.'`r`n    `$LocalChat = 'not set up'`r`n} else {`r`n\" + $ollamaSection + \"`r`n}`r`n`r`n\"",
+        "$setupScript = $setupScript.Substring(0, $startIndex) + $replacement + $setupScript.Substring($endIndex)",
+        "$pauseMarker = 'if (-not ($DryRun -or $Yes -or $already)) {'",
+        "if (-not $setupScript.Contains($pauseMarker)) { throw 'Tactwell installer changed: expected confirmation pause was not found.' }",
+        "$setupScript = $setupScript.Replace($pauseMarker, 'if (-not ($DryRun -or $Yes -or $Silent -or $already)) {')",
+        "$conflictMarker = '    } elseif ($DryRun) {' + \"`r`n\" + '        Say \"  Dry run, would ask: a $AppName shortcut already opens something else; replace it?\"'",
+        "if (-not $setupScript.Contains($conflictMarker)) { throw 'Tactwell installer changed: could not isolate the Start Menu shortcut conflict prompt.' }",
+        "$conflictReplacement = '    } elseif ($Silent) {' + \"`r`n\" + \"        Say 'Silent setup: left the existing unrelated Start Menu shortcut unchanged.'\" + \"`r`n\" + '        $makeShortcut = $false' + \"`r`n\" + '    } elseif ($DryRun) {' + \"`r`n\" + '        Say \"  Dry run, would ask: a $AppName shortcut already opens something else; replace it?\"'",
+        "$setupScript = $setupScript.Replace($conflictMarker, $conflictReplacement)",
+        "[IO.File]::WriteAllText($installScript, $setupScript, [Text.UTF8Encoding]::new($false))"
     ],
     "persist": [
         ".env",
@@ -33,12 +57,7 @@
         "config",
         "voices"
     ],
-    "shortcuts": [
-        [
-            "Install Tactwell.cmd",
-            "Tactwell Setup"
-        ]
-    ],
+    "shortcuts": [],
     "uninstaller": {
         "script": [
             "$shortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'Tactwell.lnk'",
@@ -71,5 +90,14 @@
         "hash": {
             "mode": "download"
         }
-    }
+    },
+    "post_install": [
+        "$setup = Join-Path $dir 'installer\\install.ps1'",
+        "$powershell = Join-Path $env:WINDIR 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'",
+        "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Tactwell setup script was not found after extraction.' }",
+        "if (-not (Test-Path -LiteralPath $powershell -PathType Leaf)) { throw 'Windows PowerShell 5.1 was not found.' }",
+        "& $powershell -NoProfile -ExecutionPolicy Bypass -File $setup -AcceptTerms -Yes -NoLaunch -Silent",
+        "if ($LASTEXITCODE -ne 0) { throw \"Tactwell silent setup failed with exit code $LASTEXITCODE.\" }",
+        "if (-not (Test-Path -LiteralPath (Join-Path $dir 'installer\\terms-accepted.txt') -PathType Leaf)) { throw 'Tactwell terms acceptance marker was not created.' }"
+    ]
 }
