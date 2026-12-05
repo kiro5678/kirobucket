@@ -28,6 +28,7 @@ jobs:
     outputs:
       run_tests: ${{ steps.filter.outputs.run_tests }}
       run_requested_apps: ${{ steps.filter.outputs.run_requested_apps }}
+      run_requested_misc: ${{ steps.filter.outputs.run_requested_misc }}
     steps:
       - name: Check changed files
         id: filter
@@ -74,6 +75,19 @@ jobs:
             fi
           done
           echo "run_requested_apps=$requested_apps" >> "$GITHUB_OUTPUT"
+
+          requested_misc=false
+          for candidate in \
+            "bucket/rust-blender-mcp.json" \
+            "bucket/stickie.json" \
+            "bucket/tactwell.json" \
+            "bucket/flow-network-monitor.json"; do
+            if grep -Fxq "$candidate" <<< "$changed_files"; then
+              requested_misc=true
+              break
+            fi
+          done
+          echo "run_requested_misc=$requested_misc" >> "$GITHUB_OUTPUT"
 
   requested-manifest-install-tests:
     name: Check checkver, portable setup and MSI extraction
@@ -371,3 +385,172 @@ jobs:
           if (-not $xenonShortcut) { throw 'Scoop Start Menu shortcut for Xenon is missing.' }
           Write-Host 'The application itself was not launched; Xenon Complete setup is intentionally not run in CI.'
           Write-Host 'The vendor uninstaller is not run in CI because it presents a user-data retention prompt.'
+
+
+  requested-misc-app-manifest-tests:
+    name: Test Rust Blender MCP, Stickie, Tactwell and Flow Network Monitor
+    needs: detect-requested-manifests
+    if: needs.detect-requested-manifests.outputs.run_requested_misc == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-misc-app-tests'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest JSON and checkver
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor')
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.architecture) {
+              throw "Required manifest fields are missing: $name"
+            }
+            Write-Host "checkver: $name"
+            & $checkver -App $manifestPath -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install packages and verify extracted files, persistence and shortcuts
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $startMenu = [Environment]::GetFolderPath('Programs')
+
+          foreach ($name in @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from its manifest."
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop installation or extraction failed for $name." }
+          }
+
+          $rustPrefix = (& scoop prefix rust-blender-mcp | Out-String).Trim()
+          foreach ($required in @('rust-blender-mcp.exe', 'bmcp_bridge.dll', 'README.md', 'LICENSE')) {
+            $found = Get-ChildItem -LiteralPath $rustPrefix -Filter $required -File -Recurse |
+              Select-Object -First 1
+            if (-not $found) { throw "Rust Blender MCP extracted file missing: $required" }
+            Write-Host "PASS: Rust Blender MCP file: $($found.FullName)"
+          }
+          $rustShim = Join-Path $env:SCOOP 'shims\rust-blender-mcp.exe'
+          if (-not (Test-Path -LiteralPath $rustShim -PathType Leaf)) { throw "Rust Blender MCP command shim missing: $rustShim" }
+
+          $stickiePrefix = (& scoop prefix stickie | Out-String).Trim()
+          $stickieExe = Join-Path $stickiePrefix 'Stickie.exe'
+          if (-not (Test-Path -LiteralPath $stickieExe -PathType Leaf)) { throw 'Stickie.exe is missing after install.' }
+          $stickieScoopShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Stickie.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $stickieScoopShortcut) { throw 'Scoop Start Menu shortcut for Stickie is missing.' }
+          Write-Host "PASS: Stickie executable and Scoop shortcut exist."
+
+          $stickieData = Join-Path $env:LOCALAPPDATA 'Stickie'
+          $stickieNotes = Join-Path $stickieData 'notes'
+          New-Item -ItemType Directory -Path $stickieNotes -Force | Out-Null
+          $stickieSentinel = Join-Path $stickieNotes 'scoop-uninstall-preserve-test.txt'
+          Set-Content -LiteralPath $stickieSentinel -Value 'keep-stickie-data' -Encoding ascii
+          $userShortcut = Join-Path $startMenu 'Stickie.lnk'
+          $shell = New-Object -ComObject WScript.Shell
+          $link = $shell.CreateShortcut($userShortcut)
+          $link.TargetPath = $stickieExe
+          $link.WorkingDirectory = $stickiePrefix
+          $link.Save()
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
+          Set-ItemProperty -LiteralPath $runKey -Name 'Stickie' -Value ('"' + $stickieExe + '"')
+          scoop uninstall stickie
+          if (-not $?) { throw 'Scoop uninstall failed for Stickie.' }
+          if (-not (Test-Path -LiteralPath $stickieSentinel -PathType Leaf)) {
+            throw 'Stickie uninstaller removed user notes; persisted user data must be preserved.'
+          }
+          if (Test-Path -LiteralPath $userShortcut) { throw 'Stickie per-user Start Menu shortcut was not removed.' }
+          $runValue = Get-ItemProperty -LiteralPath $runKey -Name 'Stickie' -ErrorAction SilentlyContinue
+          if ($runValue) { throw 'Stickie per-user startup registration was not removed.' }
+          Write-Host 'PASS: Stickie uninstall removes its own shortcut and startup entry but preserves user notes.'
+
+          $tactwellPrefix = (& scoop prefix tactwell | Out-String).Trim()
+          foreach ($relative in @(
+            'Install Tactwell.cmd',
+            'installer\install.ps1',
+            'installer\uninstall.ps1',
+            'runtime\python\python.exe',
+            'MANIFEST.sha256',
+            'hud\dist\index.html'
+          )) {
+            $path = Join-Path $tactwellPrefix $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Tactwell one-click release file missing: $relative"
+            }
+            Write-Host "PASS: Tactwell file: $relative"
+          }
+          $tactwellPersist = Join-Path $env:SCOOP 'persist\tactwell'
+          foreach ($relative in @('.env', 'data', 'config', 'voices')) {
+            $persisted = Join-Path $tactwellPersist $relative
+            if (-not (Test-Path -LiteralPath $persisted)) {
+              throw "Tactwell persist entry missing: $persisted"
+            }
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $tactwellPrefix '.env') -PathType Leaf)) {
+            throw 'Tactwell .env file was not initialized and linked into Scoop persist.'
+          }
+          $tactwellShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Tactwell Setup.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $tactwellShortcut) { throw 'Tactwell Setup Start Menu shortcut is missing.' }
+
+          $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+          & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tactwellPrefix 'installer\install.ps1') -DryRun -NoLaunch
+          if ($LASTEXITCODE -ne 0) { throw "Tactwell non-mutating setup dry-run failed with exit code $LASTEXITCODE." }
+          Write-Host 'PASS: Tactwell setup dry-run completed without accepting terms or installing optional components.'
+
+          $flowPrefix = (& scoop prefix flow-network-monitor | Out-String).Trim()
+          $flowExe = Join-Path $flowPrefix 'flow.exe'
+          if (-not (Test-Path -LiteralPath $flowExe -PathType Leaf)) { throw 'Flow Network Monitor flow.exe is missing.' }
+          foreach ($relative in @('README.md', 'LICENSE')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $flowPrefix $relative) -PathType Leaf)) {
+              throw "Flow Network Monitor package file missing: $relative"
+            }
+          }
+          $flowShim = Join-Path $env:SCOOP 'shims\flow-network-monitor.exe'
+          if (-not (Test-Path -LiteralPath $flowShim -PathType Leaf)) { throw 'Flow Network Monitor command alias shim is missing.' }
+          $flowShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Flow Network Monitor.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $flowShortcut) { throw 'Flow Network Monitor Start Menu shortcut is missing.' }
+          Write-Host 'PASS: Flow Network Monitor executable, alias shim and shortcut exist.'
+
+          @(
+            'Rust Blender MCP: extracted CLI, bridge DLL and command shim verified; application not started.'
+            'Stickie: extracted executable and shortcut verified; uninstaller preserved user notes and removed app-owned startup entries.'
+            'Tactwell: bundled runtime and files verified; Scoop persist attached; setup dry-run only, terms not accepted automatically.'
+            'Flow Network Monitor: extracted executable, command alias and shortcut verified.'
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload inspection logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: misc-scoop-app-manifest-tests
+          path: ${{ runner.temp }}/
+          if-no-files-found: ignore
+          retention-days: 7
