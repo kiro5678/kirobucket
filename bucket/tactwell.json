@@ -97,7 +97,7 @@
         "$powershell = Join-Path $env:WINDIR 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'",
         "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Tactwell setup script was not found after extraction.' }",
         "if (-not (Test-Path -LiteralPath $powershell -PathType Leaf)) { throw 'Windows PowerShell 5.1 was not found.' }",
-        "& $powershell -NoProfile -ExecutionPolicy Bypass -File $setup -AcceptTerms -Yes -NoLaunch -Silent",
+        "& $powershell -NoProfile -ExecutionPolicy Bypass -File $setup -AcceptTerms -Yes -NoLaunch -Silent -AllowAdmin",
         "if ($LASTEXITCODE -ne 0) { throw \"Tactwell silent setup failed with exit code $LASTEXITCODE.\" }",
         "if (-not (Test-Path -LiteralPath (Join-Path $dir 'installer\\terms-accepted.txt') -PathType Leaf)) { throw 'Tactwell terms acceptance marker was not created.' }"
     ],
