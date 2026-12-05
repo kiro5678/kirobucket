@@ -51,7 +51,7 @@
         "if (-not $setupScript.Contains($conflictMarker)) { throw 'Tactwell installer changed: could not isolate the Start Menu shortcut conflict prompt.' }",
         "$conflictReplacement = '    } elseif ($Silent) {' + $newline + \"        Say 'Silent setup: left the existing unrelated Start Menu shortcut unchanged.'\" + $newline + '        $makeShortcut = $false' + $newline + '    } elseif ($DryRun) {' + $newline + '        Say \"  Dry run, would ask: a $AppName shortcut already opens something else; replace it?\"'",
         "$setupScript = $setupScript.Replace($conflictMarker, $conflictReplacement)",
-        "[IO.File]::WriteAllText($installScript, $setupScript, [Text.UTF8Encoding]::new($false))"
+        "[IO.File]::WriteAllText((Join-Path $dir 'installer\\scoop-install.ps1'), $setupScript, [Text.UTF8Encoding]::new($false))"
     ],
     "persist": [
         ".env",
@@ -93,7 +93,7 @@
         }
     },
     "post_install": [
-        "$setup = Join-Path $dir 'installer\\install.ps1'",
+        "$setup = Join-Path $dir 'installer\\scoop-install.ps1'",
         "$powershell = Join-Path $env:WINDIR 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'",
         "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Tactwell setup script was not found after extraction.' }",
         "if (-not (Test-Path -LiteralPath $powershell -PathType Leaf)) { throw 'Windows PowerShell 5.1 was not found.' }",
