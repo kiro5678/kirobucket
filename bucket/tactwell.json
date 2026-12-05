@@ -4,7 +4,7 @@
     "homepage": "https://github.com/benkilcoyne10-dev/tactwell",
     "license": {
         "identifier": "Apache-2.0",
-        "url": "https://github.com/benkilcoyne10-dev/tactwell/blob/v0.1.1-beta.1/LICENSE"
+        "url": "https://github.com/benkilcoyne10-dev/tactwell/blob/v0.1.2-beta.1/LICENSE"
     },
     "notes": [
         "Scoop verifies the official one-click ZIP, then creates a separate Scoop-specific installer script with guarded non-interactive behavior; the original release installer remains unchanged and continues to match MANIFEST.sha256. The setup is run with -AcceptTerms -Yes -NoLaunch -Silent -AllowAdmin. The user explicitly approved the included end-user terms; optional Ollama installation and model downloads are skipped, and the app is not launched.",
