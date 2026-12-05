@@ -40,7 +40,7 @@
         "$endIndex = $setupScript.IndexOf($endMarker, [StringComparison]::Ordinal)",
         "if ($startIndex -lt 0 -or $endIndex -le $startIndex) { throw 'Tactwell installer changed: could not isolate optional Ollama setup; refusing to patch it.' }",
         "$ollamaSection = $setupScript.Substring($startIndex, $endIndex - $startIndex)",
-        "if ($ollamaSection -notmatch 'Request-Install.*Ollama') { throw 'Tactwell installer changed: Ollama setup section did not match the expected code.' }",
+        "if ($ollamaSection -notmatch 'Ollama\\.Ollama' -or $ollamaSection -notmatch 'Type yes to download') { throw 'Tactwell installer changed: Ollama setup section did not match the expected code.' }",
         "$replacement = \"if (`$Silent) {`n    Say ''`n    Say 'Silent setup: skipped optional Ollama installation and model downloads.'`n    `$LocalChat = 'not set up'`n} else {`n\" + $ollamaSection + \"`n}`n`n\"",
         "$setupScript = $setupScript.Substring(0, $startIndex) + $replacement + $setupScript.Substring($endIndex)",
         "$pauseMarker = 'if (-not ($DryRun -or $Yes -or $already)) {'",
