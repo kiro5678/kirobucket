@@ -88,6 +88,20 @@ jobs:
               Url = 'https://github.com/ghostyak/boxes/releases/download/v0.4.6/GhostyakBoxes-0.4.6-x64-setup.exe'
               Kind = 'EXE'
               Sha256 = '23159f9a65b606125a52609d9509b7c005b10c6cf3673ef952f1450f4aa7fc38'
+            },
+            @{
+              Name = 'Tomoyo portable'
+              File = 'Tomoyo-v4.0.1-windows-x64-portable.zip'
+              Url = 'https://github.com/q871958549/Tomoyo/releases/download/v4.0.1/Tomoyo-v4.0.1-windows-x64-portable.zip'
+              Kind = 'ZIP'
+              Sha256 = '662762437f6b1b63de8de1d83b61e641c1cd0c0c1cbff628ac4451284fb5d9e5'
+            },
+            @{
+              Name = 'Rovyl'
+              File = 'Rovyl.exe'
+              Url = 'https://github.com/HenryCauan/rovyl/releases/download/v1.2.6/Rovyl.exe'
+              Kind = 'EXE'
+              Sha256 = 'ae6b032966c0c4a25f6231f0996eb0d5cf5c2c9dea12f1108d1aa4674bbbf57b'
             }
           )
 
@@ -139,7 +153,33 @@ jobs:
                 }
               }
 
-              $executables = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object Extension -IEQ '.exe')
+              # Extract nested application archives (NSIS/Tauri/MSI payloads commonly contain CAB/7z files).
+              $processedArchives = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+              for ($depth = 1; $depth -le 3; $depth++) {
+                $nested = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Extension -in @('.7z','.zip','.cab','.nupkg') -and -not $processedArchives.Contains($_.FullName) })
+                if (-not $nested.Count) { break }
+
+                foreach ($archive in $nested) {
+                  [void]$processedArchives.Add($archive.FullName)
+                  $baseName = [IO.Path]::GetFileNameWithoutExtension($archive.Name) -replace '[^A-Za-z0-9_-]', '_'
+                  $nestedOut = Join-Path $archive.DirectoryName ("nested-$depth-$baseName")
+                  New-Item -ItemType Directory -Path $nestedOut -Force | Out-Null
+                  & $sevenZip t $archive.FullName *> (Join-Path $folder "nested-test-$depth-$baseName.log")
+                  if ($LASTEXITCODE -le 1) {
+                    & $sevenZip x -y "-o$nestedOut" $archive.FullName *> (Join-Path $folder "nested-extract-$depth-$baseName.log")
+                    $nestedExit = $LASTEXITCODE
+                    if ($nestedExit -gt 1) {
+                      $report.Add("- Nested archive extraction failed: $($archive.Name), exit $nestedExit")
+                    } else {
+                      $report.Add("- Nested archive extracted: $($archive.Name)")
+                    }
+                  }
+                }
+              }
+
+              $allFiles = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force -ErrorAction SilentlyContinue)
+              $executables = @($allFiles | Where-Object Extension -IEQ '.exe')
               if ($executables.Count) {
                 $report.Add('- Extracted executable inventory:')
                 foreach ($exe in $executables) {
@@ -148,6 +188,13 @@ jobs:
                 }
               } else {
                 $report.Add('- Extracted executable inventory: none')
+              }
+
+              $report.Add("- Extracted files: $($allFiles.Count)")
+              $report.Add('- File tree (first 150 files):')
+              foreach ($item in ($allFiles | Sort-Object FullName | Select-Object -First 150)) {
+                $relative = [IO.Path]::GetRelativePath($extract,$item.FullName).Replace('\','/')
+                $report.Add("  - $relative ($($item.Length) bytes)")
               }
             } catch {
               $report.Add("- Inspection result: $($_.Exception.Message)")
