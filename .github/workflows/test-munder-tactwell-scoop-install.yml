@@ -109,6 +109,7 @@ jobs:
           $persistDir = Join-Path $scoopRoot 'persist\tactwell'
           $required = @(
             'installer\install.ps1',
+            'installer\scoop-install.ps1',
             'installer\terms-accepted.txt',
             'runtime\python\python.exe',
             '.env.example'
@@ -118,6 +119,41 @@ jobs:
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Installed Tactwell payload is missing: $relative" }
           }
           if (-not (Test-Path -LiteralPath (Join-Path $appDir '.env'))) { throw 'Tactwell .env file was not created.' }
+
+          $releaseManifest = Join-Path $appDir 'MANIFEST.sha256'
+          $manifestLine = Get-Content -LiteralPath $releaseManifest | Where-Object { $_ -match '  installer[/\\]install\.ps1
+          $programs = [Environment]::GetFolderPath('Programs')
+          $shortcutPath = Join-Path $programs 'Tactwell.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw 'Tactwell Start Menu shortcut was not created by its setup script.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutPath)
+          if ($shortcut.Arguments -notmatch '(?i)apps\\tactwell\\.*installer\\launch\.ps1') {
+            throw "Tactwell shortcut does not target the Scoop-managed launch script: $($shortcut.Arguments)"
+          }
+
+          $markerDir = Join-Path $persistDir 'config'
+          New-Item -ItemType Directory -Path $markerDir -Force | Out-Null
+          $marker = Join-Path $markerDir 'silent-install-persist-test.txt'
+          Set-Content -LiteralPath $marker -Value 'tactwell-persist-ok' -Encoding ASCII
+
+          $checkver = Join-Path $scoopRoot 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver.ps1 was not found: $checkver" }
+          & $checkver 'tactwell' $bucketDir -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed for Tactwell.' }
+
+          scoop uninstall tactwell
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall of Tactwell failed.' }
+          if (Test-Path -LiteralPath $shortcutPath) { throw 'Tactwell Start Menu shortcut remained after uninstall.' }
+          if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne 'tactwell-persist-ok') {
+            throw 'Tactwell uninstall removed or modified the marker in Scoop persist.'
+          }
+
+          Write-Host 'Tactwell non-interactive setup, explicit terms marker, skipped optional Ollama, Start Menu shortcut, Checkver, and persist/uninstall tests passed.'
+ } | Select-Object -First 1
+          if (-not $manifestLine) { throw 'Tactwell release manifest does not list the original installer script.' }
+          $expectedHash = ($manifestLine -split '\s+', 2)[0].ToLowerInvariant()
+          $actualHash = (Get-FileHash -LiteralPath (Join-Path $appDir 'installer\install.ps1') -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw 'Scoop setup changed the original Tactwell installer, invalidating the upstream release integrity check.' }
 
           $programs = [Environment]::GetFolderPath('Programs')
           $shortcutPath = Join-Path $programs 'Tactwell.lnk'
