@@ -131,7 +131,7 @@ jobs:
             @{ Name='qidock'; Exe='QiDock.exe'; Shortcut='QiDock' },
             @{ Name='crystal-folders'; Exe='Crystal Folders.exe'; Shortcut='Crystal Folders' },
             @{ Name='spanwyse'; Exe='Spanwyse.exe'; Shortcut='Spanwyse' },
-            @{ Name='lucent'; Exe='Lucent.exe'; Shortcut='Lucent' },
+            @{ Name='lucent'; Exe='lucent.exe'; Shortcut='Lucent' },
             @{ Name='retrobar'; Exe='RetroBar.exe'; Shortcut='RetroBar' },
             @{ Name='secureuxtheme'; Exe='ThemeTool.exe'; Shortcut='ThemeTool' },
             @{ Name='windynamicdesktop'; Exe='WinDynamicDesktop.exe'; Shortcut='WinDynamicDesktop' },
