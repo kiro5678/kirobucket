@@ -14,7 +14,7 @@
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
-| File Management | 81 | [View](#file-management) |
+| File Management | 83 | [View](#file-management) |
 | File Managers & Explorers | 17 | [View](#file-managers-explorers) |
 | Local File Sharing | 2 | [View](#local-file-sharing) |
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
@@ -32,23 +32,23 @@
 | Other Utilities | 141 | [View](#other-utilities) |
 | Package Management | 14 | [View](#package-management) |
 | PDF & Documents | 33 | [View](#pdf-documents) |
-| Productivity & Launchers | 37 | [View](#productivity-launchers) |
+| Productivity & Launchers | 38 | [View](#productivity-launchers) |
 | Security | 46 | [View](#security) |
 | Screenshots & Screen Capture | 9 | [View](#screenshots-screen-capture) |
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 36 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 81 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 122 | [View](#windows-customization) |
+| Windows Customization | 124 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1358**
+**Total unique categorized manifests: 1364**
 
 
 ## Android & Device Tools
@@ -399,7 +399,8 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [vovsoft-vcf-merger](../bucket/vovsoft-vcf-merger.json) | 1.0 | 2.7 MiB | 2026-08-13 | Portable edition of Vovsoft VCF Merger. | [Homepage](https://vovsoft.com/software/vcf-merger/) |
 | [vovsoft-vcf-splitter](../bucket/vovsoft-vcf-splitter.json) | 1.0 | 2.8 MiB | 2026-08-13 | Portable edition of Vovsoft VCF Splitter. | [Homepage](https://vovsoft.com/software/vcf-splitter/) |
 | [softwareok-winbin2iso](../bucket/softwareok-winbin2iso.json) | 6.79 | 64bit: 157.6 KiB | 2026-10-19 | Convert BIN CD images to ISO images. | [Homepage](https://www.softwareok.com/?Download=WinBin2Iso) |
-
+| [csv-search-engine](../bucket/csv-search-engine.json) | 0.1.10 | 12.6 MiB | 2026-09-20 | Portable utility for searching, filtering, sorting, and grouping CSV and Excel data. | [Homepage](https://github.com/ghostyak/csv-search-engine) |
+| [folder-history](../bucket/folder-history.json) | 0.1.7 | 64bit: 3.1 MiB / arm64: 2.7 MiB | 2026-09-30 | Keeps a history of folders opened in Windows File Explorer. | [Homepage](https://github.com/ghostyak/folder-history) |
 
 ## File Managers & Explorers
 
@@ -1080,7 +1081,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [winpinmenu](../bucket/winpinmenu.json) | 0.1.1 | 64bit: 334.2 KiB / 32bit: 282.0 KiB / arm64: 313.3 KiB | 2024-12-12 | Portable menu for pinning folders and Quick Launch-style menus to the Windows taskbar. | [Homepage](https://github.com/hatelamers/WinPinMenu) |
 | [wox](../bucket/wox.json) | 2.4.8 | 64bit: 61.8 MiB | 2026-10-31 | A fully native, open-source launcher for Windows, macOS, and Linux. | [Homepage](https://github.com/Wox-launcher/Wox) |
 | [kostricani-orbit](../bucket/kostricani-orbit.json) | 0.3.0 | 96.0 MiB | — | Windows launcher for organizing application shortcuts and launching desktop programs. | [Homepage](https://kostricani.com/orbit/) |
-
+| [ghostyak-slides](../bucket/ghostyak-slides.json) | 0.1.2 | 2.8 MiB | 2026-10-14 | Lightweight Windows slide editor and presentation app. | [Homepage](https://github.com/ghostyak/slides) |
 
 ## Security
 
@@ -1306,7 +1307,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [sysinternals](../bucket/sysinternals.json) | 2026.11.05 | — | 2026-11-05 | One Scoop app containing the Sysinternals Suite, Ctrl2Cap, RootkitRevealer, and 64-bit/ARM64 PortMon. | [Homepage](https://learn.microsoft.com/sysinternals/downloads/) |
 | [oo-deskinfo](../bucket/oo-deskinfo.json) | 2.0.1033 | 64bit: 76.3 MiB | 2026-01-28 | Portable desktop system information overlay and resource monitor. | [Homepage](https://www.oo-software.com/en/oodeskinfo) |
 | [whatsmyspeed](../bucket/whatsmyspeed.json) | 1.0.0 | 64bit: 3.2 MiB | 2026-11-27 | Live upload/download speed monitor and speed test for the Windows taskbar. | [Homepage](https://github.com/theshubh77/WhatsMySpeed) |
-
+| [clu-view](../bucket/clu-view.json) | 2.0.6 | 21.1 MiB | 2026-11-17 | Windows hardware-sensor dashboard and customizable second-screen panel. | [Homepage](https://mr-clu.com/cluview) |
 
 ## Text-to-Speech (TTS)
 
@@ -1504,6 +1505,9 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [winlestia](../bucket/winlestia.json) | 0.9.0 | 184.0 MiB | 2026-11-01 | Caelestia-inspired Windows 11 desktop shell with a customizable dock, dynamic themes, glass effects and desktop tools. | [Homepage](https://github.com/lilidoxdev/winlestia) |
 | [winoverview](../bucket/winoverview.json) | 1.0.0 | 24.9 MiB | 2026-11-12 | Virtual desktop overview with live app previews, drag-and-drop switching, and snap layouts. | [Homepage](https://github.com/yoursfriendlyghost/WinOverview) |
 | [winrust-np](../bucket/winrust-np.json) | 0.4.1 | 64bit: 6.0 MiB | 2026-11-19 | Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities. | [Homepage](https://github.com/Lemxy/WinRust) |
+| [8gadgetpack-np](../bucket/8gadgetpack-np.json) | 43.0 | 21.8 MiB | — | Nonportable Windows desktop gadgets and sidebar package. | [Homepage](https://gadgetpack.net) |
+| [ExplorerPatcher-np](../bucket/ExplorerPatcher-np.json) | 26100.9711.71.3 | 64bit: 11.8 MiB / arm64: 11.5 MiB | 2026-11-20 | Nonportable Windows shell customization for File Explorer and the taskbar. | [Homepage](https://github.com/valinet/ExplorerPatcher) |
+
 ## Windows Privacy & Tweaks
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
