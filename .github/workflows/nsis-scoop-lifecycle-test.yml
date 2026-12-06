@@ -22,6 +22,8 @@ jobs:
     name: Install, verify, and uninstall both NSIS manifests
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout bucket
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,9 +63,34 @@ jobs:
             & $checkver -App $manifestPath -ThrowError
             if (-not $?) { throw "Checkver failed for $appName." }
 
+            $repo = if ($appName -eq 'lightspark') { 'lightspark/lightspark' } else { 'PranshulSoni/protonsearch' }
+            $releaseTag = if ($appName -eq 'lightspark') { [string]$manifest.version } else { 'v' + [string]$manifest.version }
+            $assetName = if ($appName -eq 'lightspark') {
+              "Lightspark-v$($manifest.version)-Installer-win64.exe"
+            } else {
+              "ProtonSearch_$($manifest.version)_x64-setup.exe"
+            }
+            $apiHeaders = @{
+              Accept = 'application/vnd.github+json'
+              'X-GitHub-Api-Version' = '2022-11-28'
+              Authorization = "Bearer $env:GITHUB_TOKEN"
+            }
+            $releaseApi = "https://api.github.com/repos/$repo/releases/tags/$releaseTag"
+            $releaseInfo = Invoke-RestMethod -Uri $releaseApi -Headers $apiHeaders -ErrorAction Stop
+            $asset = @($releaseInfo.assets | Where-Object { $_.name -ceq $assetName } | Select-Object -First 1)
+            if ($asset.Count -ne 1 -or [string]::IsNullOrWhiteSpace([string]$asset[0].url)) {
+              throw "Could not resolve the official GitHub asset API URL for $appName ($assetName)."
+            }
+
+            $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+            $testManifest.architecture['64bit'].url = "$($asset[0].url)#/$assetName"
+            $testManifestPath = Join-Path $env:RUNNER_TEMP "$appName-test.json"
+            $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testManifestPath -Encoding utf8
+            Write-Host "Using authenticated GitHub Releases API asset URL for the Windows lifecycle test: $assetName"
+
             $installSucceeded = $false
             for ($attempt = 1; $attempt -le 3; $attempt++) {
-              scoop install $manifestPath
+              scoop install $testManifestPath
               if ($?) {
                 $installSucceeded = $true
                 break
