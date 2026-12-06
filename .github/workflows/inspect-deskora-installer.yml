@@ -1,0 +1,111 @@
+name: Inspect Deskora installer format
+
+on:
+  push:
+    branches:
+      - add-ghostyak-mrclu-desktop-tools
+    paths:
+      - ".github/workflows/inspect-deskora-installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            choco install 7zip.install --yes --no-progress
+            if ($LASTEXITCODE -ne 0 -and -not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+              throw '7-Zip installation failed.'
+            }
+          }
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            throw "7-Zip executable not found: $sevenZip"
+          }
+          "SEVENZIP=$sevenZip" >> $env:GITHUB_ENV
+
+      - name: Download Deskora and Detect It Easy
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $work = Join-Path $env:RUNNER_TEMP 'deskora-type-inspection'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+
+          $deskoraUrl = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe'
+          $deskoraHash = 'acc98c3b33d134a929ebf36480c7bf4821f3c180162f3a78b77dcfbee4ea0877'
+          $deskora = Join-Path $work 'Deskora-1.1.3.7.exe'
+          Invoke-WebRequest -Uri $deskoraUrl -OutFile $deskora -MaximumRedirection 10 -TimeoutSec 900
+          $actual = (Get-FileHash -LiteralPath $deskora -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $deskoraHash) { throw "Deskora SHA-256 mismatch: $actual" }
+
+          $dieUrl = 'https://github.com/horsicq/DIE-engine/releases/download/4.0.0/die_win64_4.0.0.zip'
+          $dieHash = '522a649e795123ab89bb7963e3b7c0b492af5a1ece8052f1dee04f3d5cd58593'
+          $dieZip = Join-Path $work 'die_win64_4.0.0.zip'
+          Invoke-WebRequest -Uri $dieUrl -OutFile $dieZip -MaximumRedirection 10 -TimeoutSec 900
+          $actualDie = (Get-FileHash -LiteralPath $dieZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualDie -ne $dieHash) { throw "Detect It Easy SHA-256 mismatch: $actualDie" }
+
+          $dieRoot = Join-Path $work 'die'
+          Expand-Archive -LiteralPath $dieZip -DestinationPath $dieRoot -Force
+          $diec = Get-ChildItem -LiteralPath $dieRoot -Filter 'diec.exe' -File -Recurse |
+            Select-Object -First 1
+          if ($null -eq $diec) { throw 'diec.exe was not found in Detect It Easy release ZIP.' }
+
+          "DESKORA=$deskora" >> $env:GITHUB_ENV
+          "DIEC=$($diec.FullName)" >> $env:GITHUB_ENV
+          Write-Host "Deskora SHA-256: $actual"
+          Write-Host "Detect It Easy SHA-256: $actualDie"
+          Write-Host "Detect It Easy executable: $($diec.FullName)"
+
+      - name: Identify installer type and inspect available extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'deskora-type-inspection'
+          $dieOutput = & $env:DIEC -j -d -u $env:DESKORA 2>&1
+          $dieExit = $LASTEXITCODE
+          if ($dieExit -ne 0) {
+            Write-Host ($dieOutput | Out-String)
+            throw "Detect It Easy exited with code $dieExit."
+          }
+          $dieOutput | Out-File -LiteralPath (Join-Path $report 'diec.json') -Encoding utf8
+          Write-Host 'Detect It Easy result:'
+          $dieOutput | ForEach-Object { Write-Host $_ }
+
+          $sevenZipOutput = & $env:SEVENZIP l -slt $env:DESKORA 2>&1
+          $sevenZipExit = $LASTEXITCODE
+          $sevenZipOutput | Out-File -LiteralPath (Join-Path $report '7zip-list.txt') -Encoding utf8
+          Write-Host "7-Zip list exit code: $sevenZipExit"
+          $sevenZipOutput | Select-Object -First 120 | ForEach-Object { Write-Host $_ }
+
+          $extract = Join-Path $report 'extracted'
+          New-Item -ItemType Directory -Path $extract -Force | Out-Null
+          & $env:SEVENZIP x -y "-o$extract" $env:DESKORA 2>&1 | ForEach-Object { Write-Host $_ }
+          $extractExit = $LASTEXITCODE
+          Write-Host "7-Zip extraction exit code: $extractExit"
+          $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -ErrorAction SilentlyContinue)
+          $files | ForEach-Object { Write-Host "$($_.FullName.Substring($extract.Length)) [$($_.Length) bytes]" }
+
+          $summary = @(
+            '# Deskora installer inspection'
+            ''
+            '- Official package SHA-256 verified before analysis.'
+            "- Detect It Easy exit code: $dieExit"
+            "- 7-Zip listing exit code: $sevenZipExit"
+            "- 7-Zip extraction exit code: $extractExit"
+            "- Files extracted: $($files.Count)"
+            ''
+            'Deskora installer was not executed.'
+            ''
+            '## Detect It Easy'
+            ''
+          ) + @($dieOutput | ForEach-Object { "    $_" })
+          $summary | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
