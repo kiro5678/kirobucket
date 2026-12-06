@@ -38,7 +38,7 @@
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 36 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 81 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
@@ -48,7 +48,7 @@
 | Windows Customization | 124 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1365**
+**Total unique categorized manifests: 1364**
 
 
 ## Android & Device Tools
@@ -1236,7 +1236,6 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [Auslogics-driver-updater](../bucket/Auslogics-driver-updater.json) | 2.1.0.0 | 22.6 MiB | 2025-12-08 | Driver detection and update utility | [Homepage](https://www.auslogics.com/en/software/driver-updater/) |
 | [Auslogics-system-information](../bucket/Auslogics-system-information.json) | 2.0.0.8 | 20.5 MiB | 2026-08-26 | Hardware and operating system information utility | [Homepage](https://www.auslogics.com/en/software/system-information/) |
 | [chromin](../bucket/chromin.json) | 11.8.3.8535 | 3.9 MiB | 2024-12-09 | Memory optimizer for Chrome and other Chromium-based browsers. | [Homepage](https://rizonesoft.com/downloads/firemin/) |
-| [clu-view](../bucket/clu-view.json) | 2.0.6 | — | 2026-11-17 | Customizable Windows hardware sensor dashboards with widgets, profiles, and multi-display panels. | [Homepage](https://mr-clu.com/cluview) |
 | [clickmonitorddc](../bucket/clickmonitorddc.json) | 7.2 | 233.5 KiB | — | Monitor control utility for adjusting brightness, contrast, volume and other display settings via DDC/CI. | [Homepage](https://github.com/chrismah/ClickMonitorDDC7.2) |
 | [softwareok-cpu-frequenz](../bucket/softwareok-cpu-frequenz.json) | 4.55 | 64bit: 240.8 KiB | 2026-04-25 | Display CPU frequency information. | [Homepage](https://www.softwareok.com/?Download=CpuFrequenz) |
 | [driverstoreexplorer](../bucket/driverstoreexplorer.json) | 1.0.36 | 1.0 MiB | 2026-10-10 | Driver Store Explorer (RAPR) makes it easier to deal with Windows driver store. | [Homepage](https://github.com/lostindark/DriverStoreExplorer) |
