@@ -1,0 +1,25 @@
+{
+    "version": "0.1.6",
+    "description": "Widget dock and taskbar replacement for Windows 10 and 11.",
+    "homepage": "https://github.com/candiesdoodle/glintbar",
+    "license": "MIT",
+    "url": "https://github.com/candiesdoodle/glintbar/releases/download/v0.1.6/GlintBar_0.1.6_x64_en-US.msi#/dl.msi",
+    "hash": "527d15f32ba8f2ac442d5cdbe7b22ee837945d54c6fdba9b1886320c3fa205ee",
+    "bin": "GlintBar.exe",
+    "shortcuts": [
+        [
+            "GlintBar.exe",
+            "GlintBar"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/candiesdoodle/glintbar"
+    },
+    "autoupdate": {
+        "url": "https://github.com/candiesdoodle/glintbar/releases/download/v$version/GlintBar_$version_x64_en-US.msi#/dl.msi",
+        "hash": {
+            "mode": "download"
+        }
+    },
+    "notes": "Uses the upstream MSI package extracted into the Scoop app directory; the application itself is not launched during installation."
+}
