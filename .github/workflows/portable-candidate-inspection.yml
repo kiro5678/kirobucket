@@ -7,6 +7,8 @@ on:
       - master
     paths:
       - ".github/workflows/portable-candidate-inspection.yml"
+      - "bucket/ctrlz.json"
+      - "bucket/driverhub.json"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +25,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Inspect portable ZIPs and the WinRust EXE without executing them
+      - name: Inspect portable ZIPs and standalone Windows executables
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -144,19 +146,117 @@ jobs:
             }
           }
 
-          Write-Host ''
-          Write-Host 'WinRust is a setup application, not a portable ZIP. Verify its current official asset checksum and inspect PE metadata only; do not execute it.'
-          $winRustUrl = 'https://github.com/Lemxy/WinRust/releases/download/v0.4.1/WinRust.exe'
-          $winRustPath = Join-Path $root 'WinRust-0.4.1.exe'
-          Invoke-WebRequest -Uri $winRustUrl -OutFile $winRustPath -MaximumRedirection 10 -TimeoutSec 600
-          $winRustHash = (Get-FileHash -LiteralPath $winRustPath -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($winRustHash -ne '1b516d0247c74a53e0518c3bb70f77b1035582de20248ad1146f2bf02604cce8') {
-            throw "WinRust SHA-256 mismatch: $winRustHash"
+          $exeTargets = @(
+            @{
+              Name = 'CTRL+Z x64'
+              File = 'CTRL+Z-Portable-1.6.0.exe'
+              Url = 'https://github.com/IAM-GROOT1/ctrlz/releases/download/v1.6.0/CTRL%2BZ-Portable-1.6.0.exe'
+              Sha256 = '78862c57b868f4a85595a2839be42c751902aa4c12894c96beeac16943c5524b'
+            },
+            @{
+              Name = 'CTRL+Z ARM64'
+              File = 'CTRL+Z-Portable-1.6.0-arm64.exe'
+              Url = 'https://github.com/IAM-GROOT1/ctrlz/releases/download/v1.6.0/CTRL%2BZ-Portable-1.6.0-arm64.exe'
+              Sha256 = '4b48c41d31e8a9b709ca86dcbce11c8f361a102b28c5dcf13dbb2b9ad62aff47'
+            },
+            @{
+              Name = 'Driver Hub Portable'
+              File = 'Driver.Hub.1.4.5.exe'
+              Url = 'https://github.com/aniketlab/DriverHub/releases/download/v1.4.5/Driver.Hub.1.4.5.exe'
+              Sha256 = 'e55091d2bf7b41d1b2d4eac2c52f0bfd828b36d565e4d1daa35de271e35c936f'
+            },
+            @{
+              Name = 'WinRust'
+              File = 'WinRust.exe'
+              Url = 'https://github.com/Lemxy/WinRust/releases/download/v0.4.1/WinRust.exe'
+              Sha256 = '1b516d0247c74a53e0518c3bb70f77b1035582de20248ad1146f2bf02604cce8'
+            }
+          )
+
+          $exeSummary = [System.Collections.Generic.List[string]]::new()
+          $exeSummary.Add('## Standalone Windows executable inspection')
+          foreach ($target in $exeTargets) {
+            Write-Host ''
+            Write-Host ('=' * 78)
+            Write-Host $target.Name
+            $folder = Join-Path $root ($target.Name -replace '[^A-Za-z0-9_-]', '-')
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            $download = Join-Path $folder $target.File
+            Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 1200
+
+            $actual = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $target.Sha256) {
+              throw "$($target.Name): SHA-256 mismatch. Expected $($target.Sha256), received $actual."
+            }
+            $stream = [IO.File]::OpenRead($download)
+            try {
+              $header = [byte[]]::new(2)
+              if ($stream.Read($header, 0, 2) -ne 2 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) {
+                throw "$($target.Name): downloaded file is not a Windows PE executable."
+              }
+            } finally { $stream.Dispose() }
+
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($download)
+            $signature = Get-AuthenticodeSignature -LiteralPath $download
+            Write-Host "SHA-256: $actual"
+            Write-Host "ProductVersion: $($info.ProductVersion)"
+            Write-Host "FileDescription: $($info.FileDescription)"
+            Write-Host "Authenticode: $($signature.Status)"
+            $exeSummary.Add("### $($target.Name)")
+            $exeSummary.Add("- SHA-256: $actual")
+            $exeSummary.Add("- Product version: $($info.ProductVersion)")
+            $exeSummary.Add("- File description: $($info.FileDescription)")
+            $exeSummary.Add("- Authenticode: $($signature.Status)")
+
+            $listLog = Join-Path $folder '7zip-listing.txt'
+            $extractLog = Join-Path $folder '7zip-extract.txt'
+            $listing = & $sevenZip l -slt $download 2>&1
+            $listExit = $LASTEXITCODE
+            $listing | Set-Content -LiteralPath $listLog -Encoding utf8
+            if ($listExit -eq 0) {
+              Write-Host '7-Zip recognizes the PE as an extractable SFX/archive.'
+              $outer = Join-Path $folder 'outer'
+              New-Item -ItemType Directory -Path $outer -Force | Out-Null
+              & $sevenZip t $download
+              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): SFX archive integrity test failed." }
+              & $sevenZip x -y "-o$outer" $download *> $extractLog
+              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): SFX extraction failed." }
+
+              $outerFiles = @(Get-ChildItem -LiteralPath $outer -File -Recurse -Force)
+              $nestedArchives = @($outerFiles | Where-Object { $_.Extension -in @('.7z', '.zip') })
+              $nested = Join-Path $folder 'application-payload'
+              if ($nestedArchives.Count -gt 0) {
+                New-Item -ItemType Directory -Path $nested -Force | Out-Null
+                foreach ($archiveItem in $nestedArchives) {
+                  Write-Host "Nested payload: $($archiveItem.FullName)"
+                  & $sevenZip t $archiveItem.FullName
+                  if ($LASTEXITCODE -ne 0) { throw "$($target.Name): nested archive integrity test failed." }
+                  & $sevenZip x -y "-o$nested" $archiveItem.FullName
+                  if ($LASTEXITCODE -ne 0) { throw "$($target.Name): nested archive extraction failed." }
+                }
+                $applicationRoot = $nested
+              } else {
+                $applicationRoot = $outer
+              }
+              $appFiles = @(Get-ChildItem -LiteralPath $applicationRoot -File -Recurse -Force)
+              $appExes = @($appFiles | Where-Object { $_.Extension -ieq '.exe' })
+              Write-Host "Outer extracted files: $($outerFiles.Count)"
+              Write-Host "Nested archives: $($nestedArchives.Count)"
+              Write-Host "Application files inspected: $($appFiles.Count)"
+              foreach ($exe in $appExes | Select-Object -First 40) {
+                $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\', '/')
+                $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).ProductVersion
+                Write-Host "Application EXE: $relative | $($exe.Length) bytes | $version"
+              }
+              $exeSummary.Add("- 7-Zip SFX extraction: PASS")
+              $exeSummary.Add("- Outer files: $($outerFiles.Count); nested archives: $($nestedArchives.Count)")
+              $exeSummary.Add("- Application files: $($appFiles.Count); application EXEs: $($appExes.Count)")
+            } else {
+              Write-Host '7-Zip does not recognize the standalone executable as an archive; no installer was executed.'
+              $exeSummary.Add('- 7-Zip SFX extraction: not supported; retained as a standalone PE executable')
+            }
+            $exeSummary.Add('')
           }
-          $winRustVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($winRustPath)
-          $winRustSignature = Get-AuthenticodeSignature -LiteralPath $winRustPath
-          Write-Host "WinRust SHA256: $winRustHash"
-          Write-Host "WinRust FileDescription: $($winRustVersion.FileDescription)"
-          Write-Host "WinRust ProductVersion: $($winRustVersion.ProductVersion)"
-          Write-Host "WinRust Authenticode: $($winRustSignature.Status)"
-          Write-Host 'PASS: official download hashes, archive integrity, and extraction completed. No application or installer was executed.'
+
+          $exeSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host 'PASS: all standalone executable downloads matched their official SHA-256 digests. No application or installer was executed.'
