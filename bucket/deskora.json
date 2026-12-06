@@ -11,7 +11,7 @@
             "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Deskora setup executable was not found.' }",
             "try {",
             "    $process = Start-Process -FilePath $setup -PassThru -Wait",
-            "    if ($process.ExitCode -ne 0) { throw \"Deskora setup failed or was cancelled (exit code: $($process.ExitCode)).\" }",
+            "    if ($process.ExitCode -notin @(0, 3010)) { throw \"Deskora setup failed or was cancelled (exit code: $($process.ExitCode)).\" }",
             "} finally {",
             "    Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue",
             "}"
@@ -39,7 +39,7 @@
         ]
     },
     "notes": [
-        "Deskora is installed by its vendor setup and is not portable. Installation and removal use the vendor UI; the installer engine and silent switches were not confirmed.",
+        "Deskora is installed by its vendor setup and is not portable. Setup runs interactively; its installer engine and silent switches were not confirmed.",
         "No reliable vendor version feed was found. Update the version, URL, and SHA-256 manually when a newer release is verified."
     ]
 }
