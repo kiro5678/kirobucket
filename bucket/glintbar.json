@@ -5,10 +5,10 @@
     "license": "MIT",
     "url": "https://github.com/candiesdoodle/glintbar/releases/download/v0.1.6/GlintBar_0.1.6_x64_en-US.msi#/dl.msi",
     "hash": "527d15f32ba8f2ac442d5cdbe7b22ee837945d54c6fdba9b1886320c3fa205ee",
-    "bin": "GlintBar.exe",
+    "bin": "glintbar.exe",
     "shortcuts": [
         [
-            "GlintBar.exe",
+            "glintbar.exe",
             "GlintBar"
         ]
     ],
