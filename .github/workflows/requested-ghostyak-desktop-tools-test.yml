@@ -50,7 +50,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'clu-view',
             'csv-search-engine',
             'folder-history',
             'ghostyak-boxes',
@@ -116,7 +115,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checks = @(
-            @{ Name='clu-view'; Exe='CLU VIEW.exe'; Shortcut='CLU VIEW' },
             @{ Name='csv-search-engine'; Exe='csv-search-engine-0.1.10-portable.exe'; Shortcut='CSV Search Engine' },
             @{ Name='folder-history'; Exe='folder-history.exe'; Shortcut='Folder History' },
             @{ Name='ghostyak-boxes'; Exe='GhostyakBoxes.exe'; Shortcut='Ghostyak Boxes' },
@@ -151,7 +149,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { exit 0 }
-          foreach ($name in @('clu-view','csv-search-engine','folder-history','ghostyak-boxes','ghostyak-notes','ghostyak-slides')) {
+          foreach ($name in @('csv-search-engine','folder-history','ghostyak-boxes','ghostyak-notes','ghostyak-slides')) {
             $appPath = Join-Path $env:SCOOP "apps\$name"
             if (Test-Path -LiteralPath $appPath -PathType Container) {
               scoop uninstall $name
