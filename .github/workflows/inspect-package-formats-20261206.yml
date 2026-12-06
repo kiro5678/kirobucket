@@ -55,7 +55,7 @@ jobs:
             New-Item -ItemType Directory -Path $folder -Force | Out-Null
             $file = Join-Path $folder 'download.bin'
             try {
-              $response = Invoke-WebRequest -Uri $target.Url -OutFile $file -PassThru -MaximumRedirection 10 -TimeoutSec 1200
+              $response = Invoke-WebRequest -Uri $target.Url -OutFile $file -PassThru -MaximumRedirection 10 -TimeoutSec 1200 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
               $item = Get-Item -LiteralPath $file
               $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
               $uri = $target.Url
