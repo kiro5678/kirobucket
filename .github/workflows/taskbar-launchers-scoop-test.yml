@@ -6,7 +6,7 @@ on:
       - master
     paths:
       - "bucket/taskfolder-rod-trent.json"
-      - "bucket/flex-taskbar-mzaki-raup.json"
+      - "bucket/flex-taskbar.json"
       - "bucket/grouptasker-ganron007.json"
       - "bucket/appstack-cristiancastineiras.json"
       - "bucket/appgroup.json"
@@ -55,7 +55,7 @@ jobs:
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
           $names = @(
             'taskfolder-rod-trent',
-            'flex-taskbar-mzaki-raup',
+            'flex-taskbar',
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
@@ -101,7 +101,7 @@ jobs:
           }
           $names = @(
             'taskfolder-rod-trent',
-            'flex-taskbar-mzaki-raup',
+            'flex-taskbar',
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
@@ -119,7 +119,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $names = @(
             'taskfolder-rod-trent',
-            'flex-taskbar-mzaki-raup',
+            'flex-taskbar',
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
@@ -138,7 +138,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ App = 'taskfolder-rod-trent'; Exe = 'TaskFolder.exe'; Shortcut = 'TaskFolder.lnk' },
-            @{ App = 'flex-taskbar-mzaki-raup'; Exe = 'FlexTaskbar.exe'; Shortcut = 'FlexTaskbar.lnk' },
+            @{ App = 'flex-taskbar'; Exe = 'FlexTaskbar.exe'; Shortcut = 'FlexTaskbar.lnk' },
             @{ App = 'grouptasker-ganron007'; Exe = 'GroupTasker.App.exe'; Shortcut = 'GroupTasker.lnk' },
             @{ App = 'appstack-cristiancastineiras'; Exe = 'AppStackClassic-portable.exe'; Shortcut = 'AppStack.lnk' },
             @{ App = 'appgroup'; Exe = 'AppGroup.exe'; Shortcut = 'AppGroup.lnk' },
@@ -161,7 +161,7 @@ jobs:
 
           $persistChecks = @(
             @{ App = 'taskfolder-rod-trent'; Paths = @('settings.json','metadata.json','Shortcuts','Profiles') },
-            @{ App = 'flex-taskbar-mzaki-raup'; Paths = @('FlexTaskbarData') },
+            @{ App = 'flex-taskbar'; Paths = @('FlexTaskbarData') },
             @{ App = 'grouptasker-ganron007'; Paths = @('config','shortcut') },
             @{ App = 'appstack-cristiancastineiras'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
@@ -208,7 +208,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $persistChecks = @(
             @{ App = 'taskfolder-rod-trent'; Paths = @('settings.json','metadata.json') },
-            @{ App = 'flex-taskbar-mzaki-raup'; Paths = @('FlexTaskbarData') },
+            @{ App = 'flex-taskbar'; Paths = @('FlexTaskbarData') },
             @{ App = 'grouptasker-ganron007'; Paths = @('config','shortcut') },
             @{ App = 'appstack-cristiancastineiras'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
@@ -224,7 +224,7 @@ jobs:
           }
           foreach ($name in @(
             'taskfolder-rod-trent',
-            'flex-taskbar-mzaki-raup',
+            'flex-taskbar',
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
