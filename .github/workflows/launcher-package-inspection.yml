@@ -130,6 +130,44 @@ jobs:
               Url = 'https://github.com/HenryCauan/rovyl/releases/download/v1.2.6/Rovyl.exe'
               Kind = 'EXE'
               Sha256 = 'ae6b032966c0c4a25f6231f0996eb0d5cf5c2c9dea12f1108d1aa4674bbbf57b'
+            },
+            @{
+              Name = 'Openbar Windows 1.10.0'
+              File = 'Openbar_1.10.0_x64-setup.exe'
+              Url = 'https://github.com/wrr-studio/OpenBar/releases/download/windows-v1.10.0/Openbar_1.10.0_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '3cf8d4d8c3ec96e6b21a24e32135ee88d7eb1eda7c2e4d1894281ab32aa8f42c'
+            },
+            @{
+              Name = 'Deskora 1.1.3.7'
+              File = 'Deskora-1.1.3.7.exe'
+              Url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe'
+              Kind = 'EXE'
+              Sha256 = ''
+            },
+            @{
+              Name = 'CLU VIEW 2.0.6'
+              File = 'CLU_VIEW_2.0.6_x64-setup.exe'
+              Referer = 'https://mr-clu.com/cluview'
+              Url = 'https://downloads.mr-clu.com/CLU_VIEW_2.0.6_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = ''
+            },
+            @{
+              Name = 'VU1 Dial Controller 1.5.0'
+              File = 'VU1_Dial_Controller_Setup_1.5.0.7z'
+              Referer = 'https://mr-clu.com/vu1'
+              Url = 'https://mr-clu.com/dl/vu1?btn=main'
+              Kind = '7Z'
+              Sha256 = ''
+            },
+            @{
+              Name = 'Spec Card Generator 2.0.0'
+              File = 'SPEC_CARD_2.0.0_x64-setup.zip'
+              Referer = 'https://mr-clu.com/speccard'
+              Url = 'https://mr-clu.com/dl/speccard?btn=main'
+              Kind = 'ZIP'
+              Sha256 = ''
             }
           )
 
@@ -139,6 +177,19 @@ jobs:
           $report.Add('Downloads are statically inspected. No downloaded application or installer is launched.')
           $report.Add('')
 
+          $browserHeaders = @{
+            'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            'Accept' = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+            'Accept-Language' = 'en-US,en;q=0.9'
+          }
+          $webSession = $null
+          try {
+            Invoke-WebRequest -Uri 'https://mr-clu.com/' -SessionVariable mrCluSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+            $webSession = $mrCluSession
+          } catch {
+            Write-Warning "Could not initialize Mr.Clu browser session: $($_.Exception.Message)"
+          }
+
           foreach ($target in $targets) {
             $folder = Join-Path $root ($target.Name -replace '[^A-Za-z0-9_-]', '-')
             $download = Join-Path $folder $target.File
@@ -147,7 +198,18 @@ jobs:
 
             $report.Add("## $($target.Name)")
             try {
-              Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900
+              if ($target.Referer) {
+                $headers = $browserHeaders.Clone()
+                $headers['Referer'] = $target.Referer
+                if ($webSession) {
+                  Invoke-WebRequest -Uri $target.Referer -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+                  Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -WebSession $webSession -Headers $headers
+                } else {
+                  Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -Headers $headers
+                }
+              } else {
+                Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900
+              }
               $hash = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
               $report.Add("- SHA-256: $hash")
               if ($target.Sha256 -and $hash -ne $target.Sha256) {

@@ -27,7 +27,7 @@
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 48 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
-| Notch | 32 | [View](#notch) |
+| Notch | 33 | [View](#notch) |
 | Notes & Knowledge | 31 | [View](#notes-knowledge) |
 | Other Utilities | 141 | [View](#other-utilities) |
 | Package Management | 14 | [View](#package-management) |
@@ -48,7 +48,7 @@
 | Windows Customization | 124 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1363**
+**Total unique categorized manifests: 1364**
 
 
 ## Android & Device Tools
@@ -781,6 +781,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [nock](../bucket/nock.json) | 0.12.10 | 64bit: 1.2 MiB | 2026-10-31 | Lightweight native Windows notch and top bar with media controls, quick settings, pinned apps, reminders, calendar, and system information. | [Homepage](https://nock.akhileshvarute.me) |
 | [nook](../bucket/nook.json) | 0.2.1 | 64bit: 9.0 MiB | 2026-10-30 | Floating Windows desktop notch with a customizable utility panel | [Homepage](https://github.com/Geguchh024/nook) |
 | [nook-agent](../bucket/nook-agent.json) | 0.2.2 | 64bit: 5.9 MiB | 2026-10-08 | Windows Dynamic Island for tracking Claude Code, Codex, and Cursor agent sessions, usage limits, permission requests, and replies. | [Homepage](https://github.com/zubairbinshaukat/nook) |
+| [openbar](../bucket/openbar.json) | 1.10.0 | 10.8 MiB | 2026-12-05 | Dynamic Island for Windows 11 with media controls, desktop tools, and AI coding-agent sessions. | [Homepage](https://github.com/wrr-studio/OpenBar) |
 | [nova-island](../bucket/nova-island.json) | 1.7.0 | — | — | Windows Dynamic Island overlay with media controls, notifications, downloads, prayer times, and desktop widgets. | [Homepage](https://github.com/NOVA-TECH-KIT/nova-island) |
 | [oyenza-studio](../bucket/oyenza-studio.json) | 0.2.22 | 3.8 MiB | 2026-10-31 | Dynamic Island-style living notch for Windows and macOS with synced lyrics, focus timer, file shelf, tasks, clipboard history, and system stats. | [Homepage](https://studio.oyenza.com/) |
 | [pillar](../bucket/pillar.json) | 0.1.4 | 64bit: 3.0 MiB | 2026-08-24 | Dynamic Island-style Windows overlay with media controls, notifications, focus timers, system monitoring, volume mixer, and notes. | [Homepage](https://github.com/warpirate/pillar-dynamic-island-for-windows) |
