@@ -68,10 +68,10 @@ jobs:
             $versionDir = Join-Path $appRoot ([string]$manifest.version)
             $currentDir = Join-Path $appRoot 'current'
             if (-not (Test-Path -LiteralPath $currentDir -PathType Container)) {
-              throw "Scoop current directory is missing for $appName: $currentDir"
+              throw "Scoop current directory is missing for $($appName): $currentDir"
             }
             if (-not (Test-Path -LiteralPath $versionDir -PathType Container)) {
-              throw "Scoop version directory is missing for $appName: $versionDir"
+              throw "Scoop version directory is missing for $($appName): $versionDir"
             }
 
             if ($appName -eq 'protonsearch') {
