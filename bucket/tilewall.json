@@ -1,0 +1,40 @@
+{
+    "version": "1.65",
+    "description": "Windows 10-style tiled Start menu and Start screen for Windows 11.",
+    "homepage": "https://github.com/GitRuozhi/TileWall",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/GitRuozhi/TileWall/releases/download/V1.65/TileWall_V1.65_x64_Portable.zip",
+            "hash": "a98a2cd1b6cd2144412d13f15d0eefd7c395959369b3567dbd72171d28b4b4b1"
+        },
+        "arm64": {
+            "url": "https://github.com/GitRuozhi/TileWall/releases/download/V1.65/TileWall_V1.65_ARM64_Portable.zip",
+            "hash": "941488146ff2a40004daaccf4768022c747e21587139d918bdb8bcd83d7bff0d"
+        }
+    },
+    "shortcuts": [
+        [
+            "TileWall.exe",
+            "TileWall"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/GitRuozhi/TileWall",
+        "re": "[Vv]([\\d.]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/GitRuozhi/TileWall/releases/download/V$version/TileWall_V$version_x64_Portable.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/GitRuozhi/TileWall/releases/download/V$version/TileWall_V$version_ARM64_Portable.zip"
+            }
+        },
+        "hash": {
+            "mode": "download"
+        }
+    },
+    "notes": "Application data is stored under %LOCALAPPDATA%\\TileWall."
+}
