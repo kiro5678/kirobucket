@@ -1324,7 +1324,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [appgroup](../bucket/appgroup.json) | 1.6.0 | 64bit: 31.1 MiB | 2026-10-26 | Organize, customize, and launch app groups from the Windows taskbar. | [Homepage](https://github.com/iandiv/AppGroup) |
 | [appstack-cristiancastineiras](../bucket/appstack-cristiancastineiras.json) | 1.2.0 | 2.6 MiB | 2026-10-29 | Native Rust and Win32 launcher for taskbar app groups, nested subgroups, and customizable popups. | [Homepage](https://github.com/cristiancastineiras/AppStack) |
 | [grouptasker-ganron007](../bucket/grouptasker-ganron007.json) | 1.7.7 | 109.4 MiB | 2026-11-22 | Windows taskbar group launcher with flyouts, hotkeys, live Store apps, and multi-app launch. | [Homepage](https://github.com/Ganron007/GroupTasker) |
-| [taskbar-groups-fluent-mun1to](../bucket/taskbar-groups-fluent-mun1to.json) | 1.10.12 | 16.5 MiB | 2026-11-29 | Fluent Windows taskbar group launcher with customizable flyouts, hover support, and nested groups. | [Homepage](https://github.com/Mun1to/TaskbarGroupsFluent) |
+| [taskbar-groups-fluent](../bucket/taskbar-groups-fluent.json) | 1.10.12 | 16.5 MiB | 2026-11-29 | Fluent Windows taskbar group launcher with customizable flyouts, hover support, and nested groups. | [Homepage](https://github.com/Mun1to/TaskbarGroupsFluent) |
 | [taskbar-groups](../bucket/taskbar-groups.json) | 0.2.0.0 | 1.2 MiB | 2021-12-07 | Legacy lightweight utility for creating and pinning shortcut groups on the Windows taskbar. | [Homepage](https://github.com/tjackenpacken/taskbar-groups) |
 
 ## Text-to-Speech (TTS)
