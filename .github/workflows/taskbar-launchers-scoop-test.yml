@@ -7,7 +7,7 @@ on:
     paths:
       - "bucket/taskfolder-rod-trent.json"
       - "bucket/flex-taskbar.json"
-      - "bucket/grouptasker-ganron007.json"
+      - "bucket/grouptasker.json"
       - "bucket/appstack-cristiancastineiras.json"
       - "bucket/appgroup.json"
       - "bucket/taskbar-groups.json"
@@ -56,7 +56,7 @@ jobs:
           $names = @(
             'taskfolder-rod-trent',
             'flex-taskbar',
-            'grouptasker-ganron007',
+            'grouptasker',
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
@@ -102,7 +102,7 @@ jobs:
           $names = @(
             'taskfolder-rod-trent',
             'flex-taskbar',
-            'grouptasker-ganron007',
+            'grouptasker',
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
@@ -120,7 +120,7 @@ jobs:
           $names = @(
             'taskfolder-rod-trent',
             'flex-taskbar',
-            'grouptasker-ganron007',
+            'grouptasker',
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
@@ -139,7 +139,7 @@ jobs:
           $checks = @(
             @{ App = 'taskfolder-rod-trent'; Exe = 'TaskFolder.exe'; Shortcut = 'TaskFolder.lnk' },
             @{ App = 'flex-taskbar'; Exe = 'FlexTaskbar.exe'; Shortcut = 'FlexTaskbar.lnk' },
-            @{ App = 'grouptasker-ganron007'; Exe = 'GroupTasker.App.exe'; Shortcut = 'GroupTasker.lnk' },
+            @{ App = 'grouptasker'; Exe = 'GroupTasker.App.exe'; Shortcut = 'GroupTasker.lnk' },
             @{ App = 'appstack-cristiancastineiras'; Exe = 'AppStackClassic-portable.exe'; Shortcut = 'AppStack.lnk' },
             @{ App = 'appgroup'; Exe = 'AppGroup.exe'; Shortcut = 'AppGroup.lnk' },
             @{ App = 'taskbar-groups'; Exe = 'TaskbarGroups.exe'; Shortcut = 'Taskbar Groups.lnk' },
@@ -162,7 +162,7 @@ jobs:
           $persistChecks = @(
             @{ App = 'taskfolder-rod-trent'; Paths = @('settings.json','metadata.json','Shortcuts','Profiles') },
             @{ App = 'flex-taskbar'; Paths = @('FlexTaskbarData') },
-            @{ App = 'grouptasker-ganron007'; Paths = @('config','shortcut') },
+            @{ App = 'grouptasker'; Paths = @('config','shortcut') },
             @{ App = 'appstack-cristiancastineiras'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
             @{ App = 'taskbar-groups'; Paths = @('config','Shortcuts','JITComp') }
@@ -174,7 +174,7 @@ jobs:
             }
           }
 
-          $groupTaskerApp = Join-Path $env:SCOOP 'apps\grouptasker-ganron007\current'
+          $groupTaskerApp = Join-Path $env:SCOOP 'apps\grouptasker\current'
           foreach ($relative in @('GroupTasker.App.exe','GroupTasker.App.dll','GroupTasker.App.runtimeconfig.json')) {
             if (-not (Test-Path -LiteralPath (Join-Path $groupTaskerApp $relative) -PathType Leaf)) {
               throw "GroupTasker self-contained payload is incomplete: $relative"
@@ -209,7 +209,7 @@ jobs:
           $persistChecks = @(
             @{ App = 'taskfolder-rod-trent'; Paths = @('settings.json','metadata.json') },
             @{ App = 'flex-taskbar'; Paths = @('FlexTaskbarData') },
-            @{ App = 'grouptasker-ganron007'; Paths = @('config','shortcut') },
+            @{ App = 'grouptasker'; Paths = @('config','shortcut') },
             @{ App = 'appstack-cristiancastineiras'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
             @{ App = 'taskbar-groups'; Paths = @('config','Shortcuts','JITComp') }
@@ -225,7 +225,7 @@ jobs:
           foreach ($name in @(
             'taskfolder-rod-trent',
             'flex-taskbar',
-            'grouptasker-ganron007',
+            'grouptasker',
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
