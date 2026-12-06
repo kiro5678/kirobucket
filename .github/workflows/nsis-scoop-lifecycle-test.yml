@@ -50,7 +50,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
 
-          foreach ($appName in @('protonsearch', 'lightspark')) {
+          foreach ($appName in @('lightspark', 'protonsearch')) {
             Write-Host ''
             Write-Host "============================================================"
             Write-Host "Testing $appName"
@@ -61,8 +61,19 @@ jobs:
             & $checkver -App $manifestPath -ThrowError
             if (-not $?) { throw "Checkver failed for $appName." }
 
-            scoop install $manifestPath
-            if (-not $?) { throw "Scoop install failed for $appName." }
+            $installSucceeded = $false
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              scoop install $manifestPath
+              if ($?) {
+                $installSucceeded = $true
+                break
+              }
+              if ($attempt -lt 3) {
+                Write-Warning "Scoop install attempt $attempt failed for $appName; retrying."
+                Start-Sleep -Seconds (5 * $attempt)
+              }
+            }
+            if (-not $installSucceeded) { throw "Scoop install failed for $appName after three attempts." }
 
             $appRoot = Join-Path $env:SCOOP ("apps\" + $appName)
             $versionDir = Join-Path $appRoot ([string]$manifest.version)
