@@ -45,10 +45,10 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 121 | [View](#windows-customization) |
+| Windows Customization | 120 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1355**
+**Total unique categorized manifests: 1356**
 
 
 ## Android & Device Tools
