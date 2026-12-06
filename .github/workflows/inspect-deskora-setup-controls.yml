@@ -1,0 +1,82 @@
+name: Inspect Deskora setup controls
+
+on:
+  push:
+    branches:
+      - add-ghostyak-mrclu-desktop-tools
+    paths:
+      - ".github/workflows/inspect-deskora-setup-controls.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Launch Deskora setup and inspect UI Automation tree
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $work = Join-Path $env:RUNNER_TEMP 'deskora-ui-inspection'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          $file = Join-Path $work 'Deskora-1.1.3.7.exe'
+          Invoke-WebRequest -Uri 'https://www.deskora.de/download/Deskora-1.1.3.7.exe' -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne 'acc98c3b33d134a929ebf36480c7bf4821f3c180162f3a78b77dcfbee4ea0877') {
+            throw "Deskora SHA-256 mismatch: $hash"
+          }
+
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $process = Start-Process -FilePath $file -PassThru
+          Start-Sleep -Seconds 5
+          $process.Refresh()
+          if (-not $process.MainWindowHandle) {
+            Write-Warning 'Deskora setup did not expose a top-level window handle.'
+            Get-Process -Id $process.Id -ErrorAction SilentlyContinue | Format-List * | Out-String |
+              Set-Content -LiteralPath (Join-Path $work 'process.txt')
+          } else {
+            $root = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+            $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+            $queue = [System.Collections.Generic.Queue[object]]::new()
+            $queue.Enqueue(@($root,0))
+            $lines = [System.Collections.Generic.List[string]]::new()
+            while ($queue.Count -gt 0 -and $lines.Count -lt 500) {
+              $entry = $queue.Dequeue()
+              $element = $entry[0]
+              $depth = [int]$entry[1]
+              $indent = ' ' * ($depth * 2)
+              try {
+                $type = $element.Current.ControlType.ProgrammaticName
+                $name = $element.Current.Name
+                $autoId = $element.Current.AutomationId
+                $class = $element.Current.ClassName
+                $enabled = $element.Current.IsEnabled
+                $lines.Add("$indent$type | Name='$name' | AutomationId='$autoId' | Class='$class' | Enabled=$enabled")
+              } catch {}
+              if ($depth -ge 7) { continue }
+              try { $child = $walker.GetFirstChild($element) } catch { $child = $null }
+              while ($null -ne $child) {
+                $queue.Enqueue(@($child,$depth+1))
+                try { $child = $walker.GetNextSibling($child) } catch { $child = $null }
+              }
+            }
+            $lines | Set-Content -LiteralPath (Join-Path $work 'controls.txt') -Encoding utf8
+            $lines | ForEach-Object { Write-Host $_ }
+          }
+
+          $process.Refresh()
+          if (-not $process.HasExited) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            Write-Host 'Stopped setup after reading controls; no installation was performed.'
+          }
+      - name: Upload UI inspection
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deskora-ui-inspection
+          path: ${{ runner.temp }}/deskora-ui-inspection/*
+          if-no-files-found: ignore
