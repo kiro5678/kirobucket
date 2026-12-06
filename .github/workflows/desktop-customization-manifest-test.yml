@@ -89,9 +89,6 @@ jobs:
           foreach ($name in $names) {
             Write-Host "Running forced checkver/autoupdate verification for $name"
             & $checkver $name $manifestDir -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) {
-              throw "checkver failed for $name (exit code $LASTEXITCODE)."
-            }
           }
 
       - name: Install all manifests through Scoop extraction
@@ -162,7 +159,18 @@ jobs:
             if ($null -eq $shortcut) {
               throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
             }
-            Write-Host "PASS: $($check.Name) shortcut: $($shortcut.FullName)"
+            $shell = New-Object -ComObject WScript.Shell
+            try {
+              $shortcutObject = $shell.CreateShortcut($shortcut.FullName)
+              if (-not (Test-Path -LiteralPath $shortcutObject.TargetPath -PathType Leaf)) {
+                throw "$($check.Name): shortcut target does not exist: $($shortcutObject.TargetPath)"
+              }
+              Write-Host "PASS: $($check.Name) shortcut: $($shortcut.FullName) -> $($shortcutObject.TargetPath)"
+            }
+            finally {
+              if ($shortcutObject) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcutObject) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
           }
 
           @(
