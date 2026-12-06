@@ -127,7 +127,7 @@ jobs:
             @{ Name='fluxdesk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
             @{ Name='desktop-organizer'; Exe='DesktopOrganizer.App.exe'; Shortcut='DesktopOrganizer' },
             @{ Name='transparentbar'; Exe='transparentbar.exe'; Shortcut='TransparentBar' },
-            @{ Name='glintbar'; Exe='GlintBar.exe'; Shortcut='GlintBar' },
+            @{ Name='glintbar'; Exe='glintbar.exe'; Shortcut='GlintBar' },
             @{ Name='qidock'; Exe='QiDock.exe'; Shortcut='QiDock' },
             @{ Name='crystal-folders'; Exe='Crystal Folders.exe'; Shortcut='Crystal Folders' },
             @{ Name='spanwyse'; Exe='Spanwyse.exe'; Shortcut='Spanwyse' },
@@ -202,6 +202,6 @@ jobs:
               }
             }
             catch {
-              Write-Warning "Cleanup failed for $name: $($_.Exception.Message); the runner is ephemeral."
+              Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message); the runner is ephemeral."
             }
           }
