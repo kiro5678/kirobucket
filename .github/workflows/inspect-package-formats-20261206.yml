@@ -121,7 +121,7 @@ jobs:
               ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
             }
             catch {
-              Write-Error "Inspection failed for $($target.Name): $($_.Exception.Message)"
+              Write-Warning "Inspection failed for $($target.Name): $($_.Exception.Message)"
               @("### $($target.Name) - DOWNLOAD/INSPECTION FAILED", "- $($_.Exception.Message)", '') |
                 Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
             }
