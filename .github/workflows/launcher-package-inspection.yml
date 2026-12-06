@@ -182,9 +182,10 @@ jobs:
             'Accept' = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
             'Accept-Language' = 'en-US,en;q=0.9'
           }
-          $webSession = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+          $webSession = $null
           try {
-            Invoke-WebRequest -Uri 'https://mr-clu.com/' -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+            Invoke-WebRequest -Uri 'https://mr-clu.com/' -SessionVariable mrCluSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+            $webSession = $mrCluSession
           } catch {
             Write-Warning "Could not initialize Mr.Clu browser session: $($_.Exception.Message)"
           }
@@ -200,8 +201,12 @@ jobs:
               if ($target.Referer) {
                 $headers = $browserHeaders.Clone()
                 $headers['Referer'] = $target.Referer
-                Invoke-WebRequest -Uri $target.Referer -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
-                Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -WebSession $webSession -Headers $headers
+                if ($webSession) {
+                  Invoke-WebRequest -Uri $target.Referer -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+                  Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -WebSession $webSession -Headers $headers
+                } else {
+                  Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -Headers $headers
+                }
               } else {
                 Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900
               }
