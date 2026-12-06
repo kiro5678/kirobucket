@@ -6,7 +6,7 @@
     "url": "https://downloads.mr-clu.com/SPEC_CARD_2.0.0_x64-setup.zip",
     "checkver": {
         "url": "https://mr-clu.com/speccard",
-        "regex": "v([\\d.]+)\\s*•\\s*FREE"
+        "regex": "WINDOWS 10/11[\\s\\S]{0,100}?v([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://downloads.mr-clu.com/SPEC_CARD_$version_x64-setup.zip"
