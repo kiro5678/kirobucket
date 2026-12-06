@@ -130,6 +130,41 @@ jobs:
               Url = 'https://github.com/HenryCauan/rovyl/releases/download/v1.2.6/Rovyl.exe'
               Kind = 'EXE'
               Sha256 = 'ae6b032966c0c4a25f6231f0996eb0d5cf5c2c9dea12f1108d1aa4674bbbf57b'
+            },
+            @{
+              Name = 'Openbar Windows 1.10.0'
+              File = 'Openbar_1.10.0_x64-setup.exe'
+              Url = 'https://github.com/wrr-studio/OpenBar/releases/download/windows-v1.10.0/Openbar_1.10.0_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '3cf8d4d8c3ec96e6b21a24e32135ee88d7eb1eda7c2e4d1894281ab32aa8f42c'
+            },
+            @{
+              Name = 'Deskora 1.1.3.7'
+              File = 'Deskora-1.1.3.7.exe'
+              Url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe'
+              Kind = 'EXE'
+              Sha256 = ''
+            },
+            @{
+              Name = 'CLU VIEW 2.0.6'
+              File = 'CLU-View-2.0.6-Windows.exe'
+              Url = 'https://mr-clu.com/dl/cluview?btn=main'
+              Kind = 'EXE'
+              Sha256 = ''
+            },
+            @{
+              Name = 'VU1 Dial Controller 1.5.0'
+              File = 'VU1-Dial-Controller-1.5.0.7z'
+              Url = 'https://mr-clu.com/dl/vu1?btn=main'
+              Kind = '7Z'
+              Sha256 = ''
+            },
+            @{
+              Name = 'Spec Card Generator 2.0.0'
+              File = 'Spec-Card-Generator-2.0.0.zip'
+              Url = 'https://mr-clu.com/dl/speccard?btn=main'
+              Kind = 'ZIP'
+              Sha256 = ''
             }
           )
 
