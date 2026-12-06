@@ -18,6 +18,9 @@
         "url": "https://github.com/genesistoxical/crystal-folders/releases/download/$version/Crystal-Folders.zip",
         "hash": {
             "mode": "download"
-        }
-    }
+        },
+        "extract_dir": "Crystal Folders"
+    },
+    "extract_dir": "Crystal Folders",
+    "bin": "Crystal Folders.exe"
 }
