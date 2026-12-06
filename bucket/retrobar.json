@@ -1,0 +1,24 @@
+{
+    "version": "1.22.122",
+    "description": "Classic Windows 95, 98, Me, 2000, XP, and Vista taskbar for modern Windows.",
+    "homepage": "https://github.com/dremin/RetroBar",
+    "license": "Apache-2.0",
+    "url": "https://github.com/dremin/RetroBar/releases/download/v1.22.122/RetroBar.Portable.zip",
+    "hash": "6ab0d0972535e5efedc13c83403b52883edb06881d2d6aa18bf8af379bc7a128",
+    "bin": "RetroBar.exe",
+    "shortcuts": [
+        [
+            "RetroBar.exe",
+            "RetroBar"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/dremin/RetroBar"
+    },
+    "autoupdate": {
+        "url": "https://github.com/dremin/RetroBar/releases/download/v$version/RetroBar.Portable.zip",
+        "hash": {
+            "mode": "download"
+        }
+    }
+}
