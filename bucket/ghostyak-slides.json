@@ -1,6 +1,6 @@
 {
     "version": "0.1.2",
-    "description": "Lightweight Windows application for creating and presenting slides.",
+    "description": "GhostYak Slides desktop application for Windows.",
     "homepage": "https://github.com/ghostyak/slides",
     "license": "Freeware",
     "url": "https://github.com/ghostyak/slides/releases/download/v0.1.2/ghostyak-slides_0.1.2_x64-setup.exe#/dl.7z",
