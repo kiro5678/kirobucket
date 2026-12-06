@@ -1,0 +1,30 @@
+{
+    "version": "2.0.6",
+    "description": "Windows hardware sensor dashboard and customizable second-screen panel.",
+    "homepage": "https://mr-clu.com/cluview",
+    "license": "Freeware",
+    "url": "https://mr-clu.com/dl/cluview?btn=main#/dl.7z",
+    "hash": "4a8de936f3f9153fa2b89c835307f957cee9f655cd1f89c3d7286460daddf32d",
+    "bin": "CLU VIEW.exe",
+    "shortcuts": [
+        [
+            "CLU VIEW.exe",
+            "CLU VIEW"
+        ]
+    ],
+    "suggest": {
+        "Microsoft Edge WebView2 Runtime": "extras/webview2"
+    },
+    "notes": [
+        "Scoop extracts the NSIS payload without running the installer.",
+        "Full hardware-sensor access may require the optional PawnIO driver. The driver installer is included in the extracted files but is not run by Scoop."
+    ],
+    "post_install": "Remove-Item -LiteralPath (Join-Path $dir 'uninstall.exe') -Force -ErrorAction SilentlyContinue",
+    "checkver": {
+        "url": "https://mr-clu.com/changelog",
+        "regex": "###\\s+v([0-9.]+)"
+    },
+    "autoupdate": {
+        "url": "https://mr-clu.com/dl/cluview?btn=main#/dl.7z"
+    }
+}
