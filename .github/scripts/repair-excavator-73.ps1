@@ -209,7 +209,7 @@ if ($failures.Count -gt 0) {
     $summary.Add('### Failures')
     foreach ($failure in $failures) {
         $httpLabel = if ($null -ne $failure.HttpStatus) { "HTTP $($failure.HttpStatus)" } else { 'No HTTP status' }
-        $summary.Add("- **$($failure.Name)** — $($failure.Classification), $httpLabel. $($failure.SuggestedAction)")
+        $summary.Add("- **$($failure.Name)** - $($failure.Classification), $httpLabel. $($failure.SuggestedAction)")
     }
 }
 Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($summary -join [Environment]::NewLine)
