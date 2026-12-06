@@ -1,0 +1,129 @@
+name: Inspect official package formats
+
+on:
+  push:
+    branches:
+      - inspect-package-formats-20261206
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Download, hash, and inspect official packages
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            throw "7-Zip executable not found: $sevenZip"
+          }
+          "SEVENZIP=$sevenZip" >> $env:GITHUB_ENV
+
+      - name: Download and inspect packages without running installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sevenZip = $env:SEVENZIP
+          $root = Join-Path $env:RUNNER_TEMP 'package-format-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $targets = @(
+            @{ Name = 'MrClu-CLU-View'; Url = 'https://mr-clu.com/dl/cluview?btn=main' },
+            @{ Name = 'MrClu-VU1'; Url = 'https://mr-clu.com/dl/vu1?btn=main' },
+            @{ Name = 'MrClu-Spec-Card'; Url = 'https://mr-clu.com/dl/speccard?btn=main' },
+            @{ Name = 'Deskora'; Url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe' },
+            @{ Name = 'Ghostyak-Boxes-x64'; Url = 'https://github.com/ghostyak/boxes/releases/download/v0.4.6/GhostyakBoxes-0.4.6-x64-setup.exe' },
+            @{ Name = 'Ghostyak-Notes-x64'; Url = 'https://github.com/ghostyak/notes/releases/download/v1.0.16/ghostyak-notes-1.0.16-x64-setup.exe' },
+            @{ Name = 'Ghostyak-Folder-History-x64'; Url = 'https://github.com/ghostyak/folder-history/releases/download/v0.1.7/folder-history-0.1.7-x64-setup.exe' },
+            @{ Name = 'Ghostyak-CSV-Portable'; Url = 'https://github.com/ghostyak/csv-search-engine/releases/download/v0.1.10/csv-search-engine-0.1.10-portable.exe' },
+            @{ Name = 'Ghostyak-Slides-x64'; Url = 'https://github.com/ghostyak/slides/releases/download/v0.1.2/ghostyak-slides_0.1.2_x64-setup.exe' },
+            @{ Name = 'ExplorerPatcher-x64'; Url = 'https://github.com/valinet/ExplorerPatcher/releases/download/26100.9711.71.3/ep_setup.exe' },
+            @{ Name = 'GadgetPack-MSI'; Url = 'https://gadgetpack.net/dl_430/GadgetPackSetup.msi' }
+          )
+
+          foreach ($target in $targets) {
+            Write-Host "::group::$($target.Name)"
+            $folder = Join-Path $root $target.Name
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            $file = Join-Path $folder 'download.bin'
+            try {
+              $response = Invoke-WebRequest -Uri $target.Url -OutFile $file -PassThru -MaximumRedirection 10 -TimeoutSec 1200
+              $item = Get-Item -LiteralPath $file
+              $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+              $uri = $target.Url
+              if ($response.BaseResponse -and $response.BaseResponse.ResponseUri) {
+                $uri = $response.BaseResponse.ResponseUri.AbsoluteUri
+              }
+              $bytes = [IO.File]::ReadAllBytes($file)
+              $magic = (($bytes | Select-Object -First 8 | ForEach-Object { $_.ToString('X2') }) -join ' ')
+              Write-Host "Source URL: $($target.Url)"
+              Write-Host "Final URL: $uri"
+              Write-Host "Size: $($item.Length) bytes"
+              Write-Host "SHA256: $hash"
+              Write-Host "Header: $magic"
+
+              $listOutput = & $sevenZip l -slt $file 2>&1
+              $listExit = $LASTEXITCODE
+              Write-Host "7-Zip list exit code: $listExit"
+              if ($listExit -eq 0) {
+                $listOutput | Select-Object -First 100 | ForEach-Object { Write-Host $_ }
+                $extract = Join-Path $folder 'extracted'
+                New-Item -ItemType Directory -Path $extract -Force | Out-Null
+                & $sevenZip x -y "-o$extract" $file | ForEach-Object { Write-Host $_ }
+                if ($LASTEXITCODE -eq 0) {
+                  $nested = @(Get-ChildItem -LiteralPath $extract -File -Recurse -ErrorAction SilentlyContinue)
+                  Write-Host 'Extracted files:'
+                  $nested | Select-Object -First 100 | ForEach-Object {
+                    Write-Host "$($_.FullName.Substring($extract.Length)) [$($_.Length) bytes]"
+                  }
+                  foreach ($candidate in ($nested | Where-Object { $_.Extension -in '.exe','.msi','.7z','.zip','.cab' } | Select-Object -First 15)) {
+                    Write-Host "Nested package listing: $($candidate.Name)"
+                    $nestedOutput = & $sevenZip l -slt $candidate.FullName 2>&1
+                    Write-Host "Nested 7-Zip exit code: $LASTEXITCODE"
+                    $nestedOutput | Select-Object -First 45 | ForEach-Object { Write-Host $_ }
+                  }
+                } else {
+                  Write-Warning "7-Zip extraction failed for $($target.Name)."
+                }
+              }
+              else {
+                Write-Host '7-Zip could not parse this as an archive; classify using PE/MSI signatures and vendor documentation.'
+                if ($bytes.Length -ge 2 -and $bytes[0] -eq 0x4D -and $bytes[1] -eq 0x5A) {
+                  $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+                  Write-Host "PE FileDescription: $($info.FileDescription)"
+                  Write-Host "PE ProductName: $($info.ProductName)"
+                  Write-Host "PE FileVersion: $($info.FileVersion)"
+                  $signature = Get-AuthenticodeSignature -FilePath $file
+                  Write-Host "Authenticode: $($signature.Status) - $($signature.SignerCertificate.Subject)"
+                }
+                elseif ($bytes.Length -ge 8 -and [Text.Encoding]::ASCII.GetString($bytes,0,8) -eq 'D0CF11E0A1B11AE1') {
+                  Write-Host 'OLE compound document signature: likely MSI or legacy installer; inspect with msiexec database tools if needed.'
+                }
+              }
+
+              @(
+                "### $($target.Name)"
+                "- Source: $($target.Url)"
+                "- Final URL: $uri"
+                "- Size: $($item.Length) bytes"
+                "- SHA256: $hash"
+                "- Header: $magic"
+                "- 7-Zip list exit code: $listExit"
+                ''
+              ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+            }
+            catch {
+              Write-Error "Inspection failed for $($target.Name): $($_.Exception.Message)"
+              @("### $($target.Name) - DOWNLOAD/INSPECTION FAILED", "- $($_.Exception.Message)", '') |
+                Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+            }
+            Write-Host '::endgroup::'
+          }
