@@ -34,6 +34,20 @@ jobs:
 
           $targets = @(
             @{
+              Name = 'Game Launcher portable'
+              File = 'GameLauncher_1.2.1.zip'
+              Url = 'https://github.com/golimonkey/GameLauncher/releases/download/1.2.1/GameLauncher_1.2.1.zip'
+              Kind = 'ZIP'
+              Sha256 = '06bcf1ae55f86078f348e0f97ec7cd013732849b322089acaca923ee7c004bdc'
+            },
+            @{
+              Name = 'WinIsland setup'
+              File = 'winisland_setup.exe'
+              Url = 'https://github.com/adityasrivastava5098/WinIsland/releases/download/v1.1.0/winisland_setup.exe'
+              Kind = 'EXE'
+              Sha256 = '5af6196aeb953d87018bbe3fd1bd155bebae14c2a5471841661996b27dd637f5'
+            },
+            @{
               Name = 'Djobar portable'
               File = 'DjobarPortable-1.0.2.zip'
               Url = 'https://www.djobar.com/downloads/DjobarPortable-1.0.2.zip'
