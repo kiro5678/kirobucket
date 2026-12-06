@@ -16,6 +16,7 @@ on:
       - "bucket/tilewall.json"
       - "bucket/fluxdesk.json"
       - "bucket/desktop-organizer.json"
+      - "bucket/desktopmagic.json"
       - "bucket/transparentbar.json"
       - "bucket/glintbar.json"
       - "bucket/qidock.json"
@@ -61,7 +62,7 @@ jobs:
           $names = @(
             'autumndeck', 'desk-widgets', 'glassdesk', 'maktaby', 'openanima',
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
-            'desktop-organizer', 'transparentbar', 'glintbar', 'qidock',
+            'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
             'secureuxtheme', 'windynamicdesktop', 'taskbarx'
           )
@@ -98,7 +99,7 @@ jobs:
           $names = @(
             'autumndeck', 'desk-widgets', 'glassdesk', 'maktaby', 'openanima',
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
-            'desktop-organizer', 'transparentbar', 'glintbar', 'qidock',
+            'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
             'secureuxtheme', 'windynamicdesktop', 'taskbarx'
           )
@@ -126,6 +127,7 @@ jobs:
             @{ Name='tilewall'; Exe='TileWall.exe'; Shortcut='TileWall' },
             @{ Name='fluxdesk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
             @{ Name='desktop-organizer'; Exe='DesktopOrganizer.App.exe'; Shortcut='DesktopOrganizer' },
+            @{ Name='desktopmagic'; Exe='DesktopMagic.exe'; Shortcut='DesktopMagic' },
             @{ Name='transparentbar'; Exe='transparentbar.exe'; Shortcut='TransparentBar' },
             @{ Name='glintbar'; Exe='glintbar.exe'; Shortcut='GlintBar' },
             @{ Name='qidock'; Exe='QiDock.exe'; Shortcut='QiDock' },
@@ -176,7 +178,7 @@ jobs:
           @(
             '# Desktop customization Scoop install test'
             ''
-            '- checkver and forced autoupdate were run for all 20 manifests.'
+            '- checkver and forced autoupdate were run for all 21 manifests.'
             '- Scoop downloaded and verified each SHA-256 hash.'
             '- Scoop extracted ZIP, MSI, and Inno Setup packages without executing installers.'
             '- Executable files and Start Menu shortcuts were verified.'
@@ -190,7 +192,7 @@ jobs:
           $names = @(
             'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
-            'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
+            'desktopmagic', 'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
             'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
             'desk-widgets', 'autumndeck'
           )
