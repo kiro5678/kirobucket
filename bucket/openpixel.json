@@ -93,7 +93,7 @@
         "    Remove-Item -LiteralPath 'HKCU:\\Software\\Classes\\*\\shell\\OpenPixel.Convert' -Recurse -Force",
         "  }",
         "}",
-        "$programs = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu) 'Programs')",
+        "$programs = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs'",
         "$shortcutPaths = @(",
         "  (Join-Path $programs 'OpenPixel.lnk'),",
         "  (Join-Path $programs 'OpenPixel\\OpenPixel.lnk'),",
@@ -111,7 +111,7 @@
         "  }",
         "}",
         "$shortcutDir = Join-Path $programs 'OpenPixel'",
-        "if (Test-Path -LiteralPath $shortcutDir -PathType Container -and @(Get-ChildItem -LiteralPath $shortcutDir -Force).Count -eq 0) {",
+        "if ((Test-Path -LiteralPath $shortcutDir -PathType Container) -and @(Get-ChildItem -LiteralPath $shortcutDir -Force).Count -eq 0) {",
         "  Remove-Item -LiteralPath $shortcutDir -Force",
         "}"
     ],
