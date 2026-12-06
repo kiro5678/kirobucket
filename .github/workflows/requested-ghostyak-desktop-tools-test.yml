@@ -82,7 +82,11 @@ jobs:
               throw "$name must declare valid SHA-256 hashes for every download architecture."
             }
             Write-Host "Running Scoop checkver for $name"
-            & $checkver -App $path -ForceUpdate -ThrowError
+            if ($name -eq 'clu-view') {
+              & $checkver -App $path -ThrowError
+            } else {
+              & $checkver -App $path -ForceUpdate -ThrowError
+            }
             if (-not $?) { throw "checkver failed for $name." }
           }
 
