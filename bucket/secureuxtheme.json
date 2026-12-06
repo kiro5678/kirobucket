@@ -38,9 +38,6 @@
             "arm64": {
                 "url": "https://github.com/namazso/SecureUxTheme/releases/download/v$version/SecureUxTheme-arm64.zip"
             }
-        },
-        "hash": {
-            "mode": "download"
         }
     },
     "notes": "Pinned to the latest release that provides portable ZIP archives. Upstream v4.0.0 currently publishes MSI assets instead."
