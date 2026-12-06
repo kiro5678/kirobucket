@@ -93,7 +93,7 @@ jobs:
             elseif ($appName -eq 'lightspark') {
               $appExe = Join-Path $versionDir 'lightspark.exe'
               $npapiPlugin = Join-Path $versionDir 'nplightsparkplugin.dll'
-              $ppapiPlugin = Join-Path $versionDir 'pepflashplayer.dll'
+              $ppapiPlugin = Join-Path $versionDir 'PepperFlash\pepflashplayer.dll'
               foreach ($required in @($appExe, $npapiPlugin, $ppapiPlugin)) {
                 if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
                   throw "Lightspark package file is missing: $required"
