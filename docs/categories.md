@@ -9,7 +9,7 @@
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 8 | [View](#cross-device-integration) |
-| Desktop Docks | 13 | [View](#desktop-docks) |
+| Desktop Docks | 16 | [View](#desktop-docks) |
 | Developer & Technical Tools | 60 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
@@ -45,10 +45,10 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 107 | [View](#windows-customization) |
+| Windows Customization | 121 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1338**
+**Total unique categorized manifests: 1355**
 
 
 ## Android & Device Tools
@@ -164,14 +164,17 @@
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [aero-dock](../bucket/aero-dock.json) | 1.3.2 | 3.7 MiB | 2026-09-29 | A lightweight Windows dock with a portable mode. | [Homepage](https://github.com/TheAgencyMGE/aero-dock) |
-| [autumndeck](../bucket/autumndeck.json) | 2.1.6 | 4.1 MiB | 2026-12-02 | Native Windows suite with interactive themed docks, taskbar styling, desktop widgets, and live wallpapers. | [Homepage](https://github.com/Shreyas123g/AutumnDeck) |
+| [autumndeck](../bucket/autumndeck.json) | 2.1.9 | — | 2026-12-05 | Native Windows suite with interactive themed docks, taskbar styling, desktop widgets, and live wallpapers. | [Homepage](https://github.com/Shreyas123g/AutumnDeck) |
 | [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.8 MiB | 2026-08-16 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
 | [deskripple](../bucket/deskripple.json) | 1.1.2 | 64bit: 74.4 MiB | 2026-10-14 | Folder docks for the Windows desktop that expand into grids of shortcuts. | [Homepage](https://deskripple.com) |
 | [flex-taskbar-mzaki-raup](../bucket/flex-taskbar-mzaki-raup.json) | 2.4.4 | 2.4 MiB | 2026-10-14 | Portable app launcher with a customizable edge-docked bar, nested categories, and multi-level flyouts. | [Homepage](https://github.com/mzaki-raup/flex-taskbar) |
+| [glintbar](../bucket/glintbar.json) | 0.1.6 | — | 2026-11-19 | Widget dock for Windows 10 and 11 that replaces the taskbar with live widgets. | [Homepage](https://github.com/candiesdoodle/glintbar) |
 | [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | Unknown | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
 | [glowz-dock](../bucket/glowz-dock.json) | 1.2.1 | 122.5 MiB | 2026-09-26 | A glossy dock for launching EXE, LNK, and Steam URLs on Windows 10/11 (portable ZIP release). | [Homepage](https://github.com/Suraween/GlowZ-Dock) |
+| [lucent](../bucket/lucent.json) | 2.1.5 | — | 2026-12-05 | Floating widget dock and taskbar replacement for Windows 10 and 11. | [Homepage](https://github.com/Ayoub-Yone/Lucent) |
 | [muelle](../bucket/muelle.json) | 0.1.29 | 4.4 MiB | 2026-12-02 | macOS-inspired dock that replaces the Windows taskbar, with an optional menu bar. | [Homepage](https://github.com/crafter-station/Muelle) |
 | [nopbar](../bucket/nopbar.json) | 0.1.116 | 14.8 MiB | 2026-11-26 | Windows dock and top bar with desktop widgets, Quick Settings, and a desktop assistant. | [Homepage](https://nopbard.com/nopbar) |
+| [qidock](../bucket/qidock.json) | 0.4.0 | — | 2026-11-20 | Native macOS-style dock, widget bar, and desktop widgets for Windows. | [Homepage](https://github.com/qidock/qidock) |
 | [sidestage](../bucket/sidestage.json) | 0.3.0 | 10.8 MiB | 2026-11-23 | Edge sidebar for favourite apps and minimized windows on Windows and Linux. | [Homepage](https://github.com/danny19862025/sidestage) |
 | [stack-dock](../bucket/stack-dock.json) | 0.2.0-beta | 64bit: 2.3 MiB | 2026-11-18 | Customizable Windows dock for apps, games, files, folders, and links. | [Homepage](https://github.com/TNVR-HSN/stack-dock) |
 | [winmac-dock](../bucket/winmac-dock.json) | 1.0.0 | 64bit: 83.3 MiB / arm64: 79.4 MiB | 2026-11-22 | Standalone WinUI 3 dock for Windows 11 with macOS-style magnification and native Windows visuals. | [Homepage](https://github.com/Asteski/WinMac-Dock) |
@@ -1379,73 +1382,85 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [meridian-shell](../bucket/meridian-shell.json) | 1.0-beta-1 | 3.5 MiB | 2026-11-16 | Windows 11 shell replacement with an alternative taskbar, Start menu, and file manager. | [Homepage](https://github.com/meridiandrive/Meridian-Shell) |
-| [stellaria](../bucket/stellaria.json) | 1.1.0 | 23.4 MiB | 2026-11-18 | Material You desktop shell for Windows 11 with a taskbar, widgets, launcher, and system panels. | [Homepage](https://github.com/SMIDR76/stellaria-windows) |
-| [winrust-np](../bucket/winrust-np.json) | 0.4.1 | 64bit: 6.0 MiB | 2026-11-19 | Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities. | [Homepage](https://github.com/Lemxy/WinRust) |
-| [softwareok-12-ants](../bucket/softwareok-12-ants.json) | 6.91 | 64bit: 290.1 KiB | 2026-04-24 | Display animated ants on the Windows desktop. | [Homepage](https://www.softwareok.com/?Download=12-Ants) |
-| [softwareok-4ur-windows-8-mouse-balls](../bucket/softwareok-4ur-windows-8-mouse-balls.json) | 4.91 | 64bit: 112.3 KiB | 2026-04-21 | Show animated mouse-ball effects on the desktop. | [Homepage](https://www.softwareok.com/?Download=4ur-Windows-8-Mouse-Balls) |
 | [aerial](../bucket/aerial.json) | 1.3.0 | 64bit: 198.5 MiB / arm64: 196.4 MiB | 2026-10-23 | Apple TV-style Windows screen saver with aerial videos, local video playback, and configurable overlays. | [Homepage](https://github.com/OrangeJedi/Aerial) |
-| [softwareok-alwaysmousewheel](../bucket/softwareok-alwaysmousewheel.json) | 6.61 | 64bit: 122.9 KiB | 2026-05-04 | Use the mouse wheel over inactive windows. | [Homepage](https://www.softwareok.com/?Download=AlwaysMouseWheel) |
-| [softwareok-autohide-desktop-icons](../bucket/softwareok-autohide-desktop-icons.json) | 7.11 | 64bit: 91.5 KiB | 2026-10-17 | Automatically hide and show Windows desktop icons. | [Homepage](https://www.softwareok.com/?Download=AutoHideDesktopIcons) |
-| [softwareok-autohide-mouse-cursor](../bucket/softwareok-autohide-mouse-cursor.json) | 6.29 | 64bit: 77.7 KiB | 2026-10-20 | Automatically hide the mouse cursor after inactivity. | [Homepage](https://www.softwareok.com/?Download=AutoHideMouseCursor) |
-| [softwareok-brightness-manager-ok](../bucket/softwareok-brightness-manager-ok.json) | 1.88 | 64bit: 76.7 KiB | 2026-10-25 | Adjust screen brightness on Windows. | [Homepage](https://www.softwareok.com/?Download=Brightness.Manager.OK) |
-| [smart-hdr-manager](../bucket/smart-hdr-manager.json) | 3.0.1 | 64bit: 41.8 MiB | 2026-11-11 | Automatically switches Windows HDR for selected games and HDR videos, then restores SDR. | [Homepage](https://github.com/VantaCode420/SmartHdrManager) |
-| [softwareok-classic-desktop-clock](../bucket/softwareok-classic-desktop-clock.json) | 5.33 | 64bit: 455.9 KiB | 2026-08-25 | Display a classic desktop clock. | [Homepage](https://www.softwareok.com/?Download=ClassicDesktopClock) |
-| [overlook](../bucket/overlook.json) | 0.3.2 | 0.9 MiB | 2026-11-26 | Windows 11 desktop clock displayed behind desktop icons. | [Homepage](https://github.com/wallbangz/Overlook) |
+| [bevel95](../bucket/bevel95.json) | 0.1.13 | — | 2026-12-05 | Classic Windows 95, 98, 2000, XP, and 7-style desktop overlay. | [Homepage](https://github.com/madkmedia/Bevel95) |
 | [clockwork-orange](../bucket/clockwork-orange.json) | 4.7.1 | 64bit: 20.4 MiB | 2026-10-19 | Cross-platform wallpaper manager for Windows, Linux, and macOS. | [Homepage](https://github.com/ushineko/clockwork-orange) |
 | [contextmenumgrplus](../bucket/contextmenumgrplus.json) | 1.7.10 | 64bit: 78.0 MiB / arm64: 75.5 MiB | 2026-10-24 | Windows right-click context menu manager and protection utility | [Homepage](https://github.com/PLFJY/ContextMenuMgr) |
 | [coodesker](../bucket/coodesker.json) | 2.2.2.2 | 4.3 MiB | 2026-08-04 | Desktop organization tool for automatically organizing desktop icons and running tasks. | [Homepage](https://www.coodesker.com/) |
 | [coodesker-github](../bucket/coodesker-github.json) | 1.1.1.1 | 4.2 MiB | 2026-10-14 | Desktop organization tool for automatically organizing desktop icons into resizable boxes. | [Homepage](https://github.com/coodesker/coodesker-desktop) |
 | [cooldesk](../bucket/cooldesk.json) | 2.0.22 | 11.4 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
 | [cooldesk-msi](../bucket/cooldesk-msi.json) | 2.0.22 | 14.9 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
+| [crystal-folders](../bucket/crystal-folders.json) | 1.4.0 | — | 2026-03-22 | Customize Windows folder icons with bundled folder designs. | [Homepage](https://github.com/genesistoxical/crystal-folders) |
 | [desk-engine](../bucket/desk-engine.json) | 5.1.1 | 64bit: 70.9 MiB | 2026-09-25 | Lightweight Windows desktop overlay utility for displaying GIFs, images, and videos directly on the desktop. | [Homepage](https://github.com/RAF-02/Desk-Engine) |
+| [desk-widgets](../bucket/desk-widgets.json) | 1.10.2 | — | 2026-12-05 | Lightweight desktop widgets for Windows with a community widget gallery. | [Homepage](https://github.com/whoissaaif/desk-widgets) |
 | [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
-| [desk-widgets](../bucket/desk-widgets.json) | 1.8.9 | 289.5 KiB | 2026-11-12 | Lightweight desktop widgets for Windows with a community widget gallery. | [Homepage](https://github.com/whoissaaif/desk-widgets) |
-| [softwareok-desktop-clock-3d](../bucket/softwareok-desktop-clock-3d.json) | 2.51 | 64bit: 353.6 KiB | 2026-04-18 | Display a 3D clock on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopClock3D) |
-| [softwareok-desktop-images-3d](../bucket/softwareok-desktop-images-3d.json) | 2.61 | 64bit: 448.0 KiB | 2026-04-18 | Display images with a 3D desktop effect. | [Homepage](https://www.softwareok.com/?Download=DesktopImages3D) |
-| [softwareok-desktop-schnee-free](../bucket/softwareok-desktop-schnee-free.json) | 2.01 | 64bit: 260.3 KiB | 2020-04-17 | Display snow effects on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopSchneeFree) |
-| [softwareok-desktop-snow-ok](../bucket/softwareok-desktop-snow-ok.json) | 7.11 | 64bit: 238.9 KiB | 2026-10-25 | Display snow effects on the Windows desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopSnowOK) |
+| [desktop-organizer](../bucket/desktop-organizer.json) | 0.5.0 | — | 2026-11-22 | Desktop icon organizer with collapsible groups, native Explorer icons, and auto-sorting rules. | [Homepage](https://github.com/saintose1/DesktopOrganizer) |
 | [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
-| [softwareok-desktopok](../bucket/softwareok-desktopok.json) | 12.81 | 64bit: 709.5 KiB | 2026-10-28 | Save and restore the positions of Windows desktop icons. | [Homepage](https://www.softwareok.com/?Download=DesktopOK) |
 | [dragwin](../bucket/dragwin.json) | 1.1.6 | 31.8 MiB | 2025-12-03 | Move and resize Windows without holding Alt or Control. | [Homepage](https://github.com/PinchToDebug/DragWin) |
 | [fancywm](../bucket/fancywm.json) | 2.19.0 | 8.4 MiB | 2026-03-14 | Windows tiling window manager designed for power users. | [Homepage](https://github.com/FancyWM/fancywm) |
 | [fancywm-msix-cert](../bucket/fancywm-msix-cert.json) | 2.19.0 | 812 B | 2026-03-14 | FancyWM MSIX signing certificate (download only; for MSIX installation). | [Homepage](https://github.com/FancyWM/fancywm) |
 | [fluidwin](../bucket/fluidwin.json) | 1.2.2 | 64bit: 1.0 MiB | 2026-11-14 | Windows 11 desktop shell with a dock, dynamic notch, window animations, and control center. | [Homepage](https://github.com/clooudfn/FluidWin) |
-| [FoliCon](../bucket/FoliCon.JSON) | 5.3.1 | 64bit: 15.6 MiB | 2026-08-30 | Folder icon customizer for movies, TV shows, music, games, anime, and books. | [Homepage](https://github.com/DineshSolanki/FoliCon) |
-| [softwareok-fontviewok](../bucket/softwareok-fontviewok.json) | 9.33 | 64bit: 307.6 KiB | 2026-05-06 | Create a quick visual overview of installed fonts. | [Homepage](https://www.softwareok.com/?Download=FontViewOK) |
+| [fluxdesk](../bucket/fluxdesk.json) | 2.2.0-beta | — | 2026-11-25 | Windows desktop workspace manager with shell redirection and independent workspaces. | [Homepage](https://github.com/l1vensi/FluxDesk) |
+| [folder-icon-maker](../bucket/folder-icon-maker.json) | 1.3.0 | 64bit: 19.4 MiB | 2026-11-22 | Windows utility for changing folder colors and icons from the system tray. | [Homepage](https://github.com/garfiewlolz/folder-icon-maker) |
 | [funk-hrc](../bucket/funk-hrc.json) | 2.1 | 471.4 KiB | 2025-06-25 | Tray utility for assigning hotkeys to switch between display resolutions. | [Homepage](https://funk.eu/hrc/) |
 | [funk-icu](../bucket/funk-icu.json) | 6 | 1.7 MiB | 2025-06-25 | Saves and restores Windows desktop icon layouts after display changes or icons being rearranged. | [Homepage](https://funk.eu/icu-icon-configuration-utility/) |
-| [softwareok-get-pixel-color](../bucket/softwareok-get-pixel-color.json) | 3.55 | 64bit: 144.3 KiB | 2026-06-30 | Read the color of a pixel on screen. | [Homepage](https://www.softwareok.com/?Download=GetPixelColor) |
 | [ghost-saver](../bucket/ghost-saver.json) | 1.0.0 | 160.2 KiB | 2026-09-19 | Open-source Windows screensaver with a color-cycling display and animated fireworks. | [Homepage](https://github.com/dmongrel/ghost-saver) |
-| [glassdesk](../bucket/glassdesk.json) | 1.8.0 | 435.5 KiB | 2026-11-13 | Glass-style Windows desktop organizer with auto-sorting fences and widgets. | [Homepage](https://github.com/Stapc-svg/GlassDesk) |
+| [glassdesk](../bucket/glassdesk.json) | 3.0 | — | 2026-12-04 | Glass-style Windows desktop organizer with auto-sorting fences and widgets. | [Homepage](https://github.com/Stapc-svg/GlassDesk) |
+| [iconic-windows](../bucket/iconic-windows.json) | 1.0.0 | 64bit: 56.9 MiB | 2026-11-25 | Windows desktop icon manager with a frosted-glass panel for grouping apps, files, and folders. | [Homepage](https://github.com/brette912/iconic_windows) |
 | [iconswappergui](../bucket/iconswappergui.json) | 2.1.2 | 3.3 MiB | 2026-05-31 | Portable GUI for swapping Windows file and folder icons. | [Homepage](https://github.com/aj-phillips/IconSwapperGui) |
-| [softwareok-keep-mouse-speed-ok](../bucket/softwareok-keep-mouse-speed-ok.json) | 3.55 | 64bit: 53.7 KiB | 2026-04-25 | Keep the mouse speed setting consistent. | [Homepage](https://www.softwareok.com/?Download=KeepMouseSpeedOK) |
 | [komorebi](../bucket/komorebi.json) | 0.1.41 | 64bit: 26.7 MiB / arm64: 25.0 MiB | 2026-05-03 | A tiling window manager for Windows | [Homepage](https://github.com/LGUG2Z/komorebi) |
 | [komorebi-nightly](../bucket/komorebi-nightly.json) | 2026-08-22 | 64bit: 31.5 MiB / arm64: 27.0 MiB | 2026-11-01 | A tiling window manager for Windows (nightly builds) | [Homepage](https://github.com/LGUG2Z/komorebi) |
-| [winoverview](../bucket/winoverview.json) | 1.0.0 | 24.9 MiB | 2026-11-12 | Virtual desktop overview with live app previews, drag-and-drop switching, and snap layouts. | [Homepage](https://github.com/yoursfriendlyghost/WinOverview) |
 | [lively](../bucket/lively.json) | 2.2.1.0 | 208.0 MiB | 2025-09-18 | A free and open-source software that allows users to set animated desktop wallpapers and screensavers. | [Homepage](https://livelywallpaper.net/) |
 | [livewallpaper](../bucket/livewallpaper.json) | 4.0.1-alpha.4 | 4.2 MiB | 2026-10-10 | Dynamic wallpaper client for Windows | [Homepage](https://github.com/GiantappMan/livewallpaper) |
 | [lopesoft-filemenu-tools](../bucket/lopesoft-filemenu-tools.json) | 8.6 | 12.2 MiB | 2025-10-25 | Customize File Explorer context menus and provide built-in file and folder utilities. | [Homepage](https://www.lopesoft.com/index.php/en/products/filemenutools-en) |
-| [softwareok-magic-mouse-move](../bucket/softwareok-magic-mouse-move.json) | 1.04 | 64bit: 198.5 KiB | 2026-10-25 | Move the mouse pointer automatically. | [Homepage](https://www.softwareok.com/?Download=MagicMouseMove) |
-| [softwareok-magic-mouse-trails](../bucket/softwareok-magic-mouse-trails.json) | 4.51 | 64bit: 273.2 KiB | 2026-10-26 | Display customizable mouse trails. | [Homepage](https://www.softwareok.com/?Download=MagicMouseTrails) |
+| [maktaby](../bucket/maktaby.json) | 1.0.39 | — | 2026-10-27 | Desktop organizer with file boxes, live wallpapers, and widgets for Windows. | [Homepage](https://github.com/ezhassen/Maktaby) |
 | [matrixcode](../bucket/matrixcode.json) | 1.1.0 | 64bit: 865.0 KiB / arm64: 789.6 KiB | 2026-10-14 | Open-source Matrix digital-rain application with a native Windows screensaver. | [Homepage](https://github.com/JamesBedford/MatrixCode) |
 | [matrixrain](../bucket/matrixrain.json) | 1.7.0 | 64bit: 1.2 MiB / arm64: 1.2 MiB | 2026-09-25 | Open-source Matrix digital-rain screensaver and desktop app with configurable density, colors, glow, and HDR support. | [Homepage](https://github.com/relmer/MatrixRain) |
+| [meridian-shell](../bucket/meridian-shell.json) | 1.0-beta-1 | 3.5 MiB | 2026-11-16 | Windows 11 shell replacement with an alternative taskbar, Start menu, and file manager. | [Homepage](https://github.com/meridiandrive/Meridian-Shell) |
 | [mousefx-generator](../bucket/mousefx-generator.json) | 1.1.0 | 64bit: 72.7 MiB | 2026-02-10 | Windows utility for customizable mouse cursor highlights, click animations, spotlight effects, and click sounds. | [Homepage](https://github.com/os4ma31/MouseFX-Generator) |
+| [nightlight-flor](../bucket/nightlight-flor.json) | 2.0 | 64bit: 2.0 MiB | 2026-11-27 | Portable Windows tray utility for display color temperature, brightness, contrast, and monitor controls. | [Homepage](https://github.com/iamfromreallife/NightLightFlor) |
 | [nofences](../bucket/nofences.json) | 1.8 | 55.0 KiB | 2022-05-17 | Open-source alternative to Fences for organizing the Windows desktop. | [Homepage](https://github.com/Twometer/NoFences) |
 | [nomeiryoui](../bucket/nomeiryoui.json) | 3.5.1 | 389.3 KiB | 2026-09-06 | Windows utility for changing system UI fonts and font sizes. | [Homepage](https://github.com/Tatsu-syo/noMeiryoUI) |
 | [now-bar](../bucket/now-bar.json) | 0.4.1 | 64bit: 37.0 MiB | 2026-10-28 | Samsung One UI-inspired live activity bar for the Windows taskbar, with media controls, timers, sports scores, weather, and system status. | [Homepage](https://github.com/nixesty/now-bar) |
-| [softwareok-ok-its-raining-men](../bucket/softwareok-ok-its-raining-men.json) | 2.55 | 64bit: 258.5 KiB | 2026-03-21 | Display customizable raindrop effects on the Windows desktop. | [Homepage](https://www.softwareok.com/?seite=Microsoft/OK.Its.Raining.Men) |
-| [softwareok-oneloupe](../bucket/softwareok-oneloupe.json) | 6.31 | 64bit: 131.6 KiB | 2026-05-29 | Desktop screen magnifier. | [Homepage](https://www.softwareok.com/?Download=OneLoupe) |
+| [now-playing-desktops](../bucket/now-playing-desktops.json) | 1.0.1 | — | 2026-11-02 | Desktop wallpaper now-playing card with album artwork for local media sessions. | [Homepage](https://github.com/hippi345/nowPlayingDesktops) |
 | [open-shell](../bucket/open-shell.json) | 4.4.198 | 9.5 MiB | 2026-05-12 | A collection of utilities bringing back classic features to Windows. | [Homepage](https://github.com/Open-Shell/Open-Shell-Menu) |
 | [open-shell-nightly](../bucket/open-shell-nightly.json) | 4.4.202 | 9.7 MiB | 2026-10-12 | A collection of utilities bringing back classic features to Windows. Latest Open-Shell pre-release build. | [Homepage](https://github.com/Open-Shell/Open-Shell-Menu) |
+| [openanima](../bucket/openanima.json) | 1.1 | — | 2026-06-20 | Desktop overlay engine for animated companions, sprites, HUDs, and visual assets. | [Homepage](https://github.com/Ertugrulmutlu/OpenAnima) |
 | [openglass](../bucket/openglass.json) | 3.0.2.3749 | 3.9 MiB | 2026-10-05 | A replacement for the Desktop Window Manager glass effect on Windows. | [Homepage](https://github.com/ALTaleX531/OpenGlass) |
 | [openrgb](../bucket/openrgb.json) | 1.1 | 64bit: 21.0 MiB / 32bit: 17.2 MiB | 2026-10-16 | RGB lighting control that does not depend on manufacturer software. | [Homepage](https://openrgb.org) |
+| [overlook](../bucket/overlook.json) | 0.3.2 | 0.9 MiB | 2026-11-26 | Windows 11 desktop clock displayed behind desktop icons. | [Homepage](https://github.com/wallbangz/Overlook) |
+| [pearui](../bucket/pearui.json) | 1.5.2 | 64bit: 59.5 MiB | 2026-11-27 | macOS-inspired Windows desktop shell with a menu bar, Dock, search, and Control Center. | [Homepage](https://github.com/guruswarupa/PearUI) |
 | [pecofence](../bucket/pecofence.json) | 0.4.0 | 4.7 MiB | 2026-11-13 | Open-source desktop organizer with glass fences, live folders, tabs, and Peek search. | [Homepage](https://github.com/DayuanJiang/PecoFence) |
 | [pickets](../bucket/pickets.json) | 1.0.2 | 72.0 MiB | 2026-10-03 | Lightweight desktop organizer for grouping Windows files, folders, and shortcuts into movable pickets. | [Homepage](https://github.com/Creeptones/Pickets) |
-| [softwareok-pointerstick](../bucket/softwareok-pointerstick.json) | 7.22 | 64bit: 749.0 KiB | 2026-10-26 | Display a virtual pointer stick on the desktop for presentations. | [Homepage](https://www.softwareok.com/?Download=PointerStick) |
 | [rebuild-shell-icon-cache](../bucket/rebuild-shell-icon-cache.json) | 1.3 | 788.1 KiB | 2021-11-23 | It rebuilds the icon cache to reset and reload the icon images into the icon cache. | [Homepage](https://www.sordum.org/rebuild-shell-icon-cache) |
+| [retrobar](../bucket/retrobar.json) | 1.22.122 | — | 2026-08-02 | Classic Windows 95, 98, Me, 2000, XP, and Vista taskbar for modern Windows. | [Homepage](https://github.com/dremin/RetroBar) |
 | [rightclicktools](../bucket/rightclicktools.json) | 2.0.4 | 4.8 MiB | 2026-10-03 | A set of powerful tools and shortcuts for the Windows Explorer context menu. | [Homepage](https://github.com/LesFerch/RightClickTools) |
+| [secureuxtheme](../bucket/secureuxtheme.json) | 3.0.0 | — | 2024-10-12 | Secure Boot-compatible in-memory UxTheme patcher with portable ZIP builds. | [Homepage](https://github.com/namazso/SecureUxTheme) |
 | [shuffle-paper](../bucket/shuffle-paper.json) | 0.4.0 | 11.7 MiB | 2026-09-24 | Privacy-friendly wallpaper shuffle and rotation utility for Windows | [Homepage](https://github.com/jcsm/ShufflePaper) |
+| [smart-hdr-manager](../bucket/smart-hdr-manager.json) | 3.0.1 | 64bit: 41.8 MiB | 2026-11-11 | Automatically switches Windows HDR for selected games and HDR videos, then restores SDR. | [Homepage](https://github.com/VantaCode420/SmartHdrManager) |
+| [softwareok-12-ants](../bucket/softwareok-12-ants.json) | 6.91 | 64bit: 290.1 KiB | 2026-04-24 | Display animated ants on the Windows desktop. | [Homepage](https://www.softwareok.com/?Download=12-Ants) |
+| [softwareok-4ur-windows-8-mouse-balls](../bucket/softwareok-4ur-windows-8-mouse-balls.json) | 4.91 | 64bit: 112.3 KiB | 2026-04-21 | Show animated mouse-ball effects on the desktop. | [Homepage](https://www.softwareok.com/?Download=4ur-Windows-8-Mouse-Balls) |
+| [softwareok-alwaysmousewheel](../bucket/softwareok-alwaysmousewheel.json) | 6.61 | 64bit: 122.9 KiB | 2026-05-04 | Use the mouse wheel over inactive windows. | [Homepage](https://www.softwareok.com/?Download=AlwaysMouseWheel) |
+| [softwareok-autohide-desktop-icons](../bucket/softwareok-autohide-desktop-icons.json) | 7.11 | 64bit: 91.5 KiB | 2026-10-17 | Automatically hide and show Windows desktop icons. | [Homepage](https://www.softwareok.com/?Download=AutoHideDesktopIcons) |
+| [softwareok-autohide-mouse-cursor](../bucket/softwareok-autohide-mouse-cursor.json) | 6.29 | 64bit: 77.7 KiB | 2026-10-20 | Automatically hide the mouse cursor after inactivity. | [Homepage](https://www.softwareok.com/?Download=AutoHideMouseCursor) |
+| [softwareok-brightness-manager-ok](../bucket/softwareok-brightness-manager-ok.json) | 1.88 | 64bit: 76.7 KiB | 2026-10-25 | Adjust screen brightness on Windows. | [Homepage](https://www.softwareok.com/?Download=Brightness.Manager.OK) |
+| [softwareok-classic-desktop-clock](../bucket/softwareok-classic-desktop-clock.json) | 5.33 | 64bit: 455.9 KiB | 2026-08-25 | Display a classic desktop clock. | [Homepage](https://www.softwareok.com/?Download=ClassicDesktopClock) |
+| [softwareok-desktop-clock-3d](../bucket/softwareok-desktop-clock-3d.json) | 2.51 | 64bit: 353.6 KiB | 2026-04-18 | Display a 3D clock on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopClock3D) |
+| [softwareok-desktop-images-3d](../bucket/softwareok-desktop-images-3d.json) | 2.61 | 64bit: 448.0 KiB | 2026-04-18 | Display images with a 3D desktop effect. | [Homepage](https://www.softwareok.com/?Download=DesktopImages3D) |
+| [softwareok-desktop-schnee-free](../bucket/softwareok-desktop-schnee-free.json) | 2.01 | 64bit: 260.3 KiB | 2020-04-17 | Display snow effects on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopSchneeFree) |
+| [softwareok-desktop-snow-ok](../bucket/softwareok-desktop-snow-ok.json) | 7.11 | 64bit: 238.9 KiB | 2026-10-25 | Display snow effects on the Windows desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopSnowOK) |
+| [softwareok-desktopok](../bucket/softwareok-desktopok.json) | 12.81 | 64bit: 709.5 KiB | 2026-10-28 | Save and restore the positions of Windows desktop icons. | [Homepage](https://www.softwareok.com/?Download=DesktopOK) |
+| [softwareok-fontviewok](../bucket/softwareok-fontviewok.json) | 9.33 | 64bit: 307.6 KiB | 2026-05-06 | Create a quick visual overview of installed fonts. | [Homepage](https://www.softwareok.com/?Download=FontViewOK) |
+| [softwareok-get-pixel-color](../bucket/softwareok-get-pixel-color.json) | 3.55 | 64bit: 144.3 KiB | 2026-06-30 | Read the color of a pixel on screen. | [Homepage](https://www.softwareok.com/?Download=GetPixelColor) |
+| [softwareok-keep-mouse-speed-ok](../bucket/softwareok-keep-mouse-speed-ok.json) | 3.55 | 64bit: 53.7 KiB | 2026-04-25 | Keep the mouse speed setting consistent. | [Homepage](https://www.softwareok.com/?Download=KeepMouseSpeedOK) |
+| [softwareok-magic-mouse-move](../bucket/softwareok-magic-mouse-move.json) | 1.04 | 64bit: 198.5 KiB | 2026-10-25 | Move the mouse pointer automatically. | [Homepage](https://www.softwareok.com/?Download=MagicMouseMove) |
+| [softwareok-magic-mouse-trails](../bucket/softwareok-magic-mouse-trails.json) | 4.51 | 64bit: 273.2 KiB | 2026-10-26 | Display customizable mouse trails. | [Homepage](https://www.softwareok.com/?Download=MagicMouseTrails) |
+| [softwareok-ok-its-raining-men](../bucket/softwareok-ok-its-raining-men.json) | 2.55 | 64bit: 258.5 KiB | 2026-03-21 | Display customizable raindrop effects on the Windows desktop. | [Homepage](https://www.softwareok.com/?seite=Microsoft/OK.Its.Raining.Men) |
+| [softwareok-oneloupe](../bucket/softwareok-oneloupe.json) | 6.31 | 64bit: 131.6 KiB | 2026-05-29 | Desktop screen magnifier. | [Homepage](https://www.softwareok.com/?Download=OneLoupe) |
+| [softwareok-pointerstick](../bucket/softwareok-pointerstick.json) | 7.22 | 64bit: 749.0 KiB | 2026-10-26 | Display a virtual pointer stick on the desktop for presentations. | [Homepage](https://www.softwareok.com/?Download=PointerStick) |
+| [softwareok-static-desktop-ruler](../bucket/softwareok-static-desktop-ruler.json) | 1.07 | 64bit: 222.7 KiB | 2026-10-16 | Adjustable desktop rulers with click-through ghost mode. | [Homepage](https://www.softwareok.com/?Download=StaticDesktopRuler) |
+| [softwareok-theaeroclock](../bucket/softwareok-theaeroclock.json) | 9.41 | 64bit: 1.8 MiB | 2026-10-17 | Portable desktop clock with transparency and customizable textures. | [Homepage](https://www.softwareok.com/?Download=TheAeroClock) |
+| [softwareok-zigarettenschachtel-spruch](../bucket/softwareok-zigarettenschachtel-spruch.json) | 2.32 | 64bit: 64.7 KiB | 2021-05-31 | Display short sayings and quotes. | [Homepage](https://www.softwareok.com/?Download=Zigarettenschachtel-Spruch) |
 | [sordum-classic-shut-down](../bucket/sordum-classic-shut-down.json) | 1.2 | 773.0 KiB | 2020-09-22 | Portable utility that restores a convenient interface for the classic Windows shutdown options. | [Homepage](https://www.sordum.org/9205/classic-shut-down-v1-2/) |
 | [sordum-desktop-ini-editor](../bucket/sordum-desktop-ini-editor.json) | 1.2 | 982.5 KiB | 2026-04-08 | A simple app that allows users to edit the desktop.ini file in thier folders. | [Homepage](https://www.sordum.org/desktop-ini-editor) |
 | [sordum-easy-context-menu](../bucket/sordum-easy-context-menu.json) | 1.6 | 2.3 MiB | 2026-09-28 | A simple app for editing the context menu. | [Homepage](https://www.sordum.org/easy-context-menu) |
@@ -1459,34 +1474,34 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [sordum-show-desktop-icons](../bucket/sordum-show-desktop-icons.json) | 1.2 | 885.2 KiB | 2023-03-02 | Portable utility for showing or hiding common Windows desktop icons. | [Homepage](https://www.sordum.org/9341/show-desktop-icons-v1-2/) |
 | [sordum-win11-classic-context-menu](../bucket/sordum-win11-classic-context-menu.json) | 1.2 | 64bit: 481.0 KiB | 2026-02-11 | An application that allows Windows 11 users to revert back to the classic Windows 10 context menu. | [Homepage](https://www.sordum.org/windows-11-classic-context-menu) |
 | [sordum-window-topmost-control](../bucket/sordum-window-topmost-control.json) | 1.3 | 828.1 KiB | 2023-01-02 | Portable utility for keeping selected windows always on top. | [Homepage](https://www.sordum.org/9182/window-topmost-control-v1-3/) |
+| [spanwyse](../bucket/spanwyse.json) | 1.3.0 | — | 2026-12-05 | Align wallpapers across monitors of different sizes and physical resolutions. | [Homepage](https://github.com/limburatorul/spanwyse) |
 | [spotlight-dimmer](../bucket/spotlight-dimmer.json) | 0.9.1 | 64bit: 10.4 MiB / arm64: 9.9 MiB | 2026-07-13 | Windows utility that dims inactive displays or regions to spotlight the active window. | [Homepage](https://github.com/thomazmoura/spotlight-dimmer) |
 | [spotlight-downloader](../bucket/spotlight-downloader.json) | 2.0.1 | 48.4 MiB | 2026-04-06 | Download Windows Spotlight images and optionally set them as desktop wallpaper or lock screen. | [Homepage](https://github.com/ORelio/Spotlight-Downloader) |
 | [spotlightsaver](../bucket/spotlightsaver.json) | 7.0.0 | 81.5 KiB | 2026-09-03 | Saves Windows 10/11 Spotlight wallpapers to a local folder. | [Homepage](https://github.com/depthbomb/SpotlightSaver) |
-| [softwareok-static-desktop-ruler](../bucket/softwareok-static-desktop-ruler.json) | 1.07 | 64bit: 222.7 KiB | 2026-10-16 | Adjustable desktop rulers with click-through ghost mode. | [Homepage](https://www.softwareok.com/?Download=StaticDesktopRuler) |
+| [stellaria](../bucket/stellaria.json) | 1.1.0 | 23.4 MiB | 2026-11-18 | Material You desktop shell for Windows 11 with a taskbar, widgets, launcher, and system panels. | [Homepage](https://github.com/SMIDR76/stellaria-windows) |
 | [sucrose](../bucket/sucrose.json) | 26.7.5.0 | 32bit: 305.5 MiB / 64bit: 326.7 MiB / arm64: 298.2 MiB | 2026-07-05 | Sucrose Wallpaper Engine for Windows (stable channel; official per-user Bundle installer). | [Homepage](https://github.com/Taiizor/Sucrose) |
 | [sucrose-nightly](../bucket/sucrose-nightly.json) | 26.10.5.0 | 64bit: 335.2 MiB / 32bit: 312.5 MiB / arm64: 307.7 MiB | 2026-10-05 | Sucrose Wallpaper Engine for Windows (nightly/pre-release channel; official per-user Bundle installer). | [Homepage](https://github.com/Taiizor/Sucrose) |
-| [softwareok-theaeroclock](../bucket/softwareok-theaeroclock.json) | 9.41 | 64bit: 1.8 MiB | 2026-10-17 | Portable desktop clock with transparency and customizable textures. | [Homepage](https://www.softwareok.com/?Download=TheAeroClock) |
+| [taskbarx](../bucket/taskbarx.json) | 1.7.8.0 | — | 2022-10-04 | Center Windows taskbar icons with animations and configuration options. | [Homepage](https://github.com/ChrisAnd1998/TaskbarX) |
+| [tilewall](../bucket/tilewall.json) | 1.65 | — | 2026-12-05 | Windows 10-style tiled Start menu and Start screen for Windows 11. | [Homepage](https://github.com/GitRuozhi/TileWall) |
 | [translucenttb](../bucket/translucenttb.json) | 2026.2 | 64bit: 1.7 MiB / arm64: 1.6 MiB | 2026-08-31 | Lightweight utility for customizing the Windows taskbar appearance. | [Homepage](https://github.com/TranslucentTB/TranslucentTB) |
+| [transparentbar](../bucket/transparentbar.json) | 0.2.9 | — | 2026-12-04 | Lightweight native Windows taskbar transparency utility. | [Homepage](https://github.com/Raflyf/TransparentBar) |
 | [traytoolbar](../bucket/traytoolbar.json) | 1.8.4 | 64bit: 262.7 KiB / arm64: 252.7 KiB | 2026-10-06 | Custom toolbar for the Windows taskbar replacement menu. | [Homepage](https://github.com/brondavies/TrayToolbar) |
 | [ttf-stix2](../bucket/ttf-stix2.json) | v2.13b171 | 2.2 MiB | — | OpenType Unicode fonts for Scientific, Technical, and Mathematical texts | [Homepage](https://github.com/stipub/stixfonts) |
 | [vovsoft-auto-change-screensavers](../bucket/vovsoft-auto-change-screensavers.json) | 2.2 | 2.7 MiB | 2026-08-13 | Portable edition of Vovsoft Auto Change Screensavers. | [Homepage](https://vovsoft.com/software/auto-change-screensavers/) |
 | [vovsoft-auto-change-wallpapers](../bucket/vovsoft-auto-change-wallpapers.json) | 1.4 | 2.1 MiB | 2026-08-13 | Portable edition of Vovsoft Auto Change Wallpapers. | [Homepage](https://vovsoft.com/software/auto-change-wallpapers/) |
 | [vovsoft-auto-mouse-clicker](../bucket/vovsoft-auto-mouse-clicker.json) | 3.2 | 2.1 MiB | 2026-08-13 | Portable edition of Vovsoft Auto Mouse Clicker. | [Homepage](https://vovsoft.com/software/auto-mouse-clicker/) |
 | [vovsoft-window-resizer](../bucket/vovsoft-window-resizer.json) | 5.0 | 2.7 MiB | 2026-09-17 | Portable edition of Vovsoft Window Resizer. | [Homepage](https://vovsoft.com/software/window-resizer/) |
+| [wacos](../bucket/wacos.json) | 2026-11-26 | 64bit: 178.6 MiB | 2026-11-26 | Native macOS-style desktop shell and built-in apps for Windows 11. | [Homepage](https://github.com/renzyxx/WacOS) |
 | [wallpaper-alpenl](../bucket/wallpaper-alpenl.json) | 0.3.4 | 64bit: 4.7 MiB / arm64: 4.0 MiB | 2026-10-23 | Dynamic desktop wallpaper player with a native Windows settings interface. | [Homepage](https://github.com/Alpenl/wallpaper) |
 | [wallpaper-changer](../bucket/wallpaper-changer.json) | 5.4.1 | 64bit: 45.3 MiB | 2026-08-15 | Free wallpaper manager for Windows with multi-monitor collage and live video wallpaper support. | [Homepage](https://github.com/klysman08/wallpaper-changer-windows) |
 | [wallpaper-suite](../bucket/wallpaper-suite.json) | 0.8.0 | 64bit: 75.9 MiB | 2026-11-25 | Offline-first Windows wallpaper manager with scheduled changes, hotkeys, multi-monitor support, and a tray picker. | [Homepage](https://github.com/zero1-spec/wallpaper-picker) |
 | [wincux](../bucket/wincux.json) | 1.1.0 | 5.7 MiB | 2026-04-21 | Windows 11-style desktop enhancement application for wallpapers and Rainmeter skins. | [Homepage](https://github.com/samcuxx/WinCux) |
 | [windhawk](../bucket/windhawk.json) | 2.0.0-alpha.8 | 142.0 MiB | 2025-12-08 | Customization framework for Windows programs. | [Homepage](https://windhawk.net/) |
+| [windynamicdesktop](../bucket/windynamicdesktop.json) | 5.7.0 | — | 2026-06-16 | Cycle desktop wallpapers based on sunrise and sunset times. | [Homepage](https://github.com/t1m0thyj/WinDynamicDesktop) |
 | [wingodarktray](../bucket/wingodarktray.json) | 2.3.1 | 64bit: 9.1 MiB / 32bit: 8.6 MiB / arm64: 8.3 MiB | 2025-09-18 | System tray app for toggling Windows light and dark themes. | [Homepage](https://github.com/5mdt/WinGoDarkTray) |
 | [winlestia](../bucket/winlestia.json) | 0.9.0 | 184.0 MiB | 2026-11-01 | Caelestia-inspired Windows 11 desktop shell with a customizable dock, dynamic themes, glass effects and desktop tools. | [Homepage](https://github.com/lilidoxdev/winlestia) |
-| [softwareok-zigarettenschachtel-spruch](../bucket/softwareok-zigarettenschachtel-spruch.json) | 2.32 | 64bit: 64.7 KiB | 2021-05-31 | Display short sayings and quotes. | [Homepage](https://www.softwareok.com/?Download=Zigarettenschachtel-Spruch) |
-| [folder-icon-maker](../bucket/folder-icon-maker.json) | 1.3.0 | 64bit: 19.4 MiB | 2026-11-22 | Windows utility for changing folder colors and icons from the system tray. | [Homepage](https://github.com/garfiewlolz/folder-icon-maker) |
-
-| [iconic-windows](../bucket/iconic-windows.json) | 1.0.0 | 64bit: 56.9 MiB | 2026-11-25 | Windows desktop icon manager with a frosted-glass panel for grouping apps, files, and folders. | [Homepage](https://github.com/brette912/iconic_windows) |
-| [nightlight-flor](../bucket/nightlight-flor.json) | 2.0 | 64bit: 2.0 MiB | 2026-11-27 | Portable Windows tray utility for display color temperature, brightness, contrast, and monitor controls. | [Homepage](https://github.com/iamfromreallife/NightLightFlor) |
-| [pearui](../bucket/pearui.json) | 1.5.2 | 64bit: 59.5 MiB | 2026-11-27 | macOS-inspired Windows desktop shell with a menu bar, Dock, search, and Control Center. | [Homepage](https://github.com/guruswarupa/PearUI) |
-| [wacos](../bucket/wacos.json) | 2026-11-26 | 64bit: 178.6 MiB | 2026-11-26 | Native macOS-style desktop shell and built-in apps for Windows 11. | [Homepage](https://github.com/renzyxx/WacOS) |
+| [winoverview](../bucket/winoverview.json) | 1.0.0 | 24.9 MiB | 2026-11-12 | Virtual desktop overview with live app previews, drag-and-drop switching, and snap layouts. | [Homepage](https://github.com/yoursfriendlyghost/WinOverview) |
+| [winrust-np](../bucket/winrust-np.json) | 0.4.1 | 64bit: 6.0 MiB | 2026-11-19 | Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities. | [Homepage](https://github.com/Lemxy/WinRust) |
 ## Windows Privacy & Tweaks
 
 | Manifest | Version | Size | Program Update | Description | Homepage |

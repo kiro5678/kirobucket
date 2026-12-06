@@ -1,0 +1,51 @@
+{
+    "version": "1.22.122",
+    "description": "Classic Windows 95, 98, Me, 2000, XP, and Vista taskbar for modern Windows.",
+    "homepage": "https://github.com/dremin/RetroBar",
+    "license": "Apache-2.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/dremin/RetroBar/releases/download/v1.22.122/RetroBar.Portable.zip",
+            "hash": "6ab0d0972535e5efedc13c83403b52883edb06881d2d6aa18bf8af379bc7a128",
+            "extract_dir": "64-bit"
+        },
+        "32bit": {
+            "url": "https://github.com/dremin/RetroBar/releases/download/v1.22.122/RetroBar.Portable.zip",
+            "hash": "6ab0d0972535e5efedc13c83403b52883edb06881d2d6aa18bf8af379bc7a128",
+            "extract_dir": "32-bit"
+        },
+        "arm64": {
+            "url": "https://github.com/dremin/RetroBar/releases/download/v1.22.122/RetroBar.Portable.zip",
+            "hash": "6ab0d0972535e5efedc13c83403b52883edb06881d2d6aa18bf8af379bc7a128",
+            "extract_dir": "ARM64"
+        }
+    },
+    "bin": "RetroBar.exe",
+    "shortcuts": [
+        [
+            "RetroBar.exe",
+            "RetroBar"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/dremin/RetroBar/releases/download/v$version/RetroBar.Portable.zip",
+                "extract_dir": "64-bit"
+            },
+            "32bit": {
+                "url": "https://github.com/dremin/RetroBar/releases/download/v$version/RetroBar.Portable.zip",
+                "extract_dir": "32-bit"
+            },
+            "arm64": {
+                "url": "https://github.com/dremin/RetroBar/releases/download/v$version/RetroBar.Portable.zip",
+                "extract_dir": "ARM64"
+            }
+        },
+        "hash": {
+            "mode": "download"
+        }
+    },
+    "notes": "The portable archive contains separate architecture folders. Scoop extracts only the matching folder. The portable build requires the Microsoft .NET Desktop Runtime; RetroBar prompts to download it on first launch if missing."
+}

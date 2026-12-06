@@ -1,0 +1,207 @@
+name: Desktop Customization Manifest Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/autumndeck.json"
+      - "bucket/desk-widgets.json"
+      - "bucket/glassdesk.json"
+      - "bucket/maktaby.json"
+      - "bucket/openanima.json"
+      - "bucket/now-playing-desktops.json"
+      - "bucket/bevel95.json"
+      - "bucket/tilewall.json"
+      - "bucket/fluxdesk.json"
+      - "bucket/desktop-organizer.json"
+      - "bucket/transparentbar.json"
+      - "bucket/glintbar.json"
+      - "bucket/qidock.json"
+      - "bucket/crystal-folders.json"
+      - "bucket/spanwyse.json"
+      - "bucket/lucent.json"
+      - "bucket/retrobar.json"
+      - "bucket/secureuxtheme.json"
+      - "bucket/windynamicdesktop.json"
+      - "bucket/taskbarx.json"
+      - ".github/workflows/desktop-customization-manifest-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Checkver, extract, and install manifests
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-desktop-customization'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate manifest JSON and checkver/autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'autumndeck', 'desk-widgets', 'glassdesk', 'maktaby', 'openanima',
+            'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
+            'desktop-organizer', 'transparentbar', 'glintbar', 'qidock',
+            'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx'
+          )
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Expected manifest is missing: $source"
+            }
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json
+            if ([string]::IsNullOrWhiteSpace([string]$manifest.version) -or
+                [string]::IsNullOrWhiteSpace([string]$manifest.description) -or
+                [string]::IsNullOrWhiteSpace([string]$manifest.homepage) -or
+                [string]::IsNullOrWhiteSpace([string]$manifest.license)) {
+              throw "Required Scoop manifest metadata is missing in $name."
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install all manifests through Scoop extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'autumndeck', 'desk-widgets', 'glassdesk', 'maktaby', 'openanima',
+            'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
+            'desktop-organizer', 'transparentbar', 'glintbar', 'qidock',
+            'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx'
+          )
+          foreach ($name in $names) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifestPath"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted executables and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='autumndeck'; Exe='AutumnDeck.exe'; Shortcut='AutumnDeck' },
+            @{ Name='desk-widgets'; Exe='DeskWidgets.exe'; Shortcut='Desk Widgets' },
+            @{ Name='glassdesk'; Exe='GlassDesk.exe'; Shortcut='GlassDesk' },
+            @{ Name='maktaby'; Exe='Maktaby.exe'; Shortcut='Maktaby' },
+            @{ Name='openanima'; Exe='OpenAnima.exe'; Shortcut='OpenAnima' },
+            @{ Name='now-playing-desktops'; Exe='now-playing-windows.exe'; Shortcut='Now Playing Desktops' },
+            @{ Name='bevel95'; Exe='Bevel95.exe'; Shortcut='Bevel95' },
+            @{ Name='tilewall'; Exe='TileWall.exe'; Shortcut='TileWall' },
+            @{ Name='fluxdesk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
+            @{ Name='desktop-organizer'; Exe='DesktopOrganizer.App.exe'; Shortcut='DesktopOrganizer' },
+            @{ Name='transparentbar'; Exe='transparentbar.exe'; Shortcut='TransparentBar' },
+            @{ Name='glintbar'; Exe='glintbar.exe'; Shortcut='GlintBar' },
+            @{ Name='qidock'; Exe='QiDock.exe'; Shortcut='QiDock' },
+            @{ Name='crystal-folders'; Exe='Crystal Folders.exe'; Shortcut='Crystal Folders' },
+            @{ Name='spanwyse'; Exe='Spanwyse.exe'; Shortcut='Spanwyse' },
+            @{ Name='lucent'; Exe='lucent.exe'; Shortcut='Lucent' },
+            @{ Name='retrobar'; Exe='RetroBar.exe'; Shortcut='RetroBar' },
+            @{ Name='secureuxtheme'; Exe='ThemeTool.exe'; Shortcut='ThemeTool' },
+            @{ Name='windynamicdesktop'; Exe='WinDynamicDesktop.exe'; Shortcut='WinDynamicDesktop' },
+            @{ Name='taskbarx'; Exe='TaskbarX.exe'; Shortcut='TaskbarX Configurator' }
+          )
+
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory was not created for $($check.Name): $appDir"
+            }
+            $exe = Get-ChildItem -LiteralPath $appDir -Filter $check.Exe -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $exe) {
+              $listing = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 30 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): $($check.Exe) was not extracted. Files: $listing"
+            }
+            Write-Host "PASS: $($check.Name) executable: $($exe.FullName)"
+
+            $shortcut = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcut) {
+              throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+            }
+            $shell = New-Object -ComObject WScript.Shell
+            try {
+              $shortcutObject = $shell.CreateShortcut($shortcut.FullName)
+              if (-not (Test-Path -LiteralPath $shortcutObject.TargetPath -PathType Leaf)) {
+                throw "$($check.Name): shortcut target does not exist: $($shortcutObject.TargetPath)"
+              }
+              Write-Host "PASS: $($check.Name) shortcut: $($shortcut.FullName) -> $($shortcutObject.TargetPath)"
+            }
+            finally {
+              if ($shortcutObject) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcutObject) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
+          }
+
+          @(
+            '# Desktop customization Scoop install test'
+            ''
+            '- checkver and forced autoupdate were run for all 20 manifests.'
+            '- Scoop downloaded and verified each SHA-256 hash.'
+            '- Scoop extracted ZIP, MSI, and Inno Setup packages without executing installers.'
+            '- Executable files and Start Menu shortcuts were verified.'
+            '- Desktop and taskbar applications were not launched.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $names = @(
+            'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
+            'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
+            'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
+            'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
+            'desk-widgets', 'autumndeck'
+          )
+          foreach ($name in $names) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; the runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message); the runner is ephemeral."
+            }
+          }
