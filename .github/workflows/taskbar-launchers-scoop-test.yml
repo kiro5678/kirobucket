@@ -11,7 +11,7 @@ on:
       - "bucket/appstack-cristiancastineiras.json"
       - "bucket/appgroup.json"
       - "bucket/taskbar-groups.json"
-      - "bucket/taskbar-groups-fluent-mun1to.json"
+      - "bucket/taskbar-groups-fluent.json"
       - ".github/workflows/taskbar-launchers-scoop-test.yml"
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
-            'taskbar-groups-fluent-mun1to'
+            'taskbar-groups-fluent'
           )
           foreach ($name in $names) {
             $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -106,7 +106,7 @@ jobs:
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
-            'taskbar-groups-fluent-mun1to'
+            'taskbar-groups-fluent'
           )
           foreach ($name in $names) {
             Write-Host "Checking $name and forcing its autoupdate URL/hash path"
@@ -124,7 +124,7 @@ jobs:
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
-            'taskbar-groups-fluent-mun1to'
+            'taskbar-groups-fluent'
           )
           foreach ($name in $names) {
             Write-Host "Scoop install kirobucket-taskbar-test/$name"
@@ -143,7 +143,7 @@ jobs:
             @{ App = 'appstack-cristiancastineiras'; Exe = 'AppStackClassic-portable.exe'; Shortcut = 'AppStack.lnk' },
             @{ App = 'appgroup'; Exe = 'AppGroup.exe'; Shortcut = 'AppGroup.lnk' },
             @{ App = 'taskbar-groups'; Exe = 'TaskbarGroups.exe'; Shortcut = 'Taskbar Groups.lnk' },
-            @{ App = 'taskbar-groups-fluent-mun1to'; Exe = 'TaskbarGroups.App.exe'; Shortcut = 'Taskbar Groups Fluent.lnk' }
+            @{ App = 'taskbar-groups-fluent'; Exe = 'TaskbarGroups.App.exe'; Shortcut = 'Taskbar Groups Fluent.lnk' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
           foreach ($check in $checks) {
@@ -181,7 +181,7 @@ jobs:
             }
           }
 
-          $fluentRoot = Join-Path $env:SCOOP 'apps\taskbar-groups-fluent-mun1to\current'
+          $fluentRoot = Join-Path $env:SCOOP 'apps\taskbar-groups-fluent\current'
           foreach ($relative in @('TaskbarGroups.App.exe','TaskbarGroups.Hover.exe','Background\TaskbarGroups.Background.exe')) {
             if (-not (Test-Path -LiteralPath (Join-Path $fluentRoot $relative) -PathType Leaf)) {
               throw "Taskbar Groups Fluent Inno payload is incomplete: $relative"
@@ -229,7 +229,7 @@ jobs:
             'appstack-cristiancastineiras',
             'appgroup',
             'taskbar-groups',
-            'taskbar-groups-fluent-mun1to'
+            'taskbar-groups-fluent'
           )) {
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
