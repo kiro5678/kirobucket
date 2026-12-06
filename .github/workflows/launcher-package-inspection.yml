@@ -34,6 +34,13 @@ jobs:
 
           $targets = @(
             @{
+              Name = 'Alcove NSIS setup'
+              File = 'Alcove-setup.exe'
+              Url = 'https://github.com/IAmInControlll/alcove-web/releases/download/v0.1.5/Alcove-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '350c3a847ab5f7f954ae94e2c003cfeafa256f2e61eb11af0875efe0035aca33'
+            },
+            @{
               Name = 'Game Launcher portable'
               File = 'GameLauncher_1.2.1.zip'
               Url = 'https://github.com/golimonkey/GameLauncher/releases/download/1.2.1/GameLauncher_1.2.1.zip'

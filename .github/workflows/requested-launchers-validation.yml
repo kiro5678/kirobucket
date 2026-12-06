@@ -14,6 +14,7 @@ on:
       - "bucket/orbit-actions.json"
       - "bucket/quiver.json"
       - "bucket/fly-island.json"
+      - "bucket/alcove.json"
       - "bucket/game-launcher.json"
       - "bucket/winisland-aditya.json"
       - "bucket/djobar.json"
@@ -53,7 +54,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya')
+          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya','alcove')
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -82,7 +83,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya')
+          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya','alcove')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable
@@ -114,7 +115,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $names = @('winisland-aditya','game-launcher','fly-island','rovyl','tomoyo','ghostyak-boxes','ghostyak-notes','quiera-island','orbit-dynamic-island','waypoint-launcher','pinpoint','djobar','quiver','orbit-actions','lume','wydscop','pc-island','sora-notch','nabyscape','flowdesk','look')
+          $names = @('winisland-aditya','game-launcher','fly-island','rovyl','tomoyo','ghostyak-boxes','ghostyak-notes','quiera-island','orbit-dynamic-island','waypoint-launcher','pinpoint','djobar','quiver','orbit-actions','lume','wydscop','pc-island','sora-notch','nabyscape','flowdesk','look','alcove')
           foreach ($name in $names) {
             if (Get-Command scoop -ErrorAction SilentlyContinue) {
               scoop uninstall $name
