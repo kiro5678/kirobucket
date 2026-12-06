@@ -141,13 +141,14 @@ function Get-CheckverFailureInfo {
     $outputText = (@($Output | ForEach-Object { [string]$_ }) -join [Environment]::NewLine)
     $responseBody = Get-CheckverResponseBody -Response $response
 
-    $combinedText = @(
+    $combinedLines = @(
         $recordText,
         $errorDetailsMessage,
         $exceptionText,
         $responseBody,
         $outputText
-    ) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | Join-String -Separator ([Environment]::NewLine)
+    ) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }
+    $combinedText = $combinedLines -join [Environment]::NewLine
 
     if ($null -eq $statusCode -and $combinedText -match '(?i)\b(?:HTTP(?:/\d(?:\.\d)?)?\s*)?(401|403|404|429)\b') {
         $statusCode = [int]$Matches[1]
@@ -164,22 +165,22 @@ function Get-CheckverFailureInfo {
     )
 
     $classification = 'CheckverError'
-    $hint = 'راجع رسالة Checkver والـmanifest والـURL المصدر.'
+    $hint = 'Review the Checkver error, manifest, and source URL.'
     if ($isRateLimit) {
         $classification = 'RateLimit'
-        $hint = 'تم رصد حدّ طلبات. انتظر حسب Retry-After أو X-RateLimit-Reset قبل استئناف الطلبات.'
+        $hint = 'A rate limit was detected. Wait according to Retry-After or X-RateLimit-Reset before retrying requests.'
     } elseif ($statusCode -eq 403) {
         $classification = 'Forbidden'
-        $hint = 'HTTP 403 ليس بالضرورة Rate Limit؛ افحص الصلاحيات أو الحظر أو إعدادات الوصول للمصدر.'
+        $hint = 'HTTP 403 is not necessarily a rate limit; check permissions, blocking, and source access settings.'
     } elseif ($statusCode -eq 404) {
         $classification = 'NotFound'
-        $hint = 'HTTP 404: افحص رابط الإصدار أو اسم الملف/Asset. وقد يخفي GitHub موردًا خاصًا عند غياب صلاحية الوصول.'
+        $hint = 'HTTP 404: check the release URL and asset filename. GitHub may also hide a private resource when access is missing.'
     } elseif ($statusCode -eq 401) {
         $classification = 'Unauthorized'
-        $hint = 'HTTP 401: افحص المصادقة والتوكن والصلاحيات المطلوبة.'
+        $hint = 'HTTP 401: check authentication, token, and required permissions.'
     } elseif ($null -ne $statusCode -and $statusCode -ge 400) {
         $classification = 'HttpError'
-        $hint = "استجابة HTTP $statusCode؛ افحص استجابة المصدر وإعدادات المنيفست."
+        $hint = "HTTP $statusCode response; inspect the source response and manifest settings."
     }
 
     $safeHeaders = [ordered]@{}
