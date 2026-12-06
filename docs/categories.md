@@ -400,7 +400,7 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [vovsoft-vcf-splitter](../bucket/vovsoft-vcf-splitter.json) | 1.0 | 2.8 MiB | 2026-08-13 | Portable edition of Vovsoft VCF Splitter. | [Homepage](https://vovsoft.com/software/vcf-splitter/) |
 | [softwareok-winbin2iso](../bucket/softwareok-winbin2iso.json) | 6.79 | 64bit: 157.6 KiB | 2026-10-19 | Convert BIN CD images to ISO images. | [Homepage](https://www.softwareok.com/?Download=WinBin2Iso) |
 | [csv-search-engine](../bucket/csv-search-engine.json) | 0.1.10 | 12.6 MiB | 2026-09-20 | Portable utility for searching, filtering, sorting, and grouping CSV and Excel data. | [Homepage](https://github.com/ghostyak/csv-search-engine) |
-| [folder-history](../bucket/folder-history.json) | 0.1.7 | 64bit: 3.1 MiB / arm64: 2.7 MiB | 2026-09-30 | Keeps a history of folders opened in Windows File Explorer. | [Homepage](https://github.com/ghostyak/folder-history) |
+| [folder-history](../bucket/folder-history.json) | 0.1.7 | 64bit: 3.1 MiB / arm64: 2.7 MiB | 2026-09-30 | Windows folder-history desktop utility from GhostYak. | [Homepage](https://github.com/ghostyak/folder-history) |
 
 ## File Managers & Explorers
 
@@ -1081,7 +1081,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [winpinmenu](../bucket/winpinmenu.json) | 0.1.1 | 64bit: 334.2 KiB / 32bit: 282.0 KiB / arm64: 313.3 KiB | 2024-12-12 | Portable menu for pinning folders and Quick Launch-style menus to the Windows taskbar. | [Homepage](https://github.com/hatelamers/WinPinMenu) |
 | [wox](../bucket/wox.json) | 2.4.8 | 64bit: 61.8 MiB | 2026-10-31 | A fully native, open-source launcher for Windows, macOS, and Linux. | [Homepage](https://github.com/Wox-launcher/Wox) |
 | [kostricani-orbit](../bucket/kostricani-orbit.json) | 0.3.0 | 96.0 MiB | — | Windows launcher for organizing application shortcuts and launching desktop programs. | [Homepage](https://kostricani.com/orbit/) |
-| [ghostyak-slides](../bucket/ghostyak-slides.json) | 0.1.2 | 2.8 MiB | 2026-10-14 | Lightweight Windows slide editor and presentation app. | [Homepage](https://github.com/ghostyak/slides) |
+| [ghostyak-slides](../bucket/ghostyak-slides.json) | 0.1.2 | 2.8 MiB | 2026-10-14 | GhostYak Slides desktop application for Windows. | [Homepage](https://github.com/ghostyak/slides) |
 
 ## Security
 
