@@ -1670,4 +1670,3 @@ The all-in-one manifest extracts the official Sysinternals Suite together with t
 | [whois](../bucket/sysinternals/whois.json) |
 | [winobj](../bucket/sysinternals/winobj.json) |
 | [zoomit](../bucket/sysinternals/zoomit.json) |
-
