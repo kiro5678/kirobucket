@@ -5,18 +5,23 @@
     "license": "AGPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v1.6.0/CTRL%2BZ-Portable-1.6.0.exe",
+            "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v1.6.0/CTRL%2BZ-Portable-1.6.0.exe#/dl.exe",
             "hash": "78862c57b868f4a85595a2839be42c751902aa4c12894c96beeac16943c5524b"
         },
         "arm64": {
-            "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v1.6.0/CTRL%2BZ-Portable-1.6.0-arm64.exe",
+            "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v1.6.0/CTRL%2BZ-Portable-1.6.0-arm64.exe#/dl.exe",
             "hash": "4b48c41d31e8a9b709ca86dcbce11c8f361a102b28c5dcf13dbb2b9ad62aff47"
         }
     },
-    "bin": "CTRL+Z-Portable-1.6.0.exe",
+    "bin": [
+        [
+            "dl.exe",
+            "ctrlz"
+        ]
+    ],
     "shortcuts": [
         [
-            "CTRL+Z-Portable-1.6.0.exe",
+            "dl.exe",
             "CTRL+Z"
         ]
     ],
@@ -28,24 +33,29 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v$version/CTRL%2BZ-Portable-$version.exe",
+                "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v$version/CTRL%2BZ-Portable-$version.exe#/dl.exe",
                 "hash": {
                     "url": "https://api.github.com/repos/IAM-GROOT1/ctrlz/releases/latest",
                     "regex": "\"name\"\\s*:\\s*\"CTRL\\+Z-Portable-[0-9.]+\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-fA-F0-9]{64})\""
                 }
             },
             "arm64": {
-                "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v$version/CTRL%2BZ-Portable-$version-arm64.exe",
+                "url": "https://github.com/IAM-GROOT1/ctrlz/releases/download/v$version/CTRL%2BZ-Portable-$version-arm64.exe#/dl.exe",
                 "hash": {
                     "url": "https://api.github.com/repos/IAM-GROOT1/ctrlz/releases/latest",
                     "regex": "\"name\"\\s*:\\s*\"CTRL\\+Z-Portable-[0-9.]+-arm64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-fA-F0-9]{64})\""
                 }
             }
         },
-        "bin": "CTRL+Z-Portable-$version.exe",
+        "bin": [
+            [
+                "dl.exe",
+                "ctrlz"
+            ]
+        ],
         "shortcuts": [
             [
-                "CTRL+Z-Portable-$version.exe",
+                "dl.exe",
                 "CTRL+Z"
             ]
         ]
