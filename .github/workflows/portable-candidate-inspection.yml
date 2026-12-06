@@ -25,7 +25,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Inspect portable ZIPs and the WinRust EXE without executing them
+      - name: Inspect portable ZIPs and standalone Windows executables
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -164,6 +164,12 @@ jobs:
               File = 'Driver.Hub.1.4.5.exe'
               Url = 'https://github.com/aniketlab/DriverHub/releases/download/v1.4.5/Driver.Hub.1.4.5.exe'
               Sha256 = 'e55091d2bf7b41d1b2d4eac2c52f0bfd828b36d565e4d1daa35de271e35c936f'
+            },
+            @{
+              Name = 'WinRust'
+              File = 'WinRust.exe'
+              Url = 'https://github.com/Lemxy/WinRust/releases/download/v0.4.1/WinRust.exe'
+              Sha256 = '1b516d0247c74a53e0518c3bb70f77b1035582de20248ad1146f2bf02604cce8'
             }
           )
 
