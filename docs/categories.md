@@ -23,7 +23,7 @@
 | Games Tools | 17 | [View](#games-tools) |
 | Images & Photos | 59 | [View](#images-photos) |
 | Keyboard & Language | 18 | [View](#keyboard-language) |
-| Media & Audio/Video | 65 | [View](#media-audio-video) |
+| Media & Audio/Video | 66 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 48 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
@@ -40,6 +40,7 @@
 | Sync & Backup | 13 | [View](#sync-backup) |
 | System Monitoring & Hardware | 83 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
+| Taskbar Groups | 5 | [View](#taskbar-groups) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
@@ -48,7 +49,7 @@
 | Windows Customization | 125 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1368**
+**Total unique categorized manifests: 1374**
 
 
 ## Android & Device Tools
@@ -1046,7 +1047,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [appgroup](../bucket/appgroup.json) | 1.6.0 | 64bit: 31.1 MiB | 2026-10-26 | Organize, customize, and launch app groups from the Windows taskbar. | [Homepage](https://github.com/iandiv/AppGroup) |
+
 | [aurelitec-cinemadrape](../bucket/aurelitec-cinemadrape.json) | 2.2.0 | 53.7 KiB | 2017-09-08 | Portable screen-dimming overlay that blacks out areas outside the active work region to reduce visual distractions. | [Homepage](https://www.aurelitec.com/cinemadrape/) |
 | [biniware-run](../bucket/biniware-run.json) | 7.9.0.0 | 398.9 KiB | 2026-10-20 | Portable Windows productivity tool for quickly accessing favorite website links, files and folders. | [Homepage](https://biniware.com/brun) |
 | [deskboard](../bucket/deskboard.json) | 0.13.0 | 7.9 MiB | 2026-10-30 | Turns local folders into customizable visual workspaces with widgets, annotations, and notes. | [Homepage](https://deskboard.geeke.app) |
@@ -1315,6 +1316,16 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [clu-view](../bucket/clu-view.json) | 2.0.6 | — | 2026-11-17 | Customizable Windows hardware sensor dashboard for secondary displays and USB panels. | [Homepage](https://mr-clu.com/cluview) |
 | [spec-card-generator](../bucket/spec-card-generator.json) | 2.0.0 | — | 2026-09-10 | Detects PC hardware specifications and creates themed, shareable specification cards. | [Homepage](https://mr-clu.com/speccard) |
 | [vu1-dial-controller](../bucket/vu1-dial-controller.json) | 1.5.0 | — | — | Control software for Streacom VU1 dials with hardware monitoring, audio visualisation, RGB lighting, and custom dial faces. | [Homepage](https://mr-clu.com/vu1) |
+
+## Taskbar Groups
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [appgroup](../bucket/appgroup.json) | 1.6.0 | 64bit: 31.1 MiB | 2026-10-26 | Organize, customize, and launch app groups from the Windows taskbar. | [Homepage](https://github.com/iandiv/AppGroup) |
+| [appstack-cristiancastineiras](../bucket/appstack-cristiancastineiras.json) | 1.2.0 | 2.6 MiB | 2026-10-29 | Native Rust and Win32 launcher for taskbar app groups, nested subgroups, and customizable popups. | [Homepage](https://github.com/cristiancastineiras/AppStack) |
+| [grouptasker-ganron007](../bucket/grouptasker-ganron007.json) | 1.7.7 | 109.4 MiB | 2026-11-22 | Windows taskbar group launcher with flyouts, hotkeys, live Store apps, and multi-app launch. | [Homepage](https://github.com/Ganron007/GroupTasker) |
+| [taskbar-groups-fluent-mun1to](../bucket/taskbar-groups-fluent-mun1to.json) | 1.10.12 | 16.5 MiB | 2026-11-29 | Fluent Windows taskbar group launcher with customizable flyouts, hover support, and nested groups. | [Homepage](https://github.com/Mun1to/TaskbarGroupsFluent) |
+| [taskbar-groups-tjackenpacken](../bucket/taskbar-groups-tjackenpacken.json) | 0.2.0.0 | 1.2 MiB | 2021-12-07 | Legacy lightweight utility for creating and pinning shortcut groups on the Windows taskbar. | [Homepage](https://github.com/tjackenpacken/taskbar-groups) |
 
 ## Text-to-Speech (TTS)
 
