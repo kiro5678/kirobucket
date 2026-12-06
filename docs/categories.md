@@ -45,10 +45,10 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 120 | [View](#windows-customization) |
+| Windows Customization | 122 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1356**
+**Total unique categorized manifests: 1358**
 
 
 ## Android & Device Tools
@@ -1383,6 +1383,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [aerial](../bucket/aerial.json) | 1.3.0 | 64bit: 198.5 MiB / arm64: 196.4 MiB | 2026-10-23 | Apple TV-style Windows screen saver with aerial videos, local video playback, and configurable overlays. | [Homepage](https://github.com/OrangeJedi/Aerial) |
+| [alcove](../bucket/alcove.json) | 0.1.5 | 5.4 MiB | 2026-11-11 | Visual desktop workspace for organizing apps, folders, and shortcuts on a customizable grid. | [Homepage](https://alcove-app.com/) |
 | [bevel95](../bucket/bevel95.json) | 0.1.13 | — | 2026-12-05 | Classic Windows 95, 98, 2000, XP, and 7-style desktop overlay. | [Homepage](https://github.com/madkmedia/Bevel95) |
 | [clockwork-orange](../bucket/clockwork-orange.json) | 4.7.1 | 64bit: 20.4 MiB | 2026-10-19 | Cross-platform wallpaper manager for Windows, Linux, and macOS. | [Homepage](https://github.com/ushineko/clockwork-orange) |
 | [contextmenumgrplus](../bucket/contextmenumgrplus.json) | 1.7.10 | 64bit: 78.0 MiB / arm64: 75.5 MiB | 2026-10-24 | Windows right-click context menu manager and protection utility | [Homepage](https://github.com/PLFJY/ContextMenuMgr) |
@@ -1396,6 +1397,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
 | [desktop-organizer](../bucket/desktop-organizer.json) | 0.5.0 | — | 2026-11-22 | Desktop icon organizer with collapsible groups, native Explorer icons, and auto-sorting rules. | [Homepage](https://github.com/saintose1/DesktopOrganizer) |
 | [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
+| [desktopmagic](../bucket/desktopmagic.json) | 1.4.0.0 | 24.3 MiB | 2026-10-06 | Windows desktop widget platform with customizable layouts and plugin support. | [Homepage](https://github.com/Stone-Red-Code/DesktopMagic) |
 | [dragwin](../bucket/dragwin.json) | 1.1.6 | 31.8 MiB | 2025-12-03 | Move and resize Windows without holding Alt or Control. | [Homepage](https://github.com/PinchToDebug/DragWin) |
 | [fancywm](../bucket/fancywm.json) | 2.19.0 | 8.4 MiB | 2026-03-14 | Windows tiling window manager designed for power users. | [Homepage](https://github.com/FancyWM/fancywm) |
 | [fancywm-msix-cert](../bucket/fancywm-msix-cert.json) | 2.19.0 | 812 B | 2026-03-14 | FancyWM MSIX signing certificate (download only; for MSIX installation). | [Homepage](https://github.com/FancyWM/fancywm) |
