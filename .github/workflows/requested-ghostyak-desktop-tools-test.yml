@@ -83,7 +83,7 @@ jobs:
             }
             Write-Host "Running Scoop checkver for $name"
             & $checkver -App $path -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
+            if (-not $?) { throw "checkver failed for $name." }
           }
 
       - name: Install portable manifests through Scoop
@@ -102,7 +102,7 @@ jobs:
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name using Scoop"
             scoop install $path
-            if ($LASTEXITCODE -ne 0) {
+            if (-not $?) {
               throw "Scoop installation or extraction failed for $name."
             }
           }
@@ -151,7 +151,7 @@ jobs:
             $appPath = Join-Path $env:SCOOP "apps\$name"
             if (Test-Path -LiteralPath $appPath -PathType Container) {
               scoop uninstall $name
-              if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
+              if (-not $?) { throw "Scoop uninstall failed for $name." }
             }
           }
 
@@ -186,7 +186,7 @@ jobs:
           $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
           if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
             choco install 7zip.install --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+            if (-not $?) { throw 'Could not install 7-Zip.' }
           }
           $targets = @(
             @{
@@ -211,7 +211,7 @@ jobs:
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE $target.Path
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
             & $checkver -App $manifestPath -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $($target.Name)." }
+            if (-not $?) { throw "checkver failed for $($target.Name)." }
             $file = Join-Path $work ([IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath))
             Invoke-WebRequest -Uri $target.Url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
             $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -219,7 +219,7 @@ jobs:
               throw "$($target.Name) SHA-256 mismatch. Expected $($target.Hash), got $actual."
             }
             $list = & $sevenZip l -slt $file 2>&1
-            if ($LASTEXITCODE -ne 0) { throw "7-Zip could not inspect $($target.Name)." }
+            if (-not $?) { throw "7-Zip could not inspect $($target.Name)." }
             if ($target.Type -eq 'MSI') {
               $bytes = [IO.File]::ReadAllBytes($file)
               $signature = [Text.Encoding]::ASCII.GetString($bytes,0,8)
