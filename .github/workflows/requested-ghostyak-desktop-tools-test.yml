@@ -224,8 +224,8 @@ jobs:
             if (-not $?) { throw "7-Zip could not inspect $($target.Name)." }
             if ($target.Type -eq 'MSI') {
               $bytes = [IO.File]::ReadAllBytes($file)
-              $signature = [Text.Encoding]::ASCII.GetString($bytes,0,8)
-              if ($signature -ne 'D0CF11E0A1B11AE1') { throw 'GadgetPack payload is not an MSI/OLE installer.' }
+              $signature = (($bytes[0..7] | ForEach-Object { $_.ToString('X2') }) -join '')
+              if ($signature -ne 'D0CF11E0A1B11AE1') { throw "GadgetPack payload is not an MSI/OLE installer. Header: $signature" }
             } elseif ($target.Type -eq 'PE') {
               $stream = [IO.File]::OpenRead($file)
               try {
