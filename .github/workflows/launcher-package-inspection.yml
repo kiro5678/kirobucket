@@ -148,6 +148,7 @@ jobs:
             @{
               Name = 'CLU VIEW 2.0.6'
               File = 'CLU_VIEW_2.0.6_x64-setup.exe'
+              Referer = 'https://mr-clu.com/cluview'
               Url = 'https://downloads.mr-clu.com/CLU_VIEW_2.0.6_x64-setup.exe'
               Kind = 'EXE'
               Sha256 = ''
@@ -155,6 +156,7 @@ jobs:
             @{
               Name = 'VU1 Dial Controller 1.5.0'
               File = 'VU1_Dial_Controller_Setup_1.5.0.7z'
+              Referer = 'https://mr-clu.com/vu1'
               Url = 'https://downloads.mr-clu.com/VU1_Dial_Controller_Setup_1.5.0.7z'
               Kind = '7Z'
               Sha256 = ''
@@ -162,6 +164,7 @@ jobs:
             @{
               Name = 'Spec Card Generator 2.0.0'
               File = 'SPEC_CARD_2.0.0_x64-setup.zip'
+              Referer = 'https://mr-clu.com/speccard'
               Url = 'https://downloads.mr-clu.com/SPEC_CARD_2.0.0_x64-setup.zip'
               Kind = 'ZIP'
               Sha256 = ''
@@ -174,6 +177,18 @@ jobs:
           $report.Add('Downloads are statically inspected. No downloaded application or installer is launched.')
           $report.Add('')
 
+          $browserHeaders = @{
+            'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            'Accept' = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+            'Accept-Language' = 'en-US,en;q=0.9'
+          }
+          $webSession = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+          try {
+            Invoke-WebRequest -Uri 'https://mr-clu.com/' -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+          } catch {
+            Write-Warning "Could not initialize Mr.Clu browser session: $($_.Exception.Message)"
+          }
+
           foreach ($target in $targets) {
             $folder = Join-Path $root ($target.Name -replace '[^A-Za-z0-9_-]', '-')
             $download = Join-Path $folder $target.File
@@ -182,7 +197,14 @@ jobs:
 
             $report.Add("## $($target.Name)")
             try {
-              Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900
+              if ($target.Referer) {
+                $headers = $browserHeaders.Clone()
+                $headers['Referer'] = $target.Referer
+                Invoke-WebRequest -Uri $target.Referer -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+                Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -WebSession $webSession -Headers $headers
+              } else {
+                Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900
+              }
               $hash = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
               $report.Add("- SHA-256: $hash")
               if ($target.Sha256 -and $hash -ne $target.Sha256) {
