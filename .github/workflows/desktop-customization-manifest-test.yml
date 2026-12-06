@@ -126,7 +126,7 @@ jobs:
             @{ Name='tilewall'; Exe='TileWall.exe'; Shortcut='TileWall' },
             @{ Name='fluxdesk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
             @{ Name='desktop-organizer'; Exe='DesktopOrganizer.App.exe'; Shortcut='DesktopOrganizer' },
-            @{ Name='transparentbar'; Exe='TransparentBar.exe'; Shortcut='TransparentBar' },
+            @{ Name='transparentbar'; Exe='transparentbar.exe'; Shortcut='TransparentBar' },
             @{ Name='glintbar'; Exe='GlintBar.exe'; Shortcut='GlintBar' },
             @{ Name='qidock'; Exe='QiDock.exe'; Shortcut='QiDock' },
             @{ Name='crystal-folders'; Exe='Crystal Folders.exe'; Shortcut='Crystal Folders' },
@@ -195,5 +195,13 @@ jobs:
             'desk-widgets', 'autumndeck'
           )
           foreach ($name in $names) {
-            scoop uninstall $name 2>&1 | Write-Host
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; the runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for $name: $($_.Exception.Message); the runner is ephemeral."
+            }
           }
