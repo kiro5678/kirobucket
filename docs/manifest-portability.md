@@ -247,9 +247,9 @@
 | Classification | Manifests | Meaning |
 | --- | ---: | --- |
 | Portable | 1563 | Scoop extracts the app into its managed directory without running vendor setup; user data and per-user actions performed by the app at runtime do not change this class. |
-| Nonportable | 10 | The manifest runs vendor setup or installs required system components, or the app requires executable/runtime payloads outside Scoop-managed paths. |
+| Nonportable | 11 | The manifest runs vendor setup or installs required system components, or the app requires executable/runtime payloads outside Scoop-managed paths. |
 | Review | 103 | Portability checks or supporting evidence are still outstanding. |
-| **Total** | **1676** | **All current JSON manifests in bucket/.** |
+| **Total** | **1677** | **All current JSON manifests in bucket/.** |
 <!-- KIROBUCKET-PORTABILITY-SUMMARY-END -->
 
 <!-- KIROBUCKET-INSTALLER-TYPE-TABLE-START -->
@@ -330,10 +330,10 @@ This table lists only manifests classified as Portable, grouped by installer/pac
 
 This table lists only manifests classified as Nonportable, grouped by installer/package type.
 
-| Nonportable manifests (10) | Installer Type |
+| Nonportable manifests (11) | Installer Type |
 | --- | --- |
 | [llplayer](../bucket/llplayer.json) | 7Z archive |
-| [oo-bluecon](../bucket/oo-bluecon.json), [protonsearch](../bucket/protonsearch.json), [winrust-np](../bucket/winrust-np.json) | EXE |
+| [deskora](../bucket/deskora.json), [oo-bluecon](../bucket/oo-bluecon.json), [protonsearch](../bucket/protonsearch.json), [winrust-np](../bucket/winrust-np.json) | EXE |
 | [disk-activity-monitor](../bucket/disk-activity-monitor.json), [diskdrift](../bucket/diskdrift.json), [flowcat-windows](../bucket/flowcat-windows.json) | Inno |
 | [fibratus](../bucket/fibratus.json) | MSI installer/package |
 | [bean-network-tester](../bucket/bean-network-tester.json), [better-windows-services](../bucket/better-windows-services.json) | ZIP archive |
@@ -446,6 +446,7 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 ### Desktop icon organizers (2026-11-14)
 
 
+- [deskora](../bucket/deskora.json) — **Nonportable (vendor EXE installer; engine unconfirmed)**: the official v1.1.3.7 setup is a protected PE64 executable. Static inspection and 7-Zip extraction did not establish a portable application payload or conclusively identify the installer engine. The manifest runs the vendor setup interactively and uses the registered Windows uninstall command; no silent switches or portable extraction are assumed.
 
 - [pickets](../bucket/pickets.json) — **Portable**: uses the official single-file, self-contained Windows x64 executable without running setup. Layouts and logs remain under `%APPDATA%\Pickets`.
 

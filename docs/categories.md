@@ -45,10 +45,10 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 124 | [View](#windows-customization) |
+| Windows Customization | 125 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1367**
+**Total unique categorized manifests: 1368**
 
 
 ## Android & Device Tools
@@ -1402,6 +1402,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [desk-engine](../bucket/desk-engine.json) | 5.1.1 | 64bit: 70.9 MiB | 2026-09-25 | Lightweight Windows desktop overlay utility for displaying GIFs, images, and videos directly on the desktop. | [Homepage](https://github.com/RAF-02/Desk-Engine) |
 | [desk-widgets](../bucket/desk-widgets.json) | 1.10.2 | — | 2026-12-05 | Lightweight desktop widgets for Windows with a community widget gallery. | [Homepage](https://github.com/whoissaaif/desk-widgets) |
 | [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
+| [deskora](../bucket/deskora.json) | 1.1.3.7 | 3.7 MiB | 2026-10-19 | Desktop organizer for automatic file categorization, NTFS file and content search, and installed-software management. | [Homepage](https://www.deskora.de/en/) |
 | [desktop-organizer](../bucket/desktop-organizer.json) | 0.5.0 | — | 2026-11-22 | Desktop icon organizer with collapsible groups, native Explorer icons, and auto-sorting rules. | [Homepage](https://github.com/saintose1/DesktopOrganizer) |
 | [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
 | [desktopmagic](../bucket/desktopmagic.json) | 1.4.0.0 | 24.3 MiB | 2026-10-06 | Windows desktop widget platform with customizable layouts and plugin support. | [Homepage](https://github.com/Stone-Red-Code/DesktopMagic) |
