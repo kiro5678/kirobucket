@@ -9,6 +9,7 @@ on:
       - "scripts/*.ps1"
       - "scripts/**/*.ps1"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/pull_request.yml"
       - "docs/**"
   workflow_dispatch:
 
