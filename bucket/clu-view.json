@@ -14,13 +14,14 @@
     ],
     "checkver": {
         "url": "https://mr-clu.com/cluview",
-        "regex": "v([\\d.]+)\\s*•\\s*FREE"
+        "regex": "WINDOWS 10/11[\\s\\S]{0,100}?v([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://downloads.mr-clu.com/CLU_VIEW_$version_x64-setup.exe#/dl.7z"
     },
     "notes": [
         "The vendor download host returned HTTP 403 to Scoop during package inspection. The SHA-256 above was calculated from the successfully retrieved package; no publisher checksum was found.",
-        "Scoop extracts the NSIS payload instead of running the vendor setup. The included PawnIO driver installer is not run automatically; install it manually only when needed. .NET Framework 4.8+ is required for hardware sensor access."
+        "Scoop extracts the NSIS payload instead of running the vendor setup. The included PawnIO driver installer is not run automatically; install it manually only when needed. .NET Framework 4.8+ is required for hardware sensor access.",
+        "CLU VIEW has an in-app updater; use Scoop to manage updates for this installation."
     ]
 }
