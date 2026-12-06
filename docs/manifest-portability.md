@@ -4,6 +4,17 @@
 
 ## Runtime behaviour checks
 
+### Lightspark 0.10.0 — CPack NSIS installer
+
+- The latest stable upstream release inspected is 0.10.0, published on 2026-10-18. The newer `latest` release is marked prerelease and is not selected. The official Windows x64 asset is `Lightspark-v0.10.0-Installer-win64.exe` (46,985,550 bytes); GitHub publishes SHA-256 `2190a191a81e4e1f131a461db6e7825ed4662c0fa54bc0c14600943152d87077`.
+- The upstream release workflow builds the Windows package with CMake/CPack and NSIS. On Windows, CMake installs `lightspark.exe`, the NPAPI plugin `nplightsparkplugin.dll`, the PPAPI plugin `pepflashplayer.dll`, and runtime dependencies into the installer directory. `CPACK_PACKAGE_EXECUTABLES` declares the Lightspark Start Menu application.
+- The NSIS setup writes the NPAPI registration to `HKCU\Software\MozillaPlugins\@lightspark.github.com/Lightspark;version=1`. Its CPack uninstall command attempts to delete the corresponding key under HKLM instead. The Scoop uninstaller runs the official NSIS uninstaller, then removes the HKCU key only if its `Path` value still points to this Scoop version.
+- The manifest directs the NSIS setup to `$dir`, exposes `lightspark.exe` as a Scoop command, and creates a Scoop Start Menu shortcut. This remains Nonportable because it runs vendor setup and changes browser-plugin registration; placing the files in the Scoop directory does not make it an archive extraction.
+- The upstream README states that current Firefox and Chromium versions no longer support Flash plugins. The standalone SWF player remains the primary Windows use case; legacy plugin support requires a compatible browser.
+- Scope: release metadata, Windows release workflow, CMake install targets, CPack NSIS registration/uninstall commands, plugin names, and LGPL-3.0-or-later license were inspected. GitHub's published asset digest is used. The dedicated Windows Scoop workflow checks actual install, payload paths, plugin registration, shortcut creation, uninstall cleanup, and the registration workaround.
+- Evidence: [manifest](../bucket/lightspark.json), [0.10.0 release](https://github.com/lightspark/lightspark/releases/tag/0.10.0), [Windows release workflow](https://github.com/lightspark/lightspark/blob/master/.github/workflows/release.yaml), [CPack and NSIS configuration](https://github.com/lightspark/lightspark/blob/master/CMakeLists.txt), [Windows plugin install targets](https://github.com/lightspark/lightspark/blob/master/src/CMakeLists.txt), and [upstream README](https://github.com/lightspark/lightspark/blob/master/README.md).
+
+
 ### OpenActi 1.0.0 — NSIS payload extraction and Scoop lifecycle
 
 - The official Windows stable update API reports version 1.0.0, build 1.0.0.14, x86_64, minimum Windows build 17763, package size 125,230,080 bytes, and SHA-256 `2285a9c7864fbcdbaf36cb3045f158ac585d0cee1965cf4e4ec1b6bb730dc1d7`. The API's `redirect=false` response provides the version and digest; `redirect=true` redirects to the official Windows package.

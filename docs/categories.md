@@ -632,6 +632,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [kairos](../bucket/kairos.json) | 1.1.2 | 64bit: 103.8 MiB | 2026-10-24 | Instant replay, game recording and clip editing for Windows games. | [Homepage](https://github.com/BasilForge/Kairos) |
 
 | [kando](../bucket/kando.json) | 0.12.0 | 64bit: 12.2 MiB / arm64: 10.9 MiB | 2026-11-11 | Learn languages from videos with local speech transcription and bilingual subtitles. | [Homepage](https://github.com/yldm-tech/Kando) |
+| [lightspark](../bucket/lightspark.json) | 0.10.0 | 64bit: 44.8 MiB | 2026-10-18 | Open-source Flash player for SWF files, with a standalone desktop player and legacy browser plugins. | [Homepage](https://github.com/lightspark/lightspark) |
 | [llplayer](../bucket/llplayer.json) | 0.3.0 | 64bit: 202.9 MiB | 2026-04-19 | Media player for language learning with dual subtitles, AI-generated subtitles, and real-time translation. | [Homepage](https://llplayer.com) |
 | [softwareok-lauschangriff](../bucket/softwareok-lauschangriff.json) | 2.51 | 64bit: 141.0 KiB | 2021-05-15 | Portable utility from SoftwareOK. | [Homepage](https://www.softwareok.com/?Download=LauschAngriff) |
 | [pake-lizhi](../bucket/pake-lizhi.json) | 3.18.0 | 64bit: 3.9 MiB | 2026-11-04 | Pake-generated desktop wrapper for LiZhi. | [Homepage](https://lizhi.dengdengju.com/?from=pake) |

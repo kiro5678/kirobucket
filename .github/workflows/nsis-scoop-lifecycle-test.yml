@@ -1,0 +1,151 @@
+name: NSIS Scoop Lifecycle Test - ProtonSearch and Lightspark
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/protonsearch.json"
+      - "bucket/lightspark.json"
+      - ".github/workflows/nsis-scoop-lifecycle-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsis-scoop-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lifecycle:
+    name: Install, verify, and uninstall both NSIS manifests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-nsis-lifecycle'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'))) {
+            throw 'Scoop installation did not produce the official checkver script.'
+          }
+
+      - name: Check, install, verify, and uninstall ProtonSearch and Lightspark
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+
+          foreach ($appName in @('protonsearch', 'lightspark')) {
+            Write-Host ''
+            Write-Host "============================================================"
+            Write-Host "Testing $appName"
+            Write-Host "============================================================"
+
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\" + $appName + ".json")
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            & $checkver -App $manifestPath -ThrowError
+            if ($LASTEXITCODE -ne 0) { throw "Checkver failed for $appName." }
+
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $appName (exit code $LASTEXITCODE)." }
+
+            $appRoot = Join-Path $env:SCOOP ("apps\" + $appName)
+            $versionDir = Join-Path $appRoot ([string]$manifest.version)
+            $currentDir = Join-Path $appRoot 'current'
+            if (-not (Test-Path -LiteralPath $currentDir -PathType Container)) {
+              throw "Scoop current directory is missing for $appName: $currentDir"
+            }
+            if (-not (Test-Path -LiteralPath $versionDir -PathType Container)) {
+              throw "Scoop version directory is missing for $appName: $versionDir"
+            }
+
+            if ($appName -eq 'protonsearch') {
+              $appExe = Join-Path $versionDir 'ProtonSearch.exe'
+              if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
+                throw "ProtonSearch main executable is missing: $appExe"
+              }
+              $uninstaller = Get-ChildItem -LiteralPath $versionDir -File |
+                Where-Object { $_.Name -match '(?i)^uninstall.*\.exe$' } |
+                Select-Object -First 1
+              if (-not $uninstaller) { throw 'ProtonSearch Tauri NSIS uninstaller is missing.' }
+
+              $profileDir = Join-Path $env:APPDATA 'protonsearch\v2'
+              New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+              $profileMarker = Join-Path $profileDir 'kirobucket-uninstall-retention-test.txt'
+              Set-Content -LiteralPath $profileMarker -Value 'keep-v2-data' -Encoding utf8
+              Write-Host 'PASS: ProtonSearch executable and uninstaller verified.'
+            }
+            elseif ($appName -eq 'lightspark') {
+              $appExe = Join-Path $versionDir 'lightspark.exe'
+              $npapiPlugin = Join-Path $versionDir 'nplightsparkplugin.dll'
+              $ppapiPlugin = Join-Path $versionDir 'pepflashplayer.dll'
+              foreach ($required in @($appExe, $npapiPlugin, $ppapiPlugin)) {
+                if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
+                  throw "Lightspark package file is missing: $required"
+                }
+              }
+
+              $registryKey = 'Registry::HKEY_CURRENT_USER\Software\MozillaPlugins\@lightspark.github.com/Lightspark;version=1'
+              if (-not (Test-Path -LiteralPath $registryKey)) {
+                throw 'Lightspark installer did not create its documented HKCU MozillaPlugins registration.'
+              }
+              $registeredPath = [string](Get-ItemProperty -LiteralPath $registryKey -Name Path -ErrorAction Stop).Path
+              $registeredPath = [regex]::Replace($registeredPath, '\\{2,}', '\')
+              $registeredFullPath = [System.IO.Path]::GetFullPath($registeredPath)
+              $expectedPluginPath = [System.IO.Path]::GetFullPath($npapiPlugin)
+              if ($registeredFullPath -ine $expectedPluginPath) {
+                throw "Lightspark plugin registration points to '$registeredFullPath', expected '$expectedPluginPath'."
+              }
+
+              $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+              $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Lightspark.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+              if (-not $shortcut) { throw 'Scoop did not create the Lightspark Start Menu shortcut.' }
+              $shell = New-Object -ComObject WScript.Shell
+              $shortcutTarget = $shell.CreateShortcut($shortcut.FullName).TargetPath
+              if ([System.IO.Path]::GetFullPath($shortcutTarget) -ine [System.IO.Path]::GetFullPath($appExe)) {
+                throw "Lightspark shortcut target is unexpected: $shortcutTarget"
+              }
+              Write-Host 'PASS: Lightspark executable, NPAPI/PPAPI plugins, HKCU registration, and shortcut verified.'
+            }
+
+            scoop uninstall $appName
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $appName (exit code $LASTEXITCODE)." }
+            if (Test-Path -LiteralPath $currentDir) {
+              throw "Scoop current link remains after uninstall: $currentDir"
+            }
+
+            if ($appName -eq 'protonsearch') {
+              if (-not (Test-Path -LiteralPath $profileMarker -PathType Leaf)) {
+                throw 'ProtonSearch uninstall deleted user data under %APPDATA%\protonsearch\v2.'
+              }
+              Write-Host 'PASS: ProtonSearch uninstall retained v2 user data.'
+            }
+            elseif ($appName -eq 'lightspark') {
+              $registryKey = 'Registry::HKEY_CURRENT_USER\Software\MozillaPlugins\@lightspark.github.com/Lightspark;version=1'
+              if (Test-Path -LiteralPath $registryKey) {
+                throw 'Lightspark MozillaPlugins registration remained after Scoop uninstall.'
+              }
+              $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Lightspark.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+              if ($shortcut) { throw "Lightspark Scoop shortcut remains: $($shortcut.FullName)" }
+              Write-Host 'PASS: Lightspark uninstall removed the Scoop shortcut and HKCU plugin registration.'
+            }
+          }
+
+          Write-Host 'PASS: both NSIS applications completed Checkver, Scoop install, payload verification, and Scoop uninstall.'
