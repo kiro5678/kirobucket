@@ -79,8 +79,7 @@ jobs:
               File = 'TextFold-win-x64-setup.exe'
               Url = 'https://github.com/chenxiachan/textfold/releases/download/v0.10.50/TextFold-win-x64-setup.exe'
               Sha256 = 'ca0cac15e4a37f13ffca2406fd0b1bc0ccc0a94586fb5d5ea16a314675d37787'
-            }
-,
+            },
             @{
               Name = 'Driver Hub'
               File = 'Driver.Hub.Setup.1.4.5.exe'
