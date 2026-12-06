@@ -5,10 +5,10 @@
     "license": "MIT",
     "url": "https://github.com/Raflyf/TransparentBar/releases/download/v0.2.9/TransparentBar-windows-x64-v0.2.9.zip",
     "hash": "eba38d3f511c9e9fdb251fa710d5913e5010fb4d169d2fa2dedfe9c97db09661",
-    "bin": "TransparentBar.exe",
+    "bin": "transparentbar.exe",
     "shortcuts": [
         [
-            "TransparentBar.exe",
+            "transparentbar.exe",
             "TransparentBar"
         ]
     ],
@@ -20,5 +20,6 @@
         "hash": {
             "mode": "download"
         }
-    }
+    },
+    "extract_dir": "TransparentBar"
 }
