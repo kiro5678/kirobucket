@@ -1,13 +1,6 @@
 name: NSIS Scoop Lifecycle Test - ProtonSearch and Lightspark
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - "bucket/protonsearch.json"
-      - "bucket/lightspark.json"
-      - ".github/workflows/nsis-scoop-lifecycle-test.yml"
   workflow_dispatch:
 
 permissions:
