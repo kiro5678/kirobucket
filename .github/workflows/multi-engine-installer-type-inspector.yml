@@ -202,6 +202,11 @@ jobs:
               $expectedHash = [string]$architecture.hash
               if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') { throw 'TalkBar x64 SHA-256 must be a 64-character hexadecimal digest.' }
               if ($manifest.shortcuts[0][0] -ne 'TalkBar.exe') { throw 'TalkBar shortcut must target the extracted TalkBar.exe.' }
+            } elseif ($changedPaths -contains '.github/workflows/multi-engine-installer-type-inspector.yml') {
+              $targetProduct = 'Deskora'
+              $url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe'
+              $name = 'Deskora-1.1.3.7.exe'
+              $expectedHash = ''
             } else {
               throw 'Pull request does not modify a supported installer-inspection manifest.'
             }
