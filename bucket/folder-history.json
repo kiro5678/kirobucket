@@ -1,6 +1,6 @@
 {
     "version": "0.1.7",
-    "description": "Windows utility that keeps a history of folders opened in File Explorer.",
+    "description": "Windows folder-history desktop utility from GhostYak.",
     "homepage": "https://github.com/ghostyak/folder-history",
     "license": "Freeware",
     "architecture": {
