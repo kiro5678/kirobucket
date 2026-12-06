@@ -6,6 +6,14 @@ on:
       - master
     paths:
       - ".github/workflows/inspect-submitted-app-installers.yml"
+      - "bucket/driverhub.json"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/driverhub.json"
+      - ".github/workflows/inspect-submitted-app-installers.yml"
   workflow_dispatch:
 
 permissions:
@@ -71,6 +79,13 @@ jobs:
               File = 'TextFold-win-x64-setup.exe'
               Url = 'https://github.com/chenxiachan/textfold/releases/download/v0.10.50/TextFold-win-x64-setup.exe'
               Sha256 = 'ca0cac15e4a37f13ffca2406fd0b1bc0ccc0a94586fb5d5ea16a314675d37787'
+            }
+,
+            @{
+              Name = 'Driver Hub'
+              File = 'Driver.Hub.Setup.1.4.5.exe'
+              Url = 'https://github.com/aniketlab/DriverHub/releases/download/v1.4.5/Driver.Hub.Setup.1.4.5.exe'
+              Sha256 = '503d4c24fd94391c707c0fff9894ba1f77611ecd73ad12397af92eb9cf52d177'
             }
           )
 
