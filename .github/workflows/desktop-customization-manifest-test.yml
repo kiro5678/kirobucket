@@ -8,6 +8,12 @@ on:
     paths:
       - "bucket/autumndeck.json"
       - "bucket/desk-widgets.json"
+      - "bucket/floating-clock.json"
+      - "bucket/tui-clock.json"
+      - "bucket/win-widget-time.json"
+      - "bucket/windotra.json"
+      - "bucket/desktop-clock.json"
+      - "bucket/deskwidgets.json"
       - "bucket/glassdesk.json"
       - "bucket/maktaby.json"
       - "bucket/openanima.json"
@@ -64,7 +70,8 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'windynamicdesktop', 'taskbarx'
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx',
+            'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock', 'deskwidgets'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
@@ -101,7 +108,8 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'windynamicdesktop', 'taskbarx'
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx',
+            'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock', 'deskwidgets'
           )
           foreach ($name in $names) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -119,6 +127,12 @@ jobs:
           $checks = @(
             @{ Name='autumndeck'; Exe='AutumnDeck.exe'; Shortcut='AutumnDeck' },
             @{ Name='desk-widgets'; Exe='DeskWidgets.exe'; Shortcut='Desk Widgets' },
+            @{ Name='floating-clock'; Exe='DesktopClock.exe'; Shortcut='Floating Clock' },
+            @{ Name='tui-clock'; Exe='TUI-CLOCK.exe'; Shortcut='TUI-CLOCK' },
+            @{ Name='win-widget-time'; Exe='WinWidgetTime.exe'; Shortcut='WinWidgetTime' },
+            @{ Name='windotra'; Exe='WinDotra.exe'; Shortcut='WinDotra' },
+            @{ Name='desktop-clock'; Exe='DesktopClock.exe'; Shortcut='DesktopClock' },
+            @{ Name='deskwidgets'; Exe='DeskWidgets.exe'; Shortcut='DeskWidgets' },
             @{ Name='glassdesk'; Exe='GlassDesk.exe'; Shortcut='GlassDesk' },
             @{ Name='maktaby'; Exe='Maktaby.exe'; Shortcut='Maktaby' },
             @{ Name='openanima'; Exe='OpenAnima.exe'; Shortcut='OpenAnima' },
@@ -178,7 +192,7 @@ jobs:
           @(
             '# Desktop customization Scoop install test'
             ''
-            '- checkver and forced autoupdate were run for all 21 manifests.'
+            '- checkver and forced autoupdate were run for all 27 manifests.'
             '- Scoop downloaded and verified each SHA-256 hash.'
             '- Scoop extracted ZIP, MSI, and Inno Setup packages without executing installers.'
             '- Executable files and Start Menu shortcuts were verified.'
@@ -190,6 +204,7 @@ jobs:
         shell: pwsh
         run: |
           $names = @(
+            'deskwidgets', 'desktop-clock', 'windotra', 'win-widget-time', 'tui-clock', 'floating-clock',
             'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
             'desktopmagic', 'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
