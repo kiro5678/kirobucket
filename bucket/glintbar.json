@@ -3,9 +3,9 @@
     "description": "Widget dock and taskbar replacement for Windows 10 and 11.",
     "homepage": "https://github.com/candiesdoodle/glintbar",
     "license": "MIT",
-    "url": "https://github.com/candiesdoodle/glintbar/releases/download/v0.1.6/GlintBar_0.1.6_x64_en-US.msi#/dl.msi",
-    "hash": "527d15f32ba8f2ac442d5cdbe7b22ee837945d54c6fdba9b1886320c3fa205ee",
-    "bin": "glintbar.exe",
+    "url": "https://github.com/candiesdoodle/glintbar/releases/download/v0.1.6/GlintBar_0.1.6_x64-setup.exe#/dl.7z",
+    "hash": "bf987ef9e15c81805087134c5834193fb2a44a0625c733bfce8798e87527a49b",
+    "pre_install": "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\uninstall.exe\" -Recurse -Force -ErrorAction SilentlyContinue",
     "shortcuts": [
         [
             "glintbar.exe",
@@ -16,10 +16,10 @@
         "github": "https://github.com/candiesdoodle/glintbar"
     },
     "autoupdate": {
-        "url": "https://github.com/candiesdoodle/glintbar/releases/download/v$version/GlintBar_$version_x64_en-US.msi#/dl.msi",
+        "url": "https://github.com/candiesdoodle/glintbar/releases/download/v$version/GlintBar_$version_x64-setup.exe#/dl.7z",
         "hash": {
             "mode": "download"
         }
     },
-    "notes": "Uses the upstream MSI package extracted into the Scoop app directory; the application itself is not launched during installation."
+    "notes": "Uses the upstream Scoop-compatible NSIS package, extracted into the Scoop app directory. The setup program is not executed."
 }
