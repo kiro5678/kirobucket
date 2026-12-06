@@ -147,22 +147,22 @@ jobs:
             },
             @{
               Name = 'CLU VIEW 2.0.6'
-              File = 'CLU-View-2.0.6-Windows.exe'
-              Url = 'https://mr-clu.com/dl/cluview?btn=main'
+              File = 'CLU_VIEW_2.0.6_x64-setup.exe'
+              Url = 'https://downloads.mr-clu.com/CLU_VIEW_2.0.6_x64-setup.exe'
               Kind = 'EXE'
               Sha256 = ''
             },
             @{
               Name = 'VU1 Dial Controller 1.5.0'
-              File = 'VU1-Dial-Controller-1.5.0.7z'
-              Url = 'https://mr-clu.com/dl/vu1?btn=main'
+              File = 'VU1_Dial_Controller_Setup_1.5.0.7z'
+              Url = 'https://downloads.mr-clu.com/VU1_Dial_Controller_Setup_1.5.0.7z'
               Kind = '7Z'
               Sha256 = ''
             },
             @{
               Name = 'Spec Card Generator 2.0.0'
-              File = 'Spec-Card-Generator-2.0.0.zip'
-              Url = 'https://mr-clu.com/dl/speccard?btn=main'
+              File = 'SPEC_CARD_2.0.0_x64-setup.zip'
+              Url = 'https://downloads.mr-clu.com/SPEC_CARD_2.0.0_x64-setup.zip'
               Kind = 'ZIP'
               Sha256 = ''
             }
