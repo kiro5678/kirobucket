@@ -38,7 +38,7 @@
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 36 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 83 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
@@ -48,7 +48,7 @@
 | Windows Customization | 124 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1364**
+**Total unique categorized manifests: 1367**
 
 
 ## Android & Device Tools
@@ -1308,6 +1308,10 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [sysinternals](../bucket/sysinternals.json) | 2026.11.05 | — | 2026-11-05 | One Scoop app containing the Sysinternals Suite, Ctrl2Cap, RootkitRevealer, and 64-bit/ARM64 PortMon. | [Homepage](https://learn.microsoft.com/sysinternals/downloads/) |
 | [oo-deskinfo](../bucket/oo-deskinfo.json) | 2.0.1033 | 64bit: 76.3 MiB | 2026-01-28 | Portable desktop system information overlay and resource monitor. | [Homepage](https://www.oo-software.com/en/oodeskinfo) |
 | [whatsmyspeed](../bucket/whatsmyspeed.json) | 1.0.0 | 64bit: 3.2 MiB | 2026-11-27 | Live upload/download speed monitor and speed test for the Windows taskbar. | [Homepage](https://github.com/theshubh77/WhatsMySpeed) |
+
+| [clu-view](../bucket/clu-view.json) | 2.0.6 | — | 2026-11-17 | Customizable Windows hardware sensor dashboard for secondary displays and USB panels. | [Homepage](https://mr-clu.com/cluview) |
+| [spec-card-generator](../bucket/spec-card-generator.json) | 2.0.0 | — | 2026-09-10 | Detects PC hardware specifications and creates themed, shareable specification cards. | [Homepage](https://mr-clu.com/speccard) |
+| [vu1-dial-controller](../bucket/vu1-dial-controller.json) | 1.5.0 | — | — | Control software for Streacom VU1 dials with hardware monitoring, audio visualisation, RGB lighting, and custom dial faces. | [Homepage](https://mr-clu.com/vu1) |
 
 ## Text-to-Speech (TTS)
 
