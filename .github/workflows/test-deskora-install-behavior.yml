@@ -1,0 +1,121 @@
+name: Test Deskora install behavior in an isolated runner
+
+on:
+  push:
+    branches:
+      - add-ghostyak-mrclu-desktop-tools
+    paths:
+      - ".github/workflows/test-deskora-install-behavior.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and verify official Deskora release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe'
+          $expectedHash = 'acc98c3b33d134a929ebf36480c7bf4821f3c180162f3a78b77dcfbee4ea0877'
+          $work = Join-Path $env:RUNNER_TEMP 'deskora-install-behavior'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          $file = Join-Path $work 'Deskora-1.1.3.7.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $expectedHash) { throw "Deskora SHA-256 mismatch: $hash" }
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          if ($signature.Status -ne 'Valid') { throw "Deskora Authenticode signature is not valid: $($signature.Status)" }
+          Write-Host "Deskora SHA-256: $hash"
+          Write-Host "Deskora signer: $($signature.SignerCertificate.Subject)"
+          "DESKORA_FILE=$file" >> $env:GITHUB_ENV
+          "DESKORA_HASH=$hash" >> $env:GITHUB_ENV
+          "DESKORA_SIGNER=$($signature.SignerCertificate.Subject)" >> $env:GITHUB_ENV
+
+      - name: Record pre-launch state
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paths = @(
+            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )
+          $before = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -match '(?i)Deskora' } |
+            Select-Object DisplayName,DisplayVersion,InstallLocation,UninstallString,QuietUninstallString)
+          $before | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'deskora-install-behavior\before.json') -Encoding utf8
+          Write-Host "Existing Deskora uninstall records: $($before.Count)"
+
+      - name: Launch Deskora in the disposable runner and observe its behavior
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = $env:DESKORA_FILE
+          $beforeIds = @(Get-Process -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+          $startedAt = Get-Date
+          $process = Start-Process -FilePath $file -PassThru
+          Write-Host "Started process ID: $($process.Id)"
+          Start-Sleep -Seconds 20
+          $process.Refresh()
+          $stillRunning = -not $process.HasExited
+          Write-Host "Original process still running: $stillRunning"
+          if ($stillRunning) {
+            Write-Host "Process name: $($process.ProcessName)"
+            Write-Host "Main window title: $($process.MainWindowTitle)"
+            Write-Host "Main window handle: $($process.MainWindowHandle)"
+          } else {
+            Write-Host "Original process exit code: $($process.ExitCode)"
+          }
+
+          $deskoraProcesses = @(Get-CimInstance Win32_Process |
+            Where-Object { $_.Name -match '(?i)deskora' } |
+            Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine)
+          Write-Host 'Deskora-related processes:'
+          $deskoraProcesses | Format-List | Out-String | Write-Host
+
+          $paths = @(
+            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )
+          $after = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -match '(?i)Deskora' } |
+            Select-Object DisplayName,DisplayVersion,InstallLocation,UninstallString,QuietUninstallString)
+          Write-Host 'Deskora uninstall registry records after launch:'
+          $after | Format-List | Out-String | Write-Host
+          $after | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'deskora-install-behavior\after.json') -Encoding utf8
+          $deskoraProcesses | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'deskora-install-behavior\processes.json') -Encoding utf8
+
+          if ($stillRunning) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            Write-Host 'Stopped the observed process after collecting evidence.'
+          }
+          foreach ($candidate in $deskoraProcesses) {
+            Stop-Process -Id $candidate.ProcessId -Force -ErrorAction SilentlyContinue
+          }
+
+          @(
+            '# Deskora install behavior'
+            ''
+            "- Original process still running after 20 seconds: $stillRunning"
+            "- Original process exit code: $(if ($process.HasExited) { $process.ExitCode } else { 'still running, terminated after inspection' })"
+            "- Deskora related processes: $($deskoraProcesses.Count)"
+            "- Deskora uninstall registry entries after launch: $($after.Count)"
+            "- Official SHA-256: $env:DESKORA_HASH"
+            "- Authenticode signer: $env:DESKORA_SIGNER"
+            ''
+            'The executable ran only inside an isolated Windows Actions runner.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload install behavior evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deskora-install-behavior
+          path: ${{ runner.temp }}/deskora-install-behavior/*.json
+          if-no-files-found: ignore
