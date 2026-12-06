@@ -10,7 +10,7 @@ on:
       - "bucket/grouptasker-ganron007.json"
       - "bucket/appstack-cristiancastineiras.json"
       - "bucket/appgroup.json"
-      - "bucket/taskbar-groups-tjackenpacken.json"
+      - "bucket/taskbar-groups.json"
       - "bucket/taskbar-groups-fluent-mun1to.json"
       - ".github/workflows/taskbar-launchers-scoop-test.yml"
 
@@ -59,7 +59,7 @@ jobs:
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
-            'taskbar-groups-tjackenpacken',
+            'taskbar-groups',
             'taskbar-groups-fluent-mun1to'
           )
           foreach ($name in $names) {
@@ -105,7 +105,7 @@ jobs:
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
-            'taskbar-groups-tjackenpacken',
+            'taskbar-groups',
             'taskbar-groups-fluent-mun1to'
           )
           foreach ($name in $names) {
@@ -123,7 +123,7 @@ jobs:
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
-            'taskbar-groups-tjackenpacken',
+            'taskbar-groups',
             'taskbar-groups-fluent-mun1to'
           )
           foreach ($name in $names) {
@@ -142,7 +142,7 @@ jobs:
             @{ App = 'grouptasker-ganron007'; Exe = 'GroupTasker.App.exe'; Shortcut = 'GroupTasker.lnk' },
             @{ App = 'appstack-cristiancastineiras'; Exe = 'AppStackClassic-portable.exe'; Shortcut = 'AppStack.lnk' },
             @{ App = 'appgroup'; Exe = 'AppGroup.exe'; Shortcut = 'AppGroup.lnk' },
-            @{ App = 'taskbar-groups-tjackenpacken'; Exe = 'TaskbarGroups.exe'; Shortcut = 'Taskbar Groups.lnk' },
+            @{ App = 'taskbar-groups'; Exe = 'TaskbarGroups.exe'; Shortcut = 'Taskbar Groups.lnk' },
             @{ App = 'taskbar-groups-fluent-mun1to'; Exe = 'TaskbarGroups.App.exe'; Shortcut = 'Taskbar Groups Fluent.lnk' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
@@ -165,7 +165,7 @@ jobs:
             @{ App = 'grouptasker-ganron007'; Paths = @('config','shortcut') },
             @{ App = 'appstack-cristiancastineiras'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
-            @{ App = 'taskbar-groups-tjackenpacken'; Paths = @('config','Shortcuts','JITComp') }
+            @{ App = 'taskbar-groups'; Paths = @('config','Shortcuts','JITComp') }
           )
           foreach ($check in $persistChecks) {
             foreach ($relative in $check.Paths) {
@@ -212,7 +212,7 @@ jobs:
             @{ App = 'grouptasker-ganron007'; Paths = @('config','shortcut') },
             @{ App = 'appstack-cristiancastineiras'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
-            @{ App = 'taskbar-groups-tjackenpacken'; Paths = @('config','Shortcuts','JITComp') }
+            @{ App = 'taskbar-groups'; Paths = @('config','Shortcuts','JITComp') }
           )
           foreach ($check in $persistChecks) {
             foreach ($relative in $check.Paths) {
@@ -228,7 +228,7 @@ jobs:
             'grouptasker-ganron007',
             'appstack-cristiancastineiras',
             'appgroup',
-            'taskbar-groups-tjackenpacken',
+            'taskbar-groups',
             'taskbar-groups-fluent-mun1to'
           )) {
             scoop uninstall $name
