@@ -136,7 +136,7 @@ jobs:
             Write-Host "PASS: $name declares SHA-256 hash(es): $($hashes -join ', ')"
           }
           Write-Host 'The following Scoop install step verifies each downloaded release against these declared hashes; the test does not rewrite manifest hashes.'
-          
+
       - name: Validate checkver for each manifest
         shell: pwsh
         env:
