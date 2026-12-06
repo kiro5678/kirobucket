@@ -11,6 +11,16 @@ on:
       - "bucket/kernel-mindzy007.json"
       - "bucket/winisland-rheme18.json"
       - ".github/workflows/scoop-install-test-desktop-apps.yml"
+      - "bucket/ctrlz.json"
+      - "bucket/driverhub.json"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/ctrlz.json"
+      - "bucket/driverhub.json"
+      - ".github/workflows/scoop-install-test-desktop-apps.yml"
   workflow_dispatch:
 
 permissions:
@@ -46,7 +56,13 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-desktop-apps-test'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18')
+          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub')
+          $sourceBucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('ctrlz', 'driverhub')) {
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver $name $sourceBucket -ForceUpdate -ThrowError
+          }
           foreach ($name in $manifestNames) {
             $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
@@ -75,7 +91,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18')) {
+          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub')) {
             Write-Host "Installing $name"
             scoop install $name
             if ($LASTEXITCODE -ne 0) {
@@ -93,20 +109,49 @@ jobs:
             @{ Name = 'StellarHub'; App = 'stellarhub'; RelativeExe = 'StellarHub.exe'; Shortcut = 'StellarHub.lnk' },
             @{ Name = 'LiteChat'; App = 'litechat'; RelativeExe = 'litechat.exe'; Shortcut = 'LiteChat.lnk' },
             @{ Name = 'Kernel'; App = 'kernel-mindzy007'; RelativeExe = 'Kernel.exe'; Shortcut = 'Kernel.lnk' },
-            @{ Name = 'WinIsland (rheme18)'; App = 'winisland-rheme18'; RelativeExe = 'WinIsland.exe'; Shortcut = 'WinIsland (rheme18).lnk' }
+            @{ Name = 'WinIsland (rheme18)'; App = 'winisland-rheme18'; RelativeExe = 'WinIsland.exe'; Shortcut = 'WinIsland (rheme18).lnk' },
+            @{ Name = 'CTRL+Z'; App = 'ctrlz'; Manifest = 'ctrlz'; RequiredFiles = @('portable.flag'); },
+            @{ Name = 'Driver Hub'; App = 'driverhub'; Manifest = 'driverhub'; RequiredFiles = @('resources\app.asar') }
           )
 
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shell = New-Object -ComObject WScript.Shell
           foreach ($check in $checks) {
             $appDir = Join-Path $apps "$($check.App)\current"
-            $exe = Join-Path $appDir $check.RelativeExe
+            $relativeExe = [string]$check.RelativeExe
+            $shortcutName = [string]$check.Shortcut
+            if ($check.ContainsKey('Manifest')) {
+              $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($check.Manifest).json"
+              $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+              if ($manifest.bin -is [string]) {
+                $relativeExe = [string]$manifest.bin
+              } elseif ($manifest.bin.Count -gt 0) {
+                $relativeExe = [string]$manifest.bin[0]
+              } else {
+                throw "$($check.Name) manifest does not declare a bin executable."
+              }
+              if ($manifest.shortcuts.Count -gt 0) {
+                $shortcutName = [string]$manifest.shortcuts[0][1] + '.lnk'
+              } else {
+                throw "$($check.Name) manifest does not declare a shortcut."
+              }
+            }
+            $exe = Join-Path $appDir $relativeExe
             if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
               throw "$($check.Name) executable is missing after installation: $exe"
             }
             Write-Host "PASS: $($check.Name) executable extracted to $exe"
 
-            $shortcut = Get-ChildItem -LiteralPath $programs -Filter $check.Shortcut -File -Recurse -ErrorAction SilentlyContinue |
+            if ($check.ContainsKey('RequiredFiles')) {
+              foreach ($requiredFile in $check.RequiredFiles) {
+                $requiredPath = Join-Path $appDir $requiredFile
+                if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+                  throw "$($check.Name) required payload file is missing: $requiredPath"
+                }
+              }
+            }
+
+            $shortcut = Get-ChildItem -LiteralPath $programs -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue |
               Select-Object -First 1
             if ($null -eq $shortcut) {
               throw "$($check.Name) Start Menu shortcut is missing: $($check.Shortcut)"
@@ -148,10 +193,19 @@ jobs:
           $stellarPersist = Join-Path $env:SCOOP 'persist\stellarhub\Data'
           Assert-Junction -Name 'StellarHub portable Data' -Path $stellarData -Target $stellarPersist
 
+          $ctrlzAppDir = Join-Path $env:SCOOP 'apps\ctrlz\current'
+          $ctrlzData = Join-Path $ctrlzAppDir 'Data'
+          $ctrlzPersist = Join-Path $env:SCOOP 'persist\ctrlz\Data'
+          Assert-Junction -Name 'CTRL+Z portable Data' -Path $ctrlzData -Target $ctrlzPersist
+          if (-not (Test-Path -LiteralPath (Join-Path $ctrlzAppDir 'portable.flag') -PathType Leaf)) {
+            throw 'CTRL+Z portable.flag was not created beside its executable.'
+          }
+
           $markers = @(
             @{ Name = 'StackDock'; Target = $stackPersist; Link = $stackLocal },
             @{ Name = 'LiteChat'; Target = $litePersist; Link = $liteLocal },
-            @{ Name = 'StellarHub'; Target = $stellarPersist; Link = $stellarData }
+            @{ Name = 'StellarHub'; Target = $stellarPersist; Link = $stellarData },
+            @{ Name = 'CTRL+Z'; Target = $ctrlzPersist; Link = $ctrlzData }
           )
           foreach ($marker in $markers) {
             $file = Join-Path $marker.Target 'kirobucket-persist-test.txt'
@@ -166,7 +220,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18')) {
+          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub')) {
             Write-Host "Uninstalling $name"
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) {
@@ -190,7 +244,8 @@ jobs:
           foreach ($marker in @(
             (Join-Path $env:SCOOP 'persist\stack-dock\profile\kirobucket-persist-test.txt'),
             (Join-Path $env:SCOOP 'persist\litechat\profile\kirobucket-persist-test.txt'),
-            (Join-Path $env:SCOOP 'persist\stellarhub\Data\kirobucket-persist-test.txt')
+            (Join-Path $env:SCOOP 'persist\stellarhub\Data\kirobucket-persist-test.txt'),
+            (Join-Path $env:SCOOP 'persist\ctrlz\Data\kirobucket-persist-test.txt')
           )) {
             if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
               throw "Scoop uninstall removed persistent user data: $marker"
