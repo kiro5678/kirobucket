@@ -116,35 +116,27 @@ jobs:
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
 
-      - name: Calculate release SHA-256 and prepare local test manifests
+      - name: Validate declared SHA-256 hashes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $ProgressPreference = 'SilentlyContinue'
-          $packages = @(
-            @{ Name = 'autumndeck'; Url = 'https://github.com/Shreyas123g/AutumnDeck/releases/download/v2.1.6/AutumnDeck-2.1.6-Portable.zip' }
-            @{ Name = 'plugged'; Url = 'https://github.com/TriptoAfsin/plugged/releases/download/v0.8.3/Plugged_0.8.3_x64_portable.zip' }
-            @{ Name = 'notpad'; Url = 'https://github.com/IMakeCoolShit/NotPad/releases/download/v1.0.1/NotPad-1.0.1-setup.exe' }
-            @{ Name = 'opentodo'; Url = 'https://github.com/OpenTodoApp/OpenTodo/releases/download/v1.13.3/opentodo-windows-amd64.exe' }
-            @{ Name = 'easy-notch'; Url = 'https://github.com/danny19862025/easy-notch/releases/download/v0.2.4/EasyNotch.exe' }
-            @{ Name = 'prism-monitor'; Url = 'https://github.com/danny19862025/prism-monitor/releases/download/v1.1.0/PrismMonitor-windows.zip' }
-            @{ Name = 'orbit-file-manager'; Url = 'https://github.com/danny19862025/orbit-file-manager/releases/download/v1.0.3/Orbit-1.0.3-win-x64.zip' }
-            @{ Name = 'still-clock'; Url = 'https://github.com/danny19862025/still-clock/releases/download/v2.7.0/Still-win-x64.zip' }
-          )
-          $downloadRoot = Join-Path $env:RUNNER_TEMP 'requested-scoop-release-hashes'
-          New-Item -ItemType Directory -Path $downloadRoot -Force | Out-Null
-          foreach ($package in $packages) {
-            $archive = Join-Path $downloadRoot (Split-Path $package.Url -Leaf)
-            Write-Host "Downloading official release asset for $($package.Name)"
-            Invoke-WebRequest -Uri $package.Url -OutFile $archive
-            $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-            Write-Host "SHA256-$($package.Name)=$hash"
-            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($package.Name).json"
+          foreach ($name in @('autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
-            $manifest.architecture['64bit'].hash = $hash
-            $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+            $hashes = @()
+            if ($manifest.hash) { $hashes += [string]$manifest.hash }
+            if ($manifest.architecture) {
+              foreach ($architecture in $manifest.architecture.Values) {
+                if ($architecture.hash) { $hashes += [string]$architecture.hash }
+              }
+            }
+            if (-not $hashes -or @($hashes | Where-Object { $_ -notmatch '^[a-fA-F0-9]{64}$' }).Count -gt 0) {
+              throw "Manifest $name must declare valid 64-character SHA-256 hashes."
+            }
+            Write-Host "PASS: $name declares SHA-256 hash(es): $($hashes -join ', ')"
           }
-
+          Write-Host 'The following Scoop install step verifies each downloaded release against these declared hashes; the test does not rewrite manifest hashes.'
+          
       - name: Validate checkver for each manifest
         shell: pwsh
         env:
