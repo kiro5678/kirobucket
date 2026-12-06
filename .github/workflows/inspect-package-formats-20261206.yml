@@ -36,9 +36,9 @@ jobs:
           New-Item -ItemType Directory -Path $root -Force | Out-Null
 
           $targets = @(
-            @{ Name = 'MrClu-CLU-View'; Url = 'https://mr-clu.com/dl/cluview?btn=main' },
-            @{ Name = 'MrClu-VU1'; Url = 'https://mr-clu.com/dl/vu1?btn=main' },
-            @{ Name = 'MrClu-Spec-Card'; Url = 'https://mr-clu.com/dl/speccard?btn=main' },
+            @{ Name = 'MrClu-CLU-View'; Url = 'https://mr-clu.com/dl/cluview?btn=main'; Referer = 'https://mr-clu.com/cluview' },
+            @{ Name = 'MrClu-VU1'; Url = 'https://mr-clu.com/dl/vu1?btn=main'; Referer = 'https://mr-clu.com/vu1' },
+            @{ Name = 'MrClu-Spec-Card'; Url = 'https://mr-clu.com/dl/speccard?btn=main'; Referer = 'https://mr-clu.com/speccard' },
             @{ Name = 'Deskora'; Url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe' },
             @{ Name = 'Ghostyak-Boxes-x64'; Url = 'https://github.com/ghostyak/boxes/releases/download/v0.4.6/GhostyakBoxes-0.4.6-x64-setup.exe' },
             @{ Name = 'Ghostyak-Notes-x64'; Url = 'https://github.com/ghostyak/notes/releases/download/v1.0.16/ghostyak-notes-1.0.16-x64-setup.exe' },
@@ -55,7 +55,7 @@ jobs:
             New-Item -ItemType Directory -Path $folder -Force | Out-Null
             $file = Join-Path $folder 'download.bin'
             try {
-              $response = Invoke-WebRequest -Uri $target.Url -OutFile $file -PassThru -MaximumRedirection 10 -TimeoutSec 1200 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
+              $headers = @{ 'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'; 'Accept' = '*/*' }`n              if ($target.Referer) { $headers['Referer'] = $target.Referer }`n              $response = Invoke-WebRequest -Uri $target.Url -OutFile $file -PassThru -MaximumRedirection 10 -TimeoutSec 1200 -Headers $headers
               $item = Get-Item -LiteralPath $file
               $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
               $uri = $target.Url
@@ -73,6 +73,15 @@ jobs:
               $listOutput = & $sevenZip l -slt $file 2>&1
               $listExit = $LASTEXITCODE
               Write-Host "7-Zip list exit code: $listExit"
+              if ($bytes.Length -ge 2 -and $bytes[0] -eq 0x4D -and $bytes[1] -eq 0x5A) {
+                $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+                $signature = Get-AuthenticodeSignature -FilePath $file
+                Write-Host "PE FileDescription: $($info.FileDescription)"
+                Write-Host "PE ProductName: $($info.ProductName)"
+                Write-Host "PE FileVersion: $($info.FileVersion)"
+                Write-Host "Authenticode: $($signature.Status) - $($signature.SignerCertificate.Subject)"
+              }
+
               if ($listExit -eq 0) {
                 $listOutput | Select-Object -First 100 | ForEach-Object { Write-Host $_ }
                 $extract = Join-Path $folder 'extracted'
