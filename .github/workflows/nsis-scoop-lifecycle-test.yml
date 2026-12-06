@@ -59,10 +59,10 @@ jobs:
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\" + $appName + ".json")
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
             & $checkver -App $manifestPath -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "Checkver failed for $appName." }
+            if (-not $?) { throw "Checkver failed for $appName." }
 
             scoop install $manifestPath
-            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $appName (exit code $LASTEXITCODE)." }
+            if (-not $?) { throw "Scoop install failed for $appName." }
 
             $appRoot = Join-Path $env:SCOOP ("apps\" + $appName)
             $versionDir = Join-Path $appRoot ([string]$manifest.version)
@@ -125,7 +125,7 @@ jobs:
             }
 
             scoop uninstall $appName
-            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $appName (exit code $LASTEXITCODE)." }
+            if (-not $?) { throw "Scoop uninstall failed for $appName." }
             if (Test-Path -LiteralPath $currentDir) {
               throw "Scoop current link remains after uninstall: $currentDir"
             }
