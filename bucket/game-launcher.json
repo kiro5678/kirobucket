@@ -6,6 +6,7 @@
     "url": "https://github.com/golimonkey/GameLauncher/releases/download/1.2.1/GameLauncher_1.2.1.zip",
     "hash": "06bcf1ae55f86078f348e0f97ec7cd013732849b322089acaca923ee7c004bdc",
     "persist": [
+        "config.ini",
         "Shortcuts",
         "PNGs"
     ],
