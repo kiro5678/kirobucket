@@ -110,7 +110,7 @@ jobs:
             @{ Name = 'LiteChat'; App = 'litechat'; RelativeExe = 'litechat.exe'; Shortcut = 'LiteChat.lnk' },
             @{ Name = 'Kernel'; App = 'kernel-mindzy007'; RelativeExe = 'Kernel.exe'; Shortcut = 'Kernel.lnk' },
             @{ Name = 'WinIsland (rheme18)'; App = 'winisland-rheme18'; RelativeExe = 'WinIsland.exe'; Shortcut = 'WinIsland (rheme18).lnk' },
-            @{ Name = 'CTRL+Z'; App = 'ctrlz'; Manifest = 'ctrlz'; RequiredFiles = @('portable.flag'); },
+            @{ Name = 'CTRL+Z'; App = 'ctrlz'; Manifest = 'ctrlz'; RequiredFiles = @('portable.flag') },
             @{ Name = 'Driver Hub'; App = 'driverhub'; Manifest = 'driverhub'; RequiredFiles = @('resources\app.asar') }
           )
 
@@ -154,7 +154,7 @@ jobs:
             $shortcut = Get-ChildItem -LiteralPath $programs -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue |
               Select-Object -First 1
             if ($null -eq $shortcut) {
-              throw "$($check.Name) Start Menu shortcut is missing: $($check.Shortcut)"
+              throw "$($check.Name) Start Menu shortcut is missing: $shortcutName"
             }
             $shortcutTarget = $shell.CreateShortcut($shortcut.FullName).TargetPath
             if (-not (Test-Path -LiteralPath $shortcutTarget -PathType Leaf)) {
@@ -251,4 +251,4 @@ jobs:
               throw "Scoop uninstall removed persistent user data: $marker"
             }
           }
-          Write-Host 'PASS: all four apps uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
+          Write-Host 'PASS: all seven apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
