@@ -1,0 +1,45 @@
+{
+    "version": "2.0.6",
+    "description": "Windows hardware sensor-panel editor with customizable widgets, dashboards, profiles, and secondary-display output.",
+    "homepage": "https://mr-clu.com/cluview",
+    "license": "Freeware",
+    "url": "https://downloads.mr-clu.com/CLU_VIEW_2.0.6_x64-setup.exe#/dl.7z",
+    "hash": "4a8de936f3f9153fa2b89c835307f957cee9f655cd1f89c3d7286460daddf32d",
+    "pre_install": [
+        "$mainExe = Join-Path $dir 'CLU VIEW.exe'",
+        "if (-not (Test-Path -LiteralPath $mainExe -PathType Leaf)) { throw 'CLU VIEW.exe was not found in the extracted NSIS payload.' }",
+        "$panelExe = Join-Path $dir 'native-panel\\clu-native-panel.exe'",
+        "if (-not (Test-Path -LiteralPath $panelExe -PathType Leaf)) { throw 'native-panel\\clu-native-panel.exe was not found in the extracted package.' }",
+        "$pawnioSetup = Join-Path $dir 'resources\\PawnIO_setup.exe'",
+        "if (-not (Test-Path -LiteralPath $pawnioSetup -PathType Leaf)) { throw 'resources\\PawnIO_setup.exe was not found in the extracted package.' }"
+    ],
+    "post_install": [
+        "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR') -Recurse -Force -ErrorAction SilentlyContinue",
+        "Remove-Item -LiteralPath (Join-Path $dir 'uninstall.exe') -Force -ErrorAction SilentlyContinue"
+    ],
+    "bin": [
+        [
+            "CLU VIEW.exe",
+            "clu-view"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "CLU VIEW.exe",
+            "CLU VIEW"
+        ]
+    ],
+    "checkver": {
+        "url": "https://mr-clu.com/cluview",
+        "regex": "CLU VIEW v(?<version>[\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://downloads.mr-clu.com/CLU_VIEW_$version_x64-setup.exe#/dl.7z"
+    },
+    "notes": [
+        "Scoop extracts the verified NSIS application payload without running the vendor installer. PawnIO_setup.exe is retained under resources but is not run automatically; full sensor access may require installing the PawnIO driver with administrator approval through CLU VIEW. The package also includes a WebView2 bootstrapper under $TEMP.",
+        "Requires Windows 10 or 11 x64. The editor needs at least 1280 × 600 logical pixels after display scaling. .NET Framework 4.8 or newer is required for Windows hardware sensors; Windows on ARM is not supported.",
+        "CLU VIEW checks for updates shortly after launch and offers signed in-app updates. Use Scoop to update this package and do not accept an in-app update, which could modify the Scoop-managed version directory.",
+        "Settings and profiles are stored outside the Scoop directory under the user profile. Scoop uninstall does not remove them. Disable Start with Windows in CLU VIEW before uninstalling to avoid a stale startup entry."
+    ]
+}
