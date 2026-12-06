@@ -157,7 +157,7 @@ jobs:
               Name = 'VU1 Dial Controller 1.5.0'
               File = 'VU1_Dial_Controller_Setup_1.5.0.7z'
               Referer = 'https://mr-clu.com/vu1'
-              Url = 'https://downloads.mr-clu.com/VU1_Dial_Controller_Setup_1.5.0.7z'
+              Url = 'https://mr-clu.com/dl/vu1?btn=main'
               Kind = '7Z'
               Sha256 = ''
             },
@@ -165,7 +165,7 @@ jobs:
               Name = 'Spec Card Generator 2.0.0'
               File = 'SPEC_CARD_2.0.0_x64-setup.zip'
               Referer = 'https://mr-clu.com/speccard'
-              Url = 'https://downloads.mr-clu.com/SPEC_CARD_2.0.0_x64-setup.zip'
+              Url = 'https://mr-clu.com/dl/speccard?btn=main'
               Kind = 'ZIP'
               Sha256 = ''
             }
