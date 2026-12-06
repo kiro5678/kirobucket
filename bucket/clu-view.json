@@ -22,7 +22,13 @@
     "post_install": "Remove-Item -LiteralPath (Join-Path $dir 'uninstall.exe') -Force -ErrorAction SilentlyContinue",
     "checkver": {
         "url": "https://mr-clu.com/changelog",
-        "regex": "###\\s+v([0-9.]+)"
+        "regex": "###\\s+v([0-9.]+)",
+        "script": [
+            "$headers = @{ 'Referer' = 'https://mr-clu.com/cluview'; 'Accept' = 'text/html' }",
+            "$headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'",
+            "$response = Invoke-WebRequest -Uri 'https://mr-clu.com/changelog' -UseBasicParsing -Headers $headers -TimeoutSec 90",
+            "$response.Content"
+        ]
     },
     "autoupdate": {
         "url": "https://mr-clu.com/dl/cluview?btn=main#/dl.7z"
