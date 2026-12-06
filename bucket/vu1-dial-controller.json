@@ -6,7 +6,7 @@
     "url": "https://downloads.mr-clu.com/VU1_Dial_Controller_Setup_1.5.0.7z",
     "checkver": {
         "url": "https://mr-clu.com/vu1",
-        "regex": "v([\\d.]+)\\s*•\\s*FREE"
+        "regex": "WINDOWS 10/11[\\s\\S]{0,100}?v([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://downloads.mr-clu.com/VU1_Dial_Controller_Setup_$version.7z"
