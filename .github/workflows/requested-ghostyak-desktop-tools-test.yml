@@ -82,7 +82,7 @@ jobs:
               throw "$name must declare valid SHA-256 hashes for every download architecture."
             }
             Write-Host "Running Scoop checkver for $name"
-            & $checkver -App $path -ThrowError
+            & $checkver -App $path -ForceUpdate -ThrowError
             if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
           }
 
@@ -210,7 +210,7 @@ jobs:
           foreach ($target in $targets) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE $target.Path
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-            & $checkver -App $manifestPath -ThrowError
+            & $checkver -App $manifestPath -ForceUpdate -ThrowError
             if ($LASTEXITCODE -ne 0) { throw "checkver failed for $($target.Name)." }
             $file = Join-Path $work ([IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath))
             Invoke-WebRequest -Uri $target.Url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
