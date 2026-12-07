@@ -10,6 +10,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/notch-temp-extraction-audit.yml"
+  issue_comment:
+    types: [created]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,7 @@ permissions:
 
 jobs:
   audit:
+    if: github.event.issue.pull_request && github.event.comment.body == '/run-notch-temp-audit'
     name: Trace TEMP writes from released executables
     runs-on: windows-latest
     timeout-minutes: 35
