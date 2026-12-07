@@ -9,7 +9,7 @@
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 8 | [View](#cross-device-integration) |
-| Desktop Docks | 11 | [View](#desktop-docks) |
+| Desktop Docks | 18 | [View](#desktop-docks) |
 | Developer & Technical Tools | 60 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
@@ -27,7 +27,7 @@
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 49 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
-| Notch | 32 | [View](#notch) |
+| Notch | 55 | [View](#notch) |
 | Notes & Knowledge | 30 | [View](#notes-knowledge) |
 | Other Utilities | 141 | [View](#other-utilities) |
 | Package Management | 14 | [View](#package-management) |
@@ -161,17 +161,24 @@
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [aero-dock](../bucket/aero-dock.json) | 1.3.2 | 3.7 MiB | 2026-09-29 | A lightweight Windows dock with a portable mode. | [Homepage](https://github.com/TheAgencyMGE/aero-dock) |
-| [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.8 MiB | 2026-08-16 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
-| [deskripple](../bucket/deskripple.json) | 1.1.2 | 64bit: 74.4 MiB | 2026-10-14 | Folder docks for the Windows desktop that expand into grids of shortcuts. | [Homepage](https://deskripple.com) |
-| [glintbar](../bucket/glintbar.json) | 0.1.6 | — | 2026-11-19 | A dock for Windows 10 and 11 that shows live widgets next to apps. | [Homepage](https://github.com/candiesdoodle/glintbar) |
-| [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | Unknown | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
+| [aero-dock](../bucket/aero-dock.json) | 1.4.1 | 3.8 MiB | 2026-12-04 | A lightweight Windows dock with a portable mode. | [Homepage](https://github.com/TheAgencyMGE/aero-dock) |
+| [autumndeck](../bucket/autumndeck.json) | 2.1.9 | 64bit: 5.3 MiB | 2026-12-05 | Native Windows taskbar styler, docks, desktop widgets and live wallpapers. | [Homepage](https://github.com/Shreyas123g/AutumnDeck) |
+| [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.9 MiB | 2026-11-19 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
+| [deskripple](../bucket/deskripple.json) | 1.1.3 | 64bit: 74.5 MiB | 2026-11-21 | Folder docks for the Windows desktop that expand into grids of shortcuts. | [Homepage](https://deskripple.com) |
+| [flex-taskbar](../bucket/flex-taskbar.json) | 2.4.4 | 2.4 MiB | 2026-10-14 | Portable native Windows app launcher with nested categories, a dock, flyouts, search, and hotkeys. | [Homepage](https://github.com/mzaki-raup/flex-taskbar) |
+| [glintbar](../bucket/glintbar.json) | 0.1.6 | 64bit: 4.8 MiB | 2026-11-19 | A dock for Windows 10 and 11 that shows live widgets next to your apps. | [Homepage](https://github.com/candiesdoodle/glintbar) |
+| [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | 2026-11-18 | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
 | [glowz-dock](../bucket/glowz-dock.json) | 1.2.1 | 122.5 MiB | 2026-09-26 | A glossy dock for launching EXE, LNK, and Steam URLs on Windows 10/11 (portable ZIP release). | [Homepage](https://github.com/Suraween/GlowZ-Dock) |
-| [sidestage](../bucket/sidestage.json) | 0.3.0 | 10.8 MiB | 2026-11-23 | Edge sidebar for favourite apps and minimized windows on Windows and Linux. | [Homepage](https://github.com/danny19862025/sidestage) |
-| [nopbar](../bucket/nopbar.json) | 0.1.116 | 14.8 MiB | 2026-11-26 | Windows dock and top bar with desktop widgets, Quick Settings, and a desktop assistant. | [Homepage](https://nopbard.com/nopbar) |
+| [lucent](../bucket/lucent.json) | 2.1.5 | 5.4 MiB | 2026-12-05 | Floating smart widget dock and taskbar replacement for Windows 10 and 11. | [Homepage](https://github.com/Ayoub-Yone/Lucent) |
+| [muelle](../bucket/muelle.json) | 0.1.32 | 64bit: 5.6 MiB | 2026-12-06 | macOS-inspired dock that replaces the Windows taskbar, with an optional menu bar. | [Homepage](https://github.com/crafter-station/Muelle) |
+| [nopbar](../bucket/nopbar.json) | 0.1.117 | 64bit: 14.8 MiB | 2026-11-29 | Windows dock and top bar with desktop widgets, Quick Settings, and a desktop assistant | [Homepage](https://nopbard.com/nopbar) |
+| [opentaskbar](../bucket/opentaskbar.json) | 0.3.4 | 64bit: 67.0 MiB / 32bit: 63.1 MiB | 2026-11-24 | A customizable Windows desktop dock. | [Homepage](https://github.com/alztrk/opentaskbar) |
+| [qidock](../bucket/qidock.json) | 0.4.0 | 68.5 MiB | 2026-11-20 | Native macOS-style dock, widget bar, and desktop widgets for Windows. | [Homepage](https://github.com/qidock/qidock) |
+| [quiver](../bucket/quiver.json) | 0.20.2 | 6.1 MiB | 2026-12-05 | Lightweight Windows dock with multiple docks, smooth animations, and app shortcuts. | [Homepage](https://github.com/KevinGandler/Quiver) |
+| [sidestage](../bucket/sidestage.json) | 0.3.0 | 64bit: 10.8 MiB | 2026-11-23 | Edge sidebar for favourite apps and minimized windows on Windows. | [Homepage](https://github.com/danny19862025/sidestage) |
 | [stack-dock](../bucket/stack-dock.json) | 0.2.0-beta | 64bit: 2.3 MiB | 2026-11-18 | Customizable Windows dock for apps, games, files, folders, and links. | [Homepage](https://github.com/TNVR-HSN/stack-dock) |
-| [winmac-dock](../bucket/winmac-dock.json) | 1.0.0 | 64bit: 83.3 MiB / arm64: 79.4 MiB | 2026-11-22 | Standalone WinUI 3 dock for Windows 11 with macOS-style magnification and native Windows visuals. | [Homepage](https://github.com/Asteski/WinMac-Dock) |
-| [wisp](../bucket/wisp.json) | 0.8.2 | — | — | Windows 11 dock and keyboard launcher that replaces the taskbar. | [Homepage](https://github.com/SumirSeth/wisp) |
+| [winmac-dock](../bucket/winmac-dock.json) | 1.1.0 | 64bit: 83.8 MiB / arm64: 79.9 MiB | 2026-12-06 | Standalone WinUI 3 dock for Windows 11 with macOS-style magnification and native Windows visuals. | [Homepage](https://github.com/Asteski/WinMac-Dock) |
+| [wisp-sumir](../bucket/wisp-sumir.json) | 0.9.1 | 64bit: 2.4 MiB | 2026-11-30 | Windows 11 dock and keyboard launcher that replaces the taskbar. | [Homepage](https://github.com/SumirSeth/wisp) |
 
 ## Developer & Technical Tools
 
@@ -760,42 +767,65 @@ Desktop software focused on piano learning, music reading, music theory, and ins
 
 ## Notch
 
-The `winisland` and `winisland-rheme18` entries are different upstream projects; the latter is developer-qualified to avoid a filename collision.
+The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream projects; both are listed separately.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [astraeus](../bucket/astraeus.json) | 2.2.3 | 2.5 MiB | 2026-10-29 | Native Windows edge dashboard with music controls, synced lyrics, system stats, and quick controls. | [Homepage](https://github.com/Icetist/Astraeus) |
-| [bloom](../bucket/bloom.json) | 3.10.1 | 64bit: 13.9 MiB | 2026-10-22 | Windows notch and dock with media controls, quick settings, system status, and desktop productivity features. | [Homepage](https://github.com/SehajveerSingh2005/bloom) |
+| [astraeus](../bucket/astraeus.json) | 2.9.2 | 5.4 MiB | 2026-11-29 | Native Windows edge dashboard with music controls, synced lyrics, system stats, and quick controls. | [Homepage](https://github.com/Icetist/Astraeus) |
+| [bloom](../bucket/bloom.json) | 3.10.2 | 64bit: 14.1 MiB | 2026-11-11 | Windows notch and dock with media controls, quick settings, system status, and desktop productivity features. | [Homepage](https://github.com/SehajveerSingh2005/bloom) |
+| [brimdeck](../bucket/brimdeck.json) | 1.4.0 | 151.3 MiB | 2026-12-06 | Windows 11 Dynamic Island for AI coding tool quotas, agent sessions, music controls, and system monitoring. | [Homepage](https://github.com/MoFeng2223/BrimDeck) |
+| [crest](../bucket/crest.json) | 1.4.3 | 64bit: 8.0 MiB / arm64: 7.6 MiB | 2026-12-06 | Dynamic Island and customizable taskbar for Windows | [Homepage](https://crestisland.app/) |
+| [deskhalo](../bucket/deskhalo.json) | 1.5.0 | 72.5 MiB | 2026-12-03 | Dynamic Island for Windows with media controls, notifications, AI tools, clipboard, timers, and system widgets. | [Homepage](https://github.com/consoleisrealistic/dynamic-island-for-windows) |
 | [dlives](../bucket/dlives.json) | 32162fddd0350e84a8da9a15650519c8d0586fd8 | 63.9 MiB | 2026-08-25 | Windows Dynamic Island with media controls, system monitoring, calendar, notes, tasks, alarms, and quick controls. | [Homepage](https://github.com/FuGen-India-Private-Ltd/Dlives) |
 | [dynamicwin](../bucket/dynamicwin.json) | 2.0.3 | 117.2 MiB | 2025-10-22 | Dynamic Island-inspired Windows app with a media controller, calendar integration, Bluetooth status, and a file tray. | [Homepage](https://github.com/FlorianButz/DynamicWin) |
-| [halo](../bucket/halo.json) | 4.2.3 | 64bit: 68.2 MiB | 2026-08-29 | Glass Dynamic Island-style pill for Windows with media controls, mirrored notifications, file tray, downloads, Bluetooth battery, and live assistant panels. | [Homepage](https://github.com/phoseinq/Halo) |
-| [wisp-kexlyu24](../bucket/wisp-kexlyu24.json) | 0.1.9 | 1.1 MiB | 2026-11-04 | Dynamic Island-style Windows notch with media controls, synced lyrics, notifications, calendar, to-dos, Pomodoro, and file shelf. | [Homepage](https://github.com/kexlyu24/wisp) |
-| [lumen](../bucket/lumen.json) | 0.2.1 | 64bit: 9.7 MiB | 2026-06-29 | Windows Dynamic Island with music visualization, synchronized notifications, privacy indicators, and fullscreen-aware behavior. | [Homepage](https://github.com/Risuleia/Lumen) |
+| [easy-notch](../bucket/easy-notch.json) | 0.2.4 | 64bit: 78.1 MiB | 2026-11-30 | Dynamic Island-style Windows desktop notch with clock, weather, focus timer, notes and clipboard. | [Homepage](https://github.com/danny19862025/easy-notch) |
+| [fluidwin](../bucket/fluidwin.json) | 1.5.1 | 64bit: 2.1 MiB | 2026-12-06 | Windows 11 desktop shell with a dock, dynamic notch, window animations, and control center. | [Homepage](https://github.com/clooudfn/FluidWin) |
+| [fly-island](../bucket/fly-island.json) | 3.6.7 | 12.7 MiB | 2026-12-07 | Windows Dynamic Island with AI agent session tracking, WeChat and QQ alerts, synced lyrics, clipboard, file shelf, and translation. | [Homepage](https://island.flyliu.org) |
+| [halo](../bucket/halo.json) | 5.2.6 | 64bit: 68.3 MiB | 2026-11-12 | Glass Dynamic Island-style pill for Windows with media controls, mirrored notifications, file tray, downloads, Bluetooth battery, and live assistant panels. | [Homepage](https://github.com/phoseinq/Halo) |
+| [islet](../bucket/islet.json) | 2.6.15 | 112.4 MiB | 2026-12-03 | Dynamic Island-style desktop overlay for Windows with music, notifications, AI agent status, clipboard, timers, and widgets. | [Homepage](https://github.com/goprocker/Islet) |
+| [lumen](../bucket/lumen.json) | 0.3.0 | 64bit: 9.7 MiB | 2026-11-27 | Windows Dynamic Island with music visualization, synchronized notifications, privacy indicators, and fullscreen-aware behavior. | [Homepage](https://github.com/Risuleia/Lumen) |
 | [myisland](../bucket/myisland.json) | 1.0.0 | 64bit: 8.0 MiB | 2026-06-12 | Windows Dynamic Island for music playback, synchronized lyrics, audio visualization, water reminders, and plugins. | [Homepage](https://github.com/xiaoxiaobaijiangjun/MyIsland) |
-| [nectar](../bucket/nectar.json) | 1.7.0 | 64bit: 9.5 MiB | 2026-10-31 | Animated Windows notch and dock with media controls, widgets, quick settings, system tray integration, and taskbar replacement. | [Homepage](https://nectar.kua8.lol) |
-| [nixandeck](../bucket/nixandeck.json) | 1.0.0-beta.1 | 64bit: 78.3 MiB | 2026-11-19 | Windows 11 shell replacement with a macOS-inspired top menu bar, Dynamic Island, and floating dock. | [Homepage](https://github.com/nurikhsanuddin/nixandeck) |
-| [nock](../bucket/nock.json) | 0.12.10 | 64bit: 1.2 MiB | 2026-10-31 | Lightweight native Windows notch and top bar with media controls, quick settings, pinned apps, reminders, calendar, and system information. | [Homepage](https://nock.akhileshvarute.me) |
-| [nook](../bucket/nook.json) | 0.2.1 | 64bit: 9.0 MiB | 2026-10-30 | Floating Windows desktop notch with a customizable utility panel | [Homepage](https://github.com/Geguchh024/nook) |
-| [nook-agent](../bucket/nook-agent.json) | 0.2.2 | 64bit: 5.9 MiB | 2026-10-08 | Windows Dynamic Island for tracking Claude Code, Codex, and Cursor agent sessions, usage limits, permission requests, and replies. | [Homepage](https://github.com/zubairbinshaukat/nook) |
-| [nova-island](../bucket/nova-island.json) | 1.7.0 | — | — | Windows Dynamic Island overlay with media controls, notifications, downloads, prayer times, and desktop widgets. | [Homepage](https://github.com/NOVA-TECH-KIT/nova-island) |
-| [oyenza-studio](../bucket/oyenza-studio.json) | 0.2.22 | 3.8 MiB | 2026-10-31 | Dynamic Island-style living notch for Windows and macOS with synced lyrics, focus timer, file shelf, tasks, clipboard history, and system stats. | [Homepage](https://studio.oyenza.com/) |
+| [nabyscape](../bucket/nabyscape.json) | 2.27.0 | 64bit: 83.5 MiB | 2026-11-14 | Customizable Windows desktop island for music, focus, live lyrics, productivity tools, and an optional AI companion. | [Homepage](https://nabyscape.vercel.app/) |
+| [nectar](../bucket/nectar.json) | 1.11.2 | 64bit: 10.0 MiB | 2026-12-05 | Animated Windows notch and dock with media controls, widgets, quick settings, system tray integration, and taskbar replacement. | [Homepage](https://nectar.kua8.lol) |
+| [nixandeck](../bucket/nixandeck.json) | 1.0.0-beta.1 | 64bit: 78.2 MiB | 2026-11-19 | Windows 11 shell replacement with a macOS-style top menu bar, Dynamic Island, and floating dock. | [Homepage](https://github.com/nurikhsanuddin/nixandeck) |
+| [nock](../bucket/nock.json) | 0.13.0 | 64bit: 1.2 MiB | 2026-11-01 | Lightweight native Windows notch and top bar with media controls, quick settings, pinned apps, reminders, calendar, and system information. | [Homepage](https://nock.akhileshvarute.me) |
+| [nook](../bucket/nook.json) | 0.3.0 | 64bit: 9.9 MiB | 2026-11-01 | Floating Windows desktop notch with a customizable utility panel | [Homepage](https://github.com/Geguchh024/nook) |
+| [nook-agent](../bucket/nook-agent.json) | 0.2.3 | 64bit: 6.0 MiB | 2026-11-16 | Windows Dynamic Island for tracking Claude Code, Codex, and Cursor agent sessions, usage limits, permission requests, and replies. | [Homepage](https://github.com/zubairbinshaukat/nook) |
+| [notch-windows](../bucket/notch-windows.json) | 0.2.2 | 1.2 MiB | 2026-12-03 | Lightweight Windows Dynamic Island-style floating pill with notes, clipboard history, timer, file shelf, media and device tools. | [Homepage](https://github.com/anshthakur0999/notch-windows) |
+| [notchwin](../bucket/notchwin.json) | 1.5.0 | 64bit: 3.2 MiB | 2026-11-28 | Windows notch overlay with clipboard history, file shelf, system monitoring, productivity tools, and service integrations. | [Homepage](https://github.com/bhoominn/NotchWin-Releases) |
+| [nova-island](../bucket/nova-island.json) | 1.12.3 | 1.4 MiB | 2026-12-07 | Native Windows Dynamic Island overlay built from the upstream Rust source; portable Scoop package. | [Homepage](https://github.com/NOVA-TECH-KIT/nova-island) |
+| [openbar](../bucket/openbar.json) | 1.10.0 | 10.8 MiB | 2026-12-05 | Dynamic Island for Windows 11 with media controls, desktop tools, and AI coding-agent sessions. | [Homepage](https://github.com/wrr-studio/OpenBar) |
+| [openpixel](../bucket/openpixel.json) | 0.5.148 | 64.7 MiB | 2026-12-06 | Native Windows Dynamic Island, Liquid Glass widgets and Android companion control deck. | [Homepage](https://github.com/JustNightt/OpenPixel) |
+| [orbit-dynamic-island](../bucket/orbit-dynamic-island.json) | 1.0.0 | 92.1 MiB | 2026-10-28 | Dynamic Island-style desktop overlay for Windows and macOS with media, notifications, Bluetooth, and clipboard features. | [Homepage](https://sh3hann.github.io/ORBIT-dynamic-Island/) |
+| [Oriel-Niix](../bucket/Oriel-Niix.json) | 1.2.1 | 3.8 MiB | 2026-12-04 | Oriel Notch desktop overlay, installed through the official guided per-user setup. | [Homepage](https://github.com/Niix-x/Oriel-Releases) |
+| [oyenza-studio](../bucket/oyenza-studio.json) | 0.2.33 | 4.0 MiB | 2026-12-05 | Dynamic Island-style living notch for Windows and macOS with synced lyrics, focus timer, file shelf, tasks, clipboard history, and system stats. | [Homepage](https://studio.oyenza.com/) |
+| [pc-island](../bucket/pc-island.json) | 1.0.2 | 264.6 MiB | 2026-11-18 | Dynamic Island-style command bar for Windows with app launching, system controls, translation, timers, and optional local AI. | [Homepage](https://github.com/efkanavci-dev/PC-Island) |
 | [pillar](../bucket/pillar.json) | 0.1.4 | 64bit: 3.0 MiB | 2026-08-24 | Dynamic Island-style Windows overlay with media controls, notifications, focus timers, system monitoring, volume mixer, and notes. | [Homepage](https://github.com/warpirate/pillar-dynamic-island-for-windows) |
-| [qnotch](../bucket/qnotch.json) | 0.8.4 | 64bit: 82.6 MiB | 2026-10-30 | Dynamic Island-style Windows notch with media controls, system stats, clipboard history, file tray, notifications, notes, and search. | [Homepage](https://github.com/Somafet/qnotch) |
-| [quick-pill](../bucket/quick-pill.json) | 5.5.1 | 64bit: 128.9 MiB | 2026-10-18 | Electron-based Dynamic Island for Windows with media controls, system tools, notifications, clipboard, tasks, notes, and an app launcher. | [Homepage](https://github.com/nabil24024004/Quick-Pill-Dynamic-Island-for-Windows) |
+| [qnotch](../bucket/qnotch.json) | 0.13.0 | 64bit: 38.5 MiB | 2026-12-03 | Dynamic Island-style Windows notch with media controls, system stats, clipboard history, file tray, notifications, notes, and search. | [Homepage](https://github.com/Somafet/qnotch) |
+| [quick-pill](../bucket/quick-pill.json) | 6.1.1 | 64bit: 4.1 MiB | 2026-11-16 | Electron-based Dynamic Island for Windows with media controls, system tools, notifications, clipboard, tasks, notes, and an app launcher. | [Homepage](https://github.com/nabil24024004/Quick-Pill-Dynamic-Island-for-Windows) |
+| [quiera-island](../bucket/quiera-island.json) | 0.1.6 | 3.5 MiB | 2026-11-08 | Windows 11 Dynamic Island with synced lyrics, meetings, timer, launcher, notifications, and file shelf. | [Homepage](https://quiera.eu) |
 | [shorehue](../bucket/shorehue.json) | 1.1.1 | 64bit: 80.2 MiB | 2026-09-26 | Dynamic Island-style edge panel and taskbar replacement for Windows with widgets, media controls, picture-in-picture, quick settings, and programmable panels. | [Homepage](https://timecolors.github.io/ShoreHue/) |
 | [snowey-island](../bucket/snowey-island.json) | 1.0.1 | 64bit: 53.8 MiB | 2026-10-09 | Windows 11 Dynamic Island desktop overlay with media controls, notifications, tasks, focus tools, and customizable pages. | [Homepage](https://www.snoweylabs.com/island/) |
-| [v-notch](../bucket/v-notch.json) | 2.2.1 | 64bit: 26.9 MiB | 2026-10-31 | Windows Dynamic Island with media controls, synced lyrics, per-app audio, clipboard, system statistics, privacy indicators, and Spotlight search. | [Homepage](https://github.com/w0otdev/V-Notch) |
-| [venu](../bucket/venu.json) | 0.6.1 | 64bit: 10.5 MiB | 2026-10-27 | Native Windows Dynamic Notch with media controls, desktop notifications, reminders, system information, and AI coding usage panels. | [Homepage](https://venu.nakulsrivastava.com) |
+| [sora-notch](../bucket/sora-notch.json) | 1.1.0 | 64bit: 112.9 MiB | 2026-12-03 | Dynamic notch for Windows and macOS with weather, music, files, notifications, and productivity tools. | [Homepage](https://soranotch.com) |
+| [taskbaroque](../bucket/taskbaroque.json) | 0.2.0.8 | 64bit: 39.7 MiB | 2026-12-04 | Lightweight, customizable Windows 11 taskbar with a notch, widgets, themes, and animated pets. | [Homepage](https://github.com/ahmetcdincer/taskbaroque) |
+| [v-notch](../bucket/v-notch.json) | 2.5.1 | 64bit: 27.1 MiB | 2026-12-06 | Windows Dynamic Island with media controls, synced lyrics, per-app audio, clipboard, system statistics, privacy indicators, and Spotlight search. | [Homepage](https://github.com/w0otdev/V-Notch) |
+| [venu](../bucket/venu.json) | 0.7.0 | 64bit: 10.9 MiB | 2026-11-28 | Native Windows Dynamic Notch with media controls, desktop notifications, reminders, system information, and AI coding usage panels. | [Homepage](https://venu.nakulsrivastava.com) |
+| [windotra](../bucket/windotra.json) | 0.21 | 64bit: 2.0 MiB | 2026-11-06 | Windows customization toolkit with desktop widgets, Dynamic Island, Dock and live wallpapers. | [Homepage](https://github.com/Realdoy/windotra) |
 | [windows-dynamic-island](../bucket/windows-dynamic-island.json) | 0.8.0 | 64bit: 61.1 MiB | 2026-10-05 | macOS-style Windows Dynamic Island with media controls, notifications, microphone indicators, window shelf, virtual-desktop support, and per-monitor islands. | [Homepage](https://github.com/nazimferragh/windows-dynamic-island) |
-| [windows-notch-overlay](../bucket/windows-notch-overlay.json) | 0.4.0 | 64bit: 99.6 MiB | 2026-10-24 | Customizable Windows notch control center with quick settings, media controls, notifications, productivity tools, and system telemetry. | [Homepage](https://github.com/Taxperia/windows-notch-overlay) |
+| [windows-dynamic-island-heyyczer](../bucket/windows-dynamic-island-heyyczer.json) | 0.5.4 | 4.0 MiB | 2026-12-04 | Portable Windows Dynamic Island overlay with media controls, notifications, widgets, and agent integrations. | [Homepage](https://github.com/HeyyCzer/windows-dynamic-island) |
+| [windows-dynamic-island-paraxyoz](../bucket/windows-dynamic-island-paraxyoz.json) | 1.0.0-beta | 1.7 MiB | 2026-11-03 | Native Windows Dynamic Island with media and system notifications, clipboard, file shelf, and quick notes. | [Homepage](https://github.com/paraxyoz/windows-dynamic-island) |
+| [windows-notch-overlay](../bucket/windows-notch-overlay.json) | 0.4.0 | 64bit: 99.9 MiB | 2026-10-24 | Customizable Windows notch control center with quick settings, media controls, notifications, productivity tools, and system telemetry. | [Homepage](https://github.com/Taxperia/windows-notch-overlay) |
 | [windynamicisland](../bucket/windynamicisland.json) | 1.0.0 | 64bit: 61.6 MiB | 2026-09-25 | macOS-style Dynamic Island for Windows with media controls, dashboard, calendar, timer, file shelf, system information, and quick actions. | [Homepage](https://github.com/uponatime2019/WinDynamicIsland) |
-| [winisland](../bucket/winisland.json) | 1.0.2 | 64bit: 43.2 MiB | 2026-06-16 | Dynamic Island-style Windows overlay with media controls, weather, Pomodoro timer, camera preview, tasks, and notification mirroring. | [Homepage](https://github.com/zHeuzy2/WinIsland) |
+| [winisland-aditya](../bucket/winisland-aditya.json) | 1.1.0 | 96.6 MiB | 2026-05-03 | Dynamic Island-style Windows desktop overlay with media controls, album artwork, calendar, and multi-monitor support. | [Homepage](https://github.com/adityasrivastava5098/WinIsland) |
 | [winisland-rheme18](../bucket/winisland-rheme18.json) | 0.9.15 | 33.6 MiB | 2026-11-16 | Dynamic Island-style Windows desktop companion with media controls, system status, calendar, tasks, and quick controls. | [Homepage](https://github.com/rheme18/WinIsland) |
-| [WinIslands-JudeKwong](../bucket/WinIslands-JudeKwong.json) | 3.1.1 | 64bit: 43.0 MiB | 2026-10-23 | Customizable Windows Dynamic Island with media controls, 30+ widgets, weather, system monitoring, quick toggles, and local component plugins. | [Homepage](https://winislands.judekwong.com) |
-| [winnotch](../bucket/winnotch.json) | 0.7.2 | 64bit: 75.0 MiB | 2026-07-03 | Dynamic Island-style notch overlay for Windows with media controls, calendar, battery, webcam, volume and brightness HUDs, file staging, and plugins. | [Homepage](https://n3uralcreativity.github.io/WinNotch/) |
-| [wnotch](../bucket/wnotch.json) | 0.22.0 | 64bit: 70.0 MiB | 2026-10-30 | Windows Dynamic Notch with media controls, system HUDs, file shelf, terminal, agent integrations, widgets, and plugins. | [Homepage](https://github.com/Brick-Bread/WNotch) |
-| [yata](../bucket/yata.json) | 0.7.1 | 64bit: 2.6 MiB | 2026-10-29 | Windows Dynamic Notch with synchronized lyrics, calendar, reminders, tasks, Pomodoro timer, and animated Raven companion. | [Homepage](https://getyata.app/) |
+| [winisland-zheuzy2](../bucket/winisland-zheuzy2.json) | 1.0.2 | 64bit: 43.2 MiB | 2026-06-16 | Dynamic Island-style Windows overlay with media controls, weather, Pomodoro timer, camera preview, tasks, and notification mirroring. | [Homepage](https://github.com/zHeuzy2/WinIsland) |
+| [WinIslands-JudeKwong](../bucket/WinIslands-JudeKwong.json) | 3.2.3 | 64bit: 129.1 MiB | 2026-12-05 | Customizable Windows Dynamic Island with media controls, 30+ widgets, weather, system monitoring, quick toggles, and local component plugins. | [Homepage](https://winislands.judekwong.com) |
+| [winnotch](../bucket/winnotch.json) | 0.7.2 | 64bit: 69.8 MiB | 2026-07-03 | Dynamic Island-style notch overlay for Windows with media controls, calendar, battery, webcam, volume and brightness HUDs, file staging, and plugins. | [Homepage](https://n3uralcreativity.github.io/WinNotch/) |
+| [winorbit](../bucket/winorbit.json) | 2.0.0 | 64bit: 89.4 MiB | 2026-11-25 | Portable Windows Dynamic Island, Control Centre, launcher, widgets, and desktop customization suite. | [Homepage](https://github.com/Mahadi-Siraj/WinOrbit) |
+| [wisp-kexlyu24](../bucket/wisp-kexlyu24.json) | 0.3.1 | 64bit: 1.8 MiB | 2026-12-07 | Dynamic Island-style notch for Windows 10/11 with media controls, synced lyrics, notifications, calendar, to-dos, Pomodoro timer, and file shelf. | [Homepage](https://github.com/kexlyu24/wisp) |
+| [wnotch](../bucket/wnotch.json) | 0.23.0 | 64bit: 82.3 MiB | 2026-11-23 | Windows Dynamic Notch with media controls, system HUDs, file shelf, terminal, agent integrations, widgets, and plugins. | [Homepage](https://github.com/Brick-Bread/WNotch) |
 | [wowisland](../bucket/wowisland.json) | 0.1.4 | 64bit: 10.8 MiB | 2026-11-16 | Dynamic Island overlay for Windows with music controls, synced lyrics, notifications, downloads, and phone sharing. | [Homepage](https://github.com/Belius303/wowisland) |
+| [yata](../bucket/yata.json) | 0.8.0 | 64bit: 2.6 MiB | 2026-11-05 | Windows Dynamic Notch with synchronized lyrics, calendar, reminders, tasks, Pomodoro timer, and animated Raven companion. | [Homepage](https://getyata.app/) |
 
 ## Notes & Knowledge
 
