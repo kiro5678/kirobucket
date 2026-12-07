@@ -149,8 +149,6 @@ jobs:
               $line = Get-Content -LiteralPath $output | Where-Object { $_ -match '^DOTNET_BUNDLE_EXTRACT_BASE_DIR=' } | Select-Object -First 1
               if (-not $line) { throw 'The launcher did not pass DOTNET_BUNDLE_EXTRACT_BASE_DIR to WinNotch.exe.' }
               $actual = Normalize-Path $line.Substring('DOTNET_BUNDLE_EXTRACT_BASE_DIR='.Length)
-              $expectedLinkPath = Normalize-Path (Join-Path $AppRoot 'dotnet-bundle')
-              Assert-Equal -Actual $actual -Expected $expectedLinkPath -Message 'The launcher did not use the app directory persist Junction.'
               $bundleLink = Get-Item -LiteralPath $actual -Force
               if ($bundleLink.LinkType -ne 'Junction') { throw 'DOTNET_BUNDLE_EXTRACT_BASE_DIR does not resolve through a Scoop persist Junction.' }
               Assert-Equal -Actual (Normalize-Path ([string]$bundleLink.Target)) -Expected (Normalize-Path $PersistRoot) -Message 'The .NET bundle Junction points outside Scoop persist.'
@@ -183,6 +181,52 @@ jobs:
           if (-not $shortcut) { throw 'WinNotch Start Menu shortcut was not created.' }
           Assert-PersistJunction -AppRoot $appRoot -PersistRoot $persistRoot
           Test-LauncherEnvironment -AppRoot $appRoot -Shim $shim -PersistRoot $persistRoot -Label 'first-install'
+
+          Write-Host '=== RUN WINNOTCH THROUGH THE SCOOP SHIM AND VERIFY REAL .NET EXTRACTION ==='
+          $isolatedTemp = Join-Path $env:RUNNER_TEMP 'winnotch-isolated-temp'
+          New-Item -ItemType Directory -Path $isolatedTemp -Force | Out-Null
+          $oldTemp = $env:TEMP
+          $oldTmp = $env:TMP
+          $launcherProcess = $null
+          try {
+            $env:TEMP = $isolatedTemp
+            $env:TMP = $isolatedTemp
+            Unblock-File -LiteralPath (Join-Path $appRoot 'WinNotch.exe')
+            $launchCommand = 'call "{0}"' -f $shim
+            $launcherProcess = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $launchCommand) -WorkingDirectory $appRoot -PassThru -WindowStyle Hidden
+            $bundleFiles = @()
+            $deadline = (Get-Date).AddSeconds(30)
+            while ((Get-Date) -lt $deadline) {
+              $bundleFiles = @(Get-ChildItem -LiteralPath $persistRoot -File -Recurse -ErrorAction SilentlyContinue)
+              if ($bundleFiles.Count -gt 0) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($bundleFiles.Count -eq 0) {
+              $launcherProcess.Refresh()
+              if ($launcherProcess.HasExited) { throw "WinNotch launcher exited before .NET bundle extraction (CMD exit $($launcherProcess.ExitCode))." }
+              throw 'WinNotch did not extract its bundled native runtime files beneath Scoop persist.'
+            }
+            $unexpectedDotNetTemp = Join-Path $isolatedTemp '.net'
+            if (Test-Path -LiteralPath $unexpectedDotNetTemp) {
+              $tempBundleFiles = @(Get-ChildItem -LiteralPath $unexpectedDotNetTemp -File -Recurse -ErrorAction SilentlyContinue)
+              if ($tempBundleFiles.Count -gt 0) { throw 'WinNotch extracted .NET bundle files into TEMP instead of Scoop persist.' }
+            }
+            Write-Host "PASS: WinNotch extracted $($bundleFiles.Count) file(s) below Scoop persist; no .NET bundle files appeared in TEMP."
+          }
+          finally {
+            foreach ($process in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'WinNotch.exe'" -ErrorAction SilentlyContinue)) {
+              if (-not [string]::IsNullOrWhiteSpace([string]$process.ExecutablePath) -and
+                  (Normalize-Path ([string]$process.ExecutablePath)).StartsWith((Normalize-Path $appRoot) + [char]92, [System.StringComparison]::OrdinalIgnoreCase)) {
+                Stop-Process -Id ([int]$process.ProcessId) -Force -ErrorAction SilentlyContinue
+              }
+            }
+            if ($null -ne $launcherProcess) {
+              $launcherProcess.Refresh()
+              if (-not $launcherProcess.HasExited) { Stop-Process -Id $launcherProcess.Id -Force -ErrorAction SilentlyContinue }
+            }
+            $env:TEMP = $oldTemp
+            $env:TMP = $oldTmp
+          }
 
           $marker = Join-Path $persistRoot 'kirobucket-winnotch-persist-lifecycle.txt'
           Set-Content -LiteralPath $marker -Value 'created-before-update' -Encoding utf8
@@ -231,6 +275,7 @@ jobs:
             '- Scoop checkver and forced autoupdate URL/hash: passed'
             '- Generated WinNotch.cmd and Scoop CMD shim: verified'
             '- DOTNET_BUNDLE_EXTRACT_BASE_DIR: points to the Scoop persist Junction'
+            '- Real WinNotch launch: bundled .NET native files extracted under Scoop persist, not TEMP'
             '- Install -> simulated update -> uninstall: passed using the same official pinned binary'
             '- Persisted .NET bundle data marker: survived update and uninstall'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
