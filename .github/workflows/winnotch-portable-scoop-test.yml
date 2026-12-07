@@ -165,7 +165,6 @@ jobs:
           }
 
           $appCurrent = Join-Path $env:SCOOP 'apps\winnotch\current'
-          $appRoot = (Resolve-Path -LiteralPath $appCurrent).Path
           $persistRoot = Join-Path $env:SCOOP 'persist\winnotch\dotnet-bundle'
           $shim = Join-Path $env:SCOOP 'shims\winnotch.cmd'
           $shortcutRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs'
