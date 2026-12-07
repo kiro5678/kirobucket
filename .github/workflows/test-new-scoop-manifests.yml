@@ -180,7 +180,7 @@ jobs:
           '@
 
           Write-Host 'Launching Diskray through the generated Scoop wrapper and scanning a temporary directory.'
-          Start-Process -FilePath $launcher -ArgumentList ('"' + $sample + '"') | Out-Null
+          Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', ('"' + $launcher + '" "' + $sample + '"')) | Out-Null
           $deadline = (Get-Date).AddSeconds(60)
           $app = $null
           do {
