@@ -26,7 +26,6 @@ on:
       - "bucket/ghostyak-boxes.json"
       - "bucket/tomoyo.json"
       - "bucket/rovyl.json"
-      - ".github/workflows/requested-launchers-validation.yml"
       - ".github/workflows/launcher-package-inspection.yml"
 
 permissions:
