@@ -101,7 +101,7 @@ jobs:
             $manifestObject.PSObject.Properties.Remove('license')
             # Keep the schema-required field with a known identifier in the temporary validation copy.
             # The real manifest license value was type-checked above and remains unchanged on disk.
-            $manifestObject | Add-Member -MemberType NoteProperty -Name 'license' -Value 'MIT' -Force
+            $manifestObject | Add-Member -MemberType NoteProperty -Name 'license' -Value 'GPL-3.0-only' -Force
             $schemaInput = ConvertTo-Json -InputObject $manifestObject -Depth 100 -Compress
             if (-not (Test-Json -Json $schemaInput -Schema $schema -ErrorAction Stop)) {
               throw "Manifest fails the official Scoop JSON schema outside the checkver union: $name"
