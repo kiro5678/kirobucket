@@ -23,5 +23,6 @@
     },
     "autoupdate": {
         "url": "https://github.com/consoleisrealistic/dynamic-island-for-windows/releases/download/v$version/Island-portable.zip"
-    }
+    },
+    "extract_dir": "Island"
 }
