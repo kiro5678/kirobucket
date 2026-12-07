@@ -171,7 +171,7 @@
 | [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.8 MiB | 2026-08-16 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
 
 | [flex-taskbar](../bucket/flex-taskbar.json) | 2.4.4 | 2.4 MiB | 2026-10-14 | Portable app launcher with a customizable edge-docked bar, nested categories, and multi-level flyouts. | [Homepage](https://github.com/mzaki-raup/flex-taskbar) |
-| [glintbar](../bucket/glintbar.json) | 0.1.6 | — | 2026-11-19 | Widget dock for Windows 10 and 11 that replaces the taskbar with live widgets. | [Homepage](https://github.com/candiesdoodle/glintbar) |
+| [glintbar](../bucket/glintbar.json) | 0.1.6 | — | 2026-11-19 | Windows dock that displays live widgets alongside apps. | [Homepage](https://github.com/candiesdoodle/glintbar) |
 | [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | Unknown | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
 | [glowz-dock](../bucket/glowz-dock.json) | 1.2.1 | 122.5 MiB | 2026-09-26 | A glossy dock for launching EXE, LNK, and Steam URLs on Windows 10/11 (portable ZIP release). | [Homepage](https://github.com/Suraween/GlowZ-Dock) |
 | [lucent](../bucket/lucent.json) | 2.1.5 | — | 2026-12-05 | Floating widget dock and taskbar replacement for Windows 10 and 11. | [Homepage](https://github.com/Ayoub-Yone/Lucent) |
