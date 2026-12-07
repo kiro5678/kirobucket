@@ -1,6 +1,12 @@
 name: Nova Island Scoop Portable Install Test
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/nova-island.json"
+      - ".github/workflows/nova-island-scoop-install-test.yml"
   workflow_dispatch:
 
 permissions:
@@ -126,15 +132,19 @@ jobs:
             throw 'The manifest did not preserve an existing user setting.'
           }
 
-          $licensePath = Join-Path $env:NOV_VERSION_DIR 'LICENSE'
-          $buildInfoPath = Join-Path $env:NOV_VERSION_DIR 'BUILD-INFO.txt'
-          foreach ($required in @($licensePath, $buildInfoPath)) {
+          $requiredFiles = @(
+            (Join-Path $env:NOV_VERSION_DIR 'LICENSE')
+            (Join-Path $env:NOV_VERSION_DIR 'BUILD-INFO.txt')
+            (Join-Path $env:NOV_VERSION_DIR 'THIRD-PARTY-LICENSES\KFGQPC-LICENSE.txt')
+            (Join-Path $env:NOV_VERSION_DIR 'THIRD-PARTY-LICENSES\Aref-Ruqaa-OFL.txt')
+          )
+          foreach ($required in $requiredFiles) {
             if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
-              throw "Portable package is missing required metadata: $required"
+              throw "Portable package is missing required license or metadata file: $required"
             }
           }
 
-          Write-Host 'PASS: executable, shim, shortcut, GPL license, build metadata and settings.'
+          Write-Host 'PASS: executable, shim, shortcut, GPL and third-party font licenses, build metadata and settings.'
 
       - name: Uninstall and verify user settings remain
         run: |
