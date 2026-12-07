@@ -95,7 +95,16 @@ jobs:
           & $sevenZip x $renamedPath "-o$renamedDir" -y
           $renamedMatches = @(Get-ChildItem -LiteralPath $renamedDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
 
+          $forcedDir = Join-Path $env:RUNNER_TEMP 'nova-nsis-forced'
+          New-Item -ItemType Directory -Path $forcedDir -Force | Out-Null
+          Write-Host '=== List with forced NSIS handler ==='
+          & $sevenZip l -tNsis $installerPath
+          Write-Host '=== Extract with forced NSIS handler ==='
+          & $sevenZip x -tNsis $installerPath "-o$forcedDir" -y
+          $forcedMatches = @(Get-ChildItem -LiteralPath $forcedDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
+
           Write-Host "Original .exe extraction matches: $($directMatches.Count)"
+          Write-Host "Forced NSIS extraction matches: $($forcedMatches.Count)"
           Write-Host "Renamed .7z extraction matches: $($renamedMatches.Count)"
           if ($directMatches.Count -gt 0) {
             $directMatches | Select-Object -ExpandProperty FullName
