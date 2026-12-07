@@ -8,6 +8,7 @@ on:
       - 'bucket/magpie-search.json'
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
+      - 'bucket/opentaskbar.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -15,6 +16,7 @@ on:
     paths:
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
+      - 'bucket/opentaskbar.json'
   workflow_dispatch:
     inputs:
       manifest:
