@@ -58,6 +58,60 @@ jobs:
             throw 'Scoop bootstrap did not complete successfully.'
           }
 
+      - name: Diagnose 7-Zip handling of the NSIS installer
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not install 7-Zip for NSIS extraction diagnostics (exit code $LASTEXITCODE)."
+          }
+
+          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            throw "7-Zip executable was not found: $sevenZip"
+          }
+
+          $installerPath = Join-Path $env:RUNNER_TEMP 'Nova-Setup-1.12.3.exe'
+          Invoke-WebRequest -Uri 'https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.12.3/Nova-Setup-1.12.3.exe' -OutFile $installerPath
+
+          Write-Host '=== 7-Zip format support ==='
+          & $sevenZip i | Select-String -Pattern 'NSIS|PE|7z'
+
+          $directDir = Join-Path $env:RUNNER_TEMP 'nova-nsis-direct-exe'
+          New-Item -ItemType Directory -Path $directDir -Force | Out-Null
+          Write-Host '=== List original .exe ==='
+          & $sevenZip l -slt $installerPath
+          Write-Host '=== Extract original .exe ==='
+          & $sevenZip x $installerPath "-o$directDir" -y
+          $directMatches = @(Get-ChildItem -LiteralPath $directDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
+
+          $renamedPath = Join-Path $env:RUNNER_TEMP 'Nova-Setup-1.12.3-dl.7z'
+          Copy-Item -LiteralPath $installerPath -Destination $renamedPath -Force
+          $renamedDir = Join-Path $env:RUNNER_TEMP 'nova-nsis-renamed-7z'
+          New-Item -ItemType Directory -Path $renamedDir -Force | Out-Null
+          Write-Host '=== List renamed .7z ==='
+          & $sevenZip l -slt $renamedPath
+          Write-Host '=== Extract renamed .7z ==='
+          & $sevenZip x $renamedPath "-o$renamedDir" -y
+          $renamedMatches = @(Get-ChildItem -LiteralPath $renamedDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
+
+          Write-Host "Original .exe extraction matches: $($directMatches.Count)"
+          Write-Host "Renamed .7z extraction matches: $($renamedMatches.Count)"
+          if ($directMatches.Count -gt 0) {
+            $directMatches | Select-Object -ExpandProperty FullName
+          }
+          if ($renamedMatches.Count -gt 0) {
+            $renamedMatches | Select-Object -ExpandProperty FullName
+          }
+
+          @(
+            '# Nova Island NSIS extraction diagnostic'
+            ''
+            "- 7-Zip original EXE extraction matches: $($directMatches.Count)"
+            "- 7-Zip renamed .7z extraction matches: $($renamedMatches.Count)"
+            '- The diagnostic does not execute the NSIS installer.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
       - name: Prepare isolated Nova Island settings
         run: |
           $ErrorActionPreference = 'Stop'
