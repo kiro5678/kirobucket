@@ -6,6 +6,9 @@ on:
       - master
     paths:
       - ".github/workflows/notch-temp-extraction-audit.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/notch-temp-extraction-audit.yml"
   workflow_dispatch:
 
 permissions:
