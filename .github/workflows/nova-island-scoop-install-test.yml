@@ -137,12 +137,32 @@ jobs:
             }
           }
 
+          # Compare Scoop's installer argument path with a direct NSIS invocation.
+          $manualDir = Join-Path $env:RUNNER_TEMP 'nova-island-direct-nsis-test'
+          $setupPath = Join-Path $env:RUNNER_TEMP 'Nova-Setup-1.12.3-manual.exe'
+          Invoke-WebRequest -Uri 'https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.12.3/Nova-Setup-1.12.3.exe' -OutFile $setupPath
+          New-Item -ItemType Directory -Path $manualDir -Force | Out-Null
+          $manualArguments = "/S /D=$manualDir"
+          Write-Host "DIRECT NSIS ARGUMENTS: $manualArguments"
+          $manualProcess = Start-Process -FilePath $setupPath -ArgumentList $manualArguments -Wait -PassThru
+          Write-Host "DIRECT NSIS EXIT CODE: $($manualProcess.ExitCode)"
+          Write-Host "=== Direct NSIS target contents ==="
+          if (Test-Path -LiteralPath $manualDir -PathType Container) {
+            Get-ChildItem -LiteralPath $manualDir -Force -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 100 FullName, Length, Mode |
+              Format-Table -AutoSize
+          }
+          $manualMatches = @(Get-ChildItem -LiteralPath $manualDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
+          Write-Host "DIRECT NSIS EXECUTABLE MATCHES: $($manualMatches.Count)"
+
           $exeCandidates = @()
           foreach ($root in @($versionDir, $defaultDir)) {
             if (Test-Path -LiteralPath $root -PathType Container) {
               $exeCandidates += @(Get-ChildItem -LiteralPath $root -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
             }
           }
+          $exeCandidates += $manualMatches
+
 
           $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\a9c08701-fc32-5535-8c18-9dda7436a24c'
           if (Test-Path -LiteralPath $uninstallKey) {
@@ -170,6 +190,8 @@ jobs:
             "- Expected executable: $expectedExe"
             "- Default NSIS executable: $defaultExe"
             "- Executable candidates found: $($exeCandidates.Count)"
+            "- Direct NSIS exit code: $($manualProcess.ExitCode)"
+            "- Direct NSIS executable matches: $($manualMatches.Count)"
             ($exeCandidates | ForEach-Object { "- Found: $($_.FullName)" })
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
