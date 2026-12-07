@@ -94,12 +94,14 @@ jobs:
           $report = [System.Collections.Generic.List[string]]::new()
           $report.Add('# Review manifest inspection')
           $report.Add('')
-          $report.Add('| Manifest | Download | SHA-256 | 7-Zip | Payload paths |')
-          $report.Add('|---|---|---|---|---|')
+          $report.Add('| Manifest | Download | SHA-256 | Authenticode | 7-Zip | Payload paths |')
+          $report.Add('|---|---|---|---|---|---|')
           $failures = 0
           $innounpPath = $null
           $sevenZipLog = Join-Path $root '7zip.log'
           '7-Zip diagnostics for this pull request' | Set-Content -LiteralPath $sevenZipLog -Encoding utf8
+          $packageDetailsLog = Join-Path $root 'package-details.log'
+          'Download metadata, SHA-256, and Authenticode diagnostics' | Set-Content -LiteralPath $packageDetailsLog -Encoding utf8
 
           foreach ($manifestPath in $changed) {
             $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
@@ -110,7 +112,7 @@ jobs:
 
             $url = [string]$source.url
             if ([string]::IsNullOrWhiteSpace($url)) {
-              $report.Add("| $manifestPath | MISSING URL | — | — | — |")
+              $report.Add("| $manifestPath | MISSING URL | — | — | — | — |")
               $failures++
               continue
             }
@@ -127,13 +129,46 @@ jobs:
             $downloadPath = Join-Path $appDir $fileName
 
             try {
-              Invoke-WebRequest -Uri $downloadUrl -OutFile $downloadPath -MaximumRedirection 10 -TimeoutSec 900 -ErrorAction Stop
+              $downloadResponse = Invoke-WebRequest -Uri $downloadUrl -OutFile $downloadPath -MaximumRedirection 10 -TimeoutSec 900 -PassThru -ErrorAction Stop
             } catch {
               $safeError = $_.Exception.Message -replace '\|','/'
-              $report.Add("| $appName | FAILED | — | — | $safeError |")
+              $report.Add("| $appName | FAILED | — | — | — | $safeError |")
               $failures++
               continue
             }
+
+            $downloadItem = Get-Item -LiteralPath $downloadPath
+            $downloadHash = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            $finalUri = $downloadUrl
+            $contentType = ''
+            $contentEncoding = ''
+            if ($downloadResponse) {
+              try {
+                $responseUri = $downloadResponse.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
+                if (-not [string]::IsNullOrWhiteSpace($responseUri)) { $finalUri = $responseUri }
+              } catch {
+                try {
+                  $responseUri = $downloadResponse.BaseResponse.ResponseUri.AbsoluteUri
+                  if (-not [string]::IsNullOrWhiteSpace($responseUri)) { $finalUri = $responseUri }
+                } catch {}
+              }
+              $contentType = [string]$downloadResponse.Headers['Content-Type']
+              $contentEncoding = [string]$downloadResponse.Headers['Content-Encoding']
+            }
+            @(
+              "===== $appName ====="
+              "Requested URL: $downloadUrl"
+              "Final response URL: $finalUri"
+              "Downloaded file: $($downloadItem.Name)"
+              "Downloaded size: $($downloadItem.Length) bytes"
+              "SHA-256: $downloadHash"
+              "Content-Type: $contentType"
+              "Content-Encoding: $contentEncoding"
+              ''
+            ) | Add-Content -LiteralPath $packageDetailsLog
+            Write-Host "Downloaded size: $($downloadItem.Length) bytes; SHA-256: $downloadHash"
+            Write-Host "Final response URL: $finalUri"
+            Write-Host "Content-Type: $contentType; Content-Encoding: $contentEncoding"
 
             $hashStatus = 'NOT SET'
             $expectedHash = [string]$source.hash
@@ -141,7 +176,7 @@ jobs:
               $hashStatus = 'MISSING'
               Write-Warning "$appName has no expected SHA-256."
             } elseif ($expectedHash -match '^[0-9a-fA-F]{64}$') {
-              $actualHash = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
+              $actualHash = $downloadHash
               if ($actualHash -eq $expectedHash.ToLowerInvariant()) {
                 $hashStatus = 'PASS'
               } else {
@@ -249,19 +284,28 @@ jobs:
                     $payloadStatus = 'No EXE found in extracted payload'
                   }
 
-                  $nestedArchives = @(Get-ChildItem -LiteralPath $extractDir -Filter 'app-64.7z' -File -Recurse -ErrorAction SilentlyContinue)
+                  $nestedArchives = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Extension -match '(?i)^\.(7z|zip|rar|tar|gz|tgz)$' } |
+                    Sort-Object FullName)
+                  if ($nestedArchives.Count -gt 10) {
+                    Write-Warning "$appName contains $($nestedArchives.Count) nested archives; only the first 10 will be inspected."
+                    $nestedArchives = @($nestedArchives | Select-Object -First 10)
+                  }
+                  $nestedIndex = 0
                   foreach ($nestedArchive in $nestedArchives) {
-                    Write-Host "Found nested app archive: $($nestedArchive.FullName) ($($nestedArchive.Length) bytes)"
+                    $nestedIndex++
+                    $nestedName = [IO.Path]::GetFileNameWithoutExtension($nestedArchive.Name) -replace '[^A-Za-z0-9._-]', '_'
+                    $nestedDir = Join-Path $appDir ("nested-{0}-{1}" -f $nestedIndex, $nestedName)
+                    Write-Host "Found nested archive: $($nestedArchive.FullName) ($($nestedArchive.Length) bytes)"
                     $nestedList = & $sevenZip l -slt $nestedArchive.FullName 2>&1
                     $nestedListExit = $LASTEXITCODE
-                    Add-Content -LiteralPath $sevenZipLog -Value ([Environment]::NewLine + "===== $appName : nested 7z l =====")
+                    Add-Content -LiteralPath $sevenZipLog -Value ([Environment]::NewLine + "===== $appName : nested archive list ($($nestedArchive.Name)) =====")
                     $nestedList | Add-Content -LiteralPath $sevenZipLog
                     if ($nestedListExit -eq 0) {
-                      $nestedDir = Join-Path $appDir 'nested-app'
                       New-Item -ItemType Directory -Path $nestedDir -Force | Out-Null
                       $nestedExtract = & $sevenZip x -y "-o$nestedDir" $nestedArchive.FullName 2>&1
                       $nestedExtractExit = $LASTEXITCODE
-                      Add-Content -LiteralPath $sevenZipLog -Value ([Environment]::NewLine + "===== $appName : nested 7z x =====")
+                      Add-Content -LiteralPath $sevenZipLog -Value ([Environment]::NewLine + "===== $appName : nested archive extract ($($nestedArchive.Name)) =====")
                       $nestedExtract | Add-Content -LiteralPath $sevenZipLog
                       if ($nestedExtractExit -eq 0) {
                         $nestedExeFiles = @(Get-ChildItem -LiteralPath $nestedDir -Filter '*.exe' -File -Recurse -ErrorAction SilentlyContinue |
@@ -271,10 +315,10 @@ jobs:
                           $payloadStatus += "; nested app: $($nestedExeFiles -join ', ')"
                         }
                       } else {
-                        Write-Warning "Nested app archive extraction failed with exit $nestedExtractExit."
+                        Write-Warning "Nested archive extraction failed with exit $nestedExtractExit."
                       }
                     } else {
-                      Write-Warning "Nested app archive listing failed with exit $nestedListExit."
+                      Write-Warning "Nested archive listing failed with exit $nestedListExit."
                     }
                   }
 
@@ -301,12 +345,68 @@ jobs:
             if ($payloadStatus.Length -gt 240) {
               $payloadStatus = $payloadStatus.Substring(0,237) + '...'
             }
+            $signatureExtensions = @('.exe', '.dll', '.msi', '.msix', '.sys')
+            $signatureFiles = @(Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $signatureExtensions -contains $_.Extension.ToLowerInvariant() } |
+              Sort-Object FullName)
+            $signatureFileCount = $signatureFiles.Count
+            if ($signatureFileCount -gt 25) {
+              Write-Warning "$appName contains $signatureFileCount signable files; only the first 25 will be checked."
+              $signatureFiles = @($signatureFiles | Select-Object -First 25)
+            }
+            $signatureResults = [System.Collections.Generic.List[object]]::new()
+            foreach ($signatureFile in $signatureFiles) {
+              $relativeSignaturePath = [IO.Path]::GetRelativePath($appDir, $signatureFile.FullName).Replace('\','/')
+              try {
+                $signature = Get-AuthenticodeSignature -LiteralPath $signatureFile.FullName -ErrorAction Stop
+                $signatureStatus = [string]$signature.Status
+                $signatureSigner = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { '(none)' }
+                $signatureIssuer = if ($signature.SignerCertificate) { $signature.SignerCertificate.Issuer } else { '(none)' }
+                $signatureThumbprint = if ($signature.SignerCertificate) { $signature.SignerCertificate.Thumbprint } else { '(none)' }
+                $signatureResults.Add([pscustomobject]@{ Status = $signatureStatus; Signer = $signatureSigner })
+                @(
+                  "File: $relativeSignaturePath"
+                  "Authenticode: $signatureStatus"
+                  "Signer: $signatureSigner"
+                  "Issuer: $signatureIssuer"
+                  "Thumbprint: $signatureThumbprint"
+                  ''
+                ) | Add-Content -LiteralPath $packageDetailsLog
+                Write-Host "Authenticode: $relativeSignaturePath | $signatureStatus | $signatureSigner"
+              } catch {
+                $signatureError = $_.Exception.Message -replace '\|','/'
+                $signatureResults.Add([pscustomobject]@{ Status = 'ERROR'; Signer = '(unavailable)' })
+                @("File: $relativeSignaturePath", "Authenticode: ERROR", "Error: $signatureError", '') |
+                  Add-Content -LiteralPath $packageDetailsLog
+                Write-Warning "Authenticode inspection failed for $($relativeSignaturePath): $signatureError"
+              }
+            }
+            if ($signatureResults.Count -eq 0) {
+              $authenticodeSummary = 'NOT APPLICABLE'
+            } elseif ($signatureResults.Count -eq 1) {
+              $oneSignature = $signatureResults[0]
+              $authenticodeSummary = "$($oneSignature.Status): $($oneSignature.Signer)"
+            } else {
+              $validSignatures = @($signatureResults | Where-Object { $_.Status -eq 'Valid' }).Count
+              $unsignedSignatures = @($signatureResults | Where-Object { $_.Status -eq 'NotSigned' }).Count
+              $otherSignatures = $signatureResults.Count - $validSignatures - $unsignedSignatures
+              $authenticodeSummary = "$validSignatures valid / $unsignedSignatures unsigned / $otherSignatures other ($($signatureResults.Count) files)"
+            }
+            if ($authenticodeSummary.Length -gt 150) {
+              $authenticodeSummary = $authenticodeSummary.Substring(0,147) + '...'
+            }
+            $hashSummary = "$hashStatus — $downloadHash"
+            if ($payloadStatus.Length -gt 240) {
+              $payloadStatus = $payloadStatus.Substring(0,237) + '...'
+            }
             $safePayload = $payloadStatus -replace '\|','/'
-            $report.Add("| $appName | OK | $hashStatus | $archiveStatus | $safePayload |")
+            $safeHashSummary = $hashSummary -replace '\|','/'
+            $safeAuthenticodeSummary = $authenticodeSummary -replace '\|','/'
+            $report.Add("| $appName | OK | $safeHashSummary | $safeAuthenticodeSummary | $archiveStatus | $safePayload |")
           }
 
           $report.Add('')
-          $report.Add('7-Zip transcript is uploaded as the review-manifest-7zip-logs artifact.')
+          $report.Add('7-Zip transcript and package-details.log (download metadata, SHA-256, and Authenticode) are uploaded as the review-manifest-7zip-logs artifact.')
           $report | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Write-Host "Inspection completed. Blocking errors: $failures"
           if ($failures -gt 0) { exit 1 }
@@ -317,5 +417,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-manifest-7zip-logs
-          path: ${{ runner.temp }}/review-manifest-inspector/7zip.log
+          path: |
+            ${{ runner.temp }}/review-manifest-inspector/7zip.log
+            ${{ runner.temp }}/review-manifest-inspector/package-details.log
           if-no-files-found: warn
