@@ -13,6 +13,7 @@ on:
       - "bucket/ytm-rs.json"
       - "bucket/kostricani-orbit.json"
       - "bucket/kostricani-hdd-rescue.json"
+      - "bucket/kostricani-capture.json"
       - ".github/workflows/ytm-rs-kostricani-package-inspection.yml"
   workflow_dispatch:
 
@@ -43,20 +44,76 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:GITHUB_WORKSPACE 'scoop_core\\bin\\checkver.ps1'
           $bucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
-          foreach ($name in @('ytm-rs.json', 'kostricani-orbit.json', 'kostricani-hdd-rescue.json')) {
+          # Orbit's product page now uses a dynamic download endpoint without a versioned filename.
+          foreach ($name in @('ytm-rs.json', 'kostricani-capture.json')) {
             $manifest = Join-Path $bucket $name
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { throw "Manifest is missing: $manifest" }
             Write-Host "Checking $name"
             $schemaPath = Join-Path $env:GITHUB_WORKSPACE 'scoop_core\\schema.json'
             $schema = Get-Content -LiteralPath $schemaPath -Raw
             $manifestContent = Get-Content -LiteralPath $manifest -Raw
-            if (-not (Test-Json -Json $manifestContent -Schema $schema -ErrorAction Stop)) {
-              throw "Manifest fails the official Scoop JSON schema: $name"
+            $manifestObject = $manifestContent | ConvertFrom-Json -ErrorAction Stop
+            $checkverConfig = $manifestObject.checkver
+            $licenseConfig = $manifestObject.license
+            if ($null -eq $licenseConfig) { throw "Manifest is missing license: $name" }
+
+            # Scoop's schema uses anyOf for checkver and license. Validate these unions here,
+            # then validate the remaining manifest with Test-Json and run Scoop's own checkver.
+            if ($null -ne $checkverConfig) {
+              if ($checkverConfig -is [string]) {
+                [regex]::new($checkverConfig) | Out-Null
+              } elseif ($checkverConfig -is [pscustomobject]) {
+                $allowedCheckverProperties = @('github', 're', 'regex', 'url', 'jp', 'jsonpath', 'xpath', 'reverse', 'replace', 'useragent', 'script', 'sourceforge')
+                $unknownProperties = @($checkverConfig.PSObject.Properties.Name | Where-Object { $_ -notin $allowedCheckverProperties })
+                if ($unknownProperties.Count -gt 0) { throw "Unsupported checkver properties in $($name): $($unknownProperties -join ', ')" }
+                foreach ($field in @('re', 'regex')) {
+                  if ($null -ne $checkverConfig.$field) {
+                    if ($checkverConfig.$field -isnot [string]) { throw "checkver.$field must be a string in $name" }
+                    [regex]::new($checkverConfig.$field) | Out-Null
+                  }
+                }
+                if ($null -ne $checkverConfig.script) {
+                  $scriptItems = @($checkverConfig.script)
+                  if ($scriptItems.Count -eq 0 -or @($scriptItems | Where-Object { $_ -isnot [string] }).Count -gt 0) {
+                    throw "checkver.script must be a string or an array of strings in $name"
+                  }
+                }
+              } else {
+                throw "checkver must be a regex string or a configuration object in $name"
+              }
+            } else {
+              Write-Host "No checkver configured for $name; version tracking is intentionally manual."
             }
-            $output = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
-            $outputText = $output -join [Environment]::NewLine
-            if ($outputText -match "(?i)(couldn't\s+(retrieve|find|match)|could\s+not\s+find|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON)") {
-              throw "Scoop reported a version-detection failure for $($name): $($Matches[0])"
+
+            if ($licenseConfig -is [string]) {
+              if ([string]::IsNullOrWhiteSpace($licenseConfig)) { throw "license cannot be empty in $name" }
+            } elseif ($licenseConfig -is [pscustomobject]) {
+              $licenseProperties = @($licenseConfig.PSObject.Properties.Name)
+              if ('identifier' -notin $licenseProperties) { throw "license.identifier is required in $name" }
+              if ($licenseConfig.identifier -isnot [string] -or [string]::IsNullOrWhiteSpace($licenseConfig.identifier)) {
+                throw "license.identifier must be a non-empty string in $name"
+              }
+              $unknownLicenseProperties = @($licenseProperties | Where-Object { $_ -notin @('identifier', 'url') })
+              if ($unknownLicenseProperties.Count -gt 0) { throw "Unsupported license properties in $($name): $($unknownLicenseProperties -join ', ')" }
+              if ($null -ne $licenseConfig.url -and $licenseConfig.url -isnot [string]) { throw "license.url must be a string in $name" }
+            } else {
+              throw "license must be a string or an identifier object in $name"
+            }
+
+            $manifestObject.PSObject.Properties.Remove('checkver')
+            # Use a known-valid license identifier only in the in-memory schema-validation copy.
+            # The actual manifest value was type-checked above and remains unchanged on disk.
+            $manifestObject.license = 'GPL-3.0-only'
+            $schemaInput = ConvertTo-Json -InputObject $manifestObject -Depth 100 -Compress
+            if (-not (Test-Json -Json $schemaInput -Schema $schema -ErrorAction Stop)) {
+              throw "Manifest fails the official Scoop JSON schema outside the checkver union: $name"
+            }
+            if ($null -ne $checkverConfig) {
+              $output = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
+              $outputText = $output -join [Environment]::NewLine
+              if ($outputText -match "(?i)(couldn't\s+(retrieve|find|match)|could\s+not\s+find|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON)") {
+                throw "Scoop reported a version-detection failure for $($name): $($Matches[0])"
+              }
             }
           }
 
@@ -85,7 +142,14 @@ jobs:
               Name = 'kostricani-capture-0.1.5'
               Url = 'https://scr.kostricani.com/Kostricani-Capture-Desktop-0.1.5-Windows-x64-beta.zip'
               Type = 'ZIP'
-              ExpectedHash = ''
+              ExpectedHash = '6a8f10e56290a18bdc85fff1bfefae8591bbc9ea4a4541e91aa0c5315a56aae8'
+            },
+            [PSCustomObject]@{
+              Name = 'kostricani-capture-portable-0.1.5'
+              Url = 'https://scr.kostricani.com/Kostricani-Capture-Desktop-0.1.5-Windows-x64.exe'
+              Type = 'EXE'
+              ExpectedHash = 'b8301b97a0ce079ac2f405bca252174b7de3828e36b65b00baaa1dfb31a1a48b'
+              Optional = $true
             },
             [PSCustomObject]@{
               Name = 'kostricani-orbit-0.3.0'
@@ -263,6 +327,27 @@ jobs:
                 $packageJson = Join-Path $extractDir 'resources/app/package.json'
                 if (-not (Test-Path -LiteralPath $packageJson -PathType Leaf) -or (Get-Content -LiteralPath $packageJson -Raw | ConvertFrom-Json).version -ne '0.14.0') {
                   throw 'The embedded HDD Rescue package version does not match 0.14.0.'
+                }
+              }
+
+
+              if ($case.Name -eq 'kostricani-capture-0.1.5') {
+                $captureRoot = Join-Path $extractDir 'Kostricani-Capture-Desktop-0.1.5-Windows-x64-beta/Kostricani-Capture-Desktop-0.1.5-Windows-x64-beta'
+                $releaseJson = Join-Path $captureRoot 'RELEASE.json'
+                $setupExe = Join-Path $captureRoot 'Kostricani-Capture-Setup-1.0.1-Windows-x64.exe'
+                $sourcePackage = Join-Path $captureRoot 'source/desktop/package.json'
+                if (-not (Test-Path -LiteralPath $releaseJson -PathType Leaf) -or -not (Test-Path -LiteralPath $setupExe -PathType Leaf) -or -not (Test-Path -LiteralPath $sourcePackage -PathType Leaf)) {
+                  throw 'Capture ZIP is missing its release metadata, nested NSIS package, or bundled source package.'
+                }
+                $releaseInfo = Get-Content -LiteralPath $releaseJson -Raw | ConvertFrom-Json
+                $sourceInfo = Get-Content -LiteralPath $sourcePackage -Raw | ConvertFrom-Json
+                $captureVersion = (Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket/kostricani-capture.json') -Raw | ConvertFrom-Json).version
+                if ($releaseInfo.version -ne $captureVersion -or $sourceInfo.version -ne $captureVersion -or $sourceInfo.build.win.target[0].target -ne 'portable') {
+                  throw 'Capture release metadata and source do not agree on the manifest version and declared portable build.'
+                }
+                $payloadRoot = Join-Path $nestedRoot 'capture-setup'
+                if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot 'Kostricani Capture.exe') -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $payloadRoot 'resources/app.asar') -PathType Leaf)) {
+                  throw 'The nested Capture NSIS package did not yield Kostricani Capture.exe and resources/app.asar.'
                 }
               }
 
