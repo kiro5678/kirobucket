@@ -43,6 +43,7 @@
         "    } elseif ($current.Attributes -band [IO.FileAttributes]::ReparsePoint) {",
         "        throw 'The existing Linkbar User bars path is a reparse point of an unsupported type; refusing to replace it.'",
         "    } else {",
+        "        if (-not $current.PSIsContainer) { throw 'The existing Linkbar User bars path is not a directory; refusing to replace it.' }",
         "        $entries = @(Get-ChildItem -LiteralPath $userBars -Force)",
         "        foreach ($entry in $entries) {",
         "            $destination = Join-Path $persistUserBars $entry.Name",
