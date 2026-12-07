@@ -7,7 +7,7 @@
         "64bit": {
             "url": "https://github.com/Aqmilo-Works/sora-notch/releases/download/v1.1.0/SoraNotch-1.1.0-x64.msi",
             "hash": "83a6f4ca4f5e6cdded72486be379fa750f908b5989e2ede79d1c5f95ef982874",
-            "extract_dir": "LocalApp\\Programs\\Sora"
+            "extract_dir": "Programs\\Sora"
         }
     },
     "bin": "Sora.exe",
