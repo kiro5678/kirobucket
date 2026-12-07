@@ -6,6 +6,7 @@ on:
     branches:
       - master
     paths:
+      - 'bucket/linkbar.json'
       - 'bucket/kernel-mindzy007.json'
       - 'bucket/digup.json'
       - 'bucket/noodle.json'
@@ -268,6 +269,7 @@ on:
     branches:
       - master
     paths:
+      - 'bucket/linkbar.json'
       - 'bucket/droptidy.json'
       - 'bucket/digup.json'
       - 'bucket/noodle.json'

@@ -7,12 +7,14 @@ on:
     paths:
       - 'bucket/magpie-search.json'
       - 'bucket/dainvo-pdf.json'
+      - 'bucket/linkbar.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
       - master
     paths:
       - 'bucket/dainvo-pdf.json'
+      - 'bucket/linkbar.json'
   workflow_dispatch:
     inputs:
       manifest:
@@ -39,6 +41,7 @@ jobs:
         with:
           ref: ${{ github.event.client_payload.head_sha || github.sha }}
           path: my_bucket
+          fetch-depth: 0
 
       - name: Checkout Scoop
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +75,9 @@ jobs:
         shell: pwsh
         env:
           EVENT_NAME: ${{ github.event_name }}
-          MANUAL_MANIFEST: ${{ inputs.manifest || (github.event_name == 'push' && 'bucket/magpie-search.json') || (github.event_name == 'pull_request' && 'bucket/dainvo-pdf.json') || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.sha }}
+          MANUAL_MANIFEST: ${{ inputs.manifest || '' }}
           FORCE_UPDATE: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || inputs.force_update || false }}
           GITHUB_TOKEN: ${{ secrets.CHECKVER_GITHUB_TOKEN || github.token }}
           MANIFESTS_JSON: ${{ toJSON(github.event.client_payload.manifests || fromJSON('[]')) }}
@@ -90,6 +95,24 @@ jobs:
               throw 'The archive-validation dispatch did not include manifest paths.'
             }
             $manifestPaths = @(ConvertFrom-Json -InputObject $env:MANIFESTS_JSON)
+          } elseif ($env:EVENT_NAME -in @('push', 'pull_request')) {
+            $baseSha = $env:BASE_SHA.Trim()
+            $headSha = $env:HEAD_SHA.Trim()
+            if ($baseSha -notmatch '^[0-9a-fA-F]{40}$' -or $headSha -notmatch '^[0-9a-fA-F]{40}$') {
+              throw 'The event base/head commit SHA is unavailable; cannot identify changed manifests.'
+            }
+            git -C $repoRoot cat-file -e "$($baseSha)^{commit}" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              throw "The event base commit $baseSha is unavailable in the checkout."
+            }
+            $changedPaths = @(git -C $repoRoot diff --name-only --diff-filter=ACMR $baseSha $headSha -- bucket)
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not compare changed manifests between $baseSha and $headSha."
+            }
+            $manifestPaths = @($changedPaths | Where-Object { $_ -match '(?i)^bucket/.+\.json$' } | Sort-Object -Unique)
+            if ($manifestPaths.Count -eq 0) {
+              throw "No bucket manifests were changed in the $($env:EVENT_NAME) event."
+            }
           } else {
             $inputPath = $env:MANUAL_MANIFEST.Trim().Replace('\', '/')
             if ($inputPath -notmatch '(?i)^(?:bucket/)?(?<name>[^/]+\.json)$') {
