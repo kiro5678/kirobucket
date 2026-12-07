@@ -29,7 +29,8 @@
     "pre_uninstall": [
         "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
         "$runName = 'electron.app.Nova Island'",
-        "$runValue = Get-ItemPropertyValue -Path $runKey -Name $runName -ErrorAction SilentlyContinue",
+        "$runKeyItem = Get-Item -LiteralPath $runKey -ErrorAction SilentlyContinue",
+        "$runValue = if ($runKeyItem) { $runKeyItem.GetValue($runName) } else { $null }",
         "$expected = [System.IO.Path]::GetFullPath((Join-Path $dir 'Nova Island.exe'))",
         "if ($runValue) {",
         "    $actual = ([string]$runValue).Trim([char]34)",
