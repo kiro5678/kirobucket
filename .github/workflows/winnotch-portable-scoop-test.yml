@@ -149,8 +149,12 @@ jobs:
               $line = Get-Content -LiteralPath $output | Where-Object { $_ -match '^DOTNET_BUNDLE_EXTRACT_BASE_DIR=' } | Select-Object -First 1
               if (-not $line) { throw 'The launcher did not pass DOTNET_BUNDLE_EXTRACT_BASE_DIR to WinNotch.exe.' }
               $actual = Normalize-Path $line.Substring('DOTNET_BUNDLE_EXTRACT_BASE_DIR='.Length)
-              Assert-Equal -Actual $actual -Expected (Normalize-Path $PersistRoot) -Message 'The launcher did not point .NET extraction at Scoop persist.'
-              Write-Host "PASS: $Label DOTNET_BUNDLE_EXTRACT_BASE_DIR -> $actual"
+              $expectedLinkPath = Normalize-Path (Join-Path $AppRoot 'dotnet-bundle')
+              Assert-Equal -Actual $actual -Expected $expectedLinkPath -Message 'The launcher did not use the app directory persist Junction.'
+              $bundleLink = Get-Item -LiteralPath $actual -Force
+              if ($bundleLink.LinkType -ne 'Junction') { throw 'DOTNET_BUNDLE_EXTRACT_BASE_DIR does not resolve through a Scoop persist Junction.' }
+              Assert-Equal -Actual (Normalize-Path ([string]$bundleLink.Target)) -Expected (Normalize-Path $PersistRoot) -Message 'The .NET bundle Junction points outside Scoop persist.'
+              Write-Host "PASS: $Label DOTNET_BUNDLE_EXTRACT_BASE_DIR -> $actual -> $PersistRoot"
             }
             finally {
               Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
