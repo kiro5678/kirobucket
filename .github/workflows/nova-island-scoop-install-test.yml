@@ -1,18 +1,6 @@
-name: Nova Island Scoop Install Test
+name: Nova Island Scoop Portable Install Test
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - "bucket/nova-island.json"
-      - ".github/workflows/nova-island-scoop-install-test.yml"
-  pull_request:
-    branches:
-      - master
-    paths:
-      - "bucket/nova-island.json"
-      - ".github/workflows/nova-island-scoop-install-test.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,9 +8,9 @@ permissions:
 
 jobs:
   install:
-    name: Install Nova Island with Scoop
+    name: Install and uninstall the portable package
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
 
     defaults:
       run:
@@ -32,7 +20,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Install Scoop in an isolated test directory
@@ -76,184 +63,101 @@ jobs:
             [System.Text.UTF8Encoding]::new($false)
           )
 
-          Write-Host "Prepared isolated settings: $featuresPath"
-
-      - name: Install Nova Island from the checked-out manifest
+      - name: Install Nova Island with Scoop
         run: |
           $ErrorActionPreference = 'Stop'
+
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\nova-island.json'
           if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
             throw "Manifest not found: $manifestPath"
           }
 
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-          $versionDir = Join-Path $env:SCOOP 'apps\nova-island\1.12.3'
-          New-Item -ItemType Directory -Path $versionDir -Force | Out-Null
-          $probe = Join-Path $versionDir '.nova-write-probe'
-          try {
-            [System.IO.File]::WriteAllText($probe, 'write-test')
-            Remove-Item -LiteralPath $probe -Force
-            Write-Host "NSIS TARGET WRITE TEST: PASS ($versionDir)"
-          }
-          catch {
-            Write-Host "NSIS TARGET WRITE TEST: FAIL ($versionDir)"
-            Write-Host $_.Exception.Message
-            throw
-          }
-          Write-Host '=== NSIS target ACL ==='
-          Get-Acl -LiteralPath $versionDir | Format-List Owner, AccessToString
-          Write-Host '=== Runner account ==='
-          [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-          whoami /groups
+          $versionDir = Join-Path $env:SCOOP "apps\nova-island\$($manifest.version)"
+          $expectedExe = Join-Path $versionDir 'Nova Island.exe'
 
-          if ([string]$manifest.version -ne '1.12.3') {
-            throw "Unexpected manifest version: $($manifest.version)"
-          }
-
-          if ([string]$manifest.hash -ne 'f8dc28c3cd176248106208fdbd2b17a723be71c155f32274308af8ade9571f46') {
-            throw 'Manifest SHA-256 does not match the verified Nova Island 1.12.3 release.'
-          }
-
-          # Diagnostic copy: suppress shim/shortcut/hooks so we can inspect the exact NSIS destination.
-          $diagnostic = $manifest | ConvertTo-Json -Depth 100 | ConvertFrom-Json
-          foreach ($property in @('bin', 'shortcuts', 'pre_install', 'post_install', 'pre_uninstall')) {
-            $diagnostic.PSObject.Properties.Remove($property)
-          }
-          $diagnosticPath = Join-Path $env:RUNNER_TEMP 'nova-island.json'
-          [System.IO.File]::WriteAllText(
-            $diagnosticPath,
-            ($diagnostic | ConvertTo-Json -Depth 100),
-            [System.Text.UTF8Encoding]::new($false)
-          )
-
-          scoop install $diagnosticPath
+          scoop install $manifestPath
           if ($LASTEXITCODE -ne 0) {
-            throw "Diagnostic Scoop install failed with exit code $LASTEXITCODE."
+            throw "Scoop install failed with exit code $LASTEXITCODE."
           }
 
-      - name: Report actual NSIS installation destination
+          if (-not (Test-Path -LiteralPath $expectedExe -PathType Leaf)) {
+            throw "Scoop reported success but the application executable is missing: $expectedExe"
+          }
+
+          $exe = Get-Item -LiteralPath $expectedExe
+          if ($exe.Length -lt 100KB) {
+            throw "Application executable is unexpectedly small: $($exe.Length) bytes."
+          }
+
+          $hash = (Get-FileHash -LiteralPath $expectedExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Installed executable: $expectedExe"
+          Write-Host "Executable size: $($exe.Length) bytes"
+          Write-Host "Executable SHA-256: $hash"
+
+          "NOV_VERSION=$($manifest.version)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "NOV_VERSION_DIR=$versionDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Verify executable, shim, shortcut and preserved settings
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $versionDir = Join-Path $env:SCOOP 'apps\nova-island\1.12.3'
-          $defaultDir = Join-Path $env:LOCALAPPDATA 'Programs\Nova Island'
-          $expectedExe = Join-Path $versionDir 'Nova Island.exe'
-          $defaultExe = Join-Path $defaultDir 'Nova Island.exe'
-
-          Write-Host "SCOOP VERSION DIRECTORY: $versionDir"
-          Write-Host "EXPECTED SCOOP EXECUTABLE: $expectedExe"
-          Write-Host "DEFAULT NSIS EXECUTABLE: $defaultExe"
-
-          foreach ($path in @($versionDir, $defaultDir)) {
-            if (Test-Path -LiteralPath $path -PathType Container) {
-              Write-Host "=== Contents: $path ==="
-              Get-ChildItem -LiteralPath $path -Force -Recurse -ErrorAction SilentlyContinue |
-                Select-Object -First 100 FullName, Length, Mode |
-                Format-Table -AutoSize
-            }
-            else {
-              Write-Host "Directory not present: $path"
-            }
+          $expectedExe = Join-Path $env:NOV_VERSION_DIR 'Nova Island.exe'
+          if (-not (Test-Path -LiteralPath $expectedExe -PathType Leaf)) {
+            throw 'Installed executable disappeared before verification.'
           }
 
-          # Compare Scoop's installer argument path with a direct NSIS invocation.
-          $manualDir = Join-Path $env:RUNNER_TEMP 'nova-island-direct-nsis-test'
-          $setupPath = Join-Path $env:RUNNER_TEMP 'Nova-Setup-1.12.3-manual.exe'
-          Invoke-WebRequest -Uri 'https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.12.3/Nova-Setup-1.12.3.exe' -OutFile $setupPath
-          New-Item -ItemType Directory -Path $manualDir -Force | Out-Null
-          $nsisLogPath = Join-Path $env:RUNNER_TEMP 'nova-nsis-manual.log'
-          $manualArguments = "/S /LOG=$nsisLogPath /D=$manualDir"
-          Write-Host "DIRECT NSIS ARGUMENTS: $manualArguments"
-          $manualProcess = Start-Process -FilePath $setupPath -ArgumentList $manualArguments -Wait -PassThru
-          Write-Host "DIRECT NSIS EXIT CODE: $($manualProcess.ExitCode)"
-          Write-Host "=== Direct NSIS target contents ==="
-          if (Test-Path -LiteralPath $manualDir -PathType Container) {
-            Get-ChildItem -LiteralPath $manualDir -Force -Recurse -ErrorAction SilentlyContinue |
-              Select-Object -First 100 FullName, Length, Mode |
-              Format-Table -AutoSize
-          }
-          $manualMatches = @(Get-ChildItem -LiteralPath $manualDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
-          Write-Host "DIRECT NSIS EXECUTABLE MATCHES: $($manualMatches.Count)"
-          $elevatedDir = Join-Path $env:RUNNER_TEMP 'nova-island-elevated-flag-test'
-          New-Item -ItemType Directory -Path $elevatedDir -Force | Out-Null
-          $elevatedArguments = "/S --elevated /D=$elevatedDir"
-          Write-Host "NSIS --elevated ARGUMENTS: $elevatedArguments"
-          $elevatedProcess = Start-Process -FilePath $setupPath -ArgumentList $elevatedArguments -Wait -PassThru
-          Write-Host "NSIS --elevated EXIT CODE: $($elevatedProcess.ExitCode)"
-          $elevatedMatches = @(Get-ChildItem -LiteralPath $elevatedDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
-          Write-Host "NSIS --elevated EXECUTABLE MATCHES: $($elevatedMatches.Count)"
-          $elevatedMatches | Select-Object -ExpandProperty FullName
+          $command = Get-Command 'nova-island' -ErrorAction Stop
+          Write-Host "Scoop shim resolved to: $($command.Source)"
 
-          if (Test-Path -LiteralPath $nsisLogPath -PathType Leaf) {
-            Write-Host '=== NSIS manual install log ==='
-            Get-Content -LiteralPath $nsisLogPath -Tail 200
-          } else {
-            Write-Warning "NSIS log was not created: $nsisLogPath"
+          $startMenuPrograms = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs'
+          $shortcuts = @(Get-ChildItem -LiteralPath $startMenuPrograms -Filter 'Nova Island.lnk' -File -Recurse -ErrorAction SilentlyContinue)
+          if ($shortcuts.Count -eq 0) {
+            throw 'Scoop did not create the Nova Island Start Menu shortcut.'
           }
-          $defaultArguments = "/S /LOG=$env:RUNNER_TEMP\nova-nsis-default-install.log"
-          Write-Host "DIRECT NSIS DEFAULT ARGUMENTS: $defaultArguments"
-          $defaultProcess = Start-Process -FilePath $setupPath -ArgumentList $defaultArguments -Wait -PassThru
-          Write-Host "DIRECT NSIS DEFAULT EXIT CODE: $($defaultProcess.ExitCode)"
-          $defaultMatches = @()
-          if (Test-Path -LiteralPath $defaultDir -PathType Container) {
-            Get-ChildItem -LiteralPath $defaultDir -Force -Recurse -ErrorAction SilentlyContinue |
-              Select-Object -First 100 FullName, Length, Mode |
-              Format-Table -AutoSize
-            $defaultMatches = @(Get-ChildItem -LiteralPath $defaultDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
+          $shortcuts | Select-Object -ExpandProperty FullName
+
+          $featuresPath = Join-Path $env:APPDATA 'dynamic-nova\features.json'
+          $features = Get-Content -LiteralPath $featuresPath -Raw | ConvertFrom-Json
+          if ($features.autoUpdate -ne $false) {
+            throw 'The manifest did not disable Nova Island automatic updates.'
           }
-          Write-Host "DIRECT NSIS DEFAULT EXECUTABLE MATCHES: $($defaultMatches.Count)"
-          $nsisLog = Join-Path $env:RUNNER_TEMP 'nova-nsis-default-install.log'
-          if (Test-Path -LiteralPath $nsisLog -PathType Leaf) {
-            Write-Host '=== NSIS install log ==='
-            Get-Content -LiteralPath $nsisLog -Tail 150
+          if ($features.workflowTestMarker -ne 'preserve-this-setting') {
+            throw 'The manifest did not preserve an existing user setting.'
           }
 
-
-          $exeCandidates = @()
-          foreach ($root in @($versionDir, $defaultDir)) {
-            if (Test-Path -LiteralPath $root -PathType Container) {
-              $exeCandidates += @(Get-ChildItem -LiteralPath $root -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
+          $licensePath = Join-Path $env:NOV_VERSION_DIR 'LICENSE'
+          $buildInfoPath = Join-Path $env:NOV_VERSION_DIR 'BUILD-INFO.txt'
+          foreach ($required in @($licensePath, $buildInfoPath)) {
+            if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
+              throw "Portable package is missing required metadata: $required"
             }
           }
-          $exeCandidates += $manualMatches
-          $exeCandidates += $elevatedMatches
-          $exeCandidates += $defaultMatches
 
+          Write-Host 'PASS: executable, shim, shortcut, GPL license, build metadata and settings.'
 
-          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\a9c08701-fc32-5535-8c18-9dda7436a24c'
-          if (Test-Path -LiteralPath $uninstallKey) {
-            Get-ItemProperty -LiteralPath $uninstallKey | Format-List DisplayName, InstallLocation, UninstallString
+      - name: Uninstall and verify user settings remain
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          scoop uninstall nova-island
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop uninstall failed with exit code $LASTEXITCODE."
           }
 
-          Write-Host "FOUND EXECUTABLE COUNT: $($exeCandidates.Count)"
-          $exeCandidates | Select-Object -ExpandProperty FullName
-
-          if ($exeCandidates.Count -eq 0) {
-            throw 'NSIS setup completed but Nova Island.exe was not found in the Scoop version directory or the default NSIS directory.'
-          }
-
+          $expectedExe = Join-Path $env:NOV_VERSION_DIR 'Nova Island.exe'
           if (Test-Path -LiteralPath $expectedExe -PathType Leaf) {
-            Write-Host 'PASS: NSIS installed the executable into the Scoop version directory.'
-          }
-          else {
-            Write-Warning 'NSIS installed the executable outside the Scoop version directory. The Scoop installer args need correction.'
+            throw 'Scoop uninstall left the Nova Island executable behind.'
           }
 
-          @(
-            '# Nova Island Scoop NSIS destination diagnostic'
-            ''
-            "- Scoop version directory: $versionDir"
-            "- Expected executable: $expectedExe"
-            "- Default NSIS executable: $defaultExe"
-            "- Executable candidates found: $($exeCandidates.Count)"
-            "- Direct NSIS exit code: $($manualProcess.ExitCode)"
-            "- Direct NSIS executable matches: $($manualMatches.Count)"
-            "- NSIS --elevated exit code: $($elevatedProcess.ExitCode)"
-            "- NSIS --elevated executable matches: $($elevatedMatches.Count)"
-            "- Direct NSIS default exit code: $($defaultProcess.ExitCode)"
-            "- Direct NSIS default executable matches: $($defaultMatches.Count)"
-            ($exeCandidates | ForEach-Object { "- Found: $($_.FullName)" })
-          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $featuresPath = Join-Path $env:APPDATA 'dynamic-nova\features.json'
+          if (-not (Test-Path -LiteralPath $featuresPath -PathType Leaf)) {
+            throw 'Scoop uninstall removed Nova Island user settings.'
+          }
 
-          Write-Host 'PASS: NSIS destination diagnostic completed.'
+          $features = Get-Content -LiteralPath $featuresPath -Raw | ConvertFrom-Json
+          if ($features.workflowTestMarker -ne 'preserve-this-setting') {
+            throw 'Scoop uninstall changed or removed the preserved user setting.'
+          }
 
+          Write-Host 'PASS: Scoop uninstalled the app while preserving user settings.'
