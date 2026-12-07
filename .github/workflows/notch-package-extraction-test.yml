@@ -391,11 +391,11 @@ jobs:
                     Select-Object -First 1
                   if ($null -eq $msiExe) {
                     $inventory = @(Get-ChildItem -LiteralPath $msiRoot -Force -Recurse -ErrorAction SilentlyContinue |
-                      ForEach-Object { [System.IO.Path]::GetRelativePath($msiRoot, $_.FullName).Replace('\\', '/') })
+                      ForEach-Object { [System.IO.Path]::GetRelativePath($msiRoot, $_.FullName).Replace([string][char]92, '/') })
                     throw "MSI administrative image did not expose $($target.AppExe). Contents: $($inventory -join '; ')"
                   }
                   Copy-Item -LiteralPath $msiExe.FullName -Destination (Join-Path $extractRoot $target.AppExe) -Force
-                  $relativeMsiExe = [System.IO.Path]::GetRelativePath($msiRoot, $msiExe.FullName).Replace('\\', '/')
+                  $relativeMsiExe = [System.IO.Path]::GetRelativePath($msiRoot, $msiExe.FullName).Replace([string][char]92, '/')
                   Add-Report "MSI administrative-image extraction: PASS; found $($target.AppExe) at $relativeMsiExe."
                 }
                 'Inno' {
@@ -834,7 +834,7 @@ jobs:
             $appExe = Join-Path $appDir $target.Exe
             if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
               $found = @(Get-ChildItem -LiteralPath $appDir -Filter $target.Exe -File -Recurse -ErrorAction SilentlyContinue |
-                ForEach-Object { [System.IO.Path]::GetRelativePath($appDir, $_.FullName).Replace('\\', '/') })
+                ForEach-Object { [System.IO.Path]::GetRelativePath($appDir, $_.FullName).Replace([string][char]92, '/') })
               throw "$($target.Exe) is not at the Scoop app root. Nested matches: $($found -join ', ')"
             }
 
