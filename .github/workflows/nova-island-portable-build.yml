@@ -1,0 +1,175 @@
+name: Build Nova Island Portable Package
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/nova-island-portable-build.yml"
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Upstream Nova Island tag to build, for example v1.12.3"
+        required: true
+        default: "v1.12.3"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nova-island-portable-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish portable ZIP
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    env:
+      UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || 'v1.12.3' }}
+
+    steps:
+      - name: Checkout upstream source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: NOVA-TECH-KIT/nova-island
+          ref: ${{ github.event.inputs.upstream_ref || 'v1.12.3' }}
+          path: upstream
+          persist-credentials: false
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build standalone Nova Island executable
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $sourceRoot = Join-Path $env:GITHUB_WORKSPACE 'upstream'
+          $workspace = Join-Path $sourceRoot 'nova-next'
+          $crateManifest = Join-Path $workspace 'crates\nova-app\Cargo.toml'
+          $licensePath = Join-Path $sourceRoot 'LICENSE'
+          $upstreamRef = [string]$env:UPSTREAM_REF
+          $version = $upstreamRef -replace '^v', ''
+
+          if (-not (Test-Path -LiteralPath $crateManifest -PathType Leaf)) {
+            throw "Upstream application manifest not found: $crateManifest"
+          }
+          if (-not (Test-Path -LiteralPath $licensePath -PathType Leaf)) {
+            throw "Upstream GPL license not found: $licensePath"
+          }
+
+          $sourceCommit = (git -C $sourceRoot rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $sourceCommit -notmatch '^[a-f0-9]{40}$') {
+            throw 'Could not identify the exact upstream source commit.'
+          }
+
+          Push-Location $workspace
+          try {
+            cargo build --locked --release -p nova-app
+            if ($LASTEXITCODE -ne 0) {
+              throw "Cargo build failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+
+          $builtExe = Join-Path $workspace 'target\release\nova-island.exe'
+          if (-not (Test-Path -LiteralPath $builtExe -PathType Leaf)) {
+            throw "Expected Rust executable was not produced: $builtExe"
+          }
+          if ((Get-Item -LiteralPath $builtExe).Length -lt 100KB) {
+            throw 'Built executable is unexpectedly small; refusing to publish it.'
+          }
+
+          $stage = Join-Path $env:RUNNER_TEMP "nova-island-$version-portable"
+          $archive = Join-Path $env:RUNNER_TEMP "Nova-Island-$version-portable.zip"
+          Remove-Item -LiteralPath $stage, $archive -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          Copy-Item -LiteralPath $builtExe -Destination (Join-Path $stage 'Nova Island.exe')
+          Copy-Item -LiteralPath $licensePath -Destination (Join-Path $stage 'LICENSE')
+
+          $buildInfo = @(
+            "Application: Nova Island"
+            "Upstream repository: https://github.com/NOVA-TECH-KIT/nova-island"
+            "Upstream tag: $upstreamRef"
+            "Upstream commit: $sourceCommit"
+            "Build command: cargo build --locked --release -p nova-app"
+            "Package type: portable Windows x64 executable"
+            "License: GPL-3.0-only"
+          ) -join [Environment]::NewLine
+          [System.IO.File]::WriteAllText(
+            (Join-Path $stage 'BUILD-INFO.txt'),
+            $buildInfo,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $size = (Get-Item -LiteralPath $archive).Length
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+          "hash=$hash" >> $env:GITHUB_OUTPUT
+          "source_commit=$sourceCommit" >> $env:GITHUB_OUTPUT
+
+          @(
+            '## Nova Island portable build'
+            ''
+            "- Upstream tag: $upstreamRef"
+            "- Source commit: $sourceCommit"
+            "- Archive: Nova-Island-$version-portable.zip"
+            "- SHA-256: $hash"
+            "- Size: $size bytes"
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Publish portable archive to this repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          PACKAGE_VERSION: ${{ steps.package.outputs.version }}
+          PACKAGE_ARCHIVE: ${{ steps.package.outputs.archive }}
+          SOURCE_COMMIT: ${{ steps.package.outputs.source_commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "nova-island-v$env:PACKAGE_VERSION-portable"
+          $assetName = "Nova-Island-$env:PACKAGE_VERSION-portable.zip"
+          $title = "Nova Island $env:PACKAGE_VERSION (portable build)"
+          $notes = @(
+            "Portable Windows x64 build produced from the upstream source."
+            ""
+            "- Upstream: https://github.com/NOVA-TECH-KIT/nova-island/tree/v$env:PACKAGE_VERSION"
+            "- Source commit: $env:SOURCE_COMMIT"
+            "- Build command: cargo build --locked --release -p nova-app"
+            "- License: GPL-3.0-only (the upstream LICENSE is included in the archive)"
+            ""
+            "This is a community-built portable package, not the upstream NSIS installer."
+          ) -join "`n"
+
+          gh auth status
+          if ($LASTEXITCODE -ne 0) {
+            throw 'GitHub CLI authentication failed.'
+          }
+
+          gh release view $tag --repo $env:GH_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $env:PACKAGE_ARCHIVE --repo $env:GH_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not replace release asset $assetName."
+            }
+          }
+          else {
+            gh release create $tag $env:PACKAGE_ARCHIVE --repo $env:GH_REPOSITORY --title $title --notes $notes --target master
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not create release $tag and upload $assetName."
+            }
+          }
+
+          Write-Host "Published: https://github.com/$env:GH_REPOSITORY/releases/download/$tag/$assetName"
