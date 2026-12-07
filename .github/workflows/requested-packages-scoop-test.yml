@@ -89,7 +89,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($name in @('font-wizard', 'pulsewin11', 'odd-snap')) {
-            scoop checkver "kirobucket-test/$name"
+            scoop checkver $name
             if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
           }
 
