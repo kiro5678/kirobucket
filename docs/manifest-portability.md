@@ -254,6 +254,15 @@
 
 
 
+### OpenUU 0.9.0 — Official Windows x64 portable ZIP
+
+- Uses the official `OpenUU-v0.9.0-Windows-x64.zip`, not the Setup EXE. GitHub publishes SHA-256 `89df7557829f84cf3a0309c950d046114be74b634a28720ab4e5c1e842e00063` for the 82,824,784-byte archive. The upstream README identifies `OpenUU.exe` as the Windows app entry point; the archive-path workflow checks the executable and shortcut paths.
+- Windows preferences, device-book data, and the Rust identity are stored under `%APPDATA%\\OpenUU`; logs and viewport-restoration data are under `%LOCALAPPDATA%\\OpenUU`. The manifest maps these directories to `persist\\openuu\\Data\\Roaming` and `persist\\openuu\\Data\\Local`, respectively.
+- On first install, existing profile folders are moved only when the corresponding persist target is empty. If both locations contain data, an unexpected reparse point exists, or a junction points elsewhere, installation stops without overwriting either copy. Uninstall removes only verified OpenUU junctions and leaves the persisted data intact.
+- The portable ZIP does not install the optional `OpenUUService`. That service runs from the application directory and uses `%ProgramData%\\OpenUU`; remove it through OpenUU Settings before updating or uninstalling the Scoop app. The application also has an in-app updater, so use Scoop as the update source and disable automatic in-app installation.
+- The repository declares MIT. Scope: release metadata, Windows README, Windows application config/log path implementations, service path implementation, and the Inno Setup definition were inspected. The GitHub-provided digest is pinned; the PR archive workflow validates extraction paths. No interactive remote session or SYSTEM-service behavior is claimed as tested.
+- Evidence: [v0.9.0 release](https://github.com/onekb/OpenUU/releases/tag/v0.9.0), [upstream README](https://github.com/onekb/OpenUU/blob/main/README.md), [Windows app state](https://github.com/onekb/OpenUU/blob/main/apps/windows/OpenUUApp/App/AppState.cs), [Windows logger](https://github.com/onekb/OpenUU/blob/main/apps/windows/OpenUUApp/Shared/OpenUULogger.cs), and [service paths](https://github.com/onekb/OpenUU/blob/main/apps/windows/OpenUUApp/Service/ServicePathsAndConfig.cs).
+
 <!-- KIROBUCKET-PORTABILITY-SUMMARY-START -->
 | Classification | Manifests | Meaning |
 | --- | ---: | --- |
