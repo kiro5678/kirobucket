@@ -9,7 +9,7 @@
         "script": [
             "$setupPath = Join-Path $dir $fname",
             "if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) { throw \"Windows Dynamic Island setup file was not found: $setupPath\" }",
-            "$assembly = [System.Reflection.Assembly]::LoadFrom($setupPath)",
+            "$assembly = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($setupPath))",
             "$payload = @{ 'Payload.WindowsDynamicIsland.exe' = 'WindowsDynamicIsland.exe'; 'Payload.app.ico' = 'app.ico'; 'Payload.Sounds.applepay.mp3' = 'Assets\\Sounds\\applepay.mp3'; 'Payload.Sounds.phonk.mp3' = 'Assets\\Sounds\\phonk.mp3'; 'Payload.Sounds.plum.mp3' = 'Assets\\Sounds\\plum.mp3'; 'Payload.Sounds.trum.mp3' = 'Assets\\Sounds\\trum.mp3' }",
             "foreach ($resource in $payload.GetEnumerator()) {",
             "    $stream = $assembly.GetManifestResourceStream($resource.Key)",
