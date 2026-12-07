@@ -259,6 +259,10 @@ on:
       - 'bucket/naughty-keyboard.json'
       - 'bucket/naughty-keyboard-cli.json'
       - 'bucket/taskbaroque.json'
+      - 'bucket/ray-lea-argus.json'
+      - 'bucket/tmog.json'
+      - 'bucket/mossdl.json'
+      - 'bucket/wispr-flow.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -530,6 +534,10 @@ on:
       - 'bucket/naughty-keyboard.json'
       - 'bucket/naughty-keyboard-cli.json'
       - 'bucket/taskbaroque.json'
+      - 'bucket/ray-lea-argus.json'
+      - 'bucket/tmog.json'
+      - 'bucket/mossdl.json'
+      - 'bucket/wispr-flow.json'
   workflow_dispatch:
     inputs:
       manifest:
