@@ -40,6 +40,28 @@ jobs:
           }
           scoop --version
 
+      - name: Probe Sora MSI administrative extraction layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = Join-Path $env:RUNNER_TEMP 'SoraNotch-1.1.0-x64.msi'
+          $image = Join-Path $env:RUNNER_TEMP 'sora-msi-image'
+          Invoke-WebRequest -Uri 'https://github.com/Aqmilo-Works/sora-notch/releases/download/v1.1.0/SoraNotch-1.1.0-x64.msi' -OutFile $msi
+          $actualHash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne '83a6f4ca4f5e6cdded72486be379fa750f908b5989e2ede79d1c5f95ef982874') {
+            throw "MSI SHA-256 mismatch: $actualHash"
+          }
+          New-Item -ItemType Directory -Path $image -Force | Out-Null
+          & msiexec.exe /a $msi /qn "TARGETDIR=$image"
+          if ($LASTEXITCODE -ne 0) { throw "Administrative MSI extraction failed: $LASTEXITCODE" }
+          $files = @(Get-ChildItem -LiteralPath $image -Filter 'Sora.exe' -File -Recurse)
+          if ($files.Count -eq 0) { throw 'Sora.exe was not found in the MSI administrative image.' }
+          foreach ($file in $files) {
+            Write-Host ("MSI_PAYLOAD_PATH=" + [System.IO.Path]::GetRelativePath($image, $file.FullName))
+          }
+          Get-ChildItem -LiteralPath $image -Force -Recurse |
+            ForEach-Object { Write-Host ("MSI_IMAGE_ENTRY=" + [System.IO.Path]::GetRelativePath($image, $_.FullName)) }
+
       - name: Validate JSON, checkver, and forced autoupdate
         shell: pwsh
         run: |
