@@ -1,42 +1,19 @@
 {
     "version": "1.12.3",
-    "description": "Windows Dynamic Island overlay with media controls, notifications, downloads, prayer times, and desktop widgets.",
+    "description": "Native Windows Dynamic Island overlay built from the upstream Rust source; portable Scoop package.",
     "homepage": "https://github.com/NOVA-TECH-KIT/nova-island",
     "license": {
         "identifier": "GPL-3.0-only",
-        "url": "https://github.com/NOVA-TECH-KIT/nova-island/blob/main/LICENSE"
+        "url": "https://github.com/NOVA-TECH-KIT/nova-island/blob/v1.12.3/LICENSE"
     },
-    "url": "https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.12.3/Nova-Setup-1.12.3.exe",
-    "hash": "f8dc28c3cd176248106208fdbd2b17a723be71c155f32274308af8ade9571f46",
+    "url": "https://github.com/kiro5678/kirobucket/releases/download/nova-island-v1.12.3-portable/Nova-Island-1.12.3-portable.zip",
+    "hash": "24651f8abf5c6aadc63eed1c811f8b9f24786a34970ebb662578ae53abb93b1e",
     "pre_install": [
         "$uninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\a9c08701-fc32-5535-8c18-9dda7436a24c'",
-        "if (Test-Path -LiteralPath $uninstallKey) { throw 'Nova Island is already registered as a separate Windows installation. Uninstall or remove that installation before installing the Scoop-managed copy; the NSIS setup otherwise redirects to the existing location.' }",
+        "if (Test-Path -LiteralPath $uninstallKey) { throw 'A separate Nova Island installation is registered. Remove it first to avoid conflicting installations.' }",
         "$running = Get-Process -Name 'Nova Island' -ErrorAction SilentlyContinue",
-        "if ($running) { throw 'Nova Island is currently running. Close it before installing or updating the Scoop-managed copy.' }",
-        "$backupRoot = Join-Path $dir '.nova-island-scoop-backup'",
-        "New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null",
-        "$startMenuShortcut = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs\\Nova Island.lnk'",
-        "$desktopShortcut = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop)) 'Nova Island.lnk'",
-        "$shortcutState = [ordered]@{}",
-        "foreach ($shortcut in @(@{ name = 'startMenu'; path = $startMenuShortcut }, @{ name = 'desktop'; path = $desktopShortcut })) {",
-        "    $backupPath = Join-Path $backupRoot ($shortcut.name + '.lnk')",
-        "    $exists = Test-Path -LiteralPath $shortcut.path -PathType Leaf",
-        "    $shortcutState[$shortcut.name] = $exists",
-        "    if ($exists) { Copy-Item -LiteralPath $shortcut.path -Destination $backupPath -Force }",
-        "}",
-        "[System.IO.File]::WriteAllText((Join-Path $dir '.nova-shortcut-state.json'), ($shortcutState | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))",
-        "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
-        "$runName = 'electron.app.Nova Island'",
-        "$runValue = Get-ItemPropertyValue -Path $runKey -Name $runName -ErrorAction SilentlyContinue",
-        "$runState = [ordered]@{ present = ($null -ne $runValue) }",
-        "[System.IO.File]::WriteAllText((Join-Path $dir '.nova-run-state.json'), ($runState | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))"
+        "if ($running) { throw 'Nova Island is currently running. Close it before installing or updating the Scoop-managed copy.' }"
     ],
-    "installer": {
-        "args": [
-            "/S",
-            "/D=$dir"
-        ]
-    },
     "post_install": [
         "$settingsDir = Join-Path $env:APPDATA 'dynamic-nova'",
         "New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null",
@@ -47,32 +24,7 @@
         "    if ($null -ne $existing) { foreach ($property in $existing.PSObject.Properties) { $features[$property.Name] = $property.Value } }",
         "}",
         "$features['autoUpdate'] = $false",
-        "[System.IO.File]::WriteAllText($featuresPath, ($features | ConvertTo-Json -Depth 100), [System.Text.UTF8Encoding]::new($false))",
-        "$uninstallKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\a9c08701-fc32-5535-8c18-9dda7436a24c'",
-        "Remove-Item -LiteralPath $uninstallKey -Recurse -Force -ErrorAction SilentlyContinue",
-        "Remove-Item -LiteralPath (Join-Path $dir 'Uninstall Nova Island.exe') -Force -ErrorAction SilentlyContinue",
-        "$backupRoot = Join-Path $dir '.nova-island-scoop-backup'",
-        "$shortcutStatePath = Join-Path $dir '.nova-shortcut-state.json'",
-        "$shortcutState = Get-Content -LiteralPath $shortcutStatePath -Raw | ConvertFrom-Json -ErrorAction Stop",
-        "$shortcutTargets = @{ startMenu = (Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs\\Nova Island.lnk'); desktop = (Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop)) 'Nova Island.lnk') }",
-        "foreach ($name in @('startMenu', 'desktop')) {",
-        "    $target = $shortcutTargets[$name]",
-        "    $backupPath = Join-Path $backupRoot ($name + '.lnk')",
-        "    if ($shortcutState.$name) { Copy-Item -LiteralPath $backupPath -Destination $target -Force } else { Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue }",
-        "}",
-        "$runStatePath = Join-Path $dir '.nova-run-state.json'",
-        "$runState = Get-Content -LiteralPath $runStatePath -Raw | ConvertFrom-Json -ErrorAction Stop",
-        "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
-        "$runName = 'electron.app.Nova Island'",
-        "if ($runState.present) {",
-        "    New-Item -Path $runKey -Force | Out-Null",
-        "    $runTarget = [char]34 + (Join-Path $dir 'Nova Island.exe') + [char]34",
-        "    New-ItemProperty -Path $runKey -Name $runName -Value $runTarget -PropertyType String -Force | Out-Null",
-        "} else {",
-        "    Remove-ItemProperty -Path $runKey -Name $runName -ErrorAction SilentlyContinue",
-        "}",
-        "Remove-Item -LiteralPath $backupRoot -Recurse -Force -ErrorAction SilentlyContinue",
-        "Remove-Item -LiteralPath $shortcutStatePath, $runStatePath -Force -ErrorAction SilentlyContinue"
+        "[System.IO.File]::WriteAllText($featuresPath, ($features | ConvertTo-Json -Depth 100), [System.Text.UTF8Encoding]::new($false))"
     ],
     "pre_uninstall": [
         "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
@@ -101,10 +53,11 @@
         "regex": "v(?<version>[\\d.]+)"
     },
     "autoupdate": {
-        "url": "https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v$version/Nova-Setup-$version.exe",
+        "url": "https://github.com/kiro5678/kirobucket/releases/download/nova-island-v$version-portable/Nova-Island-$version-portable.zip",
         "hash": {
-            "url": "https://api.github.com/repos/NOVA-TECH-KIT/nova-island/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == 'Nova-Setup-$version.exe')].digest"
+            "mode": "json",
+            "url": "https://api.github.com/repos/kiro5678/kirobucket/releases/tags/nova-island-v$version-portable",
+            "jsonpath": "$.assets[?(@.name == 'Nova-Island-$version-portable.zip')].digest"
         }
     }
 }
