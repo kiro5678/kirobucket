@@ -3,7 +3,10 @@
     "description": "Windows screenshot capture and annotation tool. The published ZIP contains an NSIS package that Scoop extracts without running its setup program.",
     "homepage": "https://kostricani.com/screenshot-tool/",
     "license": "Unknown",
-    "checkver": "Kostricani-Capture-Desktop-(?<version>[\\d.]+)-Windows-x64-beta\\.zip",
+    "checkver": {
+        "url": "https://kostricani.com/screenshot-tool/",
+        "regex": "Kostricani-Capture-Desktop-(?<version>[0-9.]+)-Windows-x64-beta[.]zip"
+    },
     "architecture": {
         "64bit": {
             "url": "https://scr.kostricani.com/Kostricani-Capture-Desktop-$version-Windows-x64-beta.zip",
