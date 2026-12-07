@@ -55,9 +55,11 @@ jobs:
             $manifestObject = $manifestContent | ConvertFrom-Json -ErrorAction Stop
             $checkverConfig = $manifestObject.checkver
             if ($null -eq $checkverConfig) { throw "Manifest is missing checkver: $name" }
+            $licenseConfig = $manifestObject.license
+            if ($null -eq $licenseConfig) { throw "Manifest is missing license: $name" }
 
-            # Scoop's schema models checkver as anyOf (regex string or configuration object).
-            # Validate its shape here, then validate the rest of the manifest with Test-Json.
+            # Scoop's schema uses anyOf for checkver and license. Validate these unions here,
+            # then validate the remaining manifest with Test-Json and run Scoop's own checkver.
             if ($checkverConfig -is [string]) {
               [regex]::new($checkverConfig) | Out-Null
             } elseif ($checkverConfig -is [pscustomobject]) {
@@ -80,7 +82,23 @@ jobs:
               throw "checkver must be a regex string or a configuration object in $name"
             }
 
+            if ($licenseConfig -is [string]) {
+              if ([string]::IsNullOrWhiteSpace($licenseConfig)) { throw "license cannot be empty in $name" }
+            } elseif ($licenseConfig -is [pscustomobject]) {
+              $licenseProperties = @($licenseConfig.PSObject.Properties.Name)
+              if ('identifier' -notin $licenseProperties) { throw "license.identifier is required in $name" }
+              if ($licenseConfig.identifier -isnot [string] -or [string]::IsNullOrWhiteSpace($licenseConfig.identifier)) {
+                throw "license.identifier must be a non-empty string in $name"
+              }
+              $unknownLicenseProperties = @($licenseProperties | Where-Object { $_ -notin @('identifier', 'url') })
+              if ($unknownLicenseProperties.Count -gt 0) { throw "Unsupported license properties in $($name): $($unknownLicenseProperties -join ', ')" }
+              if ($null -ne $licenseConfig.url -and $licenseConfig.url -isnot [string]) { throw "license.url must be a string in $name" }
+            } else {
+              throw "license must be a string or an identifier object in $name"
+            }
+
             $manifestObject.PSObject.Properties.Remove('checkver')
+            $manifestObject.PSObject.Properties.Remove('license')
             $schemaInput = ConvertTo-Json -InputObject $manifestObject -Depth 100 -Compress
             if (-not (Test-Json -Json $schemaInput -Schema $schema -ErrorAction Stop)) {
               throw "Manifest fails the official Scoop JSON schema outside the checkver union: $name"
