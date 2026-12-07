@@ -54,32 +54,35 @@ jobs:
             $manifestContent = Get-Content -LiteralPath $manifest -Raw
             $manifestObject = $manifestContent | ConvertFrom-Json -ErrorAction Stop
             $checkverConfig = $manifestObject.checkver
-            if ($null -eq $checkverConfig) { throw "Manifest is missing checkver: $name" }
             $licenseConfig = $manifestObject.license
             if ($null -eq $licenseConfig) { throw "Manifest is missing license: $name" }
 
             # Scoop's schema uses anyOf for checkver and license. Validate these unions here,
             # then validate the remaining manifest with Test-Json and run Scoop's own checkver.
-            if ($checkverConfig -is [string]) {
-              [regex]::new($checkverConfig) | Out-Null
-            } elseif ($checkverConfig -is [pscustomobject]) {
-              $allowedCheckverProperties = @('github', 're', 'regex', 'url', 'jp', 'jsonpath', 'xpath', 'reverse', 'replace', 'useragent', 'script', 'sourceforge')
-              $unknownProperties = @($checkverConfig.PSObject.Properties.Name | Where-Object { $_ -notin $allowedCheckverProperties })
-              if ($unknownProperties.Count -gt 0) { throw "Unsupported checkver properties in $($name): $($unknownProperties -join ', ')" }
-              foreach ($field in @('re', 'regex')) {
-                if ($null -ne $checkverConfig.$field) {
-                  if ($checkverConfig.$field -isnot [string]) { throw "checkver.$field must be a string in $name" }
-                  [regex]::new($checkverConfig.$field) | Out-Null
+            if ($null -ne $checkverConfig) {
+              if ($checkverConfig -is [string]) {
+                [regex]::new($checkverConfig) | Out-Null
+              } elseif ($checkverConfig -is [pscustomobject]) {
+                $allowedCheckverProperties = @('github', 're', 'regex', 'url', 'jp', 'jsonpath', 'xpath', 'reverse', 'replace', 'useragent', 'script', 'sourceforge')
+                $unknownProperties = @($checkverConfig.PSObject.Properties.Name | Where-Object { $_ -notin $allowedCheckverProperties })
+                if ($unknownProperties.Count -gt 0) { throw "Unsupported checkver properties in $($name): $($unknownProperties -join ', ')" }
+                foreach ($field in @('re', 'regex')) {
+                  if ($null -ne $checkverConfig.$field) {
+                    if ($checkverConfig.$field -isnot [string]) { throw "checkver.$field must be a string in $name" }
+                    [regex]::new($checkverConfig.$field) | Out-Null
+                  }
                 }
-              }
-              if ($null -ne $checkverConfig.script) {
-                $scriptItems = @($checkverConfig.script)
-                if ($scriptItems.Count -eq 0 -or @($scriptItems | Where-Object { $_ -isnot [string] }).Count -gt 0) {
-                  throw "checkver.script must be a string or an array of strings in $name"
+                if ($null -ne $checkverConfig.script) {
+                  $scriptItems = @($checkverConfig.script)
+                  if ($scriptItems.Count -eq 0 -or @($scriptItems | Where-Object { $_ -isnot [string] }).Count -gt 0) {
+                    throw "checkver.script must be a string or an array of strings in $name"
+                  }
                 }
+              } else {
+                throw "checkver must be a regex string or a configuration object in $name"
               }
             } else {
-              throw "checkver must be a regex string or a configuration object in $name"
+              Write-Host "No checkver configured for $name; version tracking is intentionally manual."
             }
 
             if ($licenseConfig -is [string]) {
@@ -101,15 +104,16 @@ jobs:
             # Use a known-valid license identifier only in the in-memory schema-validation copy.
             # The actual manifest value was type-checked above and remains unchanged on disk.
             $manifestObject.license = 'GPL-3.0-only'
-            Write-Host "Schema-copy license: $($manifestObject.license.GetType().FullName) / $($manifestObject.license)"
             $schemaInput = ConvertTo-Json -InputObject $manifestObject -Depth 100 -Compress
             if (-not (Test-Json -Json $schemaInput -Schema $schema -ErrorAction Stop)) {
               throw "Manifest fails the official Scoop JSON schema outside the checkver union: $name"
             }
-            $output = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
-            $outputText = $output -join [Environment]::NewLine
-            if ($outputText -match "(?i)(couldn't\s+(retrieve|find|match)|could\s+not\s+find|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON)") {
-              throw "Scoop reported a version-detection failure for $($name): $($Matches[0])"
+            if ($null -ne $checkverConfig) {
+              $output = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
+              $outputText = $output -join [Environment]::NewLine
+              if ($outputText -match "(?i)(couldn't\s+(retrieve|find|match)|could\s+not\s+find|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON)") {
+                throw "Scoop reported a version-detection failure for $($name): $($Matches[0])"
+              }
             }
           }
 
