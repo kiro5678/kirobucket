@@ -6,6 +6,13 @@
         "identifier": "GPL-3.0-only",
         "url": "https://github.com/N3uralCreativity/WinNotch/blob/main/LICENSE"
     },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/N3uralCreativity/WinNotch/releases/download/v0.7.2/WinNotch-0.7.2-Setup.exe",
+            "hash": "a196f8bf4a203e99410b0bfe1cb994a2b4205227f723ba5d1c2f0d821c1634b8"
+        }
+    },
+    "innosetup": true,
     "bin": "WinNotch.exe",
     "shortcuts": [
         [
@@ -19,14 +26,12 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/N3uralCreativity/WinNotch/releases/download/v$version/WinNotch.exe"
+                "url": "https://github.com/N3uralCreativity/WinNotch/releases/download/v$version/WinNotch-$version-Setup.exe"
             }
-        }
-    },
-    "architecture": {
-        "64bit": {
-            "url": "https://github.com/N3uralCreativity/WinNotch/releases/download/v0.7.2/WinNotch.exe",
-            "hash": "365a78f00ca4bc859fe3311a88708ad82b7d0e9b1cf73612e46e79f2494f7ed4"
+        },
+        "hash": {
+            "url": "https://api.github.com/repos/N3uralCreativity/WinNotch/releases/tags/v$version",
+            "find": "\"name\":\\s*\"WinNotch-[0-9.]+-Setup\\.exe\"[\\s\\S]*?\"digest\":\\s*\"sha256:([a-fA-F0-9]{64})\""
         }
     },
     "notes": "WinNotch's built-in updater can install a separate copy outside Scoop. Use scoop update winnotch to keep the Scoop-managed version in control."

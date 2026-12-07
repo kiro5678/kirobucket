@@ -7,7 +7,6 @@ on:
       - "bucket/look.json"
       - "bucket/flowdesk.json"
       - "bucket/nabyscape.json"
-      - "bucket/sora-notch.json"
       - "bucket/pc-island.json"
       - "bucket/wydscop.json"
       - "bucket/lume.json"
@@ -27,7 +26,6 @@ on:
       - "bucket/ghostyak-boxes.json"
       - "bucket/tomoyo.json"
       - "bucket/rovyl.json"
-      - ".github/workflows/requested-launchers-validation.yml"
       - ".github/workflows/launcher-package-inspection.yml"
 
 permissions:
