@@ -45,7 +45,7 @@ jobs:
           $checkver = Join-Path $env:GITHUB_WORKSPACE 'scoop_core\\bin\\checkver.ps1'
           $bucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
           # Orbit's product page now uses a dynamic download endpoint without a versioned filename.
-          foreach ($name in @('ytm-rs.json', 'kostricani-hdd-rescue.json', 'kostricani-capture.json')) {
+          foreach ($name in @('ytm-rs.json', 'kostricani-capture.json')) {
             $manifest = Join-Path $bucket $name
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { throw "Manifest is missing: $manifest" }
             Write-Host "Checking $name"
