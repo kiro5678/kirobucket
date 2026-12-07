@@ -51,7 +51,8 @@ jobs:
           if (-not $manifest.shortcuts -or ([string]$manifest.shortcuts[0][0]) -cne 'WinNotch.cmd') {
             throw 'The Start Menu shortcut must use the environment-aware launcher.'
           }
-          if (-not $manifest.pre_install -or [string]$manifest.pre_install -notmatch 'DOTNET_BUNDLE_EXTRACT_BASE_DIR=%~dp0dotnet-bundle') {
+          $preInstallText = @($manifest.pre_install) -join [Environment]::NewLine
+          if (-not $manifest.pre_install -or $preInstallText -notmatch 'DOTNET_BUNDLE_EXTRACT_BASE_DIR=%~dp0dotnet-bundle') {
             throw 'The pre_install hook must generate a launcher that directs .NET bundle extraction to the persisted directory.'
           }
           if (-not $manifest.checkver -or -not $manifest.autoupdate) { throw 'checkver and autoupdate are required.' }
