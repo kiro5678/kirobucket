@@ -173,6 +173,8 @@ jobs:
 
           $appCurrent = Join-Path $env:SCOOP 'apps\winnotch\current'
           $persistRoot = Join-Path $env:SCOOP 'persist\winnotch\dotnet-bundle'
+          $testManifest = Join-Path $env:SCOOP 'buckets\winnotch-test\bucket\winnotch.json'
+          if (-not (Test-Path -LiteralPath $testManifest -PathType Leaf)) { throw "The local WinNotch test-bucket manifest is missing: $testManifest" }
           $shim = Join-Path $env:SCOOP 'shims\winnotch.cmd'
           $shortcutRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs'
 
