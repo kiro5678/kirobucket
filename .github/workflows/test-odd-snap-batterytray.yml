@@ -95,10 +95,10 @@ jobs:
           $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
           if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw "7-Zip executable not found: $sevenZip" }
           $archive = Join-Path $env:RUNNER_TEMP 'OddSnap-Portable-x64.zip'
-          $url = 'https://github.com/jasperdevs/odd-snap/releases/download/v0.9.0/App-OddSnap-Portable-x64.zip'
+          $url = 'https://github.com/jasperdevs/odd-snap/releases/download/v0.10.2/App-OddSnap-Portable-x64.zip'
           Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1200
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expected = '1a230aaff18eeb943cbd80ef4cb5bae2aa2cd5061a89324e1641d0e03fea033a'
+          $expected = '1ebdfbb3704f82fae98be411eade8cbc5e9083bf397bc1e9d9618217d8f5c100'
           if ($actual -ne $expected) { throw "OddSnap SHA-256 mismatch: expected $expected; got $actual" }
           & $sevenZip t $archive
           if ($LASTEXITCODE -ne 0) { throw "OddSnap ZIP integrity test failed: exit $LASTEXITCODE" }
