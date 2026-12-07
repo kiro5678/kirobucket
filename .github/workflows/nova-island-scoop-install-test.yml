@@ -87,6 +87,25 @@ jobs:
           }
 
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $versionDir = Join-Path $env:SCOOP 'apps\nova-island\1.12.3'
+          New-Item -ItemType Directory -Path $versionDir -Force | Out-Null
+          $probe = Join-Path $versionDir '.nova-write-probe'
+          try {
+            [System.IO.File]::WriteAllText($probe, 'write-test')
+            Remove-Item -LiteralPath $probe -Force
+            Write-Host "NSIS TARGET WRITE TEST: PASS ($versionDir)"
+          }
+          catch {
+            Write-Host "NSIS TARGET WRITE TEST: FAIL ($versionDir)"
+            Write-Host $_.Exception.Message
+            throw
+          }
+          Write-Host '=== NSIS target ACL ==='
+          Get-Acl -LiteralPath $versionDir | Format-List Owner, AccessToString
+          Write-Host '=== Runner account ==='
+          [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+          whoami /groups
+
           if ([string]$manifest.version -ne '1.12.3') {
             throw "Unexpected manifest version: $($manifest.version)"
           }
@@ -142,7 +161,8 @@ jobs:
           $setupPath = Join-Path $env:RUNNER_TEMP 'Nova-Setup-1.12.3-manual.exe'
           Invoke-WebRequest -Uri 'https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.12.3/Nova-Setup-1.12.3.exe' -OutFile $setupPath
           New-Item -ItemType Directory -Path $manualDir -Force | Out-Null
-          $manualArguments = "/S /D=$manualDir"
+          $nsisLogPath = Join-Path $env:RUNNER_TEMP 'nova-nsis-manual.log'
+          $manualArguments = "/S /LOG=$nsisLogPath /D=$manualDir"
           Write-Host "DIRECT NSIS ARGUMENTS: $manualArguments"
           $manualProcess = Start-Process -FilePath $setupPath -ArgumentList $manualArguments -Wait -PassThru
           Write-Host "DIRECT NSIS EXIT CODE: $($manualProcess.ExitCode)"
@@ -154,6 +174,12 @@ jobs:
           }
           $manualMatches = @(Get-ChildItem -LiteralPath $manualDir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)
           Write-Host "DIRECT NSIS EXECUTABLE MATCHES: $($manualMatches.Count)"
+          if (Test-Path -LiteralPath $nsisLogPath -PathType Leaf) {
+            Write-Host '=== NSIS manual install log ==='
+            Get-Content -LiteralPath $nsisLogPath -Tail 200
+          } else {
+            Write-Warning "NSIS log was not created: $nsisLogPath"
+          }
           $defaultArguments = "/S /LOG=$env:RUNNER_TEMP\nova-nsis-default-install.log"
           Write-Host "DIRECT NSIS DEFAULT ARGUMENTS: $defaultArguments"
           $defaultProcess = Start-Process -FilePath $setupPath -ArgumentList $defaultArguments -Wait -PassThru
