@@ -382,10 +382,7 @@ jobs:
               Where-Object { $signatureExtensions -contains $_.Extension.ToLowerInvariant() } |
               Sort-Object FullName)
             $signatureFileCount = $signatureFiles.Count
-            if ($signatureFileCount -gt 25) {
-              Write-Warning "$appName contains $signatureFileCount signable files; only the first 25 will be checked."
-              $signatureFiles = @($signatureFiles | Select-Object -First 25)
-            }
+            Write-Host "$appName: checking all $signatureFileCount Authenticode-capable file(s)."
             $signatureResults = [System.Collections.Generic.List[object]]::new()
             foreach ($signatureFile in $signatureFiles) {
               $relativeSignaturePath = [IO.Path]::GetRelativePath($appDir, $signatureFile.FullName).Replace('\','/')
