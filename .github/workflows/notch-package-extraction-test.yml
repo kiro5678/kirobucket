@@ -13,6 +13,8 @@ on:
       - "bucket/myisland.json"
       - "bucket/nook-agent.json"
       - "bucket/windows-notch-overlay.json"
+      - "bucket/sora-notch.json"
+      - "bucket/winnotch.json"
       - "bucket/nectar.json"
       - "bucket/nock.json"
       - "bucket/pillar.json"
@@ -30,6 +32,9 @@ on:
     paths:
       - ".github/workflows/notch-package-extraction-test.yml"
       - "bucket/windows-notch-overlay.json"
+      - "bucket/sora-notch.json"
+      - "bucket/winnotch.json"
+      - "bucket/qnotch.json"
   workflow_dispatch:
 
 permissions:
@@ -159,6 +164,22 @@ jobs:
               HelperExe = 'nook-hook.exe'
             },
             @{
+              Name = 'Sora Notch MSI'
+              Version = '1.1.0'
+              Kind = 'Msi'
+              Url = 'https://github.com/Aqmilo-Works/sora-notch/releases/download/v1.1.0/SoraNotch-1.1.0-x64.msi'
+              Sha256 = '83a6f4ca4f5e6cdded72486be379fa750f908b5989e2ede79d1c5f95ef982874'
+              AppExe = 'Sora.exe'
+            },
+            @{
+              Name = 'WinNotch Setup'
+              Version = '0.7.2'
+              Kind = 'Inno'
+              Url = 'https://github.com/N3uralCreativity/WinNotch/releases/download/v0.7.2/WinNotch-0.7.2-Setup.exe'
+              Sha256 = 'a196f8bf4a203e99410b0bfe1cb994a2b4205227f723ba5d1c2f0d821c1634b8'
+              AppExe = 'WinNotch.exe'
+            },
+            @{
               Name = 'Windows Notch Overlay'
               Version = '0.4.0'
               Kind = 'ElectronNSIS'
@@ -192,10 +213,10 @@ jobs:
             },
             @{
               Name = 'QNotch'
-              Version = '0.8.4'
-              Kind = 'Zip'
-              Url = 'https://github.com/Somafet/qnotch/releases/download/v0.8.4/QNotch-self-contained.zip'
-              Sha256 = '4cefefadebb0193f2574d0ee8c9d5213ff24315f649d228958985c4c13872913'
+              Version = '0.13.0'
+              Kind = 'Direct'
+              Url = 'https://github.com/Somafet/qnotch/releases/download/v0.13.0/QNotch.exe'
+              Sha256 = '2ee632280dce565a8577379091ccaa63d405166780c5a115a8e81c6c78409e15'
               AppExe = 'QNotch.exe'
             },
             @{
@@ -354,6 +375,28 @@ jobs:
                   Add-Report "Standalone payload SHA256: $payloadHash"
                   Add-Report "Pinned standalone raw URL: $directPayloadUrl"
                   Add-Report "Embedded and direct standalone payload hashes match."
+                }
+                'Msi' {
+                  # Exercise the same administrative-image mode Scoop uses for MSI packages.
+                  $msiRoot = Join-Path $targetRoot 'msi-admin-image'
+                  $msiTarget = Join-Path $msiRoot 'SourceDir'
+                  New-Item -ItemType Directory -Path $msiRoot -Force | Out-Null
+                  $msiLog = Join-Path $targetRoot 'msiexec-admin-image.log'
+                  $msiArgs = @('/a', $installerPath, '/qn', "TARGETDIR=$msiTarget", '/l*v', $msiLog)
+                  $msiProcess = Start-Process -FilePath 'msiexec.exe' -ArgumentList $msiArgs -Wait -PassThru
+                  if ($msiProcess.ExitCode -ne 0) {
+                    throw "MSI administrative extraction failed ($($msiProcess.ExitCode)); see $msiLog."
+                  }
+                  $msiExe = Get-ChildItem -LiteralPath $msiTarget -Filter $target.AppExe -File -Recurse -ErrorAction SilentlyContinue |
+                    Select-Object -First 1
+                  if ($null -eq $msiExe) {
+                    $inventory = @(Get-ChildItem -LiteralPath $msiRoot -Force -Recurse -ErrorAction SilentlyContinue |
+                      ForEach-Object { [System.IO.Path]::GetRelativePath($msiRoot, $_.FullName).Replace('\\', '/') })
+                    throw "MSI administrative image did not expose $($target.AppExe). Contents: $($inventory -join '; ')"
+                  }
+                  Copy-Item -LiteralPath $msiExe.FullName -Destination (Join-Path $extractRoot $target.AppExe) -Force
+                  $relativeMsiExe = [System.IO.Path]::GetRelativePath($msiRoot, $msiExe.FullName).Replace('\\', '/')
+                  Add-Report "MSI administrative-image extraction: PASS; found $($target.AppExe) at $relativeMsiExe."
                 }
                 'Inno' {
                   $output = & $innounpPath '-x' "-d$extractRoot" $installerPath '-y' '-c{app}' 2>&1
@@ -750,6 +793,74 @@ jobs:
           }
 
           Write-Host 'PASS: V-Notch Scoop install, file/shim/shortcut checks, and uninstall completed.'
+
+      - name: Install the selected MSI, Inno Setup, and framework-dependent manifests through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+          $targets = @(
+            @{
+              Name = 'sora-notch'
+              Exe = 'Sora.exe'
+              Shortcut = 'Sora Notch.lnk'
+              InstallerPattern = '*.msi'
+            },
+            @{
+              Name = 'winnotch'
+              Exe = 'WinNotch.exe'
+              Shortcut = 'WinNotch.lnk'
+              InstallerPattern = '*-Setup.exe'
+            },
+            @{
+              Name = 'qnotch'
+              Exe = 'QNotch.exe'
+              Shortcut = 'QNotch.lnk'
+              InstallerPattern = '*.zip'
+            }
+          )
+
+          foreach ($target in $targets) {
+            Write-Host "===== $($target.Name) ====="
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\$($target.Name).json")
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $($target.Name) (exit code $LASTEXITCODE)."
+            }
+
+            $appDir = Join-Path $env:SCOOP "apps\$($target.Name)\current"
+            $appExe = Join-Path $appDir $target.Exe
+            if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
+              $found = @(Get-ChildItem -LiteralPath $appDir -Filter $target.Exe -File -Recurse -ErrorAction SilentlyContinue |
+                ForEach-Object { [System.IO.Path]::GetRelativePath($appDir, $_.FullName).Replace('\\', '/') })
+              throw "$($target.Exe) is not at the Scoop app root. Nested matches: $($found -join ', ')"
+            }
+
+            $leftoverInstallers = @(Get-ChildItem -LiteralPath $appDir -Filter $target.InstallerPattern -File -Recurse -ErrorAction SilentlyContinue)
+            if ($leftoverInstallers.Count -gt 0) {
+              throw "Installer/archive files remain after Scoop extraction: $($leftoverInstallers.FullName -join '; ')"
+            }
+
+            $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+            $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter $target.Shortcut -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $shortcut) {
+              throw "Expected Start Menu shortcut is missing: $($target.Shortcut)"
+            }
+
+            Write-Host "PASS: $($target.Name) installed at the app root; installer/archive removed; shortcut created."
+            "PASS: $($target.Name) - $($target.Exe) is at apps\$($target.Name)\current; installer/archive removed; shortcut created." |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+            scoop uninstall $target.Name
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop uninstall failed for $($target.Name) (exit code $LASTEXITCODE)."
+            }
+          }
+
+          Write-Host 'PASS: all selected notch manifests installed and uninstalled through Scoop.'
 
       - name: Upload extraction report
         if: always()
