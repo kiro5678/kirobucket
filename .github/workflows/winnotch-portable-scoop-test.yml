@@ -247,6 +247,8 @@ jobs:
           $localManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testManifest -Encoding utf8
           Push-Location (Split-Path -Parent (Split-Path -Parent $testManifest))
           try {
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
             git add bucket/winnotch.json
             git commit -m 'Simulate a later WinNotch version for Scoop update lifecycle'
             if ($LASTEXITCODE -ne 0) { throw 'Could not commit the simulated test-bucket update.' }
