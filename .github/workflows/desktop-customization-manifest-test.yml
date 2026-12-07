@@ -33,6 +33,7 @@ on:
       - "bucket/secureuxtheme.json"
       - "bucket/windynamicdesktop.json"
       - "bucket/taskbarx.json"
+      - "bucket/linkbar.json"
       - ".github/workflows/desktop-customization-manifest-test.yml"
 
 permissions:
@@ -70,7 +71,7 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'windynamicdesktop', 'taskbarx',
+            'secureuxtheme', 'winddynamicdesktop', 'taskbarx', 'linkbar',
             'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock', 'deskwidgets'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
@@ -108,7 +109,7 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'windynamicdesktop', 'taskbarx',
+            'secureuxtheme', 'winddynamicdesktop', 'taskbarx', 'linkbar',
             'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock', 'deskwidgets'
           )
           foreach ($name in $names) {
@@ -151,7 +152,8 @@ jobs:
             @{ Name='retrobar'; Exe='RetroBar.exe'; Shortcut='RetroBar' },
             @{ Name='secureuxtheme'; Exe='ThemeTool.exe'; Shortcut='ThemeTool' },
             @{ Name='windynamicdesktop'; Exe='WinDynamicDesktop.exe'; Shortcut='WinDynamicDesktop' },
-            @{ Name='taskbarx'; Exe='TaskbarX.exe'; Shortcut='TaskbarX Configurator' }
+            @{ Name='taskbarx'; Exe='TaskbarX.exe'; Shortcut='TaskbarX Configurator' },
+            @{ Name='linkbar'; Exe='Linkbar.exe'; Shortcut='Linkbar' }
           )
 
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -192,12 +194,39 @@ jobs:
           @(
             '# Desktop customization Scoop install test'
             ''
-            '- checkver and forced autoupdate were run for all 27 manifests.'
+            '- checkver and forced autoupdate were run for all 28 manifests.'
             '- Scoop downloaded and verified each SHA-256 hash.'
             '- Scoop extracted ZIP, MSI, and Inno Setup packages without executing installers.'
             '- Executable files and Start Menu shortcuts were verified.'
             '- Desktop and taskbar applications were not launched.'
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Verify Linkbar persistence setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $persistRoot = Join-Path $env:SCOOP 'persist\linkbar'
+          $sharedBars = Join-Path $persistRoot 'Shared bars'
+          $persistUserBars = Join-Path $persistRoot 'User bars'
+          $roamingLinkbar = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)) 'Linkbar'
+          $userBars = Join-Path $roamingLinkbar 'User bars'
+
+          foreach ($path in @($sharedBars, $persistUserBars)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+              throw "Expected persisted Linkbar directory is missing: $path"
+            }
+          }
+
+          $junction = Get-Item -LiteralPath $userBars -Force
+          $junctionTarget = @($junction.Target)[0]
+          $expectedTarget = [IO.Path]::GetFullPath($persistUserBars).TrimEnd('\')
+          $actualTarget = [IO.Path]::GetFullPath([string]$junctionTarget).TrimEnd('\')
+          if ($junction.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) {
+            throw "Linkbar User bars junction mismatch: $actualTarget"
+          }
+
+          Set-Content -LiteralPath (Join-Path $sharedBars '.kirobucket-persist-test') -Value 'shared-bars'
+          Set-Content -LiteralPath (Join-Path $persistUserBars '.kirobucket-persist-test') -Value 'user-bars'
 
       - name: Uninstall test packages
         if: always()
@@ -205,7 +234,7 @@ jobs:
         run: |
           $names = @(
             'deskwidgets', 'desktop-clock', 'windotra', 'win-widget-time', 'tui-clock', 'floating-clock',
-            'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
+            'linkbar', 'taskbarx', 'winddynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
             'desktopmagic', 'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
             'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
@@ -222,3 +251,23 @@ jobs:
               Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message); the runner is ephemeral."
             }
           }
+      - name: Verify Linkbar persistence after uninstall
+        if: success()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $persistRoot = Join-Path $env:SCOOP 'persist\linkbar'
+          $sharedMarker = Join-Path $persistRoot 'Shared bars\.kirobucket-persist-test'
+          $userMarker = Join-Path $persistRoot 'User bars\.kirobucket-persist-test'
+          $roamingLinkbar = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)) 'Linkbar'
+          $userBars = Join-Path $roamingLinkbar 'User bars'
+
+          foreach ($marker in @($sharedMarker, $userMarker)) {
+            if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+              throw "Linkbar persistence data did not survive uninstall: $marker"
+            }
+          }
+          if (Test-Path -LiteralPath $userBars) {
+            throw "Linkbar User bars junction was not removed during uninstall: $userBars"
+          }
+          Write-Host 'PASS: Shared bars and User bars data survived Scoop uninstall, and the AppData junction was removed.' -ForegroundColor Green
