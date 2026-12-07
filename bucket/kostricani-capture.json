@@ -4,7 +4,10 @@
     "homepage": "https://kostricani.com/screenshot-tool/",
     "license": "Unknown",
     "checkver": {
-        "url": "https://kostricani.com/screenshot-tool/",
+        "script": [
+            "$response = Invoke-WebRequest -Uri 'https://kostricani.com/screenshot-tool/' -TimeoutSec 30 -Headers @{ 'User-Agent' = 'Scoop-KiroBucket' } -ErrorAction Stop",
+            "$response.Content"
+        ],
         "regex": "Kostricani-Capture-Desktop-(?<version>[0-9.]+)-Windows-x64-beta[.]zip"
     },
     "architecture": {
