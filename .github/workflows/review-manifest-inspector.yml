@@ -128,37 +128,72 @@ jobs:
             New-Item -ItemType Directory -Path $appDir -Force | Out-Null
             $downloadPath = Join-Path $appDir $fileName
 
+            $httpHandler = [System.Net.Http.HttpClientHandler]::new()
+            $httpHandler.AllowAutoRedirect = $true
+            $httpHandler.MaxAutomaticRedirections = 10
+            $httpHandler.AutomaticDecompression = [System.Net.DecompressionMethods]::All
+            $httpClient = [System.Net.Http.HttpClient]::new($httpHandler)
+            $httpClient.Timeout = [System.Threading.Timeout]::InfiniteTimeSpan
+            $downloadTimeout = [System.Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(900))
+            $downloadResponse = $null
+            $finalUri = $downloadUrl
+            $contentType = ''
+            $contentEncoding = ''
+            $httpStatus = ''
+
             try {
-              $downloadResponse = Invoke-WebRequest -Uri $downloadUrl -OutFile $downloadPath -MaximumRedirection 10 -TimeoutSec 900 -PassThru -ErrorAction Stop
+              $downloadTask = $httpClient.GetAsync(
+                [Uri]::new($downloadUrl),
+                [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead,
+                $downloadTimeout.Token
+              )
+              $downloadResponse = $downloadTask.GetAwaiter().GetResult()
+              [void]$downloadResponse.EnsureSuccessStatusCode()
+
+              $httpStatus = [int]$downloadResponse.StatusCode
+              $finalUri = $downloadResponse.RequestMessage.RequestUri.AbsoluteUri
+              $contentType = [string]$downloadResponse.Content.Headers.ContentType
+              $contentEncoding = @($downloadResponse.Content.Headers.ContentEncoding) -join ', '
+
+              $responseStreamTask = $downloadResponse.Content.ReadAsStreamAsync()
+              $responseStream = $responseStreamTask.GetAwaiter().GetResult()
+              try {
+                $fileStream = [System.IO.File]::Open(
+                  $downloadPath,
+                  [System.IO.FileMode]::Create,
+                  [System.IO.FileAccess]::Write,
+                  [System.IO.FileShare]::None
+                )
+                try {
+                  $copyTask = $responseStream.CopyToAsync($fileStream, 81920, $downloadTimeout.Token)
+                  $copyTask.GetAwaiter().GetResult()
+                } finally {
+                  $fileStream.Dispose()
+                }
+              } finally {
+                $responseStream.Dispose()
+              }
             } catch {
+              if (Test-Path -LiteralPath $downloadPath -PathType Leaf) {
+                Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
+              }
               $safeError = $_.Exception.Message -replace '\|','/'
               $report.Add("| $appName | FAILED | — | — | — | $safeError |")
               $failures++
               continue
+            } finally {
+              if ($downloadResponse) { $downloadResponse.Dispose() }
+              $downloadTimeout.Dispose()
+              $httpClient.Dispose()
             }
 
             $downloadItem = Get-Item -LiteralPath $downloadPath
             $downloadHash = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
-            $finalUri = $downloadUrl
-            $contentType = ''
-            $contentEncoding = ''
-            if ($downloadResponse) {
-              try {
-                $responseUri = $downloadResponse.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
-                if (-not [string]::IsNullOrWhiteSpace($responseUri)) { $finalUri = $responseUri }
-              } catch {
-                try {
-                  $responseUri = $downloadResponse.BaseResponse.ResponseUri.AbsoluteUri
-                  if (-not [string]::IsNullOrWhiteSpace($responseUri)) { $finalUri = $responseUri }
-                } catch {}
-              }
-              $contentType = [string]$downloadResponse.Headers['Content-Type']
-              $contentEncoding = [string]$downloadResponse.Headers['Content-Encoding']
-            }
             @(
               "===== $appName ====="
               "Requested URL: $downloadUrl"
               "Final response URL: $finalUri"
+              "HTTP status: $httpStatus"
               "Downloaded file: $($downloadItem.Name)"
               "Downloaded size: $($downloadItem.Length) bytes"
               "SHA-256: $downloadHash"
@@ -168,6 +203,7 @@ jobs:
             ) | Add-Content -LiteralPath $packageDetailsLog
             Write-Host "Downloaded size: $($downloadItem.Length) bytes; SHA-256: $downloadHash"
             Write-Host "Final response URL: $finalUri"
+            Write-Host "HTTP status: $httpStatus"
             Write-Host "Content-Type: $contentType; Content-Encoding: $contentEncoding"
 
             $hashStatus = 'NOT SET'
@@ -287,10 +323,6 @@ jobs:
                   $nestedArchives = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -ErrorAction SilentlyContinue |
                     Where-Object { $_.Extension -match '(?i)^\.(7z|zip|rar|tar|gz|tgz)$' } |
                     Sort-Object FullName)
-                  if ($nestedArchives.Count -gt 10) {
-                    Write-Warning "$appName contains $($nestedArchives.Count) nested archives; only the first 10 will be inspected."
-                    $nestedArchives = @($nestedArchives | Select-Object -First 10)
-                  }
                   $nestedIndex = 0
                   foreach ($nestedArchive in $nestedArchives) {
                     $nestedIndex++
