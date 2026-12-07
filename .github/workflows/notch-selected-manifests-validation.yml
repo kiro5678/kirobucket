@@ -69,14 +69,14 @@ jobs:
             }
 
             & $checkver -App $manifestPath -ThrowError
-            if ($LASTEXITCODE -ne 0) {
+            if (-not $?) {
               throw "checkver failed for $($target.Name)."
             }
 
             $copy = Join-Path $env:RUNNER_TEMP "$($target.Name)-autoupdate.json"
             Copy-Item -LiteralPath $manifestPath -Destination $copy -Force
             & $checkver -App $copy -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) {
+            if (-not $?) {
               throw "Forced autoupdate validation failed for $($target.Name)."
             }
             $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json -AsHashtable
