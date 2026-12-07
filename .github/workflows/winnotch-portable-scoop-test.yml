@@ -120,6 +120,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
 
+          function Assert-Equal {
+            param([string]$Actual, [string]$Expected, [string]$Message)
+            if ($Actual -ine $Expected) {
+              throw "$Message Expected='$Expected'; Actual='$Actual'."
+            }
+          }
+
           function Normalize-Path([string]$Path) {
             [System.IO.Path]::GetFullPath($Path).TrimEnd([char]92)
           }
