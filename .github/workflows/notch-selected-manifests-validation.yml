@@ -61,8 +61,13 @@ jobs:
             if (-not $manifest.version -or -not $manifest.checkver -or -not $manifest.autoupdate) {
               throw "Required manifest fields are missing: $($target.Name)"
             }
-            if (-not $manifest.architecture.'64bit'.url -or -not $manifest.architecture.'64bit'.hash) {
-              throw "64-bit URL or SHA-256 is missing: $($target.Name)"
+            $asset = if ($manifest.architecture -and $manifest.architecture.'64bit') {
+              $manifest.architecture.'64bit'
+            } else {
+              $manifest
+            }
+            if (-not $asset.url -or -not $asset.hash) {
+              throw "Current URL or SHA-256 is missing: $($target.Name)"
             }
             if (-not $manifest.shortcuts) {
               throw "Start Menu shortcut definition is missing: $($target.Name)"
