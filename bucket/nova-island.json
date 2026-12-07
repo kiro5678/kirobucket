@@ -1,16 +1,27 @@
 {
-    "version": "1.11.0",
+    "version": "1.12.3",
     "description": "Windows Dynamic Island overlay with media controls, notifications, downloads, prayer times, and desktop widgets.",
     "homepage": "https://github.com/NOVA-TECH-KIT/nova-island",
     "license": {
         "identifier": "GPL-3.0-only",
         "url": "https://github.com/NOVA-TECH-KIT/nova-island/blob/main/LICENSE"
     },
-    "url": "https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.11.0/Nova-Setup-1.11.0.exe#/dl.7z",
-    "hash": "3244833d05eff0588bc082f2656ede8104fa1c8498dbeae7c119952c50cbd59d",
+    "url": "https://github.com/NOVA-TECH-KIT/nova-island/releases/download/v1.12.3/Nova-Setup-1.12.3.exe#/dl.7z",
+    "hash": "f8dc28c3cd176248106208fdbd2b17a723be71c155f32274308af8ade9571f46",
     "pre_install": [
-        "if (!(Test-Path \"$dir\\Nova Island.exe\" -PathType Leaf)) { throw 'Nova Island.exe was not extracted into the Scoop version directory.' }",
-        "Remove-Item \"$dir\\`$*\", \"$dir\\Uninstall*\" -Force -Recurse -ErrorAction SilentlyContinue"
+        "$exe = Join-Path $dir 'Nova Island.exe'",
+        "if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {",
+        "    $matches = @(Get-ChildItem -LiteralPath $dir -Filter 'Nova Island.exe' -File -Recurse -ErrorAction SilentlyContinue)",
+        "    if ($matches.Count -eq 1) {",
+        "        Move-Item -LiteralPath $matches[0].FullName -Destination $exe -Force",
+        "    } elseif ($matches.Count -gt 1) {",
+        "        throw 'Multiple Nova Island.exe files were extracted; refusing to select one automatically.'",
+        "    } else {",
+        "        $files = @(Get-ChildItem -LiteralPath $dir -Force -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)",
+        "        throw "Nova Island.exe was not found after extraction. Extracted files: $($files -join '; ')"",
+        "    }",
+        "}",
+        "Remove-Item (Join-Path $dir '$*'), (Join-Path $dir 'Uninstall*') -Force -Recurse -ErrorAction SilentlyContinue"
     ],
     "post_install": [
         "$settingsDir = Join-Path $env:APPDATA 'dynamic-nova'",
