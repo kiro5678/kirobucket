@@ -155,7 +155,7 @@ jobs:
             throw 'The NSIS Start Menu shortcut was left behind instead of using the Scoop shortcut.'
           }
 
-          $desktopShortcut = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop) 'Nova Island.lnk'
+          $desktopShortcut = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop)) 'Nova Island.lnk'
           if (Test-Path -LiteralPath $desktopShortcut) {
             throw 'The NSIS desktop shortcut was left behind by the Scoop installation.'
           }
