@@ -1,4 +1,5 @@
 name: Notch TEMP Extraction Audit
+# Live TEMP trace for the four pinned release assets.
 
 on:
   push:
