@@ -1,0 +1,24 @@
+{
+    "version": "1.4.0",
+    "description": "Windows 11 Dynamic Island for AI coding tool quotas, agent sessions, music controls, and system monitoring.",
+    "homepage": "https://github.com/MoFeng2223/BrimDeck",
+    "license": "Apache-2.0",
+    "url": "https://github.com/MoFeng2223/BrimDeck/releases/download/v1.4.0/BrimDeck-1.4.0-Portable-x64.zip",
+    "hash": "3c00e3aada45023c9b505f7bed78c08d342892f69eb3cbc102438e7571f593df",
+    "extract_dir": "BrimDeck",
+    "pre_install": [
+        "Remove-Item -LiteralPath (Join-Path $dir 'BrimDeck.portable') -Force -ErrorAction SilentlyContinue"
+    ],
+    "bin": "BrimDeck.exe",
+    "shortcuts": [
+        [
+            "BrimDeck.exe",
+            "BrimDeck"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/MoFeng2223/BrimDeck/releases/download/v$version/BrimDeck-$version-Portable-x64.zip"
+    },
+    "notes": "Disable app auto-updates and update with `scoop update brimdeck`; user data remains in `%LOCALAPPDATA%\\BrimDeck`."
+}
