@@ -1,0 +1,167 @@
+name: Validate Selected Notch Scoop Manifests
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/notch-selected-manifests-validation.yml"
+      - "bucket/sora-notch.json"
+      - "bucket/winnotch.json"
+      - "bucket/qnotch.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-install:
+    name: Check, install, and uninstall the three selected notch manifests
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop in an isolated directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-selected-notch-validation'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" | Out-File -LiteralPath $env:GITHUB_ENV -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -LiteralPath $env:GITHUB_PATH -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop bootstrap did not create the scoop command.'
+          }
+          scoop --version
+
+      - name: Validate JSON, checkver, and forced autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          $targets = @(
+            @{ Name = 'sora-notch'; Exe = 'Sora.exe' },
+            @{ Name = 'winnotch'; Exe = 'WinNotch.exe' },
+            @{ Name = 'qnotch'; Exe = 'QNotch.exe' }
+          )
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver script was not found: $checkver"
+          }
+
+          foreach ($target in $targets) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\$($target.Name).json")
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+            if (-not $manifest.version -or -not $manifest.checkver -or -not $manifest.autoupdate) {
+              throw "Required manifest fields are missing: $($target.Name)"
+            }
+            if (-not $manifest.architecture.'64bit'.url -or -not $manifest.architecture.'64bit'.hash) {
+              throw "64-bit URL or SHA-256 is missing: $($target.Name)"
+            }
+            if (-not $manifest.shortcuts) {
+              throw "Start Menu shortcut definition is missing: $($target.Name)"
+            }
+
+            & $checkver -App $manifestPath -ThrowError
+            if ($LASTEXITCODE -ne 0) {
+              throw "checkver failed for $($target.Name)."
+            }
+
+            $copy = Join-Path $env:RUNNER_TEMP "$($target.Name)-autoupdate.json"
+            Copy-Item -LiteralPath $manifestPath -Destination $copy -Force
+            & $checkver -App $copy -ForceUpdate -ThrowError
+            if ($LASTEXITCODE -ne 0) {
+              throw "Forced autoupdate validation failed for $($target.Name)."
+            }
+            $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json -AsHashtable
+            if ([string]$updated.version -ne [string]$manifest.version) {
+              throw "Forced autoupdate changed the version unexpectedly for $($target.Name)."
+            }
+            Write-Host "PASS: JSON, checkver, and forced autoupdate for $($target.Name) $($manifest.version)."
+            "PASS: JSON, checkver, and forced autoupdate for $($target.Name) $($manifest.version)." |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Install through Scoop and verify extracted app roots
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          $targets = @(
+            @{
+              Name = 'sora-notch'
+              Exe = 'Sora.exe'
+              Shortcut = 'Sora Notch'
+              LeftoverPattern = '*.msi'
+            },
+            @{
+              Name = 'winnotch'
+              Exe = 'WinNotch.exe'
+              Shortcut = 'WinNotch'
+              LeftoverPattern = '*-Setup.exe'
+            },
+            @{
+              Name = 'qnotch'
+              Exe = 'QNotch.exe'
+              Shortcut = 'QNotch'
+              LeftoverPattern = '*.zip'
+            }
+          )
+
+          foreach ($target in $targets) {
+            Write-Host "===== $($target.Name) ====="
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\$($target.Name).json")
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $($target.Name) (exit code $LASTEXITCODE)."
+            }
+
+            $appDir = Join-Path $env:SCOOP ("apps\$($target.Name)\current")
+            $appExe = Join-Path $appDir $target.Exe
+            if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
+              $found = @(Get-ChildItem -LiteralPath $appDir -Filter $target.Exe -File -Recurse -ErrorAction SilentlyContinue |
+                ForEach-Object { [System.IO.Path]::GetRelativePath($appDir, $_.FullName) })
+              throw "$($target.Exe) is not at the Scoop app root. Nested matches: $($found -join '; ')"
+            }
+
+            $leftovers = @(Get-ChildItem -LiteralPath $appDir -Filter $target.LeftoverPattern -File -Recurse -ErrorAction SilentlyContinue)
+            if ($leftovers.Count -gt 0) {
+              throw "Downloaded installer/archive files remain in the app folder: $($leftovers.FullName -join '; ')"
+            }
+
+            $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $target.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcut) {
+              throw "Start Menu shortcut was not created for $($target.Name)."
+            }
+
+            Write-Host "PASS: $($target.Name) EXE at Scoop app root; installer/archive removed; shortcut created."
+            "PASS: $($target.Name) - $($target.Exe) at apps\$($target.Name)\current; installer/archive removed; shortcut created." |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+            scoop uninstall $target.Name
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop uninstall failed for $($target.Name) (exit code $LASTEXITCODE)."
+            }
+          }
+
+          Write-Host 'PASS: all three notch manifests completed checkver, forced autoupdate, Scoop install, root-file checks, shortcut checks, and uninstall.'
+
+      - name: Cleanup any partially installed test apps
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { exit 0 }
+          foreach ($name in @('sora-notch','winnotch','qnotch')) {
+            if (Test-Path -LiteralPath (Join-Path $env:SCOOP "apps\$name")) {
+              scoop uninstall $name
+            }
+          }
