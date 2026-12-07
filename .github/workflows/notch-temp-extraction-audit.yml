@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   audit:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.body == '/run-notch-temp-audit')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.body == '/run-notch-temp-audit')
     name: Trace TEMP writes from released executables
     runs-on: windows-latest
     timeout-minutes: 35
