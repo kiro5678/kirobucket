@@ -275,6 +275,7 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [ezoo-download](../bucket/ezoo-download.json) | 1.0.8 | 36.3 MiB | 2026-10-31 | Rust download manager for Windows with browser integration, video downloads and torrent support. | [Homepage](https://github.com/AhmedEzo686/ezoo-download) |
 | [imfile](../bucket/imfile.json) | 2.3.4 | 64bit: 152.0 MiB / arm64: 141.8 MiB | 2026-08-13 | Full-featured download manager for HTTP, FTP, BitTorrent, Magnet and eD2k. | [Homepage](https://github.com/imfile-io/imfile-desktop) |
 | [misterdownloadmanager](../bucket/misterdownloadmanager.json) | 0.5.2 | 19.0 MiB | 2026-11-09 | Open-source Rust download manager for Windows with multi-connection downloads, torrent support, and browser integration. | [Homepage](https://github.com/anefzaoui/misterdownloadmanager) |
+| [mossdl](../bucket/mossdl.json) | 0.3.3 | — | 2026-12-03 | Windows download manager with page link resolution, segmented downloads, browser integration, and connection routing. | [Homepage](https://github.com/alecvs3/MossDL) |
 | [motrix](../bucket/motrix.json) | 2.0.1 | 64bit: 159.8 MiB / arm64: 157.3 MiB | 2026-10-29 | Open-source download manager powered by aria2. | [Homepage](https://github.com/agalwood/Motrix) |
 | [multron-download-manager](../bucket/multron-download-manager.json) | 0.0.11 | 12.4 MiB | 2026-10-29 | Multi-connection download manager with video downloads, torrents and browser extensions. | [Homepage](https://github.com/Multron-Community/Multron-Download-Manager) |
 | [omniget-openselena](../bucket/omniget-openselena.json) | 0.16.6 | 64bit: 101.3 MiB | 2026-11-13 | Independent LibreGet fork of OmniGet with course, video, music, and social-platform downloads plus built-in media tools. | [Homepage](https://github.com/OpenSelena/libreget) |
@@ -1165,6 +1166,7 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [yogurt](../bucket/yogurt.json) | 0.3.59 | 64bit: 402.3 MiB | 2026-11-20 | Local-first AI desktop app for meeting transcription, notes, and summaries. | [Homepage](https://github.com/FrigadeHQ/yogurt) |
 | [scribe](../bucket/scribe.json) | 0.2.0 | 64bit: 12.6 MiB | 2026-11-21 | Local, offline, CPU-only speech-to-text terminal application powered by whisper.cpp. | [Homepage](https://github.com/programmersd21/scribe) |
 | [openacti](../bucket/openacti.json) | 1.0.0 | 64bit: 119.4 MiB | 2026-12-02 | Voice typing, translation, AI assistance, and desktop clipboard tools. | [Homepage](https://openacti.com/desktop/) |
+| [wispr-flow](../bucket/wispr-flow.json) | 1.6.1710 | — | 2026-12-03 | AI voice-to-text dictation and notetaking app for Windows. | [Homepage](https://wisprflow.ai/) |
 
 ## Storage & Disk Tools
 
@@ -1266,6 +1268,8 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [mitec-system-information-extra](../bucket/mitec-system-information-extra.json) | 16.0.0 | 10.1 MiB | 2026-04-26 | System information utility for inspecting computer hardware and software, with report export. | [Homepage](https://www.mitec.cz/wp/msix/) |
 | [mitec-tapi-monitor](../bucket/mitec-tapi-monitor.json) | 1.2.0 | 1.9 MiB | 2025-08-11 | Monitors TAPI lines, telephones, service providers and call events. | [Homepage](https://www.mitec.cz/wp/mtapimon/) |
 | [mitec-task-manager-deluxe](../bucket/mitec-task-manager-deluxe.json) | 5.1.1 | 15.6 MiB | 2026-10-28 | Portable advanced replacement for Windows Task Manager, with process, service, network, disk, GPU and system monitoring. | [Homepage](https://www.mitec.cz/wp/tmx/) |
+| [ray-lea-argus](../bucket/ray-lea-argus.json) | 0.7.0 | — | 2026-11-28 | Modern Windows task manager with process, service, startup, performance, and network monitoring. | [Homepage](https://argustask.com) |
+| [tmog](../bucket/tmog.json) | 1.1.1 | — | — | Native Windows task manager and system monitor with process views and performance history. | [Homepage](https://www.tmog.org) |
 | [moniflip](../bucket/moniflip.json) | 0.1.2 | 64bit: 5.2 MiB | 2026-10-13 | Switch monitor inputs between computers over DDC/CI from the Windows tray. | [Homepage](https://github.com/qzz0518/Moniflip) |
 | [MPOGPUFIX](../bucket/MPOGPUFIX.json) | 7 | 64bit: 3.3 MiB | 2026-04-20 | Small Windows utility for fixing GPU driver issues related to MPO and other graphics settings. | [Homepage](https://github.com/RedDot-3ND7355/MPO-GPU-FIX) |
 | [neuber-security-task-manager](../bucket/neuber-security-task-manager.json) | 3.2c | 2.8 MiB | 2026-01-23 | Process-inspection utility showing running processes, file paths, descriptions, and security-risk indicators; trialware. | [Homepage](https://www.neuber.com/taskmanager/) |
