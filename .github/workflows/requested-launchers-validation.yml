@@ -8,6 +8,8 @@ on:
       - "bucket/flowdesk.json"
       - "bucket/nabyscape.json"
       - "bucket/sora-notch.json"
+      - "bucket/winnotch.json"
+      - "bucket/qnotch.json"
       - "bucket/pc-island.json"
       - "bucket/wydscop.json"
       - "bucket/lume.json"
@@ -32,6 +34,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   scoop-test:
@@ -42,6 +45,8 @@ jobs:
 
       - name: Install Scoop
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-launcher-test'
@@ -51,11 +56,28 @@ jobs:
           Invoke-RestMethod https://get.scoop.sh | Invoke-Expression
           scoop --version
 
+          $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+          $pullNumber = [int]$event.number
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $changedFiles = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$pullNumber/files?per_page=100" -Headers $headers)
+          $allNames = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya','alcove','openbar','winnotch','qnotch')
+          $changedPaths = @($changedFiles | ForEach-Object { [string]$_.filename })
+          $names = @($allNames | Where-Object { $changedPaths -contains "bucket/$_.json" })
+          if ($names.Count -eq 0) {
+            throw 'The pull request did not change a manifest covered by this validation workflow.'
+          }
+          "TEST_MANIFESTS=$($names -join ',')" | Out-File -LiteralPath $env:GITHUB_ENV -Append
+          Write-Host "Manifests selected from this pull request: $($names -join ', ')"
+
       - name: Validate JSON and checkver
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya','alcove','openbar')
+          $names = @($env:TEST_MANIFESTS -split ',')
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -84,7 +106,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya','alcove','openbar')
+          $names = @($env:TEST_MANIFESTS -split ',')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable
@@ -116,7 +138,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $names = @('openbar','winisland-aditya','game-launcher','fly-island','rovyl','tomoyo','ghostyak-boxes','ghostyak-notes','quiera-island','orbit-dynamic-island','waypoint-launcher','pinpoint','djobar','quiver','orbit-actions','lume','wydscop','pc-island','sora-notch','nabyscape','flowdesk','look','alcove')
+          $names = @($env:TEST_MANIFESTS -split ',')
           foreach ($name in $names) {
             if (Get-Command scoop -ErrorAction SilentlyContinue) {
               scoop uninstall $name
