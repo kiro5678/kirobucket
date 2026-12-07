@@ -214,12 +214,7 @@ jobs:
             Write-Host "PASS: WinNotch extracted $($bundleFiles.Count) file(s) below Scoop persist; no .NET bundle files appeared in TEMP."
           }
           finally {
-            foreach ($process in @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'WinNotch.exe'" -ErrorAction SilentlyContinue)) {
-              if (-not [string]::IsNullOrWhiteSpace([string]$process.ExecutablePath) -and
-                  (Normalize-Path ([string]$process.ExecutablePath)).StartsWith((Normalize-Path $appRoot) + [char]92, [System.StringComparison]::OrdinalIgnoreCase)) {
-                Stop-Process -Id ([int]$process.ProcessId) -Force -ErrorAction SilentlyContinue
-              }
-            }
+            Get-Process -Name 'WinNotch' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             if ($null -ne $launcherProcess) {
               $launcherProcess.Refresh()
               if (-not $launcherProcess.HasExited) { Stop-Process -Id $launcherProcess.Id -Force -ErrorAction SilentlyContinue }
