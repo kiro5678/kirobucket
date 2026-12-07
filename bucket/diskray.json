@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "description": "Disk space analyzer for Windows with treemap and NTFS MFT scanning",
+  "homepage": "https://github.com/Kenshin9977/diskray",
+  "license": "MIT",
+  "url": "https://github.com/Kenshin9977/diskray/releases/download/v0.2.0/diskray-0.2.0-x64.zip",
+  "hash": "292720e36c19a99b588957832c660184cf8b9da98b1358a6c490219e017058d1",
+  "shortcuts": [
+    [
+      "diskray.exe",
+      "diskray"
+    ]
+  ],
+  "checkver": {
+    "github": "https://github.com/Kenshin9977/diskray"
+  },
+  "autoupdate": {
+    "url": "https://github.com/Kenshin9977/diskray/releases/download/v$version/diskray-$version-x64.zip",
+    "hash": {
+      "url": "https://github.com/Kenshin9977/diskray/releases/download/v$version/SHA256SUMS.txt"
+    }
+  }
+}
