@@ -71,7 +71,7 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'winddynamicdesktop', 'taskbarx', 'linkbar',
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar',
             'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock', 'deskwidgets'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
@@ -109,7 +109,7 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'winddynamicdesktop', 'taskbarx', 'linkbar',
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar',
             'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock', 'deskwidgets'
           )
           foreach ($name in $names) {
@@ -234,7 +234,7 @@ jobs:
         run: |
           $names = @(
             'deskwidgets', 'desktop-clock', 'windotra', 'win-widget-time', 'tui-clock', 'floating-clock',
-            'linkbar', 'taskbarx', 'winddynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
+            'linkbar', 'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
             'desktopmagic', 'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
             'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
