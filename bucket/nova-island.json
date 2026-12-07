@@ -18,7 +18,7 @@
         "        throw 'Multiple Nova Island.exe files were extracted; refusing to select one automatically.'",
         "    } else {",
         "        $files = @(Get-ChildItem -LiteralPath $dir -Force -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)",
-        "        throw "Nova Island.exe was not found after extraction. Extracted files: $($files -join '; ')"",
+        "        throw ('Nova Island.exe was not found after extraction. Extracted files: ' + ($files -join '; '))",
         "    }",
         "}",
         "Remove-Item (Join-Path $dir '$*'), (Join-Path $dir 'Uninstall*') -Force -Recurse -ErrorAction SilentlyContinue"
