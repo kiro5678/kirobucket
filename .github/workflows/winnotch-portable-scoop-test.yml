@@ -69,6 +69,9 @@ jobs:
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'winnotch-scoop'
           $env:SCOOP_CACHE = Join-Path $env:RUNNER_TEMP 'winnotch-scoop-cache'
           New-Item -ItemType Directory -Path $env:SCOOP, $env:SCOOP_CACHE -Force | Out-Null
+          "SCOOP=$env:SCOOP" | Out-File -LiteralPath $env:GITHUB_ENV -Append
+          "SCOOP_CACHE=$env:SCOOP_CACHE" | Out-File -LiteralPath $env:GITHUB_ENV -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -LiteralPath $env:GITHUB_PATH -Append
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
