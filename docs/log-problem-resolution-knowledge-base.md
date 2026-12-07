@@ -1422,6 +1422,7 @@ The repository CI remains responsible for validating manifest syntax and schema 
 - **Persistence:** The app's vault and sync configuration use Electron `userData` under `%APPDATA%`, outside the Scoop version directory. Do not map that data into Scoop `persist` unless intentionally changing the application's data location.
 - **Verification:** The official Setup download SHA-256 matched the release digest. A Windows CI run successfully checked the app executable, generated uninstaller, both shortcuts, and uninstall registration on a no-space target path; the uninstaller returned success and left only its own executable. Scoop's subsequent recursive directory removal is verified against the official Scoop uninstall source. The app itself was not launched in this lifecycle check.
 - **Upstream license metadata:** Root README/LICENSE identify MIT, but `desktop/package.json` says `Proprietary`. Keep this discrepancy visible until upstream clarifies which license applies to the desktop application.
+
 ### 2026-12-08 — Repair Recordly JSON and persist WinNotch .NET single-file extraction
 
 - **Status:** Resolved and verified.
