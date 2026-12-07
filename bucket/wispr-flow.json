@@ -6,9 +6,7 @@
     "url": "https://dl.wisprflow.com/wispr-flow/win32/x64/Wispr%20Flow%20Setup-v1.6.1710.exe",
     "hash": "2e9d8cce4bc10b1e740fc72f8a80e75a1fef07df4cb495a31593c9d3c50dc1e3",
     "installer": {
-        "args": [
-            "--silent"
-        ]
+        "args": "--silent"
     },
     "uninstaller": {
         "script": "$updateExe = Join-Path $env:LOCALAPPDATA 'WisprFlow\\Update.exe'; if (Test-Path -LiteralPath $updateExe) { & $updateExe --uninstall }"
