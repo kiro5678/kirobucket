@@ -29,7 +29,7 @@
         },
         "hash": {
             "url": "https://api.github.com/repos/Aqmilo-Works/sora-notch/releases/tags/v$version",
-            "find": "\\"name\\":\\s*\\"SoraNotch-[0-9.]+-x64\\.msi\\"[\\s\\S]*?\\"digest\\":\\s*\\"sha256:([a-fA-F0-9]{64})\\""
+            "find": "\"name\":\\s*\"SoraNotch-[0-9.]+-x64\\.msi\"[\\s\\S]*?\"digest\":\\s*\"sha256:([a-fA-F0-9]{64})\""
         }
     }
 }
