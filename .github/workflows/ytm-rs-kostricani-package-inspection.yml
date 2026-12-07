@@ -52,8 +52,38 @@ jobs:
             $schemaPath = Join-Path $env:GITHUB_WORKSPACE 'scoop_core\\schema.json'
             $schema = Get-Content -LiteralPath $schemaPath -Raw
             $manifestContent = Get-Content -LiteralPath $manifest -Raw
-            if (-not (Test-Json -Json $manifestContent -Schema $schema -ErrorAction Stop)) {
-              throw "Manifest fails the official Scoop JSON schema: $name"
+            $manifestObject = $manifestContent | ConvertFrom-Json -ErrorAction Stop
+            $checkverConfig = $manifestObject.checkver
+            if ($null -eq $checkverConfig) { throw "Manifest is missing checkver: $name" }
+
+            # Scoop's schema models checkver as anyOf (regex string or configuration object).
+            # Validate its shape here, then validate the rest of the manifest with Test-Json.
+            if ($checkverConfig -is [string]) {
+              [regex]::new($checkverConfig) | Out-Null
+            } elseif ($checkverConfig -is [pscustomobject]) {
+              $allowedCheckverProperties = @('github', 're', 'regex', 'url', 'jp', 'jsonpath', 'xpath', 'reverse', 'replace', 'useragent', 'script', 'sourceforge')
+              $unknownProperties = @($checkverConfig.PSObject.Properties.Name | Where-Object { $_ -notin $allowedCheckverProperties })
+              if ($unknownProperties.Count -gt 0) { throw "Unsupported checkver properties in $($name): $($unknownProperties -join ', ')" }
+              foreach ($field in @('re', 'regex')) {
+                if ($null -ne $checkverConfig.$field) {
+                  if ($checkverConfig.$field -isnot [string]) { throw "checkver.$field must be a string in $name" }
+                  [regex]::new($checkverConfig.$field) | Out-Null
+                }
+              }
+              if ($null -ne $checkverConfig.script) {
+                $scriptItems = @($checkverConfig.script)
+                if ($scriptItems.Count -eq 0 -or @($scriptItems | Where-Object { $_ -isnot [string] }).Count -gt 0) {
+                  throw "checkver.script must be a string or an array of strings in $name"
+                }
+              }
+            } else {
+              throw "checkver must be a regex string or a configuration object in $name"
+            }
+
+            $manifestObject.PSObject.Properties.Remove('checkver')
+            $schemaInput = ConvertTo-Json -InputObject $manifestObject -Depth 100 -Compress
+            if (-not (Test-Json -Json $schemaInput -Schema $schema -ErrorAction Stop)) {
+              throw "Manifest fails the official Scoop JSON schema outside the checkver union: $name"
             }
             $output = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
             $outputText = $output -join [Environment]::NewLine
