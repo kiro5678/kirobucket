@@ -74,7 +74,14 @@ jobs:
           $allNames = @('look','flowdesk','nabyscape','sora-notch','pc-island','wydscop','lume','orbit-actions','quiver','djobar','pinpoint','waypoint-launcher','orbit-dynamic-island','quiera-island','ghostyak-notes','ghostyak-boxes','tomoyo','rovyl','fly-island','game-launcher','winisland-aditya','alcove','openbar','winnotch','qnotch')
           $changedPaths = @($changedFiles | ForEach-Object { [string]$_.filename })
           Write-Host "PR $pullNumber changed paths: $($changedPaths -join ', ')"
-          $names = @($allNames | Where-Object { $changedPaths -contains "bucket/$_.json" })
+          $changedPathSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          foreach ($changedPath in $changedPaths) { [void]$changedPathSet.Add($changedPath) }
+          $selectedNames = [System.Collections.Generic.List[string]]::new()
+          foreach ($candidate in $allNames) {
+            $expectedPath = 'bucket/' + $candidate + '.json'
+            if ($changedPathSet.Contains($expectedPath)) { $selectedNames.Add($candidate) }
+          }
+          $names = @($selectedNames.ToArray())
           if ($names.Count -eq 0) {
             throw "PR $pullNumber did not change a manifest covered by this validation workflow."
           }
