@@ -7,12 +7,14 @@ on:
     paths:
       - 'bucket/magpie-search.json'
       - 'bucket/dainvo-pdf.json'
+      - 'bucket/linkbar.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
       - master
     paths:
       - 'bucket/dainvo-pdf.json'
+      - 'bucket/linkbar.json'
   workflow_dispatch:
     inputs:
       manifest:
