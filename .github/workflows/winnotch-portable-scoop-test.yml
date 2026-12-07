@@ -1,0 +1,243 @@
+name: WinNotch Portable Scoop Persistence Lifecycle
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "bucket/winnotch.json"
+      - ".github/workflows/winnotch-portable-scoop-test.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "bucket/winnotch.json"
+      - ".github/workflows/winnotch-portable-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    name: Verify WinNotch install, update, .NET extraction persistence, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify manifest, official executable, and Scoop autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          function Assert-Equal {
+            param([string]$Actual, [string]$Expected, [string]$Message)
+            if ($Actual -ine $Expected) {
+              throw "$Message Expected='$Expected'; Actual='$Actual'."
+            }
+          }
+
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\winnotch.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          $version = [string]$manifest.version
+          $expectedUrl = "https://github.com/N3uralCreativity/WinNotch/releases/download/v$version/WinNotch.exe"
+
+          if ([string]::IsNullOrWhiteSpace($version)) { throw 'Manifest version is empty.' }
+          Assert-Equal -Actual ([string]$manifest.url) -Expected $expectedUrl -Message 'Manifest must use the official standalone WinNotch.exe asset.'
+          Assert-Equal -Actual ([string]$manifest.persist) -Expected 'dotnet-bundle' -Message 'The .NET bundle extraction folder must be persisted.'
+          if (([string]$manifest.bin[0][0]) -cne 'WinNotch.cmd') { throw 'The Scoop bin entry must use the generated WinNotch.cmd launcher.' }
+          if (-not $manifest.shortcuts -or ([string]$manifest.shortcuts[0][0]) -cne 'WinNotch.cmd') {
+            throw 'The Start Menu shortcut must use the environment-aware launcher.'
+          }
+          if (-not $manifest.pre_install -or [string]$manifest.pre_install -notmatch 'DOTNET_BUNDLE_EXTRACT_BASE_DIR=%~dp0dotnet-bundle') {
+            throw 'The pre_install hook must generate a launcher that directs .NET bundle extraction to the persisted directory.'
+          }
+          if (-not $manifest.checkver -or -not $manifest.autoupdate) { throw 'checkver and autoupdate are required.' }
+          Assert-Equal -Actual ([string]$manifest.autoupdate.url) -Expected 'https://github.com/N3uralCreativity/WinNotch/releases/download/v$version/WinNotch.exe' -Message 'Autoupdate must use the official standalone executable.'
+
+          $headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/N3uralCreativity/WinNotch/releases/tags/v$version" -Headers $headers -TimeoutSec 60
+          $asset = $release.assets | Where-Object { $_.name -ceq 'WinNotch.exe' } | Select-Object -First 1
+          if (-not $asset -or [string]$asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
+            throw 'The official WinNotch.exe release asset or its SHA-256 digest is missing.'
+          }
+          Assert-Equal -Actual ([string]$manifest.hash).ToLowerInvariant() -Expected $Matches[1].ToLowerInvariant() -Message 'Manifest SHA-256 differs from the official release digest.'
+          Write-Host "PASS: WinNotch v$version direct EXE and official SHA-256."
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'winnotch-scoop'
+          $env:SCOOP_CACHE = Join-Path $env:RUNNER_TEMP 'winnotch-scoop-cache'
+          New-Item -ItemType Directory -Path $env:SCOOP, $env:SCOOP_CACHE -Force | Out-Null
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'shims\scoop.ps1') -PathType Leaf)) {
+            throw 'Scoop installation did not create its PowerShell shim.'
+          }
+          scoop --version
+
+          $localBucket = Join-Path $env:RUNNER_TEMP 'winnotch-local-bucket'
+          $localManifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $localManifestDir -Force | Out-Null
+          Copy-Item -LiteralPath $manifestPath -Destination (Join-Path $localManifestDir 'winnotch.json')
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket/winnotch.json
+            git commit -m 'Seed isolated WinNotch manifest test bucket'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the isolated local bucket.' }
+          }
+          finally { Pop-Location }
+
+          $bucketUrl = 'file:///' + $localBucket.Replace([char]92, [char]47)
+          scoop bucket add winnotch-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop could not add the WinNotch test bucket.' }
+
+          $testManifest = Join-Path $env:SCOOP 'buckets\winnotch-test\bucket\winnotch.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw 'Scoop checkver.ps1 is missing.' }
+          $forceCopy = Join-Path $env:RUNNER_TEMP 'winnotch-autoupdate-test.json'
+          Copy-Item -LiteralPath $testManifest -Destination $forceCopy -Force
+          & $checkver -App $forceCopy -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Forced Scoop checkver/autoupdate validation failed.' }
+          $forced = Get-Content -LiteralPath $forceCopy -Raw | ConvertFrom-Json -ErrorAction Stop
+          Assert-Equal -Actual ([string]$forced.version) -Expected $version -Message 'Forced checkver unexpectedly changed the WinNotch version.'
+          Assert-Equal -Actual ([string]$forced.url) -Expected $expectedUrl -Message 'Forced autoupdate produced an unexpected URL.'
+          Assert-Equal -Actual ([string]$forced.hash).ToLowerInvariant() -Expected ([string]$manifest.hash).ToLowerInvariant() -Message 'Forced autoupdate produced an unexpected SHA-256.'
+          Write-Host 'PASS: Scoop checkver and forced autoupdate URL/hash.'
+          'PASS: official asset digest and forced Scoop autoupdate URL/hash.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Install, verify launcher, and update while preserving bundle extraction data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+          function Normalize-Path([string]$Path) {
+            [System.IO.Path]::GetFullPath($Path).TrimEnd([char]92)
+          }
+
+          function Assert-PersistJunction([string]$AppRoot, [string]$PersistRoot) {
+            $linkPath = Join-Path $AppRoot 'dotnet-bundle'
+            if (-not (Test-Path -LiteralPath $linkPath -PathType Container)) { throw "The app's dotnet-bundle path is missing: $linkPath" }
+            if (-not (Test-Path -LiteralPath $PersistRoot -PathType Container)) { throw "Scoop persist target is missing: $PersistRoot" }
+            $link = Get-Item -LiteralPath $linkPath -Force
+            if ($link.LinkType -ne 'Junction') { throw "Expected a Scoop persist Junction; received '$($link.LinkType)'." }
+            Assert-Equal -Actual (Normalize-Path ([string]$link.Target)) -Expected (Normalize-Path $PersistRoot) -Message 'The .NET bundle Junction points to the wrong persist directory.'
+            Write-Host "PASS: $linkPath -> $PersistRoot"
+          }
+
+          function Test-LauncherEnvironment([string]$AppRoot, [string]$Shim, [string]$PersistRoot, [string]$Label) {
+            $exe = Join-Path $AppRoot 'WinNotch.exe'
+            $backup = Join-Path $AppRoot 'WinNotch.exe.launcher-test-backup'
+            $output = Join-Path $env:RUNNER_TEMP "winnotch-launcher-$Label.txt"
+            if (Test-Path -LiteralPath $backup) { throw "Stale launcher-test backup exists: $backup" }
+            if (-not (Test-Path -LiteralPath $Shim -PathType Leaf)) { throw "Scoop CMD shim is missing: $Shim" }
+
+            Move-Item -LiteralPath $exe -Destination $backup
+            try {
+              Copy-Item -LiteralPath $env:ComSpec -Destination $exe
+              Remove-Item -LiteralPath $output -Force -ErrorAction SilentlyContinue
+              $command = 'call "{0}" /d /c set DOTNET_BUNDLE_EXTRACT_BASE_DIR > "{1}"' -f $Shim, $output
+              $probe = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $command) -Wait -PassThru -WindowStyle Hidden
+              if ($probe.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $output -PathType Leaf)) {
+                throw "The Scoop launcher environment probe failed for $Label (exit code $($probe.ExitCode))."
+              }
+              $line = Get-Content -LiteralPath $output | Where-Object { $_ -match '^DOTNET_BUNDLE_EXTRACT_BASE_DIR=' } | Select-Object -First 1
+              if (-not $line) { throw 'The launcher did not pass DOTNET_BUNDLE_EXTRACT_BASE_DIR to WinNotch.exe.' }
+              $actual = Normalize-Path $line.Substring('DOTNET_BUNDLE_EXTRACT_BASE_DIR='.Length)
+              Assert-Equal -Actual $actual -Expected (Normalize-Path $PersistRoot) -Message 'The launcher did not point .NET extraction at Scoop persist.'
+              Write-Host "PASS: $Label DOTNET_BUNDLE_EXTRACT_BASE_DIR -> $actual"
+            }
+            finally {
+              Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
+              if (Test-Path -LiteralPath $backup -PathType Leaf) { Move-Item -LiteralPath $backup -Destination $exe }
+            }
+          }
+
+          $appCurrent = Join-Path $env:SCOOP 'apps\winnotch\current'
+          $appRoot = (Resolve-Path -LiteralPath $appCurrent).Path
+          $persistRoot = Join-Path $env:SCOOP 'persist\winnotch\dotnet-bundle'
+          $shim = Join-Path $env:SCOOP 'shims\winnotch.cmd'
+          $shortcutRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)) 'Programs'
+
+          Write-Host '=== FIRST SCOOP INSTALL ==='
+          scoop install winnotch-test/winnotch
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop install failed for WinNotch.' }
+
+          $appRoot = (Resolve-Path -LiteralPath $appCurrent).Path
+          foreach ($relative in @('WinNotch.exe', 'WinNotch.cmd')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $appRoot $relative) -PathType Leaf)) {
+              throw "Required Scoop app file is missing: $relative"
+            }
+          }
+          if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw "Scoop CMD shim is missing: $shim" }
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'WinNotch.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcut) { throw 'WinNotch Start Menu shortcut was not created.' }
+          Assert-PersistJunction -AppRoot $appRoot -PersistRoot $persistRoot
+          Test-LauncherEnvironment -AppRoot $appRoot -Shim $shim -PersistRoot $persistRoot -Label 'first-install'
+
+          $marker = Join-Path $persistRoot 'kirobucket-winnotch-persist-lifecycle.txt'
+          Set-Content -LiteralPath $marker -Value 'created-before-update' -Encoding utf8
+          if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'dotnet-bundle\kirobucket-winnotch-persist-lifecycle.txt') -PathType Leaf)) {
+            throw 'The persisted marker is not visible through the app directory Junction.'
+          }
+
+          Write-Host '=== SIMULATE A NEW UPSTREAM VERSION TO EXERCISE SCOOP UPDATE ==='
+          $localManifest = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -AsHashtable
+          $localManifest.version = "$version.1"
+          $localManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testManifest -Encoding utf8
+          Push-Location (Split-Path -Parent (Split-Path -Parent $testManifest))
+          try {
+            git add bucket/winnotch.json
+            git commit -m 'Simulate a later WinNotch version for Scoop update lifecycle'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the simulated test-bucket update.' }
+          }
+          finally { Pop-Location }
+
+          scoop update winnotch
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop update failed for the simulated WinNotch version.' }
+          $updatedManifest = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -ErrorAction Stop
+          Assert-Equal -Actual ([string]$updatedManifest.version) -Expected "$version.1" -Message 'The local test bucket did not retain its simulated update version.'
+
+          $updatedRoot = (Resolve-Path -LiteralPath $appCurrent).Path
+          if (-not (Test-Path -LiteralPath (Join-Path $updatedRoot 'WinNotch.exe') -PathType Leaf)) {
+            throw 'WinNotch.exe is missing after Scoop update.'
+          }
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Scoop update removed the persisted .NET bundle marker.' }
+          Assert-PersistJunction -AppRoot $updatedRoot -PersistRoot $persistRoot
+          Test-LauncherEnvironment -AppRoot $updatedRoot -Shim $shim -PersistRoot $persistRoot -Label 'after-update'
+
+          Write-Host '=== SCOOP UNINSTALL ==='
+          scoop uninstall winnotch
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for WinNotch.' }
+          if (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\winnotch')) { throw 'WinNotch app directory remains after uninstall.' }
+          if (Test-Path -LiteralPath $shim) { throw 'WinNotch CMD shim remains after uninstall.' }
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Scoop uninstall removed the persisted .NET bundle marker.' }
+          Write-Host 'PASS: WinNotch install -> update -> uninstall; Scoop persist survived update and uninstall.'
+
+          @(
+            '## WinNotch portable Scoop lifecycle: PASS'
+            ''
+            "- Official release: v$version"
+            '- Official standalone WinNotch.exe SHA-256: verified against GitHub release metadata'
+            '- Scoop checkver and forced autoupdate URL/hash: passed'
+            '- Generated WinNotch.cmd and Scoop CMD shim: verified'
+            '- DOTNET_BUNDLE_EXTRACT_BASE_DIR: points to the Scoop persist Junction'
+            '- Install -> simulated update -> uninstall: passed using the same official pinned binary'
+            '- Persisted .NET bundle data marker: survived update and uninstall'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          Write-Host 'PASS: WinNotch Scoop persistence lifecycle completed.'
+
+      - name: Cleanup any partially installed test app
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { exit 0 }
+          if (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\winnotch')) {
+            scoop uninstall winnotch
+          }
