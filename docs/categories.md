@@ -9,7 +9,7 @@
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 8 | [View](#cross-device-integration) |
-| Desktop Docks | 10 | [View](#desktop-docks) |
+| Desktop Docks | 11 | [View](#desktop-docks) |
 | Developer & Technical Tools | 60 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
@@ -47,7 +47,7 @@
 | Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 6 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1322**
+**Total unique categorized manifests: 1323**
 
 
 ## Android & Device Tools
@@ -164,6 +164,7 @@
 | [aero-dock](../bucket/aero-dock.json) | 1.3.2 | 3.7 MiB | 2026-09-29 | A lightweight Windows dock with a portable mode. | [Homepage](https://github.com/TheAgencyMGE/aero-dock) |
 | [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.8 MiB | 2026-08-16 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
 | [deskripple](../bucket/deskripple.json) | 1.1.2 | 64bit: 74.4 MiB | 2026-10-14 | Folder docks for the Windows desktop that expand into grids of shortcuts. | [Homepage](https://deskripple.com) |
+| [glintbar](../bucket/glintbar.json) | 0.1.6 | — | 2026-11-19 | A dock for Windows 10 and 11 that shows live widgets next to apps. | [Homepage](https://github.com/candiesdoodle/glintbar) |
 | [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | Unknown | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
 | [glowz-dock](../bucket/glowz-dock.json) | 1.2.1 | 122.5 MiB | 2026-09-26 | A glossy dock for launching EXE, LNK, and Steam URLs on Windows 10/11 (portable ZIP release). | [Homepage](https://github.com/Suraween/GlowZ-Dock) |
 | [sidestage](../bucket/sidestage.json) | 0.3.0 | 10.8 MiB | 2026-11-23 | Edge sidebar for favourite apps and minimized windows on Windows and Linux. | [Homepage](https://github.com/danny19862025/sidestage) |
