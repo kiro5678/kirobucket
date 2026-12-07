@@ -822,6 +822,31 @@ jobs:
             }
           )
 
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($target in $targets) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\$($target.Name).json")
+            & $checkver -App $manifestPath -ThrowError
+            if (-not $?) {
+              throw "checkver failed for $($target.Name)."
+            }
+
+            $copy = Join-Path $env:RUNNER_TEMP "$($target.Name)-autoupdate.json"
+            Copy-Item -LiteralPath $manifestPath -Destination $copy -Force
+            & $checkver -App $copy -ForceUpdate -ThrowError
+            if (-not $?) {
+              throw "Forced autoupdate validation failed for $($target.Name)."
+            }
+
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json -ErrorAction Stop
+            if ([string]$updated.version -ne [string]$manifest.version) {
+              throw "Forced autoupdate changed the version unexpectedly for $($target.Name)."
+            }
+            Write-Host "PASS: checkver and forced autoupdate for $($target.Name) $($manifest.version)."
+            "PASS: checkver and forced autoupdate for $($target.Name) $($manifest.version)." |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+
           foreach ($target in $targets) {
             Write-Host "===== $($target.Name) ====="
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE ("bucket\$($target.Name).json")
