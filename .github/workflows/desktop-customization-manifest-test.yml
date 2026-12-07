@@ -100,6 +100,15 @@ jobs:
             & $checkver $name $manifestDir -ForceUpdate -ThrowError
           }
 
+      - name: Seed an existing OpenTaskbar profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $profilePath = Join-Path $localAppData 'OpenTaskbar'
+          New-Item -ItemType Directory -Path $profilePath -Force | Out-Null
+          Set-Content -LiteralPath (Join-Path $profilePath '.kirobucket-migration-test') -Value 'existing-profile'
+
       - name: Install all manifests through Scoop extraction
         shell: pwsh
         run: |
@@ -218,6 +227,10 @@ jobs:
           if ($junction.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) {
             throw "OpenTaskbar profile junction mismatch: $actualTarget"
           }
+          $migrationMarker = Join-Path $persistData '.kirobucket-migration-test'
+          if (-not (Test-Path -LiteralPath $migrationMarker -PathType Leaf)) {
+            throw 'The existing OpenTaskbar profile was not migrated into Scoop persist.'
+          }
           Set-Content -LiteralPath (Join-Path $persistData '.kirobucket-persist-test') -Value 'opentaskbar-profile'
 
       - name: Verify Linkbar persistence setup
@@ -297,9 +310,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
           $appDataPath = Join-Path $localAppData 'OpenTaskbar'
-          $marker = Join-Path $env:SCOOP 'persist\opentaskbar\Data\.kirobucket-persist-test'
-          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
-            throw 'OpenTaskbar profile data did not survive Scoop uninstall.'
+          $persistData = Join-Path $env:SCOOP 'persist\opentaskbar\Data'
+          $marker = Join-Path $persistData '.kirobucket-persist-test'
+          $migrationMarker = Join-Path $persistData '.kirobucket-migration-test'
+          foreach ($requiredMarker in @($marker, $migrationMarker)) {
+            if (-not (Test-Path -LiteralPath $requiredMarker -PathType Leaf)) {
+              throw "OpenTaskbar profile data did not survive Scoop uninstall: $requiredMarker"
+            }
           }
           if (Test-Path -LiteralPath $appDataPath) {
             throw "OpenTaskbar AppData junction was not removed during uninstall: $appDataPath"
