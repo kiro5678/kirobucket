@@ -7,7 +7,7 @@
     "hash": "292720e36c19a99b588957832c660184cf8b9da98b1358a6c490219e017058d1",
     "shortcuts": [
         [
-            "diskray.exe",
+            "diskray-scoop.cmd",
             "diskray"
         ]
     ],
@@ -19,5 +19,23 @@
         "hash": {
             "url": "https://github.com/Kenshin9977/diskray/releases/download/v$version/SHA256SUMS.txt"
         }
-    }
+    },
+    "persist": [
+        "appdata",
+        "localappdata"
+    ],
+    "pre_install": [
+        "New-Item -ItemType Directory -Path (Join-Path $dir 'appdata') -Force | Out-Null",
+        "New-Item -ItemType Directory -Path (Join-Path $dir 'localappdata') -Force | Out-Null",
+        "$launcher = Join-Path $dir 'diskray-scoop.cmd'",
+        "$launcherContent = @(",
+        "    '@echo off'",
+        "    ('set \"APPDATA=' + (Join-Path $persist_dir 'appdata') + '\"')",
+        "    ('set \"LOCALAPPDATA=' + (Join-Path $persist_dir 'localappdata') + '\"')",
+        "    'set \"DISKRAY_NO_UPDATE=1\"'",
+        "    'start \"\" \"%~dp0diskray.exe\" %*'",
+        ")",
+        "Set-Content -LiteralPath $launcher -Value $launcherContent -Encoding ASCII"
+    ],
+    "notes": "Diskray settings and saved scans are redirected to Scoop persist. Updates are managed by Scoop."
 }

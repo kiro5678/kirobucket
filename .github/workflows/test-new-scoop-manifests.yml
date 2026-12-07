@@ -136,6 +136,121 @@ jobs:
             if (-not $?) { throw "Scoop install/extraction failed for $name." }
           }
 
+      - name: Test Diskray launcher environment and persist lifecycle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix diskray | Out-String).Trim()
+          $persistRoot = Join-Path $env:SCOOP 'persist\diskray'
+          $appDataLink = Join-Path $prefix 'appdata'
+          $localDataLink = Join-Path $prefix 'localappdata'
+          $appDataRoot = Join-Path $persistRoot 'appdata\diskray'
+          $localDataRoot = Join-Path $persistRoot 'localappdata\diskray'
+          $launcher = Join-Path $prefix 'diskray-scoop.cmd'
+
+          foreach ($path in @($appDataLink, $localDataLink, $launcher)) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "Diskray Scoop launcher/persist path is missing: $path" }
+          }
+          $launcherText = Get-Content -LiteralPath $launcher -Raw
+          foreach ($required in @('APPDATA=', 'LOCALAPPDATA=', 'DISKRAY_NO_UPDATE=1', 'diskray.exe')) {
+            if ($launcherText -notmatch [regex]::Escape($required)) { throw "Diskray launcher is missing required setting: $required" }
+          }
+          Write-Host 'PASS: Diskray launcher redirects both profile paths and disables self-updating.'
+
+          $sample = Join-Path $env:RUNNER_TEMP 'diskray-scoop-persist-sample'
+          New-Item -ItemType Directory -Path (Join-Path $sample 'nested') -Force | Out-Null
+          1..5 | ForEach-Object {
+            $bytes = New-Object byte[] (64KB)
+            [System.IO.File]::WriteAllBytes((Join-Path $sample "file-$_.bin"), $bytes)
+          }
+          Set-Content -LiteralPath (Join-Path $sample 'nested\sample.txt') -Value 'diskray-persist-test' -Encoding utf8
+
+          $cli = Join-Path $prefix 'diskray-cli.exe'
+          if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) { throw "Diskray CLI is missing: $cli" }
+          $help = (& $cli --help 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or $help -notmatch 'diskray-cli') {
+            throw 'The official Diskray CLI binary did not respond to --help.'
+          }
+          Write-Host 'PASS: the original Diskray CLI binary runs.'
+
+          # The hosted runner can be non-interactive. Use a renamed cmd.exe as the child
+          # process so the generated Scoop launcher is exercised exactly as users invoke it.
+          $probe = Join-Path $prefix 'diskray-persist-probe.cmd'
+          $probeSource = @'
+          @echo off
+          if "%APPDATA%"=="" exit /b 10
+          if "%LOCALAPPDATA%"=="" exit /b 11
+          if not exist "%APPDATA%\diskray" mkdir "%APPDATA%\diskray"
+          if not exist "%LOCALAPPDATA%\diskray\scans" mkdir "%LOCALAPPDATA%\diskray\scans"
+          > "%APPDATA%\diskray\zoom.txt" echo 1.25
+          > "%LOCALAPPDATA%\diskray\scans\persist-probe.drs" echo DRS1^|persist-probe
+          > "%APPDATA%\diskray\scoop-env-probe.txt" echo %APPDATA%
+          >> "%APPDATA%\diskray\scoop-env-probe.txt" echo %LOCALAPPDATA%
+          exit /b 0
+          '@
+          Set-Content -LiteralPath $probe -Value $probeSource -Encoding ASCII
+
+          $realExe = Join-Path $prefix 'diskray.exe'
+          $realBackup = Join-Path $prefix 'diskray-scoop-real.exe'
+          if (Test-Path -LiteralPath $realBackup) { throw "Unexpected leftover Diskray test backup: $realBackup" }
+          Move-Item -LiteralPath $realExe -Destination $realBackup
+          try {
+            Copy-Item -LiteralPath $env:ComSpec -Destination $realExe
+            $command = '""{0}" /d /c "{1}""' -f $launcher, $probe
+            $process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $command) -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Diskray Scoop launcher test command failed with exit code $($process.ExitCode)." }
+
+            $zoomFile = Join-Path $appDataRoot 'zoom.txt'
+            $zoomValue = '1.25'
+            $probeScan = Join-Path $localDataRoot 'scans\persist-probe.drs'
+            $envProbe = Join-Path $appDataRoot 'scoop-env-probe.txt'
+            if (-not (Test-Path -LiteralPath $envProbe -PathType Leaf)) {
+              throw 'Diskray Scoop launcher did not start its child with the redirected profile paths.'
+            }
+            $envLines = @(Get-Content -LiteralPath $envProbe)
+            $expectedAppData = (Join-Path $persistRoot 'appdata').TrimEnd('\')
+            $expectedLocalAppData = (Join-Path $persistRoot 'localappdata').TrimEnd('\')
+            if ($envLines.Count -lt 2 -or
+                $envLines[0].TrimEnd('\') -ne $expectedAppData -or
+                $envLines[1].TrimEnd('\') -ne $expectedLocalAppData) {
+              throw "Launcher exported unexpected APPDATA/LOCALAPPDATA values: $($envLines -join ' | ')"
+            }
+            if ((Get-Content -LiteralPath $zoomFile -Raw).Trim() -ne $zoomValue) {
+              throw 'The launcher child could not write the APPDATA persistence probe.'
+            }
+            if ((Get-Content -LiteralPath $probeScan -Raw).Trim() -ne 'DRS1|persist-probe') {
+              throw 'The launcher child could not write the LOCALAPPDATA persistence probe.'
+            }
+            Write-Host "PASS: launcher child wrote APPDATA settings under $appDataRoot."
+            Write-Host "PASS: launcher child wrote LOCALAPPDATA scan data under $localDataRoot."
+          }
+          finally {
+            if (Test-Path -LiteralPath $realExe) { Remove-Item -LiteralPath $realExe -Force }
+            if (Test-Path -LiteralPath $realBackup) { Move-Item -LiteralPath $realBackup -Destination $realExe -Force }
+          }
+
+          scoop uninstall diskray
+          if (-not $?) { throw 'Scoop uninstall failed for Diskray.' }
+          if (-not (Test-Path -LiteralPath $zoomFile -PathType Leaf)) { throw 'Diskray APPDATA settings were removed by scoop uninstall.' }
+          if (-not (Test-Path -LiteralPath $probeScan -PathType Leaf)) { throw 'Diskray LOCALAPPDATA probe data was removed by scoop uninstall.' }
+          Write-Host 'PASS: Diskray APPDATA settings and LOCALAPPDATA saved scans survive scoop uninstall.'
+
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\diskray.json')
+          if (-not $?) { throw 'Diskray reinstall failed after the persist uninstall test.' }
+          $prefix = (& scoop prefix diskray | Out-String).Trim()
+          foreach ($path in @((Join-Path $prefix 'appdata'), (Join-Path $prefix 'localappdata'), (Join-Path $prefix 'diskray-scoop.cmd'))) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "Diskray persisted path or launcher was not restored on reinstall: $path" }
+          }
+          if ((Get-Content -LiteralPath $zoomFile -Raw).Trim() -ne $zoomValue) {
+            throw 'Diskray APPDATA setting changed after reinstall.'
+          }
+          if (-not (Test-Path -LiteralPath $probeScan -PathType Leaf)) {
+            throw 'Diskray persisted probe data was lost after reinstall.'
+          }
+          Write-Host 'PASS: Diskray APPDATA and LOCALAPPDATA data remain available after reinstall.'
+          'Diskray Scoop launcher exported both profile paths; APPDATA and LOCALAPPDATA probe data survived uninstall and reinstall.' |
+            Add-Content $env:GITHUB_STEP_SUMMARY
+
       - name: Verify extracted executables and shortcuts
         shell: pwsh
         run: |
@@ -166,7 +281,7 @@ jobs:
               Write-Host "PASS: shortcut found: $($shortcut.FullName)"
             }
           }
-          Write-Host 'PASS: all three packages installed/extracted. No program was launched.'
+          Write-Host 'PASS: all requested packages installed and their files extracted.'
           $noxelPrefix = (& scoop prefix noxel | Out-String).Trim()
           $noxelPersist = Join-Path $env:SCOOP 'persist\noxel\NOXEL-data'
           $noxelDataLink = Join-Path $noxelPrefix 'NOXEL-data'
@@ -187,6 +302,6 @@ jobs:
             throw 'NOXEL persisted portable data was removed during Scoop uninstall.'
           }
           Write-Host 'PASS: NOXEL uses NOXEL-data under Scoop persist and data survives uninstall.'
-          'Diskray ZIP extraction, NOXEL portable EXE, Start Menu shortcuts, checkver/autoupdate and NOXEL-data persistence passed.' |
+          'Diskray ZIP extraction and real APPDATA/LOCALAPPDATA persist test, NOXEL portable EXE and NOXEL-data persistence, shortcuts, checkver and autoupdate passed.' |
             Add-Content $env:GITHUB_STEP_SUMMARY
 
