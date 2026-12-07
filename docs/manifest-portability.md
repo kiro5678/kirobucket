@@ -726,3 +726,11 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 - Scoop persists the application-side Shared bars directory. The app's %APPDATA%\Linkbar\User bars directory is linked to persist\linkbar\User bars; existing profiles are migrated without overwriting conflicting files, and the junction is removed on uninstall while the persistent data remains.
 - SHA-256 907e4d757a0d51cb164da26489497193b4514b2d9b2b3324306def7b971b3a7f was reused from the existing hoilc/scoop-lemon manifest. The repository archive and Scoop lifecycle workflows validate the download, executable, shortcut, Checkver/autoupdate, and persistence behavior.
 - Evidence: upstream 1.6.9 release (https://github.com/ATGH15102AFMLD/Linkbar/releases/tag/v1.6.9), existing Lemon manifest (https://github.com/hoilc/scoop-lemon/blob/master/bucket/linkbar.json), and Linkbar source (https://github.com/ATGH15102AFMLD/Linkbar).
+
+### OpenTaskbar 0.3.4 — Stable portable ZIP
+
+- Uses the official stable x64 and x86 ZIP archives, not the MSI installer. Both archives provide OpenTaskBar.exe at their root; Scoop creates the command shim and Start Menu shortcut.
+- The complete %LOCALAPPDATA%\OpenTaskbar profile is redirected to persist\opentaskbar\Data. This includes settings, themes, secrets, logs, cache, watchdog files, and shell-recovery journals. Existing data is moved only when the Scoop destination is empty; conflicting data stops installation without overwriting either copy. Uninstall removes only the verified junction and leaves the persisted profile intact.
+- SHA-256: x64 d5f3781adfd1dd1bfb04ebc662ed6fd325d25699ce3ae884e38ec73f713d79bb; x86 17fbfac761015569500989201a8eda09c790b86c971ff7947d110c11bef2d754. These match the GitHub v0.3.4 release asset digests.
+- The portable build checks GitHub Releases for updates. Its automatic updater can replace the Scoop-managed executable when enabled; use Scoop for updates and leave the in-app automatic-install option disabled.
+- Evidence: https://github.com/alztrk/opentaskbar/releases/tag/v0.3.4, https://github.com/alztrk/opentaskbar/blob/master/docs/guides/installing.md, and https://github.com/alztrk/opentaskbar/blob/master/crates/opentaskbar-core/src/paths.rs.

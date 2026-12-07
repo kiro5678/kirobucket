@@ -33,6 +33,7 @@ on:
       - "bucket/windynamicdesktop.json"
       - "bucket/taskbarx.json"
       - "bucket/linkbar.json"
+      - "bucket/opentaskbar.json"
       - ".github/workflows/desktop-customization-manifest-test.yml"
 
 permissions:
@@ -70,7 +71,7 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar',
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar', 'opentaskbar',
             'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
@@ -99,6 +100,15 @@ jobs:
             & $checkver $name $manifestDir -ForceUpdate -ThrowError
           }
 
+      - name: Seed an existing OpenTaskbar profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $profilePath = Join-Path $localAppData 'OpenTaskbar'
+          New-Item -ItemType Directory -Path $profilePath -Force | Out-Null
+          Set-Content -LiteralPath (Join-Path $profilePath '.kirobucket-migration-test') -Value 'existing-profile'
+
       - name: Install all manifests through Scoop extraction
         shell: pwsh
         run: |
@@ -108,7 +118,7 @@ jobs:
             'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
-            'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar',
+            'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar', 'opentaskbar',
             'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock'
           )
           foreach ($name in $names) {
@@ -151,7 +161,8 @@ jobs:
             @{ Name='secureuxtheme'; Exe='ThemeTool.exe'; Shortcut='ThemeTool' },
             @{ Name='windynamicdesktop'; Exe='WinDynamicDesktop.exe'; Shortcut='WinDynamicDesktop' },
             @{ Name='taskbarx'; Exe='TaskbarX.exe'; Shortcut='TaskbarX Configurator' },
-            @{ Name='linkbar'; Exe='Linkbar.exe'; Shortcut='Linkbar' }
+            @{ Name='linkbar'; Exe='Linkbar.exe'; Shortcut='Linkbar' },
+            @{ Name='opentaskbar'; Exe='OpenTaskBar.exe'; Shortcut='OpenTaskbar' }
           )
 
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -192,12 +203,35 @@ jobs:
           @(
             '# Desktop customization Scoop install test'
             ''
-            '- checkver and forced autoupdate were run for all 27 manifests.'
+            '- checkver and forced autoupdate were run for all 28 manifests.'
             '- Scoop downloaded and verified each SHA-256 hash.'
             '- Scoop extracted ZIP, MSI, and Inno Setup packages without executing installers.'
             '- Executable files and Start Menu shortcuts were verified.'
             '- Desktop and taskbar applications were not launched.'
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Verify OpenTaskbar persistence setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $appDataPath = Join-Path $localAppData 'OpenTaskbar'
+          $persistData = Join-Path $env:SCOOP 'persist\opentaskbar\Data'
+          if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+            throw "OpenTaskbar persist directory is missing: $persistData"
+          }
+          $junction = Get-Item -LiteralPath $appDataPath -Force
+          $junctionTarget = @($junction.Target)[0]
+          $actualTarget = [IO.Path]::GetFullPath([string]$junctionTarget).TrimEnd('\')
+          $expectedTarget = [IO.Path]::GetFullPath($persistData).TrimEnd('\')
+          if ($junction.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) {
+            throw "OpenTaskbar profile junction mismatch: $actualTarget"
+          }
+          $migrationMarker = Join-Path $persistData '.kirobucket-migration-test'
+          if (-not (Test-Path -LiteralPath $migrationMarker -PathType Leaf)) {
+            throw 'The existing OpenTaskbar profile was not migrated into Scoop persist.'
+          }
+          Set-Content -LiteralPath (Join-Path $persistData '.kirobucket-persist-test') -Value 'opentaskbar-profile'
 
       - name: Verify Linkbar persistence setup
         shell: pwsh
@@ -232,7 +266,7 @@ jobs:
         run: |
           $names = @(
             'desktop-clock', 'windotra', 'win-widget-time', 'tui-clock', 'floating-clock',
-            'linkbar', 'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
+            'linkbar', 'opentaskbar', 'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
             'desktopmagic', 'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
             'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
@@ -269,3 +303,22 @@ jobs:
             throw "Linkbar User bars junction was not removed during uninstall: $userBars"
           }
           Write-Host 'PASS: Shared bars and User bars data survived Scoop uninstall, and the AppData junction was removed.' -ForegroundColor Green
+      - name: Verify OpenTaskbar persistence after uninstall
+        if: success()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+          $appDataPath = Join-Path $localAppData 'OpenTaskbar'
+          $persistData = Join-Path $env:SCOOP 'persist\opentaskbar\Data'
+          $marker = Join-Path $persistData '.kirobucket-persist-test'
+          $migrationMarker = Join-Path $persistData '.kirobucket-migration-test'
+          foreach ($requiredMarker in @($marker, $migrationMarker)) {
+            if (-not (Test-Path -LiteralPath $requiredMarker -PathType Leaf)) {
+              throw "OpenTaskbar profile data did not survive Scoop uninstall: $requiredMarker"
+            }
+          }
+          if (Test-Path -LiteralPath $appDataPath) {
+            throw "OpenTaskbar AppData junction was not removed during uninstall: $appDataPath"
+          }
+          Write-Host 'PASS: OpenTaskbar profile data survived Scoop uninstall, and the LocalAppData junction was removed.' -ForegroundColor Green
