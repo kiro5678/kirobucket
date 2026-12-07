@@ -67,8 +67,9 @@ jobs:
             Write-Host "===== $($target.Name) ====="
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE $target.Manifest
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
-            if ([string]$manifest.architecture.'64bit'.url -notmatch [regex]::Escape($target.Exe -replace 'Sora.exe','SoraNotch')) {
-              Write-Host "Manifest URL: $($manifest.architecture.'64bit'.url)"
+            if ([string]::IsNullOrWhiteSpace([string]$manifest.architecture.'64bit'.url) -or
+                [string]::IsNullOrWhiteSpace([string]$manifest.architecture.'64bit'.hash)) {
+              throw "$($target.Name) has no 64-bit download URL or SHA-256."
             }
 
             scoop install $manifestPath
