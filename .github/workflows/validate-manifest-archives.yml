@@ -7,6 +7,7 @@ on:
       - master
     paths:
       - 'bucket/linkbar.json'
+      - 'bucket/opentaskbar.json'
       - 'bucket/kernel-mindzy007.json'
       - 'bucket/digup.json'
       - 'bucket/noodle.json'
@@ -270,6 +271,7 @@ on:
       - master
     paths:
       - 'bucket/linkbar.json'
+      - 'bucket/opentaskbar.json'
       - 'bucket/droptidy.json'
       - 'bucket/digup.json'
       - 'bucket/noodle.json'
