@@ -8,6 +8,7 @@ on:
     paths:
       - 'bucket/linkbar.json'
       - 'bucket/opentaskbar.json'
+      - 'bucket/openuu.json'
       - 'bucket/kernel-mindzy007.json'
       - 'bucket/digup.json'
       - 'bucket/noodle.json'
@@ -272,6 +273,7 @@ on:
     paths:
       - 'bucket/linkbar.json'
       - 'bucket/opentaskbar.json'
+      - 'bucket/openuu.json'
       - 'bucket/droptidy.json'
       - 'bucket/digup.json'
       - 'bucket/noodle.json'

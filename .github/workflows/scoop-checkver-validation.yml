@@ -9,6 +9,7 @@ on:
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
       - 'bucket/opentaskbar.json'
+      - 'bucket/openuu.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -17,6 +18,7 @@ on:
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
       - 'bucket/opentaskbar.json'
+      - 'bucket/openuu.json'
   workflow_dispatch:
     inputs:
       manifest:

@@ -34,6 +34,7 @@
 | Package Management | 14 | [View](#package-management) |
 | PDF & Documents | 33 | [View](#pdf-documents) |
 | Productivity & Launchers | 38 | [View](#productivity-launchers) |
+| Remote Desktop & Access | 1 | [View](#remote-desktop-access) |
 | Security | 46 | [View](#security) |
 | Screenshots & Screen Capture | 9 | [View](#screenshots-screen-capture) |
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
@@ -50,7 +51,7 @@
 | Windows Customization | 125 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1374**
+**Total unique categorized manifests: 1375**
 
 
 ## Android & Device Tools
@@ -1095,6 +1096,13 @@ The `winisland` and `winisland-rheme18` entries are different upstream projects;
 | [wox](../bucket/wox.json) | 2.4.8 | 64bit: 61.8 MiB | 2026-10-31 | A fully native, open-source launcher for Windows, macOS, and Linux. | [Homepage](https://github.com/Wox-launcher/Wox) |
 | [kostricani-orbit](../bucket/kostricani-orbit.json) | 0.3.0 | 96.0 MiB | — | Windows launcher for organizing application shortcuts and launching desktop programs. | [Homepage](https://kostricani.com/orbit/) |
 | [ghostyak-slides](../bucket/ghostyak-slides.json) | 0.1.2 | 2.8 MiB | 2026-10-14 | GhostYak Slides desktop application for Windows. | [Homepage](https://github.com/ghostyak/slides) |
+
+
+## Remote Desktop & Access
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [openuu](../bucket/openuu.json) | 0.9.0 | 64bit: 79.0 MiB | 2026-12-07 | Remote desktop client and host with single-app windows, full desktop streaming, clipboard sync, and file transfer. | [Homepage](https://github.com/onekb/OpenUU) |
 
 ## Security
 
