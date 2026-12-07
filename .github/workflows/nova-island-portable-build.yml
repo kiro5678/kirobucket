@@ -95,6 +95,18 @@ jobs:
           Copy-Item -LiteralPath $builtExe -Destination (Join-Path $stage 'Nova Island.exe')
           Copy-Item -LiteralPath $licensePath -Destination (Join-Path $stage 'LICENSE')
 
+          $kfgqpcLicense = Join-Path $sourceRoot 'fonts\KFGQPC-LICENSE.txt'
+          $arefLicense = Join-Path $sourceRoot 'nova-next\assets\fonts\OFL.txt'
+          foreach ($requiredLicense in @($kfgqpcLicense, $arefLicense)) {
+            if (-not (Test-Path -LiteralPath $requiredLicense -PathType Leaf)) {
+              throw "Required third-party font license was not found: $requiredLicense"
+            }
+          }
+          $thirdPartyDir = Join-Path $stage 'THIRD-PARTY-LICENSES'
+          New-Item -ItemType Directory -Path $thirdPartyDir -Force | Out-Null
+          Copy-Item -LiteralPath $kfgqpcLicense -Destination (Join-Path $thirdPartyDir 'KFGQPC-LICENSE.txt')
+          Copy-Item -LiteralPath $arefLicense -Destination (Join-Path $thirdPartyDir 'Aref-Ruqaa-OFL.txt')
+
           $buildInfo = @(
             "Application: Nova Island"
             "Upstream repository: https://github.com/NOVA-TECH-KIT/nova-island"
@@ -103,6 +115,7 @@ jobs:
             "Build command: cargo build --locked --release -p nova-app"
             "Package type: portable Windows x64 executable"
             "License: GPL-3.0-only"
+            "Third-party font licenses: THIRD-PARTY-LICENSES/KFGQPC-LICENSE.txt; THIRD-PARTY-LICENSES/Aref-Ruqaa-OFL.txt"
           ) -join [Environment]::NewLine
           [System.IO.File]::WriteAllText(
             (Join-Path $stage 'BUILD-INFO.txt'),
@@ -149,6 +162,7 @@ jobs:
             "- Source commit: $env:SOURCE_COMMIT"
             "- Build command: cargo build --locked --release -p nova-app"
             "- License: GPL-3.0-only (the upstream LICENSE is included in the archive)"
+            "- Third-party font licenses are included under THIRD-PARTY-LICENSES/"
             ""
             "This is a community-built portable package, not the upstream NSIS installer."
           ) -join "`n"
