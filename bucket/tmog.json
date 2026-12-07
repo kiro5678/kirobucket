@@ -14,8 +14,8 @@
         ]
     ],
     "checkver": {
-        "url": "https://www.tmog.org/version.txt",
-        "regex": "([0-9]+\\.[0-9]+\\.[0-9]+)"
+        "url": "https://tmog.org/release-notes.html",
+        "regex": "Windows and Linux hotfix:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://tmog.org/downloads/TMOG-Task-Manager-Setup.exe",
