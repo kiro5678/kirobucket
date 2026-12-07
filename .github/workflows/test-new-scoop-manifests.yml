@@ -1,4 +1,4 @@
-name: Test Phials, Multi-Matter Pro and WhatsApp Chat Exporter manifests
+name: Test Diskray, NOXEL and existing requested Scoop manifests
 
 on:
   pull_request:
@@ -8,6 +8,8 @@ on:
       - "bucket/phials.json"
       - "bucket/multi-matter-pro.json"
       - "bucket/whatsapp-chat-exporter.json"
+      - "bucket/diskray.json"
+      - "bucket/noxel.json"
       - ".github/workflows/test-new-scoop-manifests.yml"
 
 permissions:
@@ -39,14 +41,14 @@ jobs:
           scoop install 7zip
           if (-not $?) { throw 'Could not install the 7-Zip extraction helper.' }
 
-      - name: Validate JSON and checkver for all three apps
+      - name: Validate JSON and checkver for all five apps
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('phials', 'multi-matter-pro', 'whatsapp-chat-exporter')) {
+          foreach ($name in @('phials', 'multi-matter-pro', 'whatsapp-chat-exporter', 'diskray', 'noxel')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest missing: $manifestPath" }
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
@@ -93,6 +95,33 @@ jobs:
           if ($matterUpdated.architecture.'64bit'.url -notlike '*pro-v1.0.0*' -or $matterUpdated.architecture.'64bit'.url -match '\$version') { throw 'Multi-Matter Pro autoupdate did not resolve the URL template to the release version.' }
           if ($matterUpdated.architecture.'64bit'.hash -notmatch '^(?:sha256:)?e965d57e5bf033311f9b132b7f4223a1f739ca7e69944e88db6268c1259c5492$') { throw "Unexpected Multi-Matter Pro SHA-256: $($matterUpdated.architecture.'64bit'.hash)" }
           Write-Host 'PASS: Multi-Matter Pro updated URL/hash from the official GitHub release API.'
+          $diskray = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\diskray.json') -Raw | ConvertFrom-Json -AsHashtable
+          $diskray.version = '0.1.1'
+          $diskray.hash = ('0' * 64)
+          $diskrayCopy = Join-Path $testDir 'diskray.json'
+          $diskray | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $diskrayCopy -Encoding utf8
+          Write-Host 'Testing Diskray autoupdate from version 0.1.1.'
+          & $checkver -App $diskrayCopy -Update -ThrowError
+          if (-not $?) { throw 'Diskray checkver -Update returned a failure.' }
+          $diskrayUpdated = Get-Content -LiteralPath $diskrayCopy -Raw | ConvertFrom-Json
+          if ($diskrayUpdated.version -ne '0.2.0') { throw "Unexpected Diskray version: $($diskrayUpdated.version)" }
+          if ($diskrayUpdated.url -notlike '*diskray-0.2.0-x64.zip') { throw 'Diskray autoupdate did not update its portable ZIP URL.' }
+          if ($diskrayUpdated.hash -ne '292720e36c19a99b588957832c660184cf8b9da98b1358a6c490219e017058d1') { throw "Unexpected Diskray SHA-256: $($diskrayUpdated.hash)" }
+          Write-Host 'PASS: Diskray updated to v0.2.0 with the official portable ZIP and SHA-256.'
+
+          $noxel = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\noxel.json') -Raw | ConvertFrom-Json -AsHashtable
+          $noxel.version = '1.1.0'
+          $noxel.hash = ('0' * 64)
+          $noxelCopy = Join-Path $testDir 'noxel.json'
+          $noxel | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $noxelCopy -Encoding utf8
+          Write-Host 'Testing NOXEL autoupdate from version 1.1.0.'
+          & $checkver -App $noxelCopy -Update -ThrowError
+          if (-not $?) { throw 'NOXEL checkver -Update returned a failure.' }
+          $noxelUpdated = Get-Content -LiteralPath $noxelCopy -Raw | ConvertFrom-Json
+          if ($noxelUpdated.version -ne '1.1.1') { throw "Unexpected NOXEL version: $($noxelUpdated.version)" }
+          if ($noxelUpdated.url -notlike '*/v1.1.1/NOXEL.exe') { throw 'NOXEL autoupdate did not update its portable EXE URL.' }
+          if ($noxelUpdated.hash -ne '6eea0b0854629abbbc85216351b78039bf019665e0699f603edb7c8bf6d7085b') { throw "Unexpected NOXEL SHA-256: $($noxelUpdated.hash)" }
+          Write-Host 'PASS: NOXEL updated to v1.1.1 with the official portable EXE and SHA-256.'
 
       - name: Install manifests without launching applications
         shell: pwsh
@@ -100,7 +129,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('whatsapp-chat-exporter', 'multi-matter-pro', 'phials')) {
+          foreach ($name in @('whatsapp-chat-exporter', 'multi-matter-pro', 'phials', 'diskray', 'noxel')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing from $manifestPath"
             scoop install $manifestPath
@@ -113,6 +142,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ Name = 'phials'; Executable = 'Phials.exe'; Shortcut = 'Phials.lnk'; RequiredFiles = @('Phials.ico', 'client\index.html', 'ffmpeg.exe', 'ffprobe.exe') },
+            @{ Name = 'diskray'; Executable = 'diskray.exe'; Shortcut = 'diskray.lnk'; RequiredFiles = @('diskray-cli.exe') },
+            @{ Name = 'noxel'; Executable = 'NOXEL.exe'; Shortcut = 'NOXEL.lnk'; RequiredFiles = @() },
             @{ Name = 'multi-matter-pro'; Executable = 'MultiMatterPro.exe'; Shortcut = 'Multi-Matter Pro.lnk'; RequiredFiles = @() },
             @{ Name = 'whatsapp-chat-exporter'; Executable = 'wtsexporter.exe'; Shortcut = $null; RequiredFiles = @() }
           )
@@ -136,4 +167,26 @@ jobs:
             }
           }
           Write-Host 'PASS: all three packages installed/extracted. No program was launched.'
+          $noxelPrefix = (& scoop prefix noxel | Out-String).Trim()
+          $noxelPersist = Join-Path $env:SCOOP 'persist\noxel\NOXEL-data'
+          $noxelDataLink = Join-Path $noxelPrefix 'NOXEL-data'
+          if (-not (Test-Path -LiteralPath $noxelPersist -PathType Container)) {
+            throw "NOXEL Scoop persist folder was not created: $noxelPersist"
+          }
+          if (-not (Test-Path -LiteralPath $noxelDataLink -PathType Container)) {
+            throw "NOXEL portable data directory is missing from the app directory: $noxelDataLink"
+          }
+          $sentinel = Join-Path $noxelPersist 'scoop-portable-persist-test.txt'
+          Set-Content -LiteralPath $sentinel -Value 'persist-ok' -Encoding ascii
+          if (-not (Test-Path -LiteralPath (Join-Path $noxelDataLink 'scoop-portable-persist-test.txt') -PathType Leaf)) {
+            throw 'NOXEL-data is not linked to the Scoop persist directory.'
+          }
+          scoop uninstall noxel
+          if (-not $?) { throw 'Scoop uninstall failed for NOXEL.' }
+          if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) {
+            throw 'NOXEL persisted portable data was removed during Scoop uninstall.'
+          }
+          Write-Host 'PASS: NOXEL uses NOXEL-data under Scoop persist and data survives uninstall.'
+          'Diskray ZIP extraction, NOXEL portable EXE, Start Menu shortcuts, checkver/autoupdate and NOXEL-data persistence passed.' |
+            Add-Content $env:GITHUB_STEP_SUMMARY
 
