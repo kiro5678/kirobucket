@@ -173,37 +173,20 @@ jobs:
           }
           Write-Host 'PASS: the original Diskray CLI binary runs.'
 
-          # GitHub-hosted Windows runners may not expose an interactive desktop window.
-          # Run a Windows script-host probe through the exact generated launcher instead:
-          # it inherits APPDATA/LOCALAPPDATA from that launcher and writes test data there.
-          $cscript = Join-Path $env:WINDIR 'System32\cscript.exe'
-          if (-not (Test-Path -LiteralPath $cscript -PathType Leaf)) { throw "Windows Script Host is missing: $cscript" }
-          $probe = Join-Path $prefix 'diskray-persist-probe.vbs'
+          # The hosted runner can be non-interactive. Use a renamed cmd.exe as the child
+          # process so the generated Scoop launcher is exercised exactly as users invoke it.
+          $probe = Join-Path $prefix 'diskray-persist-probe.cmd'
           $probeSource = @'
-          Option Explicit
-          Dim shell, fso, appData, localAppData, appDir, localDir, scansDir, file
-          Set shell = CreateObject("WScript.Shell")
-          Set fso = CreateObject("Scripting.FileSystemObject")
-          appData = shell.Environment("PROCESS")("APPDATA")
-          localAppData = shell.Environment("PROCESS")("LOCALAPPDATA")
-          If Len(appData) = 0 Or Len(localAppData) = 0 Then WScript.Quit 10
-          appDir = fso.BuildPath(appData, "diskray")
-          localDir = fso.BuildPath(localAppData, "diskray")
-          scansDir = fso.BuildPath(localDir, "scans")
-          If Not fso.FolderExists(appDir) Then fso.CreateFolder appDir
-          If Not fso.FolderExists(localDir) Then fso.CreateFolder localDir
-          If Not fso.FolderExists(scansDir) Then fso.CreateFolder scansDir
-          Set file = fso.CreateTextFile(fso.BuildPath(appDir, "zoom.txt"), True, False)
-          file.Write "1.25"
-          file.Close
-          Set file = fso.CreateTextFile(fso.BuildPath(scansDir, "persist-probe.drs"), True, False)
-          file.Write "DRS1|persist-probe"
-          file.Close
-          Set file = fso.CreateTextFile(fso.BuildPath(appDir, "scoop-env-probe.txt"), True, False)
-          file.WriteLine appData
-          file.WriteLine localAppData
-          file.Close
-          WScript.Quit 0
+          @echo off
+          if "%APPDATA%"=="" exit /b 10
+          if "%LOCALAPPDATA%"=="" exit /b 11
+          if not exist "%APPDATA%\diskray" mkdir "%APPDATA%\diskray"
+          if not exist "%LOCALAPPDATA%\diskray\scans" mkdir "%LOCALAPPDATA%\diskray\scans"
+          > "%APPDATA%\diskray\zoom.txt" echo 1.25
+          > "%LOCALAPPDATA%\diskray\scans\persist-probe.drs" echo DRS1^|persist-probe
+          > "%APPDATA%\diskray\scoop-env-probe.txt" echo %APPDATA%
+          >> "%APPDATA%\diskray\scoop-env-probe.txt" echo %LOCALAPPDATA%
+          exit /b 0
           '@
           Set-Content -LiteralPath $probe -Value $probeSource -Encoding ASCII
 
@@ -212,15 +195,15 @@ jobs:
           if (Test-Path -LiteralPath $realBackup) { throw "Unexpected leftover Diskray test backup: $realBackup" }
           Move-Item -LiteralPath $realExe -Destination $realBackup
           try {
-            Copy-Item -LiteralPath $cscript -Destination $realExe
-            $command = '"' + $launcher + '" "' + $probe + '"'
-            Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $command) | Out-Null
+            Copy-Item -LiteralPath $env:ComSpec -Destination $realExe
+            $command = '""{0}" /d /c "{1}""' -f $launcher, $probe
+            $process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', $command) -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Diskray Scoop launcher test command failed with exit code $($process.ExitCode)." }
 
+            $zoomFile = Join-Path $appDataRoot 'zoom.txt'
+            $zoomValue = '1.25'
+            $probeScan = Join-Path $localDataRoot 'scans\persist-probe.drs'
             $envProbe = Join-Path $appDataRoot 'scoop-env-probe.txt'
-            $deadline = (Get-Date).AddSeconds(20)
-            while (-not (Test-Path -LiteralPath $envProbe -PathType Leaf) -and (Get-Date) -lt $deadline) {
-              Start-Sleep -Milliseconds 500
-            }
             if (-not (Test-Path -LiteralPath $envProbe -PathType Leaf)) {
               throw 'Diskray Scoop launcher did not start its child with the redirected profile paths.'
             }
@@ -232,10 +215,7 @@ jobs:
                 $envLines[1].TrimEnd('\') -ne $expectedLocalAppData) {
               throw "Launcher exported unexpected APPDATA/LOCALAPPDATA values: $($envLines -join ' | ')"
             }
-
-            $zoomFile = Join-Path $appDataRoot 'zoom.txt'
-            $probeScan = Join-Path $localDataRoot 'scans\persist-probe.drs'
-            if ((Get-Content -LiteralPath $zoomFile -Raw).Trim() -ne '1.25') {
+            if ((Get-Content -LiteralPath $zoomFile -Raw).Trim() -ne $zoomValue) {
               throw 'The launcher child could not write the APPDATA persistence probe.'
             }
             if ((Get-Content -LiteralPath $probeScan -Raw).Trim() -ne 'DRS1|persist-probe') {
@@ -249,11 +229,10 @@ jobs:
             if (Test-Path -LiteralPath $realBackup) { Move-Item -LiteralPath $realBackup -Destination $realExe -Force }
           }
 
-
           scoop uninstall diskray
           if (-not $?) { throw 'Scoop uninstall failed for Diskray.' }
           if (-not (Test-Path -LiteralPath $zoomFile -PathType Leaf)) { throw 'Diskray APPDATA settings were removed by scoop uninstall.' }
-          if (-not (Test-Path -LiteralPath $cacheFiles[0].FullName -PathType Leaf)) { throw 'Diskray LOCALAPPDATA saved scans were removed by scoop uninstall.' }
+          if (-not (Test-Path -LiteralPath $probeScan -PathType Leaf)) { throw 'Diskray LOCALAPPDATA probe data was removed by scoop uninstall.' }
           Write-Host 'PASS: Diskray APPDATA settings and LOCALAPPDATA saved scans survive scoop uninstall.'
 
           scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\diskray.json')
@@ -265,11 +244,11 @@ jobs:
           if ((Get-Content -LiteralPath $zoomFile -Raw).Trim() -ne $zoomValue) {
             throw 'Diskray APPDATA setting changed after reinstall.'
           }
-          if (-not (Test-Path -LiteralPath $cacheFiles[0].FullName -PathType Leaf)) {
-            throw 'Diskray saved scan was lost after reinstall.'
+          if (-not (Test-Path -LiteralPath $probeScan -PathType Leaf)) {
+            throw 'Diskray persisted probe data was lost after reinstall.'
           }
           Write-Host 'PASS: Diskray APPDATA and LOCALAPPDATA data remain available after reinstall.'
-          'Diskray launcher exported persistent profile paths; both APPDATA/LOCALAPPDATA probes survived uninstall and reinstall.' |
+          'Diskray Scoop launcher exported both profile paths; APPDATA and LOCALAPPDATA probe data survived uninstall and reinstall.' |
             Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Verify extracted executables and shortcuts
