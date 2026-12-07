@@ -101,6 +101,7 @@ jobs:
             # Use a known-valid license identifier only in the in-memory schema-validation copy.
             # The actual manifest value was type-checked above and remains unchanged on disk.
             $manifestObject.license = 'GPL-3.0-only'
+            Write-Host "Schema-copy license: $($manifestObject.license.GetType().FullName) / $($manifestObject.license)"
             $schemaInput = ConvertTo-Json -InputObject $manifestObject -Depth 100 -Compress
             if (-not (Test-Json -Json $schemaInput -Schema $schema -ErrorAction Stop)) {
               throw "Manifest fails the official Scoop JSON schema outside the checkver union: $name"
