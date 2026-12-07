@@ -174,6 +174,7 @@
 | [glowz-dock](../bucket/glowz-dock.json) | 1.2.1 | 122.5 MiB | 2026-09-26 | A glossy dock for launching EXE, LNK, and Steam URLs on Windows 10/11 (portable ZIP release). | [Homepage](https://github.com/Suraween/GlowZ-Dock) |
 | [lucent](../bucket/lucent.json) | 2.1.5 | — | 2026-12-05 | Floating widget dock and taskbar replacement for Windows 10 and 11. | [Homepage](https://github.com/Ayoub-Yone/Lucent) |
 | [muelle](../bucket/muelle.json) | 0.1.29 | 4.4 MiB | 2026-12-02 | macOS-inspired dock that replaces the Windows taskbar, with an optional menu bar. | [Homepage](https://github.com/crafter-station/Muelle) |
+| [opentaskbar](../bucket/opentaskbar.json) | 0.3.4 | 64bit: 67.1 MiB / 32bit: 63.1 MiB | 2026-11-24 | Customizable Windows desktop dock with widgets, multi-monitor support, and optional taskbar replacement. | [Homepage](https://github.com/alztrk/opentaskbar) |
 | [nopbar](../bucket/nopbar.json) | 0.1.116 | 14.8 MiB | 2026-11-26 | Windows dock and top bar with desktop widgets, Quick Settings, and a desktop assistant. | [Homepage](https://nopbard.com/nopbar) |
 | [qidock](../bucket/qidock.json) | 0.4.0 | — | 2026-11-20 | Native macOS-style dock, widget bar, and desktop widgets for Windows. | [Homepage](https://github.com/qidock/qidock) |
 | [sidestage](../bucket/sidestage.json) | 0.3.0 | 10.8 MiB | 2026-11-23 | Edge sidebar for favourite apps and minimized windows on Windows and Linux. | [Homepage](https://github.com/danny19862025/sidestage) |
