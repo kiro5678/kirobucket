@@ -1,0 +1,172 @@
+name: Nova Island Scoop Install Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/nova-island.json"
+      - ".github/workflows/nova-island-scoop-install-test.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/nova-island.json"
+      - ".github/workflows/nova-island-scoop-install-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install Nova Island with Scoop
+    runs-on: windows-latest
+    timeout-minutes: 35
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install Scoop in an isolated test directory
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $testRoot = Join-Path $env:RUNNER_TEMP 'nova-island-scoop-test'
+          $env:SCOOP = Join-Path $testRoot 'scoop'
+          $env:SCOOP_CACHE = Join-Path $testRoot 'cache'
+          New-Item -ItemType Directory -Path $testRoot, $env:SCOOP_CACHE -Force | Out-Null
+
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "SCOOP_CACHE=$env:SCOOP_CACHE" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop --version
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Scoop bootstrap did not complete successfully.'
+          }
+
+      - name: Prepare isolated Nova Island settings
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $settingsDir = Join-Path $env:APPDATA 'dynamic-nova'
+          New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
+
+          $featuresPath = Join-Path $settingsDir 'features.json'
+          $initialFeatures = [ordered]@{
+            autoUpdate = $true
+            workflowTestMarker = 'preserve-this-setting'
+          }
+          [System.IO.File]::WriteAllText(
+            $featuresPath,
+            ($initialFeatures | ConvertTo-Json -Depth 20),
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          Write-Host "Prepared isolated settings: $featuresPath"
+
+      - name: Install Nova Island from the checked-out manifest
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\nova-island.json'
+          if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+            throw "Manifest not found: $manifestPath"
+          }
+
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ([string]$manifest.version -ne '1.12.3') {
+            throw "Unexpected manifest version: $($manifest.version)"
+          }
+
+          if ([string]$manifest.hash -ne 'f8dc28c3cd176248106208fdbd2b17a723be71c155f32274308af8ade9571f46') {
+            throw 'Manifest SHA-256 does not match the verified Nova Island 1.12.3 release.'
+          }
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop install failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Verify extracted application, shim, shortcut, and settings
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $versionDir = Join-Path $env:SCOOP 'apps\nova-island\1.12.3'
+          $appRoot = Join-Path $env:SCOOP 'apps\nova-island\current'
+          $exe = Join-Path $appRoot 'Nova Island.exe'
+
+          if (-not (Test-Path -LiteralPath $versionDir -PathType Container)) {
+            throw "Scoop version directory is missing: $versionDir"
+          }
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Nova Island.exe is missing from the Scoop app root: $exe"
+          }
+          Write-Host "PASS: extracted executable: $exe"
+
+          $shimFiles = @(
+            (Join-Path $env:SCOOP 'shims\nova-island.shim'),
+            (Join-Path $env:SCOOP 'shims\nova-island.exe')
+          )
+          foreach ($shim in $shimFiles) {
+            if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) {
+              throw "Scoop shim component is missing: $shim"
+            }
+          }
+          Write-Host 'PASS: Scoop shim created.'
+
+          $startMenu = [Environment]::GetFolderPath([Environment+SpecialFolder]::StartMenu)
+          $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Nova Island.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcut) {
+            throw 'Scoop did not create the Nova Island Start Menu shortcut.'
+          }
+
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+          if ([System.IO.Path]::GetFullPath($shortcutInfo.TargetPath) -ine [System.IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut points to an unexpected target: $($shortcutInfo.TargetPath)"
+          }
+          Write-Host "PASS: Start Menu shortcut targets $exe"
+
+          $featuresPath = Join-Path (Join-Path $env:APPDATA 'dynamic-nova') 'features.json'
+          if (-not (Test-Path -LiteralPath $featuresPath -PathType Leaf)) {
+            throw "Nova Island features.json was not created: $featuresPath"
+          }
+
+          $features = Get-Content -LiteralPath $featuresPath -Raw | ConvertFrom-Json
+          if ($features.autoUpdate -ne $false) {
+            throw 'Nova Island autoUpdate was not disabled by post_install.'
+          }
+          if ($features.workflowTestMarker -ne 'preserve-this-setting') {
+            throw 'post_install did not preserve the existing features.json setting.'
+          }
+          Write-Host 'PASS: autoUpdate is false and existing feature settings were preserved.'
+
+          @(
+            '# Nova Island Scoop install test'
+            ''
+            '- Manifest JSON was parsed successfully.'
+            '- The manifest version and expected SHA-256 were checked.'
+            '- Scoop installed the package using the checked-out manifest.'
+            "- Executable: $exe"
+            "- Scoop shim: $(Join-Path $env:SCOOP 'shims\nova-island.exe')"
+            "- Start Menu shortcut: $($shortcut.FullName)"
+            '- Existing features.json values were preserved.'
+            '- autoUpdate was set to false.'
+            '- The GUI application was not launched on the hosted runner.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+          Write-Host 'PASS: Nova Island Scoop installation checks completed.'
