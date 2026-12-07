@@ -1,0 +1,300 @@
+name: Notch TEMP Extraction Audit
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/notch-temp-extraction-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Trace TEMP writes from released executables
+    runs-on: windows-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Download, verify and trace all four release assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $root = Join-Path $env:RUNNER_TEMP 'notch-temp-audit'
+          $downloads = Join-Path $root 'downloads'
+          $apps = Join-Path $root 'apps'
+          New-Item -ItemType Directory -Path $downloads, $apps -Force | Out-Null
+
+          # QNotch.exe is framework-dependent. Install .NET 10 Desktop Runtime
+          # so the test measures its runtime behavior, not a missing prerequisite.
+          $dotnetRoot = Join-Path $root 'dotnet'
+          $dotnetInstall = Join-Path $root 'dotnet-install.ps1'
+          Invoke-WebRequest -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $dotnetInstall -TimeoutSec 180
+          & $dotnetInstall -Runtime windowsdesktop -Channel 10.0 -Architecture x64 -InstallDir $dotnetRoot -NoPath
+          if ($LASTEXITCODE -ne 0) { throw "Installing .NET 10 Desktop Runtime failed: $LASTEXITCODE" }
+          $env:DOTNET_ROOT = $dotnetRoot
+          $env:PATH = "$dotnetRoot;$env:PATH"
+          dotnet --list-runtimes
+
+          $targets = @(
+            @{
+              Name = 'Sora Notch portable'
+              FileName = 'SoraNotch-1.1.0-portable.exe'
+              Url = 'https://github.com/Aqmilo-Works/sora-notch/releases/download/v1.1.0/SoraNotch-1.1.0-portable.exe'
+              Sha256 = '6aa230b4075d95657ff3d03deef86b1154dbb4f5605f31f3b56116d8dd5a13a7'
+              Kind = 'Exe'
+              RelativeExe = 'SoraNotch-1.1.0-portable.exe'
+            },
+            @{
+              Name = 'WinNotch'
+              FileName = 'WinNotch.exe'
+              Url = 'https://github.com/N3uralCreativity/WinNotch/releases/download/v0.7.2/WinNotch.exe'
+              Sha256 = '365a78f00ca4bc859fe3311a88708ad82b7d0e9b1cf73612e46e79f2494f7ed4'
+              Kind = 'Exe'
+              RelativeExe = 'WinNotch.exe'
+            },
+            @{
+              Name = 'QNotch single EXE'
+              FileName = 'QNotch.exe'
+              Url = 'https://github.com/Somafet/qnotch/releases/download/v0.13.0/QNotch.exe'
+              Sha256 = '2ee632280dce565a8577379091ccaa63d405166780c5a115a8e81c6c78409e15'
+              Kind = 'Exe'
+              RelativeExe = 'QNotch.exe'
+            },
+            @{
+              Name = 'QNotch self-contained ZIP'
+              FileName = 'QNotch-self-contained.zip'
+              Url = 'https://github.com/Somafet/qnotch/releases/download/v0.13.0/QNotch-self-contained.zip'
+              Sha256 = '8e3fd61332137e901a002d99d2f9b32c8886a157cc8a98e90881edea5e964234'
+              Kind = 'Zip'
+              RelativeExe = 'QNotch.exe'
+            }
+          )
+
+          # Capture all create/change/rename events below each isolated TEMP folder.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.IO;
+          using System.Collections.Concurrent;
+
+          public sealed class TempAuditWatcher : IDisposable
+          {
+              private readonly FileSystemWatcher watcher;
+              public ConcurrentDictionary<string, string> Paths { get; } =
+                  new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+              public string WatchError { get; private set; } = "";
+
+              public TempAuditWatcher(string root)
+              {
+                  watcher = new FileSystemWatcher(root);
+                  watcher.IncludeSubdirectories = true;
+                  watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
+                                         NotifyFilters.LastWrite | NotifyFilters.Size;
+                  watcher.InternalBufferSize = 65536;
+                  watcher.Created += OnChanged;
+                  watcher.Changed += OnChanged;
+                  watcher.Deleted += OnChanged;
+                  watcher.Renamed += OnRenamed;
+                  watcher.Error += OnError;
+                  watcher.EnableRaisingEvents = true;
+              }
+
+              private void OnChanged(object sender, FileSystemEventArgs e)
+              {
+                  Paths.TryAdd(e.FullPath, e.ChangeType.ToString());
+              }
+
+              private void OnRenamed(object sender, RenamedEventArgs e)
+              {
+                  Paths.TryAdd(e.OldFullPath, "RenamedFrom");
+                  Paths.TryAdd(e.FullPath, "RenamedTo");
+              }
+
+              private void OnError(object sender, ErrorEventArgs e)
+              {
+                  WatchError = e.GetException().Message;
+              }
+
+              public void Dispose()
+              {
+                  watcher.EnableRaisingEvents = false;
+                  watcher.Dispose();
+              }
+          }
+          '@
+
+          $results = [System.Collections.Generic.List[object]]::new()
+
+          foreach ($target in $targets) {
+            Write-Host "===== $($target.Name) ====="
+            $downloadPath = Join-Path $downloads $target.FileName
+            Invoke-WebRequest -Uri $target.Url -OutFile $downloadPath -MaximumRedirection 10 -TimeoutSec 1200
+            $actualHash = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualHash -ne $target.Sha256) {
+              throw "$($target.Name) SHA-256 mismatch. Expected $($target.Sha256), got $actualHash."
+            }
+            Write-Host "SHA-256: PASS ($actualHash)"
+
+            $appRoot = Join-Path $apps ($target.Name -replace '[^A-Za-z0-9_-]', '-')
+            New-Item -ItemType Directory -Path $appRoot -Force | Out-Null
+            if ($target.Kind -eq 'Zip') {
+              Expand-Archive -LiteralPath $downloadPath -DestinationPath $appRoot -Force
+            } else {
+              Copy-Item -LiteralPath $downloadPath -Destination (Join-Path $appRoot $target.RelativeExe)
+            }
+
+            $exe = Join-Path $appRoot $target.RelativeExe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              throw "$($target.Name): expected executable not found at $exe"
+            }
+
+            $safeName = $target.Name -replace '[^A-Za-z0-9_-]', '-'
+            $tempRoot = Join-Path (Join-Path $root 'isolated-temp') $safeName
+            $profileRoot = Join-Path (Join-Path $root 'profiles') $safeName
+            New-Item -ItemType Directory -Path $tempRoot, (Join-Path $profileRoot 'Roaming'), (Join-Path $profileRoot 'Local') -Force | Out-Null
+
+            $watcher = [TempAuditWatcher]::new($tempRoot)
+            $startTime = Get-Date
+            $psi = [System.Diagnostics.ProcessStartInfo]::new()
+            $psi.FileName = $exe
+            $psi.WorkingDirectory = $appRoot
+            $psi.UseShellExecute = $false
+            $psi.EnvironmentVariables['TEMP'] = $tempRoot
+            $psi.EnvironmentVariables['TMP'] = $tempRoot
+            $psi.EnvironmentVariables['APPDATA'] = Join-Path $profileRoot 'Roaming'
+            $psi.EnvironmentVariables['LOCALAPPDATA'] = Join-Path $profileRoot 'Local'
+            [void]$psi.EnvironmentVariables.Remove('DOTNET_BUNDLE_EXTRACT_BASE_DIR')
+            if ($target.Name -like 'QNotch*') {
+              $psi.EnvironmentVariables['QNOTCH_DATA_DIR'] = Join-Path $profileRoot 'QNotch-Data'
+            }
+
+            $process = $null
+            $launchError = $null
+            $exitCode = $null
+            $ranForSeconds = 0
+            try {
+              $process = [System.Diagnostics.Process]::Start($psi)
+              if ($null -eq $process) { throw 'Process.Start returned no process.' }
+              $deadline = (Get-Date).AddSeconds(20)
+              while ((Get-Date) -lt $deadline) {
+                $process.Refresh()
+                if ($process.HasExited) { break }
+                Start-Sleep -Milliseconds 250
+              }
+              $process.Refresh()
+              if ($process.HasExited) {
+                $exitCode = $process.ExitCode
+              } else {
+                $ranForSeconds = 20
+                & "$env:SystemRoot\System32\taskkill.exe" /PID $process.Id /T /F | Out-Null
+                $process.WaitForExit(5000) | Out-Null
+              }
+            } catch {
+              $launchError = $_.Exception.Message
+            } finally {
+              Start-Sleep -Seconds 2
+              $watcher.Dispose()
+            }
+
+            if ($null -ne $process) {
+              try {
+                $process.Refresh()
+                if ($process.HasExited -and $null -eq $exitCode) { $exitCode = $process.ExitCode }
+                if ($ranForSeconds -eq 0) {
+                  $ranForSeconds = [Math]::Round(((Get-Date) - $startTime).TotalSeconds, 1)
+                }
+              } catch {}
+            }
+
+            $allPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($path in $watcher.Paths.Keys) { [void]$allPaths.Add($path) }
+            foreach ($item in @(Get-ChildItem -LiteralPath $tempRoot -Force -Recurse -ErrorAction SilentlyContinue)) {
+              [void]$allPaths.Add($item.FullName)
+            }
+
+            $tempPaths = @($allPaths | Sort-Object)
+            $dotnetPaths = @($tempPaths | Where-Object { $_ -match '(?i)\\\.net\\' })
+            $payloadPaths = @($tempPaths | Where-Object {
+              $_ -match '(?i)app\.asar|chrome_elf\.dll|icudtl\.dat|v8_context_snapshot\.bin|\\locales\\|ffmpeg\.dll|WebView2Loader\.dll'
+            })
+
+            $finding = if ($dotnetPaths.Count -gt 0) {
+              'DOTNET_BUNDLE_FILES_EXTRACTED_TO_TEMP'
+            } elseif ($payloadPaths.Count -gt 0) {
+              'APPLICATION_PAYLOAD_FILES_EXTRACTED_TO_TEMP'
+            } elseif ($tempPaths.Count -gt 0) {
+              'TEMP_ACTIVITY_ONLY_NO_RUNTIME_PAYLOAD_IDENTIFIED'
+            } else {
+              'NO_TEMP_FILES_OBSERVED'
+            }
+
+            $result = [pscustomobject]@{
+              Name = $target.Name
+              Url = $target.Url
+              Sha256 = $actualHash
+              LaunchError = $launchError
+              ExitCode = $exitCode
+              RanForSeconds = $ranForSeconds
+              Finding = $finding
+              DotNetBundlePaths = $dotnetPaths
+              ApplicationPayloadPaths = $payloadPaths
+              AllTempPaths = $tempPaths
+              WatcherError = $watcher.WatchError
+              TempRoot = $tempRoot
+            }
+            $results.Add($result)
+            $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $root ($safeName + '.json')) -Encoding utf8
+            Write-Host "FINDING: $finding"
+            Write-Host "TEMP paths observed: $($tempPaths.Count)"
+            if ($dotnetPaths.Count -gt 0) { $dotnetPaths | ForEach-Object { Write-Host "DOTNET TEMP: $_" } }
+            if ($payloadPaths.Count -gt 0) { $payloadPaths | ForEach-Object { Write-Host "APP PAYLOAD TEMP: $_" } }
+            if ($launchError) { Write-Warning "Launch error: $launchError" }
+          }
+
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add('# Notch TEMP extraction audit')
+          $summary.Add('')
+          $summary.Add('Each release asset was SHA-256 verified, then launched for up to 20 seconds with TEMP/TMP redirected to a unique isolated folder. FileSystemWatcher events and the final directory inventory were collected.')
+          $summary.Add('')
+          $summary.Add('| Build | Result | TEMP paths | Runtime payload in TEMP |')
+          $summary.Add('|---|---|---:|---|')
+          foreach ($r in $results) {
+            $payload = if ($r.DotNetBundlePaths.Count -gt 0) { '.NET single-file extraction' } elseif ($r.ApplicationPayloadPaths.Count -gt 0) { 'Application payload extraction' } else { 'Not detected' }
+            $summary.Add("| $($r.Name) | $($r.Finding) | $($r.AllTempPaths.Count) | $payload |")
+          }
+          $summary.Add('')
+          foreach ($r in $results) {
+            $summary.Add("## $($r.Name)")
+            $summary.Add("- SHA-256: '$($r.Sha256)'")
+            $summary.Add("- Process exit code: '$($r.ExitCode)'")
+            $summary.Add("- Launch error: '$($r.LaunchError)'")
+            $summary.Add("- TEMP root: '$($r.TempRoot)'")
+            if ($r.DotNetBundlePaths.Count -gt 0) {
+              $summary.Add('- Files under the .NET bundle extraction directory:')
+              foreach ($p in $r.DotNetBundlePaths) { $summary.Add("  - '$p'") }
+            }
+            if ($r.ApplicationPayloadPaths.Count -gt 0) {
+              $summary.Add('- Application payload indicators:')
+              foreach ($p in $r.ApplicationPayloadPaths) { $summary.Add("  - '$p'") }
+            }
+            if ($r.AllTempPaths.Count -gt 0 -and $r.DotNetBundlePaths.Count -eq 0 -and $r.ApplicationPayloadPaths.Count -eq 0) {
+              $summary.Add('- TEMP activity was observed, but no bundled application/runtime payload was identified:')
+              foreach ($p in ($r.AllTempPaths | Select-Object -First 20)) { $summary.Add("  - '$p'") }
+            }
+            $summary.Add('')
+          }
+          $summary | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $summary | Set-Content -LiteralPath (Join-Path $root 'summary.md') -Encoding utf8
+          $results | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $root 'results.json') -Encoding utf8
+
+      - name: Upload TEMP audit evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: notch-temp-extraction-audit
+          path: ${{ runner.temp }}/notch-temp-audit/**
+          if-no-files-found: warn
