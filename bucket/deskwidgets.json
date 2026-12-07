@@ -3,6 +3,9 @@
     "description": "macOS-style desktop widgets for Windows including clock, calendar, weather, notes and reminders.",
     "homepage": "https://github.com/VaticUI/DeskWidgets",
     "license": "MIT",
+    "notes": [
+        "Developer: VaticUI"
+    ],
     "architecture": {
         "64bit": {
             "url": "https://github.com/VaticUI/DeskWidgets/releases/download/v1.1.1/DeskWidgets.exe",
