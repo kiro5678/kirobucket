@@ -5,7 +5,7 @@
     "license": "GPL-3.0-or-later",
     "url": "https://github.com/alecvs3/MossDL/releases/download/v0.3.3/MossDL_0.3.3_x64_en-US.msi#/dl.msi",
     "hash": "62bd78589b235428aebb1d255070dba0cd1c5c0b2c465cc72a2c9fbd48bb9812",
-    "extract_dir": "PFiles64/MossDL",
+    "extract_dir": "PFiles/MossDL",
     "bin": "MossDL.exe",
     "shortcuts": [
         [
