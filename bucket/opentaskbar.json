@@ -38,6 +38,7 @@
         "    } elseif ($current.Attributes -band [IO.FileAttributes]::ReparsePoint) {",
         "        throw 'The existing OpenTaskbar data path is an unsupported reparse point; refusing to replace it.'",
         "    } else {",
+        "        if (-not $current.PSIsContainer) { throw 'The existing OpenTaskbar data path is not a directory; refusing to replace it.' }",
         "        if (Test-Path -LiteralPath $persistData) {",
         "            $persistEntries = @(Get-ChildItem -LiteralPath $persistData -Force)",
         "            if ($persistEntries.Count -gt 0) { throw 'Both the existing OpenTaskbar profile and Scoop persist contain data. Resolve the conflict before installing; no files were changed.' }",
