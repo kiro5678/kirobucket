@@ -26,6 +26,10 @@ on:
       - "bucket/winisland.json"
       - "bucket/WinIslands-JudeKwong.json"
       - "bucket/wnotch.json"
+  pull_request:
+    paths:
+      - ".github/workflows/notch-package-extraction-test.yml"
+      - "bucket/windows-notch-overlay.json"
   workflow_dispatch:
 
 permissions:
@@ -157,10 +161,10 @@ jobs:
             @{
               Name = 'Windows Notch Overlay'
               Version = '0.4.0'
-              Kind = 'Direct'
-              Url = 'https://github.com/Taxperia/windows-notch-overlay/releases/download/v0.4.0/Windows.Notch.Overlay.0.4.0.exe'
-              Sha256 = '8c7d66cb2114a0fc184185c0fa4dcddd298c0627af474a34b6c75ee792339f99'
-              AppExe = 'Windows.Notch.Overlay.0.4.0.exe'
+              Kind = 'ElectronNSIS'
+              Url = 'https://github.com/Taxperia/windows-notch-overlay/releases/download/v0.4.0/Windows.Notch.Overlay.Setup.0.4.0.exe'
+              Sha256 = '463b40d39751346e953b5875fb85d88e6d5a84fb5b3df3c8f8202e532c7fea0f'
+              AppExe = 'Windows Notch Overlay.exe'
             },
             @{
               Name = 'Nectar'
@@ -460,6 +464,70 @@ jobs:
                     }
                     Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
                   }
+                }
+                'ElectronNSIS' {
+                  $listing = & $sevenZip l -slt $installerPath 2>&1
+                  if ($LASTEXITCODE -ne 0) { throw '7-Zip could not list the Windows Notch Overlay NSIS setup.' }
+                  $listing | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-listing.txt') -Encoding utf8
+
+                  $outerOutput = & $sevenZip x $installerPath "-o$extractRoot" '-y' '-bd' 2>&1
+                  $outerExit = $LASTEXITCODE
+                  $outerOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'outer-nsis-extraction.log') -Encoding utf8
+                  if ($outerExit -ne 0) { throw "Windows Notch Overlay NSIS extraction failed ($outerExit)." }
+
+                  $nestedArchive = Join-Path $extractRoot '$PLUGINSDIR\app-64.7z'
+                  if (-not (Test-Path -LiteralPath $nestedArchive -PathType Leaf)) {
+                    $foundArchives = @(Get-ChildItem -LiteralPath $extractRoot -Filter 'app-64.7z' -File -Recurse | ForEach-Object {
+                      [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\', '/')
+                    })
+                    throw "Windows Notch Overlay Setup did not contain $PLUGINSDIR/app-64.7z. Found: $($foundArchives -join '; ')"
+                  }
+
+                  $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\windows-notch-overlay.json'
+                  $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+                  $preInstallScript = @($manifest.architecture.'64bit'.pre_install) -join [Environment]::NewLine
+                  if ([string]::IsNullOrWhiteSpace($preInstallScript)) {
+                    throw 'Windows Notch Overlay manifest architecture.64bit.pre_install is missing.'
+                  }
+
+                  function Expand-7zipArchive {
+                    param(
+                      [Parameter(Mandatory = $true)][string]$Path,
+                      [Parameter(Mandatory = $true)][string]$DestinationPath,
+                      [switch]$Removal
+                    )
+                    $arguments = @('x', $Path, "-o$DestinationPath", '-y', '-bd')
+                    $expandOutput = & $sevenZip @arguments 2>&1
+                    if ($LASTEXITCODE -ne 0) {
+                      throw "Nested Electron app-64.7z extraction failed ($LASTEXITCODE): $(($expandOutput | Select-Object -Last 8) -join ' ')"
+                    }
+                    if ($Removal) {
+                      Remove-Item -LiteralPath $Path -Force
+                    }
+                  }
+
+                  # Execute the exact manifest hook against the same outer extraction layout Scoop receives.
+                  $dir = $extractRoot
+                  $preInstallBlock = [scriptblock]::Create($preInstallScript)
+                  Invoke-Command $preInstallBlock
+
+                  $requiredFiles = @(
+                    $target.AppExe,
+                    'resources/app.asar',
+                    'resources/app.asar.unpacked/src/helpers/media-session/publish/MediaSessionHelper.exe',
+                    'resources/app.asar.unpacked/src/helpers/notifications/publish/NotificationHelper.exe'
+                  )
+                  foreach ($relative in $requiredFiles) {
+                    $path = Join-Path $extractRoot ($relative -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+                    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+                      throw "Manifest extraction did not place required application file at Scoop root: $relative"
+                    }
+                  }
+                  if (Test-Path -LiteralPath (Join-Path $extractRoot '$PLUGINSDIR')) {
+                    throw 'Manifest pre_install left the temporary NSIS payload directory behind.'
+                  }
+                  Add-Report 'Windows Notch Overlay Setup outer NSIS and nested Electron payload extraction: PASS.'
+                  Add-Report 'Manifest pre_install simulation: PASS; main executable, app.asar, and both .NET helpers are under the Scoop app directory.'
                 }
                 'QuickPill' {
                   $nsisRoot = Join-Path $targetRoot 'nsis-payload'
