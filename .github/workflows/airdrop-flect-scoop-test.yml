@@ -73,7 +73,7 @@ jobs:
           $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\airdrop-bridge.json'
           $appRoot = Join-Path $env:USERPROFILE 'scoop\apps\airdrop-bridge'
           $persistRoot = Join-Path $env:USERPROFILE 'scoop\persist\airdrop-bridge'
-          $configFile = Join-Path $persistRoot 'Roaming\jorjanion\AirDropBridge\config\config.json'
+          $configFile = Join-Path $persistRoot 'Roaming\jorjanion\DropBridge\config\config.json'
 
           function Invoke-Scoop {
             param([string[]]$Arguments)
@@ -86,7 +86,7 @@ jobs:
 
           Invoke-Scoop -Arguments @('install', $manifest)
           $current = Join-Path $appRoot 'current'
-          $exe = Join-Path $current 'airdrop-bridge-windows-x64.exe'
+          $exe = Join-Path $current 'drop-bridge-windows-x64.exe'
           $launcher = Join-Path $current 'AirDrop-Bridge.cmd'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "AirDrop Bridge executable is missing: $exe" }
           if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw "AirDrop Bridge launcher is missing: $launcher" }
@@ -102,7 +102,7 @@ jobs:
           Write-Host 'PASS: AirDrop Bridge executable, launcher, persistent config, token, and updater settings.'
 
           Invoke-Scoop -Arguments @('update', 'airdrop-bridge', '--force')
-          if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'current\airdrop-bridge-windows-x64.exe'))) {
+          if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'current\drop-bridge-windows-x64.exe'))) {
             throw 'AirDrop Bridge executable is missing after a forced Scoop update.'
           }
           if (-not (Test-Path -LiteralPath $configFile)) { throw 'AirDrop Bridge configuration did not survive a forced update.' }

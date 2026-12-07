@@ -1,10 +1,10 @@
 {
-    "version": "7.9.0.0",
+    "version": "7.13.0.0",
     "description": "Portable Windows productivity tool for quickly accessing favorite website links, files and folders.",
     "homepage": "https://biniware.com/brun",
     "license": "Freeware",
     "url": "https://biniware.com/download/brun/v4/brun.exe",
-    "hash": "7e102926555c016397ab9cac091bc720d50643529a1f8cd693d47b33bf4a7f35",
+    "hash": "72446e5ae5a4a27f84264a7da5c6fd75d3d4e7c92e14235b9f4ca71cc4e62a2c",
     "bin": "brun.exe",
     "shortcuts": [
         [

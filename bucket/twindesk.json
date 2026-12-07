@@ -1,16 +1,16 @@
 {
-    "version": "3.2.1",
+    "version": "3.3.3",
     "description": "Cross-device workspace for sharing screens, apps, files, clipboard, input, calls, and notifications across Windows, macOS, Linux, and Android.",
     "homepage": "https://github.com/InukaAsith/TwinDesk",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Setup-3.2.1.exe#/dl.7z",
-            "hash": "439583db3298036226df4302ae30d344379b2b08a452826e241b4b9a50c8e5d2"
+            "url": "https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.3/TwinDesk-Setup-3.3.3.exe#/dl.7z",
+            "hash": "5bf273f59be4234389921b1aa2bad8e682123f06bbb62f5c998308e2da8b37ab"
         },
         "arm64": {
-            "url": "https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Setup-3.2.1-arm64.exe#/dl.7z",
-            "hash": "4ba49f11bfcdc5bc9e2ec29a0cc68c2bfaa04d604d7db3422768f4bcf1dcfb8d"
+            "url": "https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.3/TwinDesk-Setup-3.3.3-arm64.exe#/dl.7z",
+            "hash": "bb299c07dab9288fd3d6f8134f1ad0b1872e7f6abbf2406655f3ae3c0bf90913"
         }
     },
     "pre_install": [

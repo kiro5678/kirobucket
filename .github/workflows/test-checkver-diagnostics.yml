@@ -1,0 +1,37 @@
+name: Checkver diagnostics regression tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/checkver-diagnostics.ps1'
+      - '.github/scripts/test-checkver-diagnostics.ps1'
+      - '.github/scripts/repair-excavator-73.ps1'
+      - '.github/workflows/test-checkver-diagnostics.yml'
+  push:
+    branches:
+      - improve-checkver-error-reporting
+    paths:
+      - '.github/scripts/checkver-diagnostics.ps1'
+      - '.github/scripts/test-checkver-diagnostics.ps1'
+      - '.github/scripts/repair-excavator-73.ps1'
+      - '.github/workflows/test-checkver-diagnostics.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostics:
+    name: Test Checkver HTTP diagnostics and batch continuation
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Run PowerShell regression tests
+        shell: pwsh
+        run: |
+          & ./.github/scripts/test-checkver-diagnostics.ps1

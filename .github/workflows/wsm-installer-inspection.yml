@@ -1,0 +1,487 @@
+name: WSM Setup Installer Inspection
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/wsm-installer-inspection.yml"
+      - "bucket/wsm-mxhm11cr.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect WSM 0.2.1 setup without executing it
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download official WSM setup and verify release digest
+        id: target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $url = 'https://github.com/mxhm11cr/WSM/releases/download/v0.2.1/WSM-Setup-0.2.1.exe'
+          $expected = '329020ee45c061cda54594715e95842b94d977a46d4c93f6f7e45071339fba4d'
+          $file = Join-Path $root 'WSM-Setup-0.2.1.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
+
+          $item = Get-Item -LiteralPath $file
+          if ($item.Length -ne 64760877) {
+            throw "Unexpected WSM setup size: $($item.Length) bytes."
+          }
+          $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) {
+            throw "WSM setup SHA-256 mismatch. Expected $expected; received $actual."
+          }
+
+          $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          $signer = if ($signature.SignerCertificate) { $signature.SignerCertificate.Subject } else { '(no signer certificate)' }
+
+          $stream = [System.IO.File]::OpenRead($file)
+          try {
+            $reader = [System.IO.BinaryReader]::new($stream)
+            if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Downloaded setup does not have an MZ header.' }
+            $stream.Position = 0x3C
+            $peOffset = $reader.ReadInt32()
+            if ($peOffset -lt 64 -or $peOffset + 6 -gt $stream.Length) { throw 'Invalid PE header offset.' }
+            $stream.Position = $peOffset
+            if ($reader.ReadUInt32() -ne 0x00004550) { throw 'Downloaded setup does not have a valid PE signature.' }
+            $machine = $reader.ReadUInt16()
+            $architecture = switch ($machine) {
+              0x8664 { 'x64 (AMD64)' }
+              0x014c { 'x86 (i386)' }
+              0xAA64 { 'ARM64' }
+              default { 'Unknown PE machine 0x{0:X4}' -f $machine }
+            }
+          } finally {
+            if ($reader) { $reader.Dispose() } else { $stream.Dispose() }
+          }
+
+          $metadata = @(
+            '# WSM 0.2.1 official setup inspection'
+            ''
+            "Download URL: $url"
+            "Size: $($item.Length) bytes"
+            "SHA-256: $actual (matches GitHub release asset digest)"
+            "PE architecture: $architecture"
+            "Authenticode: $($signature.Status)"
+            "Signer: $signer"
+            "Product: $($version.ProductName)"
+            "Description: $($version.FileDescription)"
+            "File version: $($version.FileVersion)"
+            'The installer was not executed.'
+          )
+          $metadata | Set-Content -LiteralPath (Join-Path $root 'metadata.txt') -Encoding utf8
+          $metadata | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "installer_path=$file" >> $env:GITHUB_OUTPUT
+          "sha256=$actual" >> $env:GITHUB_OUTPUT
+
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            $command = Get-Command '7z.exe' -ErrorAction SilentlyContinue
+            if (-not $command) { throw '7z.exe was not found after installing 7-Zip.' }
+            $sevenZip = $command.Source
+          }
+          "SEVEN_ZIP=$sevenZip" >> $env:GITHUB_ENV
+
+      - name: Attempt non-executing 7-Zip listing and extraction
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $outer = Join-Path $root '7zip-extracted'
+          New-Item -ItemType Directory -Path $outer -Force | Out-Null
+
+          $listOut = Join-Path $root '7zip-listing.stdout.txt'
+          $listErr = Join-Path $root '7zip-listing.stderr.txt'
+          $listProcess = Start-Process -FilePath $env:SEVEN_ZIP -ArgumentList @('l', '-slt', $env:INSTALLER_PATH) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $listOut -RedirectStandardError $listErr
+          $listExit = $listProcess.ExitCode
+          $listing = @()
+          if (Test-Path -LiteralPath $listOut) { $listing += Get-Content -LiteralPath $listOut }
+          if (Test-Path -LiteralPath $listErr) { $listing += Get-Content -LiteralPath $listErr }
+          $listing | Set-Content -LiteralPath (Join-Path $root '7zip-listing.txt') -Encoding utf8
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add("7-Zip listing exit code: $listExit")
+          if ($listExit -eq 0) {
+            $extractOut = Join-Path $root '7zip-extraction.stdout.txt'
+            $extractErr = Join-Path $root '7zip-extraction.stderr.txt'
+            $extractProcess = Start-Process -FilePath $env:SEVEN_ZIP -ArgumentList @('x', $env:INSTALLER_PATH, "-o$outer", '-y', '-bd') -Wait -PassThru -NoNewWindow -RedirectStandardOutput $extractOut -RedirectStandardError $extractErr
+            $extractExit = $extractProcess.ExitCode
+            $report.Add("7-Zip extraction exit code: $extractExit")
+            if ($extractExit -eq 0) {
+              $files = @(Get-ChildItem -LiteralPath $outer -File -Recurse -Force)
+              $executables = @($files | Where-Object Extension -IEQ '.exe')
+              $report.Add("Extracted files: $($files.Count)")
+              $report.Add('Extracted EXEs:')
+              foreach ($exe in $executables) {
+                $report.Add([System.IO.Path]::GetRelativePath($outer, $exe.FullName).Replace('\', '/'))
+              }
+            } else {
+              $report.Add('7-Zip recognized the setup but could not fully extract it.')
+            }
+          } else {
+            $report.Add('7-Zip did not recognize this setup as a supported archive.')
+            $report.Add('Installer type identification will continue with Detect It Easy.')
+          }
+          $report | Set-Content -LiteralPath (Join-Path $root '7zip-report.txt') -Encoding utf8
+          "engine=$engine" >> $env:GITHUB_OUTPUT
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
+      - name: Download verified Detect It Easy portable tool
+        id: die
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-wsm-installer-inspection'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers $headers -TimeoutSec 60
+          $asset = $release.assets |
+            Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip$' } |
+            Select-Object -First 1
+          if (-not $asset) { throw "No Windows x64 Detect It Easy portable ZIP was found in $($release.tag_name)." }
+
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $zip = Join-Path $root $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -MaximumRedirection 10 -TimeoutSec 600
+          if ((Get-Item -LiteralPath $zip).Length -lt 100000) { throw 'Detect It Easy ZIP is unexpectedly small.' }
+          if ($asset.digest -match '^sha256:(?<expected>[0-9a-fA-F]{64})$') {
+            $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy ZIP hash mismatch: $actual" }
+          }
+          $toolDir = Join-Path $root 'die-tool'
+          Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in Detect It Easy ZIP.' }
+          "diec_path=$($diec.FullName)" >> $env:GITHUB_OUTPUT
+          "DIE_RELEASE=$($release.tag_name)" >> $env:GITHUB_ENV
+
+      - name: Identify installer engine and embedded payload
+        id: identify
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          DIEC_PATH: ${{ steps.die.outputs.diec_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $output = @(& $env:DIEC_PATH -d -u -b -a $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $exitCode = $LASTEXITCODE
+          $output | Set-Content -LiteralPath (Join-Path $root 'detect-it-easy.txt') -Encoding utf8
+          if ($output.Count -eq 0 -or $exitCode -ne 0) {
+            throw "Detect It Easy failed with exit code $exitCode."
+          }
+          $joined = $output -join [Environment]::NewLine
+          $engine = if ($joined -match '(?i)Inno Setup') {
+            'Inno Setup'
+          } elseif ($joined -match '(?i)Nullsoft|NSIS') {
+            'NSIS'
+          } elseif ($joined -match '(?i)WixBundle|WiX Burn') {
+            'WiX Burn'
+          } elseif ($joined -match '(?i)7zS\.sfx|7-Zip SFX') {
+            '7-Zip SFX'
+          } elseif ($joined -match '(?i)InstallShield') {
+            'InstallShield'
+          } else {
+            'Unknown/custom — review full Detect It Easy output'
+          }
+          $report = @(
+            '# Detect It Easy results'
+            ''
+            "DIE release: $env:DIE_RELEASE"
+            "Installer family candidate: $engine"
+            "Scan exit code: $exitCode"
+            ''
+            'Full static scan output:'
+            $output
+            ''
+            'Neither the installer nor any extracted application executable was run.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'installer-family-report.txt') -Encoding utf8
+          "engine=$engine" >> $env:GITHUB_OUTPUT
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
+      - name: Extract Inno Setup payload without running the installer
+        if: steps.identify.outputs.engine == 'Inno Setup'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $apiUrl = 'https://api.github.com/repos/UserUnknownFactor/innoextract_win/releases/latest'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-wsm-innoextract-test'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers -TimeoutSec 60
+          if ([int]$release.tag_name -lt 670) { throw "The Windows innoextract release is older than the version required for WSM (6.4.0.1): $($release.tag_name)" }
+          $asset = $release.assets | Where-Object { $_.name -match '^innoextract[0-9]+[.]zip$' } | Select-Object -First 1
+          if (-not $asset) { throw "No Windows innoextract ZIP found in release $($release.tag_name)." }
+          if ($asset.digest -notmatch '^sha256:(?<expected>[0-9a-fA-F]{64})$') {
+            throw 'The innoextract release asset did not provide a SHA-256 digest.'
+          }
+          $expectedHash = $Matches.expected.ToLowerInvariant()
+
+          $zip = Join-Path $root $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -MaximumRedirection 10 -TimeoutSec 600
+          $actualHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "innoextract ZIP SHA-256 mismatch. Expected $expectedHash; received $actualHash."
+          }
+          $toolDir = Join-Path $root 'innoextract-tool'
+          Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
+          $tool = Get-ChildItem -LiteralPath $toolDir -Filter 'innoextract.exe' -File -Recurse | Select-Object -First 1
+          if (-not $tool) { throw 'innoextract.exe was not found in the verified release archive.' }
+
+          $versionOut = Join-Path $root 'innoextract-version.stdout.txt'
+          $versionErr = Join-Path $root 'innoextract-version.stderr.txt'
+          $versionProcess = Start-Process -FilePath $tool.FullName -ArgumentList @('--version') -Wait -PassThru -NoNewWindow -RedirectStandardOutput $versionOut -RedirectStandardError $versionErr
+          if ($versionProcess.ExitCode -ne 0) { throw "innoextract --version failed with exit code $($versionProcess.ExitCode)." }
+
+          $listingOut = Join-Path $root 'innoextract-list.stdout.txt'
+          $listingErr = Join-Path $root 'innoextract-list.stderr.txt'
+          $listProcess = Start-Process -FilePath $tool.FullName -ArgumentList @('--list', '--silent', $env:INSTALLER_PATH) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $listingOut -RedirectStandardError $listingErr
+          if ($listProcess.ExitCode -ne 0) {
+            $listText = @()
+            if (Test-Path $listingOut) { $listText += Get-Content $listingOut }
+            if (Test-Path $listingErr) { $listText += Get-Content $listingErr }
+            $listText | Set-Content (Join-Path $root 'innoextract-list.txt') -Encoding utf8
+            throw "innoextract could not list WSM contents (exit $($listProcess.ExitCode))."
+          }
+
+          $payload = Join-Path $root 'innoextract-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extractOut = Join-Path $root 'innoextract-extract.stdout.txt'
+          $extractErr = Join-Path $root 'innoextract-extract.stderr.txt'
+          $extractProcess = Start-Process -FilePath $tool.FullName -ArgumentList @('--silent', '--output-dir', $payload, $env:INSTALLER_PATH) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $extractOut -RedirectStandardError $extractErr
+          if ($extractProcess.ExitCode -ne 0) {
+            $extractText = @()
+            if (Test-Path $extractOut) { $extractText += Get-Content $extractOut }
+            if (Test-Path $extractErr) { $extractText += Get-Content $extractErr }
+            $extractText | Set-Content (Join-Path $root 'innoextract-extraction.txt') -Encoding utf8
+            throw "innoextract failed to extract WSM (exit $($extractProcess.ExitCode))."
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'innoextract returned success but extracted no files.' }
+          $executables = @($files | Where-Object Extension -IEQ '.exe')
+          $requiredNames = @('wsm.exe', 'wsmd.exe', 'WsmManager.exe', 'wsmlaunch.exe')
+          $foundNames = @($executables | ForEach-Object Name)
+          $requiredResults = foreach ($name in $requiredNames) {
+            [PSCustomObject]@{ File = $name; Found = ($foundNames -icontains $name) }
+          }
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('# WSM Inno Setup extraction result')
+          $report.Add('')
+          $report.Add("innoextract release: $($release.tag_name)")
+          $report.Add("Tool ZIP: $($asset.name)")
+          $report.Add("Tool ZIP SHA-256: $actualHash")
+          $report.Add("Extraction exit code: $($extractProcess.ExitCode)")
+          $report.Add("Extracted files: $($files.Count)")
+          $report.Add('')
+          $report.Add('## Expected WSM runtime executables')
+          foreach ($result in $requiredResults) {
+            $report.Add("$($result.File): $($result.Found)")
+          }
+          $report.Add('')
+          $report.Add('## Executables found')
+          foreach ($exe in $executables) {
+            $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            $relative = [System.IO.Path]::GetRelativePath($payload, $exe.FullName).Replace('\', '/')
+            $report.Add("$relative | $($exe.Length) bytes | $($info.ProductName) | $($info.FileDescription) | $($info.FileVersion)")
+          }
+          $report.Add('')
+          $report.Add('## Top-level layout')
+          foreach ($entry in (Get-ChildItem -LiteralPath $payload -Force | Sort-Object Name)) {
+            $kind = if ($entry.PSIsContainer) { 'Directory' } else { 'File' }
+            $report.Add("$kind | $($entry.Name)")
+          }
+          $report.Add('')
+          $report.Add('Only static extraction was performed; no installer, setup script, service, or application executable was launched.')
+          $report | Set-Content -LiteralPath (Join-Path $root 'innoextract-report.txt') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
+      - name: Test Scoop innounp helper against WSM
+        if: steps.identify.outputs.engine == 'Inno Setup'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' -TimeoutSec 90 | Invoke-Expression
+          $scoopCommand = Get-Command scoop -ErrorAction Stop
+          & $scoopCommand.Source install innounp
+          if ($LASTEXITCODE -ne 0) { throw "Scoop could not install its innounp helper (exit $LASTEXITCODE)." }
+
+          $prefixOutput = @(& $scoopCommand.Source prefix innounp)
+          if ($LASTEXITCODE -ne 0 -or $prefixOutput.Count -eq 0) { throw 'Could not resolve Scoop innounp helper directory.' }
+          $helperDir = ($prefixOutput[-1] | Out-String).Trim()
+          $helper = Join-Path $helperDir 'innounp.exe'
+          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Scoop's innounp executable was not found: $helper" }
+
+          $root = Join-Path $env:RUNNER_TEMP 'wsm-inspection'
+          $payload = Join-Path $root 'scoop-innounp-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $stdout = Join-Path $root 'scoop-innounp.stdout.txt'
+          $stderr = Join-Path $root 'scoop-innounp.stderr.txt'
+
+          # Mirror Scoop's Expand-InnoArchive argument order and {app} selection.
+          $arguments = @('-x', "-d$payload", $env:INSTALLER_PATH, '-y', '-c{app}')
+          $process = Start-Process -FilePath $helper -ArgumentList $arguments -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if ($process.ExitCode -ne 0) {
+            $failure = @()
+            if (Test-Path $stdout) { $failure += Get-Content $stdout }
+            if (Test-Path $stderr) { $failure += Get-Content $stderr }
+            $failure | Set-Content (Join-Path $root 'scoop-innounp-failure.txt') -Encoding utf8
+            throw "Scoop's innounp extraction failed with exit code $($process.ExitCode)."
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'Scoop innounp returned success but extracted no application files.' }
+          $required = @('wsm.exe', 'wsmd.exe', 'WsmManager.exe', 'wsmlaunch.exe')
+          $found = @($files | Where-Object { $_.Extension -ieq '.exe' } | ForEach-Object Name)
+          $missing = @($required | Where-Object { $found -inotcontains $_ })
+          if ($missing.Count -gt 0) { throw "Scoop innounp extraction is missing required WSM executables: $($missing -join ', ')." }
+
+          $requiredPaths = @(
+            (Join-Path $payload 'bin\wsm.exe'),
+            (Join-Path $payload 'bin\wsmd.exe'),
+            (Join-Path $payload 'bin\WsmManager.exe'),
+            (Join-Path $payload 'bin\wsmlaunch.exe')
+          )
+          $missingPaths = @($requiredPaths | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          if ($missingPaths.Count -gt 0) {
+            $reportFiles = $files | ForEach-Object { [System.IO.Path]::GetRelativePath($payload, $_.FullName).Replace('\', '/') }
+            $reportFiles | Set-Content (Join-Path $root 'scoop-innounp-layout.txt') -Encoding utf8
+            throw "Scoop innounp found WSM executables but not in the expected bin layout. Review scoop-innounp-layout.txt."
+          }
+          foreach ($directory in @('ui', 'runtime', 'src', 'licenses')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $payload $directory) -PathType Container)) {
+              throw "Scoop innounp extraction is missing the expected $directory directory."
+            }
+          }
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('# Scoop innounp extraction test')
+          $report.Add('')
+          $report.Add("Scoop helper: $helper")
+          $report.Add("Extraction command: innounp $($arguments -join ' ')")
+          $report.Add("Exit code: $($process.ExitCode)")
+          $report.Add("Extracted files: $($files.Count)")
+          $report.Add('Required executables: all four found under bin\')
+          $report.Add('Required directories: bin, ui, runtime, src, licenses')
+          $report.Add('No Inno Setup installer or extracted application executable was executed.')
+          $report | Set-Content -LiteralPath (Join-Path $root 'scoop-innounp-report.txt') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($report -join [Environment]::NewLine)
+
+          # Exercise Scoop's real manifest installation, including the innosetup dependency.
+          & $scoopCommand.Source bucket add kirobucket 'https://github.com/kiro5678/kirobucket'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add the kirobucket bucket to the test Scoop instance.' }
+          & $scoopCommand.Source install wsm-mxhm11cr
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install wsm-mxhm11cr failed with exit $LASTEXITCODE." }
+
+          $prefixOutput = @(& $scoopCommand.Source prefix wsm-mxhm11cr)
+          if ($LASTEXITCODE -ne 0 -or $prefixOutput.Count -eq 0) { throw 'Could not resolve the installed WSM prefix.' }
+          $prefix = ($prefixOutput[-1] | Out-String).Trim()
+          $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE 'scoop' }
+          $persistRoot = Join-Path $scoopRoot 'persist\wsm-mxhm11cr'
+          $persistPaths = @(
+            'fs',
+            'runtime/apps',
+            'runtime/config',
+            'runtime/reims-ctl/installers',
+            'runtime/reims-ctl/vms',
+            'runtime/shared',
+            'runtime/templates',
+            'cache/webview2'
+          )
+          foreach ($relative in $persistPaths) {
+            $sourcePath = Join-Path $prefix $relative
+            $targetPath = Join-Path $persistRoot $relative
+            if (-not (Test-Path -LiteralPath $sourcePath -PathType Container)) {
+              throw "Scoop install is missing persisted source directory: $relative"
+            }
+            if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) {
+              throw "Scoop did not create the persistent data target for: $relative"
+            }
+          }
+          foreach ($relative in @('bin/wsm.exe', 'bin/WsmManager.exe', 'ui/index.html', 'runtime/reims-ctl/qemu/current/bin/qemu-system-x86_64.exe', 'cache/cargo/bin/reims-ctl.exe')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $relative) -PathType Leaf)) {
+              throw "Installed WSM payload is missing: $relative"
+            }
+          }
+
+          $sentinel = Join-Path $persistRoot 'runtime/config/wsm-scoop-persist-test.txt'
+          Set-Content -LiteralPath $sentinel -Value 'persist-ok' -Encoding ascii
+          & $scoopCommand.Source uninstall wsm-mxhm11cr
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed during the persistence test.' }
+          if (-not (Test-Path -LiteralPath $sentinel -PathType Leaf)) {
+            throw 'Scoop uninstall removed a persisted WSM configuration sentinel.'
+          }
+
+          & $scoopCommand.Source install wsm-mxhm11cr
+          if ($LASTEXITCODE -ne 0) { throw "Scoop reinstall wsm-mxhm11cr failed with exit $LASTEXITCODE." }
+          $prefixOutput = @(& $scoopCommand.Source prefix wsm-mxhm11cr)
+          $prefix = ($prefixOutput[-1] | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $prefix 'runtime/config/wsm-scoop-persist-test.txt') -PathType Leaf)) {
+            throw 'Scoop reinstall did not reattach the persisted WSM configuration.'
+          }
+          Remove-Item -LiteralPath $sentinel -Force
+
+          $installReport = @(
+            '# Full Scoop install and persistence test'
+            ''
+            "Scoop app: wsm-mxhm11cr"
+            "Installed prefix: $prefix"
+            'Install: PASS'
+            'Inno Setup extraction through Scoop: PASS'
+            "Persistent directories created: $($persistPaths.Count)"
+            'Uninstall retained the sentinel: PASS'
+            'Reinstall reattached the sentinel: PASS'
+            'No WSM executable, setup wizard, or installer program was launched.'
+          )
+          $installReport | Set-Content -LiteralPath (Join-Path $root 'scoop-install-report.txt') -Encoding utf8
+          $installReport | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload WSM inspection evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wsm-0.2.1-installer-inspection
+          path: ${{ runner.temp }}/wsm-inspection/*.txt
+          if-no-files-found: warn
+          retention-days: 14

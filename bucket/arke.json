@@ -1,16 +1,16 @@
 {
-    "version": "0.10.2",
+    "version": "0.11.2",
     "description": "A file explorer for Windows that never freezes",
     "homepage": "https://github.com/Koimsurai/Arke",
     "license": "AGPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Koimsurai/Arke/releases/download/v0.10.2/arke-0.10.2.exe#/arke.exe",
-            "hash": "c68c6f340f1ed95015909adfe5e8e56b6ba36afd39e9d17e67b78b8cc5ac1906"
+            "url": "https://github.com/Koimsurai/Arke/releases/download/v0.11.2/arke-0.11.2.exe#/arke.exe",
+            "hash": "6dcf0cdea8b5e737d18a535c1ed1ce9a4e568926e33b2078e3db3dcaba6ff7ed"
         },
         "arm64": {
-            "url": "https://github.com/Koimsurai/Arke/releases/download/v0.10.2/arke-0.10.2-arm64.exe#/arke.exe",
-            "hash": "4b49f0570270a2ae256fcaeb62e3111a9904f5b339bd1fa7070b51800cec5f6d"
+            "url": "https://github.com/Koimsurai/Arke/releases/download/v0.11.2/arke-0.11.2-arm64.exe#/arke.exe",
+            "hash": "f7e2719e303da6b1f2267c5684d7225039b5d0001273527922623556923941b4"
         }
     },
     "bin": "arke.exe",

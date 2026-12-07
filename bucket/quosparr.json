@@ -1,16 +1,16 @@
 {
-    "version": "1.13.1",
+    "version": "1.13.5",
     "description": "Native tray app for monitoring Codex, Claude Code and Grok quota, local sessions and account management.",
     "homepage": "https://github.com/Licoy/Quosparr",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Licoy/Quosparr/releases/download/v1.13.1/quosparr-1.13.1-windows-amd64.tar.gz",
-            "hash": "57e9ef13cf1b955c9880edb9c30370e548c22e944f6b222b9f2fc9d201dc238a"
+            "url": "https://github.com/Licoy/Quosparr/releases/download/v1.13.5/quosparr-1.13.5-windows-amd64.tar.gz",
+            "hash": "c6169b6f02a1476585eda27f02a9646aad74142b845c344c274482014676d086"
         },
         "arm64": {
-            "url": "https://github.com/Licoy/Quosparr/releases/download/v1.13.1/quosparr-1.13.1-windows-arm64.tar.gz",
-            "hash": "9fcfbfdf714a0fbc1d83779a38f63970f2112762643f337c70c101bfbe09c1cf"
+            "url": "https://github.com/Licoy/Quosparr/releases/download/v1.13.5/quosparr-1.13.5-windows-arm64.tar.gz",
+            "hash": "e9462861c4bf91c0e11a56643feda30e13433c38b974d94dae548dd4f69c3076"
         }
     },
     "bin": "Quosparr.exe",

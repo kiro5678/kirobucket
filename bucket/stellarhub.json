@@ -1,10 +1,10 @@
 {
-    "version": "2.1.1",
+    "version": "3.3.0",
     "description": "Windows control center for live hardware monitoring, drivers, apps, storage analysis, cleanup, and hardware tests.",
     "homepage": "https://github.com/estebanarosemena/StellarHub",
     "license": "GPL-3.0-only",
-    "url": "https://github.com/estebanarosemena/StellarHub/releases/download/v2.1.1/StellarHub-Portable-2.1.1.zip",
-    "hash": "cd82a21eba59801140bc8c508e5d5c96455c6e2613edf48a5e457f67cd76c217",
+    "url": "https://github.com/estebanarosemena/StellarHub/releases/download/v3.3.0/StellarHub-Portable-3.3.0.zip",
+    "hash": "5768252ff864cd2cbda6e9d55f7cb727078087e0adca4491028150693130c393",
     "extract_dir": "StellarHub",
     "persist": "Data",
     "shortcuts": [

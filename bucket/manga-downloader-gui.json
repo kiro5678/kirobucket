@@ -1,0 +1,51 @@
+{
+    "version": "28.0.0",
+    "description": "Desktop GUI for downloading manga and packing chapters into reader-friendly formats",
+    "homepage": "https://github.com/elboletaire/manga-downloader",
+    "license": "AGPL-3.0-only",
+    "notes": "Requires Microsoft Edge WebView2 Runtime. Windows 11 and current Windows 10 normally include it.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/elboletaire/manga-downloader/releases/download/v28.0.0/manga-downloader-gui-v28.0.0-windows-amd64.zip",
+            "hash": "6724ec9cc65ec0ba112dbedca6dc457c20c9ed64d86cd6c383148ccb592b4ee7",
+            "extract_dir": "manga-downloader-gui-v28.0.0-windows-amd64",
+            "bin": "manga-downloader-gui.exe",
+            "shortcuts": [
+                [
+                    "manga-downloader-gui.exe",
+                    "Manga Downloader"
+                ]
+            ]
+        },
+        "arm64": {
+            "url": "https://github.com/elboletaire/manga-downloader/releases/download/v28.0.0/manga-downloader-gui-v28.0.0-windows-arm64.zip",
+            "hash": "a88e91e96f5f53d8e1b40ce9316fa9035cef18333bd2aecc5aee8adb1be5f169",
+            "extract_dir": "manga-downloader-gui-v28.0.0-windows-arm64",
+            "bin": "manga-downloader-gui.exe",
+            "shortcuts": [
+                [
+                    "manga-downloader-gui.exe",
+                    "Manga Downloader"
+                ]
+            ]
+        }
+    },
+    "checkver": {
+        "github": "https://github.com/elboletaire/manga-downloader"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/elboletaire/manga-downloader/releases/download/v$version/manga-downloader-gui-v$version-windows-amd64.zip",
+                "extract_dir": "manga-downloader-gui-v$version-windows-amd64"
+            },
+            "arm64": {
+                "url": "https://github.com/elboletaire/manga-downloader/releases/download/v$version/manga-downloader-gui-v$version-windows-arm64.zip",
+                "extract_dir": "manga-downloader-gui-v$version-windows-arm64"
+            }
+        },
+        "hash": {
+            "url": "https://github.com/elboletaire/manga-downloader/releases/download/v$version/manga-downloader-gui-v$version-SHA256SUMS.txt"
+        }
+    }
+}

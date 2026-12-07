@@ -1,17 +1,17 @@
 {
     "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
-    "version": "0.30.0",
+    "version": "0.31.2",
     "description": "System-wide ad blocker and privacy guard for Windows, macOS, and Linux.",
     "homepage": "https://irbis.sh/zen",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/irbis-sh/zen-desktop/releases/download/v0.30.0/Zen_windows_amd64.zip",
-            "hash": "ac2d808b0251769060ab384c34474cd12b9e2fc9022222b6c74d17faafe9f291"
+            "url": "https://github.com/irbis-sh/zen-desktop/releases/download/v0.31.2/Zen_windows_amd64.zip",
+            "hash": "22e9b302eb2fd7cbc982f6481600ae7f4535024a5ed441302665021981d2c332"
         },
         "arm64": {
-            "url": "https://github.com/irbis-sh/zen-desktop/releases/download/v0.30.0/Zen_windows_arm64.zip",
-            "hash": "9e485dd220df282e5864e60f2721c2c53c8217dd7db88cc4fcc0eda9140f34b5"
+            "url": "https://github.com/irbis-sh/zen-desktop/releases/download/v0.31.2/Zen_windows_arm64.zip",
+            "hash": "141c732ef31d2beb65c27e17f5f2910237467bed3ee908b360684e3faa039474"
         }
     },
     "bin": [

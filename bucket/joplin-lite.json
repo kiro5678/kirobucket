@@ -1,12 +1,12 @@
 {
-    "version": "0.2.0",
+    "version": "0.4.5",
     "description": "Native Joplin client for Windows with Markdown editing, end-to-end encrypted sync and JEX library import/export.",
     "homepage": "https://github.com/lsj5031/joplin-lite",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/lsj5031/joplin-lite/releases/download/v0.2.0/Joplin-Lite-0.2.0-windows-amd64.zip",
-            "hash": "e97a43010cb9953730be41554cf498283b75ce77d5a0c2c4ab95d0703875cefb"
+            "url": "https://github.com/lsj5031/joplin-lite/releases/download/v0.4.5/Joplin-Lite-0.4.5-windows-amd64.zip",
+            "hash": "4a068c932375bbe94e56cc8e5a672c3fbd997d47869b4b0cacf27b96b1111551"
         }
     },
     "bin": "gojoplin-desktop.exe",

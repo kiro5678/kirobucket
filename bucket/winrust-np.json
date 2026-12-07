@@ -1,12 +1,12 @@
 {
-    "version": "0.6.0",
+    "version": "0.8.0",
     "description": "Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities.",
     "homepage": "https://github.com/Lemxy/WinRust",
     "license": "Unknown",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Lemxy/WinRust/releases/download/v0.6.0/WinRust.exe",
-            "hash": "23ee35cfcfba00fbcc50e6fe69183413fa8301c9bf97009f9a12ab71a8cf807b"
+            "url": "https://github.com/Lemxy/WinRust/releases/download/v0.8.0/WinRust.exe",
+            "hash": "48e547dc0cb26ac07b5f00b095a43603a02cfee9a39b6af62d13c5760e311b7d"
         }
     },
     "shortcuts": [

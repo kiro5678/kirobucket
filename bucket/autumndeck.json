@@ -1,0 +1,34 @@
+{
+    "version": "2.1.9",
+    "description": "Native Windows taskbar styler, docks, desktop widgets and live wallpapers.",
+    "homepage": "https://github.com/Shreyas123g/AutumnDeck",
+    "license": "GPL-3.0",
+    "notes": "The portable package stores settings, themes, wallpapers and logs in .\\Data\\ beside AutumnDeck.exe. Scoop persists this folder across updates.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Shreyas123g/AutumnDeck/releases/download/v2.1.9/AutumnDeck-2.1.9-Portable.zip",
+            "hash": "3d495870a63dac19b48298cf91fe9b7cd92115c2bbe9d893c39aaad4fc88cbfe"
+        }
+    },
+    "persist": "Data",
+    "shortcuts": [
+        [
+            "AutumnDeck.exe",
+            "AutumnDeck"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/Shreyas123g/AutumnDeck/releases?per_page=20",
+        "regex": "\"tag_name\"\\s*:\\s*\"v([0-9]+\\.[0-9]+\\.[0-9]+)\""
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Shreyas123g/AutumnDeck/releases/download/v$version/AutumnDeck-$version-Portable.zip"
+            }
+        },
+        "hash": {
+            "mode": "download"
+        }
+    }
+}

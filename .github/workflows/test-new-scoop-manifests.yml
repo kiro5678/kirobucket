@@ -1,0 +1,139 @@
+name: Test Phials, Multi-Matter Pro and WhatsApp Chat Exporter manifests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/phials.json"
+      - "bucket/multi-matter-pro.json"
+      - "bucket/whatsapp-chat-exporter.json"
+      - ".github/workflows/test-new-scoop-manifests.yml"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate-and-install:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-manifest-test-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install the 7-Zip extraction helper.' }
+
+      - name: Validate JSON and checkver for all three apps
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('phials', 'multi-matter-pro', 'whatsapp-chat-exporter')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest missing: $manifestPath" }
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            if (-not $manifest.version) { throw "Manifest version missing: $name" }
+            Write-Host "Checkver: $name"
+            & $checkver -App $manifestPath -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Exercise autoupdate definitions using temporary outdated copies
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $testDir = Join-Path $env:RUNNER_TEMP 'autoupdate-manifest-tests'
+          New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+
+          $phials = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\phials.json') -Raw | ConvertFrom-Json -AsHashtable
+          $phials.version = '0.1.20'
+          $phials.architecture.'64bit'.hash = ('0' * 64)
+          $phialsCopy = Join-Path $testDir 'phials.json'
+          $phials | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $phialsCopy -Encoding utf8
+          Write-Host 'Testing Phials autoupdate from version 0.1.20.'
+          & $checkver -App $phialsCopy -Update -ThrowError
+          if (-not $?) { throw 'Phials checkver -Update returned a failure.' }
+          $phialsUpdated = Get-Content -LiteralPath $phialsCopy -Raw | ConvertFrom-Json
+          if ($phialsUpdated.version -ne '0.1.21') { throw "Unexpected Phials version: $($phialsUpdated.version)" }
+          if ($phialsUpdated.architecture.'64bit'.hash -eq ('0' * 64)) { throw 'Phials autoupdate did not replace the test SHA-256.' }
+          if ($phialsUpdated.architecture.'64bit'.url -notlike '*0.1.21*') { throw 'Phials autoupdate did not update its URL.' }
+          Write-Host "PASS: Phials updated URL/hash to $($phialsUpdated.version)."
+
+          $matter = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\multi-matter-pro.json') -Raw | ConvertFrom-Json -AsHashtable
+          $matter.version = '0.9.9'
+          $matter.architecture.'64bit'.hash = ('0' * 64)
+          $matterCopy = Join-Path $testDir 'multi-matter-pro.json'
+          $matter | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $matterCopy -Encoding utf8
+          Write-Host 'Testing Multi-Matter Pro autoupdate from version 0.9.9.'
+          & $checkver -App $matterCopy -Update -ThrowError
+          if (-not $?) { throw 'Multi-Matter Pro checkver -Update returned a failure.' }
+          $matterUpdated = Get-Content -LiteralPath $matterCopy -Raw | ConvertFrom-Json
+          if ($matterUpdated.version -ne '1.0.0') { throw "Unexpected Multi-Matter Pro version: $($matterUpdated.version)" }
+          if ($matterUpdated.architecture.'64bit'.url -notlike '*pro-v1.0.0*' -or $matterUpdated.architecture.'64bit'.url -match '\$version') { throw 'Multi-Matter Pro autoupdate did not resolve the URL template to the release version.' }
+          if ($matterUpdated.architecture.'64bit'.hash -notmatch '^(?:sha256:)?e965d57e5bf033311f9b132b7f4223a1f739ca7e69944e88db6268c1259c5492$') { throw "Unexpected Multi-Matter Pro SHA-256: $($matterUpdated.architecture.'64bit'.hash)" }
+          Write-Host 'PASS: Multi-Matter Pro updated URL/hash from the official GitHub release API.'
+
+      - name: Install manifests without launching applications
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('whatsapp-chat-exporter', 'multi-matter-pro', 'phials')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing from $manifestPath"
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop install/extraction failed for $name." }
+          }
+
+      - name: Verify extracted executables and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'phials'; Executable = 'Phials.exe'; Shortcut = 'Phials.lnk'; RequiredFiles = @('Phials.ico', 'client\index.html', 'ffmpeg.exe', 'ffprobe.exe') },
+            @{ Name = 'multi-matter-pro'; Executable = 'MultiMatterPro.exe'; Shortcut = 'Multi-Matter Pro.lnk'; RequiredFiles = @() },
+            @{ Name = 'whatsapp-chat-exporter'; Executable = 'wtsexporter.exe'; Shortcut = $null; RequiredFiles = @() }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($app in $checks) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw "Scoop prefix missing for $($app.Name): $prefix" }
+            $exe = Join-Path $prefix $app.Executable
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Executable missing for $($app.Name): $exe. Extracted files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: $($app.Name) executable found: $exe"
+            foreach ($relative in $app.RequiredFiles) {
+              if (-not (Test-Path -LiteralPath (Join-Path $prefix $relative) -PathType Leaf)) { throw "Required payload file missing: $($app.Name) / $relative" }
+            }
+            if ($app.Shortcut) {
+              $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if (-not $shortcut) { throw "Start Menu shortcut missing: $($app.Shortcut)" }
+              Write-Host "PASS: shortcut found: $($shortcut.FullName)"
+            }
+          }
+          Write-Host 'PASS: all three packages installed/extracted. No program was launched.'
+

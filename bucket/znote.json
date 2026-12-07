@@ -1,12 +1,12 @@
 {
-    "version": "4.10.0",
+    "version": "4.11.1",
     "description": "Markdown-based note-taking app for developers.",
     "homepage": "https://github.com/alagrede/znote-app",
     "license": "MPL-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/alagrede/znote-app/releases/download/v4.10.0/znote-Setup-4.10.0.exe",
-            "hash": "532636192d6763a4bdb2b4691447361040d03f4004e846778c9cd30aa61fd2c1"
+            "url": "https://github.com/alagrede/znote-app/releases/download/v4.11.1/znote-Setup-4.11.1.exe",
+            "hash": "9d0d7921697b5386b344cdc74d3ab52bbb8c59f0c5e404ed46b3abc7878c16b0"
         }
     },
     "installer": {

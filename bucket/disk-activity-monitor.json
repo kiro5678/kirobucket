@@ -1,13 +1,13 @@
 {
     "##": "Portable extraction from the official Inno Setup package. Scoop extracts the application payload; the vendor installer is not executed.",
-    "version": "1.4.19",
+    "version": "1.4.26",
     "description": "Windows SSD/HDD endurance monitor with ETW process attribution, SMART telemetry, write trends, and alerts.",
     "homepage": "https://github.com/andrewtheart/DiskActivityMonitor",
     "license": "Unknown",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/andrewtheart/DiskActivityMonitor/releases/download/v1.4.19/DiskActivityMonitor-Setup-1.4.19-x64.exe",
-            "hash": "54ad67195a5f86a41622d11e1c4fcd47715d9fd139c35ca8df106b55b867c281"
+            "url": "https://github.com/andrewtheart/DiskActivityMonitor/releases/download/v1.4.26/DiskActivityMonitor-Setup-1.4.26-x64.exe",
+            "hash": "a321cc506b94a474e6acf8fa5d50d69e6e7a6f8192ae6261edc4d3853799390d"
         }
     },
     "innosetup": true,

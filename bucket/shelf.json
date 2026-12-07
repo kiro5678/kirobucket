@@ -1,0 +1,26 @@
+{
+    "version": "0.1.1-beta",
+    "description": "Local-first photo and video library manager with offline indexing and search",
+    "homepage": "https://github.com/Bryce14104/Local-Media-Manager",
+    "license": "Unknown",
+    "notes": "The upstream repository has no LICENSE file. Its README states that all rights are reserved and restricts redistribution and commercial use.",
+    "url": "https://github.com/Bryce14104/Local-Media-Manager/releases/download/v0.1.1-beta/Shelf_0.1.0_x64_en-US.msi",
+    "hash": "1cc43dd1ab7ed44afbeb8e8ebeaaa95def419ee9d7c5f60176974ebe68df0413",
+    "shortcuts": [
+        [
+            "PFiles\\Shelf\\shelf.exe",
+            "Shelf"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/Bryce14104/Local-Media-Manager/releases/latest",
+        "regex": "\"tag_name\"\\s*:\\s*\"v(?<version>[\\d.]+(?:-[\\w.]+)?)\"[\\s\\S]*?\"name\"\\s*:\\s*\"Shelf_(?<assetVersion>[\\d.]+)_x64_en-US\\.msi\""
+    },
+    "autoupdate": {
+        "url": "https://github.com/Bryce14104/Local-Media-Manager/releases/download/v$version/Shelf_$matchAssetVersion_x64_en-US.msi",
+        "hash": {
+            "url": "https://api.github.com/repos/Bryce14104/Local-Media-Manager/releases/latest",
+            "jsonpath": "$.assets[?(@.name == 'Shelf_$matchAssetVersion_x64_en-US.msi')].digest"
+        }
+    }
+}

@@ -1,10 +1,10 @@
 {
-    "version": "0.3.83",
+    "version": "0.3.112",
     "description": "Local-first AI desktop app for meeting notes, transcription, and summaries.",
     "homepage": "https://github.com/FrigadeHQ/yogurt",
     "license": "MIT",
-    "url": "https://github.com/FrigadeHQ/yogurt/releases/download/v0.3.83/Yogurt-windows-x64.exe#/dl.7z",
-    "hash": "087eb011cd067439dc44614ee97f0b1d5694c87bb72a2896750652430b6c9b18",
+    "url": "https://github.com/FrigadeHQ/yogurt/releases/download/v0.3.112/Yogurt-windows-x64.exe#/dl.7z",
+    "hash": "cf16d56ee16c076a1e7e0d959b6b710f55ddafe543f42b368514026f6ab0f27d",
     "depends": "7zip",
     "pre_install": [
         "$payload = Join-Path $dir '$PLUGINSDIR\\app-64.7z'",

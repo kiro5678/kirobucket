@@ -1,10 +1,10 @@
 {
-    "version": "0.0.43-20664",
+    "version": "0.0.44-20691",
     "description": "Open-source PlayStation 3 emulator and debugger.",
     "homepage": "https://rpcs3.net/",
     "license": "GPL-2.0-only",
-    "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-6ecaa5607ad51159291a82ba78d54fae2fcb8f35/rpcs3-v0.0.43-20664-6ecaa560_win64_msvc.7z",
-    "hash": "70318c92f18bc2ee4cd171f63dd801cbf744ba8186ae8071bb9e93d751991334",
+    "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-ee50b804ac62483b452daa1e6df80ffed1e72c99/rpcs3-v0.0.44-20691-ee50b804_win64_msvc.7z",
+    "hash": "2d2acbe0f96e65a8da835f3a5803a1a1ee6f234fea80b64c59de1bf983e13153",
     "bin": "rpcs3.exe",
     "shortcuts": [
         [

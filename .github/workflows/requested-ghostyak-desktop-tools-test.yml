@@ -1,0 +1,240 @@
+name: Requested GhostYak and desktop tools Scoop tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/csv-search-engine.json"
+      - "bucket/folder-history.json"
+      - "bucket/ghostyak-boxes.json"
+      - "bucket/ghostyak-notes.json"
+      - "bucket/ghostyak-slides.json"
+      - "bucket/ExplorerPatcher-np.json"
+      - "bucket/8gadgetpack-np.json"
+      - ".github/workflows/requested-ghostyak-desktop-tools-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-portable-apps:
+    name: Checkver, extract, install, and verify portable apps
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-ghostyak-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop --version
+
+      - name: Validate manifest metadata and run checkver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'csv-search-engine',
+            'folder-history',
+            'ghostyak-boxes',
+            'ghostyak-notes',
+            'ghostyak-slides',
+            'ExplorerPatcher-np',
+            '8gadgetpack-np'
+          )
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Manifest file is missing: $path"
+            }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            foreach ($field in @('version','description','homepage','license')) {
+              if ([string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
+                throw "$name is missing required field '$field'."
+              }
+            }
+            $hashes = @()
+            if ($manifest.hash) { $hashes += [string]$manifest.hash }
+            if ($manifest.architecture) {
+              foreach ($arch in $manifest.architecture.PSObject.Properties) {
+                if ($arch.Value.hash) { $hashes += [string]$arch.Value.hash }
+              }
+            }
+            if (-not $hashes -or @($hashes | Where-Object { $_ -notmatch '^[0-9a-fA-F]{64}$' }).Count -gt 0) {
+              throw "$name must declare valid SHA-256 hashes for every download architecture."
+            }
+            Write-Host "Running Scoop checkver for $name"
+            & $checkver -App $path -ForceUpdate -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install portable manifests through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'csv-search-engine',
+            'folder-history',
+            'ghostyak-boxes',
+            'ghostyak-notes',
+            'ghostyak-slides'
+          )
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name using Scoop"
+            scoop install $path
+            if (-not $?) {
+              throw "Scoop installation or extraction failed for $name."
+            }
+          }
+
+      - name: Verify extracted executable and Start Menu shortcut for every app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='csv-search-engine'; Exe='csv-search-engine-0.1.10-portable.exe'; Shortcut='CSV Search Engine' },
+            @{ Name='folder-history'; Exe='folder-history.exe'; Shortcut='Folder History' },
+            @{ Name='ghostyak-boxes'; Exe='GhostyakBoxes.exe'; Shortcut='Ghostyak Boxes' },
+            @{ Name='ghostyak-notes'; Exe='ghostyak-notes.exe'; Shortcut='Ghostyak Notes' },
+            @{ Name='ghostyak-slides'; Exe='ghostyak-slides.exe'; Shortcut='GhostYak Slides' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory is missing for $($check.Name): $appDir"
+            }
+            $exe = Get-ChildItem -LiteralPath $appDir -Filter $check.Exe -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $exe) {
+              $listing = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 35 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): executable '$($check.Exe)' was not found after extraction. Files: $listing"
+            }
+            $shortcut = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcut) {
+              throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+            }
+            Write-Host "PASS: $($check.Name) executable and shortcut verified."
+          }
+
+      - name: Uninstall portable test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { exit 0 }
+          foreach ($name in @('csv-search-engine','folder-history','ghostyak-boxes','ghostyak-notes','ghostyak-slides')) {
+            $appPath = Join-Path $env:SCOOP "apps\$name"
+            if (Test-Path -LiteralPath $appPath -PathType Container) {
+              scoop uninstall $name
+              if (-not $?) { throw "Scoop uninstall failed for $name." }
+            }
+          }
+
+  validate-nonportable-packages:
+    name: Checkver and verify nonportable installers without running them
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-nonportable-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop config gh_token $env:GITHUB_TOKEN
+
+      - name: Check versions and validate installer payloads
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            choco install 7zip.install --yes --no-progress
+            if (-not $?) { throw 'Could not install 7-Zip.' }
+          }
+          $targets = @(
+            @{
+              Name = 'ExplorerPatcher-np'
+              Path = 'bucket\ExplorerPatcher-np.json'
+              Url = 'https://github.com/valinet/ExplorerPatcher/releases/download/26100.9711.71.3/ep_setup.exe'
+              Hash = '25de01dfb87fb98f7b41ed64e079db9d5e827f57032a307375182bbc5c6e03cc'
+              Type = 'PE'
+            },
+            @{
+              Name = '8gadgetpack-np'
+              Path = 'bucket\8gadgetpack-np.json'
+              Url = 'https://gadgetpack.net/dl_430/GadgetPackSetup.msi'
+              Hash = '1dfa7b1c295a6981a56d45c7d2d986933f9fbcb456644973d1d12e4edde0d3a7'
+              Type = 'MSI'
+            }
+          )
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $work = Join-Path $env:RUNNER_TEMP 'kirobucket-nonportable-package-check'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          foreach ($target in $targets) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE $target.Path
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            & $checkver -App $manifestPath -ForceUpdate -ThrowError
+            if (-not $?) { throw "checkver failed for $($target.Name)." }
+            $file = Join-Path $work ([IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath))
+            Invoke-WebRequest -Uri $target.Url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
+            $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $target.Hash) {
+              throw "$($target.Name) SHA-256 mismatch. Expected $($target.Hash), got $actual."
+            }
+            $list = & $sevenZip l -slt $file 2>&1
+            if (-not $?) { throw "7-Zip could not inspect $($target.Name)." }
+            if ($target.Type -eq 'MSI') {
+              $bytes = [IO.File]::ReadAllBytes($file)
+              $signature = (($bytes[0..7] | ForEach-Object { $_.ToString('X2') }) -join '')
+              if ($signature -ne 'D0CF11E0A1B11AE1') { throw "GadgetPack payload is not an MSI/OLE installer. Header: $signature" }
+            } elseif ($target.Type -eq 'PE') {
+              $stream = [IO.File]::OpenRead($file)
+              try {
+                $header = [byte[]]::new(2)
+                if ($stream.Read($header,0,2) -ne 2 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) {
+                  throw 'ExplorerPatcher package is not a Windows PE executable.'
+                }
+              } finally { $stream.Dispose() }
+            }
+            Write-Host "PASS: $($target.Name) $($target.Type) package and SHA-256 verified. Installer was not executed."
+          }
+          @(
+            '## Nonportable installer verification'
+            ''
+            '- ExplorerPatcher: current official PE installer and SHA-256 verified.'
+            '- GadgetPack: current official MSI package and SHA-256 verified.'
+            '- Installers were not executed because both modify Windows shell/system components.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

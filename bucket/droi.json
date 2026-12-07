@@ -1,10 +1,10 @@
 {
-    "version": "1.99.4",
+    "version": "1.99.12",
     "description": "Native desktop client for Factory Droid coding-agent sessions.",
     "homepage": "https://github.com/kkkk2323/droi",
     "license": "MIT",
-    "url": "https://github.com/kkkk2323/droi/releases/download/v1.99.4/droi-1.99.4-windows-amd64.tar.gz",
-    "hash": "078d49b12b1fd90288b4d0453123b42ef5596fd8e8dcc12396d91d9dbcade110",
+    "url": "https://github.com/kkkk2323/droi/releases/download/v1.99.12/droi-1.99.12-windows-amd64.tar.gz",
+    "hash": "a9ab7844db65d6be97242f9e3ac9d5bbd26ad1b9ac13c85ec22cba28991b8596",
     "bin": "Droi.exe",
     "shortcuts": [
         [

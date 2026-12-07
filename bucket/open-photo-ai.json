@@ -1,16 +1,16 @@
 {
-    "version": "26.11.0",
+    "version": "26.12.1",
     "description": "An open source alternative to the popular photo AI editor.",
     "homepage": "https://github.com/vegidio/open-photo-ai",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/vegidio/open-photo-ai/releases/download/26.11.0/opai-gui_windows_x64.zip",
-            "hash": "dfe89e00fc5e04f7becf424bbe70e0b91839e973b17b3a7a265a0aff61f78f5b"
+            "url": "https://github.com/vegidio/open-photo-ai/releases/download/26.12.1/opai-gui_windows_x64.zip",
+            "hash": "ad550457f2b5ffa95cb86917443b863a0756da59eb8d8f387852fca5c264f9e1"
         },
         "arm64": {
-            "url": "https://github.com/vegidio/open-photo-ai/releases/download/26.11.0/opai-gui_windows_arm64.zip",
-            "hash": "d94c5d2b27f8bede1bc436ef31cc24a2d0ed7a51d149bf98e330c1ba084e9c04"
+            "url": "https://github.com/vegidio/open-photo-ai/releases/download/26.12.1/opai-gui_windows_arm64.zip",
+            "hash": "d9483f57674624f36e685583bf597952400bd9f9ee4e10d032aebdb153698d19"
         }
     },
     "bin": "OpenPhotoAI.exe",

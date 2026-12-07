@@ -1,0 +1,68 @@
+{
+    "version": "0.9.1",
+    "description": "Screenshot, annotation, OCR, sticker, and screen recording tool for Windows.",
+    "homepage": "https://github.com/jasperdevs/odd-snap",
+    "license": "GPL-3.0-or-later",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/jasperdevs/odd-snap/releases/download/v0.9.1/App-OddSnap-Portable-x64.zip",
+            "hash": "5acb7c50acfd02152f44378d744db1b927191c8940f06ede98427b60467a5410"
+        },
+        "32bit": {
+            "url": "https://github.com/jasperdevs/odd-snap/releases/download/v0.9.1/App-OddSnap-Portable-x86.zip",
+            "hash": "5dfbda119dadf1b7e509d888b7338b1c7e6e5b2daa299bda0628e53287a8322e"
+        },
+        "arm64": {
+            "url": "https://github.com/jasperdevs/odd-snap/releases/download/v0.9.1/App-OddSnap-Portable-arm64.zip",
+            "hash": "2e7829331d98d6780bb02271f9a7e44b6e2a2109d59dfcb382c7f99787dbc1c7"
+        }
+    },
+    "bin": "current/OddSnap.exe",
+    "shortcuts": [
+        [
+            "current/OddSnap.exe",
+            "OddSnap"
+        ]
+    ],
+    "persist": [
+        "OddSnap",
+        "Screenshots"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/jasperdevs/odd-snap/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/jasperdevs/odd-snap/releases/download/v$version/App-OddSnap-Portable-x64.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/jasperdevs/odd-snap/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'App-OddSnap-Portable-x64.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            },
+            "32bit": {
+                "url": "https://github.com/jasperdevs/odd-snap/releases/download/v$version/App-OddSnap-Portable-x86.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/jasperdevs/odd-snap/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'App-OddSnap-Portable-x86.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            },
+            "arm64": {
+                "url": "https://github.com/jasperdevs/odd-snap/releases/download/v$version/App-OddSnap-Portable-arm64.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/jasperdevs/odd-snap/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'App-OddSnap-Portable-arm64.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            }
+        }
+    },
+    "notes": "Uses the publisher's self-contained Velopack portable ZIP. The OddSnap and Screenshots folders are persisted so settings, history, runtimes, and saved captures survive Scoop upgrades."
+}

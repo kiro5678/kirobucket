@@ -1,10 +1,10 @@
 {
-    "version": "0.2.37",
+    "version": "0.3.0",
     "description": "Native AI coding-agent workspace for managing multiple agent sessions, Git changes, terminals, sub-agents, and remote control.",
     "homepage": "https://github.com/miniers/MCode",
     "license": "Apache-2.0",
-    "url": "https://github.com/miniers/MCode/releases/download/v0.2.37/mcode-0.2.37-windows-amd64.tar.gz",
-    "hash": "1da4e92f622243fba92c03949a36199dd04ee4fa61a002639389d9ffb5cdc9b2",
+    "url": "https://github.com/miniers/MCode/releases/download/v0.3.0/mcode-0.3.0-windows-amd64.tar.gz",
+    "hash": "967b0b0c17b3c697ef9fb3fbe22f8960aaa904e6d77849362136964e5aa368a5",
     "bin": "MCode.exe",
     "shortcuts": [
         [

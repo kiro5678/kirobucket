@@ -8,7 +8,9 @@ on:
       - "README.md"
       - "scripts/*.ps1"
       - "scripts/**/*.ps1"
+      - ".github/scripts/**/*.ps1"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/pull_request.yml"
       - "docs/**"
   workflow_dispatch:
 
@@ -107,6 +109,28 @@ jobs:
         with:
           modules-to-cache: BuildHelpers, Pester
           shell: ${{ matrix.shell }}
+      - name: Diagnose Windows PowerShell syntax errors
+        if: matrix.shell == 'powershell'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(
+            (Join-Path $env:GITHUB_WORKSPACE 'my_bucket\.github\scripts\checkver-diagnostics.ps1'),
+            (Join-Path $env:GITHUB_WORKSPACE 'my_bucket\.github\scripts\repair-excavator-73.ps1')
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+            $parseErrors = $null
+            $tokens = [System.Management.Automation.PSParser]::Tokenize((Get-Content -LiteralPath $file), [ref]$parseErrors)
+            if ($parseErrors.Count -gt 0) {
+              Write-Host "::group::Windows PowerShell parser errors: $file"
+              foreach ($parseError in $parseErrors) {
+                Write-Host ($parseError | Format-List * | Out-String)
+              }
+              Write-Host '::endgroup::'
+            } else {
+              Write-Host "PASS: Windows PowerShell parser accepted $file"
+            }
+          }
       - name: Run tests
         run: |
           $env:SCOOP_HOME="$(Convert-Path '.\scoop_core')"

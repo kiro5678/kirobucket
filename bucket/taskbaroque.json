@@ -1,0 +1,52 @@
+{
+    "##": "Installer Type: Inno Setup app-payload extraction",
+    "version": "0.2.0.8",
+    "description": "Lightweight, customizable Windows 11 taskbar with a notch, widgets, themes, and animated pets.",
+    "homepage": "https://github.com/ahmetcdincer/taskbaroque",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/ahmetcdincer/taskbaroque/releases/download/v0.2.0.8/Taskbaroque-Setup-0.2.0.8.exe",
+            "hash": "95d9d1805cfffcf3f84f9af4715748fcf7d21642616610b173366fde2ddb1256"
+        }
+    },
+    "innosetup": true,
+    "bin": "taskbaroque.exe",
+    "shortcuts": [
+        [
+            "taskbaroque.exe",
+            "Taskbaroque"
+        ]
+    ],
+    "pre_uninstall": [
+        "$exe = Join-Path $dir 'taskbaroque.exe'",
+        "if (Test-Path -LiteralPath $exe -PathType Leaf) {",
+        "    $restore = Start-Process -FilePath $exe -ArgumentList '--restore' -Wait -PassThru -WindowStyle Hidden",
+        "    if ($restore.ExitCode -ne 0) { throw \"Taskbaroque --restore exited with code $($restore.ExitCode).\" }",
+        "    $running = @(Get-Process -Name 'taskbaroque' -ErrorAction SilentlyContinue)",
+        "    if ($running.Count -gt 0) {",
+        "        $running | Stop-Process -Force -ErrorAction Stop",
+        "        Start-Sleep -Milliseconds 500",
+        "    }",
+        "    if (Get-Process -Name 'taskbaroque' -ErrorAction SilentlyContinue) { throw 'Taskbaroque is still running; Scoop stopped before removing its files.' }",
+        "}"
+    ],
+    "checkver": {
+        "github": "https://github.com/ahmetcdincer/taskbaroque"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/ahmetcdincer/taskbaroque/releases/download/v$version/Taskbaroque-Setup-$version.exe",
+                "hash": {
+                    "url": "https://api.github.com/repos/ahmetcdincer/taskbaroque/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+                }
+            }
+        }
+    },
+    "notes": [
+        "Requires Windows 11 x64.",
+        "After updating, launch Taskbaroque once to refresh integration paths. Before uninstalling, run taskbaroque.exe --unregister to remove Claude Code hooks and the optional startup entry."
+    ]
+}

@@ -1,4 +1,4 @@
-name: MuMuPlayer Scoop Versioned Payload Regression
+name: MuMuPlayer Scoop Manifest Regression
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  validate-and-upgrade-simulation:
+  validate-and-test-manifest:
     runs-on: windows-latest
     timeout-minutes: 20
 
@@ -86,62 +86,39 @@ jobs:
             throw 'The MuMuPlayer post_uninstall PowerShell script has syntax errors.'
           }
 
-          foreach ($requiredText in @(
-            'Find-MuMuPreviousVersionInstallRoot',
-            '$requestedInstallFull',
-            'Move-MuMuInstallRootToVersion',
-            'Move-MuMuPersistDataIntoVersion',
-            'Restore-MuMuPersistDataToStore',
-            'Restore-MuMuCurrentVersionJunction',
-            'Update-MuMuUninstallRegistration',
-            'Restore-MuMuRegistrySnapshot',
-            'Backup-MuMuFile',
-            'install_prepare',
-            '80002',
-            'Wait-ForMuMuInstallStability',
-            'cache_path',
-            'mumuplayer-installer-'
-          )) {
-            if (-not $scriptText.Contains($requiredText)) {
-              throw "The pre_install script is missing required handling: $requiredText"
-            }
+          $mainExeMatch = [regex]::Match(
+            $scriptText,
+            '\$mainExe\s*=\s*Join-Path\s+\$dir\s+"(?<path>[^"]+)"'
+          )
+          if (-not $mainExeMatch.Success) {
+            throw 'The pre_install script must identify the executable created by the installer.'
           }
 
-          if ($scriptText -notmatch '\$installRoot\s*=\s*\[IO\.Path\]::GetFullPath\(\$dir\)') {
-            throw 'The MuMuPlayer payload must use Scoop $dir, which is the real version directory during pre_install.'
+          $installerTarget = $mainExeMatch.Groups['path'].Value.Replace('\\', '\').Replace('/', '\')
+          $shortcutTarget = ([string]$manifest.shortcuts[0][0]).Replace('\\', '\').Replace('/', '\')
+          if ([string]::IsNullOrWhiteSpace($shortcutTarget) -or $shortcutTarget -ine $installerTarget) {
+            throw "The shortcut target '$shortcutTarget' must match the executable created by pre_install ('$installerTarget')."
           }
-          if ($scriptText -notmatch '\$currentAlias\s*=\s*Join-Path\s+\$scoopAppRoot\s+''current''') {
-            throw 'The rollback helper must resolve the Scoop current alias.'
-          }
-          if ($scriptText -match 'function New-MuMuCurrentVersionJunction') {
-            throw 'The manifest must not create or own Scoop current during pre_install.'
-          }
-          if ($scriptText -match '\$installRoot\s*=\s*Join-Path\s+\$persistRoot') {
-            throw 'The MuMuPlayer program payload must not be installed under persist.'
-          }
-          $installTarget = "('/D=' + " + '$installRoot' + ")"
-          if (-not $scriptText.Contains($installTarget)) {
-            throw 'The NSIS /D target must be Scoop $dir and remain the final unquoted argument.'
-          }
-          if (-not $scriptText.Contains('Move-MuMuPersistDataIntoVersion')) {
-            throw 'Existing persist data must be made available under the version directory before installer execution.'
-          }
-          if ($manifest.shortcuts[0][0] -ne 'MuMuPlayer.cmd') {
-            throw 'The Start Menu shortcut must use the launcher stored in the version directory.'
+
+          foreach ($requiredText in @(
+            'cache_path',
+            'install_prepare',
+            'commit',
+            'Start-Process',
+            'Test-Path $mainExe',
+            'finally {',
+            'Remove-Item -LiteralPath $stagingDir'
+          )) {
+            if (-not $scriptText.Contains($requiredText)) {
+              throw "The pre_install script is missing expected installer handling: $requiredText"
+            }
           }
 
           & $checkver -App 'mumuplayer' -Dir (Join-Path $env:GITHUB_WORKSPACE 'bucket') -ThrowError
           if (-not $?) { throw 'Official Scoop checkver returned an unsuccessful result.' }
 
-      - name: Run migration, rollback, next-update and uninstall regression
+      - name: Run MuMuPlayer manifest regression checks
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           & (Join-Path $env:GITHUB_WORKSPACE 'tests\mumuplayer-stable-root.Tests.ps1')
-
-      - name: Cleanup mock test roots
-        if: always()
-        shell: pwsh
-        run: |
-          Get-ChildItem -LiteralPath $env:RUNNER_TEMP -Directory -Filter 'mumu-versioned-*' -ErrorAction SilentlyContinue |
-            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }

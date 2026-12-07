@@ -1,12 +1,12 @@
 {
-    "version": "1.3.0",
+    "version": "1.4.2",
     "description": "Local speech transcription and subtitle translation with bundled Whisper and FFmpeg engines.",
     "homepage": "https://sablate.com/",
     "license": "Proprietary",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/furkanbagci34/sablate-releases/releases/download/v1.3.0/Sablate-Setup-1.3.0.exe#/dl.7z",
-            "hash": "83a55912e817a40d37f21a5be6c385e60636fc908421bbb0097101e25498f63e"
+            "url": "https://github.com/furkanbagci34/sablate-releases/releases/download/v1.4.2/Sablate-Setup-1.4.2.exe#/dl.7z",
+            "hash": "c4630065f6feabe680c056e6230aa1fc2ca81ec2ee70e739d59841497988169c"
         }
     },
     "pre_install": "Expand-7zipArchive \"$dir\\`$PLUGINSDIR\\app-64.7z\" \"$dir\"",

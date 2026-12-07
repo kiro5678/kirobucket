@@ -1,10 +1,10 @@
 {
-    "version": "0.9.0",
+    "version": "0.10.0",
     "description": "Native desktop database client for SQL databases, Redis and local files.",
     "homepage": "https://github.com/saanuregh/dgopher",
     "license": "Apache-2.0",
-    "url": "https://github.com/saanuregh/dgopher/releases/download/v0.9.0/dgopher-0.9.0-windows-amd64.tar.gz",
-    "hash": "12c16984edc41b4357bcf9089126ee5e7ed3b1d1fa2a4b7a1b05941d84fe78a7",
+    "url": "https://github.com/saanuregh/dgopher/releases/download/v0.10.0/dgopher-0.10.0-windows-amd64.tar.gz",
+    "hash": "bca580964907c7b6579154be055e7f3891aecfac8408fe2dfb589a8b6c887706",
     "bin": "DGopher.exe",
     "shortcuts": [
         [

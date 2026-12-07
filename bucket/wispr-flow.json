@@ -1,0 +1,31 @@
+{
+    "version": "1.6.1710",
+    "description": "AI voice-to-text dictation and notetaking app for Windows.",
+    "homepage": "https://wisprflow.ai",
+    "license": "Proprietary",
+    "url": "https://dl.wisprflow.com/wispr-flow/win32/x64/Wispr%20Flow%20Setup-v1.6.1710.exe",
+    "hash": "2e9d8cce4bc10b1e740fc72f8a80e75a1fef07df4cb495a31593c9d3c50dc1e3",
+    "installer": {
+        "args": "--silent"
+    },
+    "uninstaller": {
+        "script": "$updateExe = Join-Path $env:LOCALAPPDATA 'WisprFlow\\Update.exe'; if (Test-Path -LiteralPath $updateExe) { & $updateExe --uninstall }"
+    },
+    "checkver": {
+        "url": "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/w/WisprFlow/WisprFlow",
+        "script": [
+            "$versions = @(ConvertFrom-Json -InputObject $page | Where-Object { $_.type -eq 'dir' -and $_.name -match '^\\d+(?:\\.\\d+)+$' } | ForEach-Object { [version]$_.name })",
+            "if ($versions.Count -eq 0) { throw 'No Wispr Flow versions were found in the WinGet manifests.' }",
+            "($versions | Sort-Object -Descending | Select-Object -First 1).ToString()"
+        ],
+        "regex": "(?<version>\\d+\\.\\d+\\.\\d+)"
+    },
+    "autoupdate": {
+        "url": "https://dl.wisprflow.com/wispr-flow/win32/x64/Wispr%20Flow%20Setup-v$version.exe",
+        "hash": {
+            "url": "https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/w/WisprFlow/WisprFlow/$version/WisprFlow.WisprFlow.installer.yaml",
+            "regex": "InstallerSha256:\\s*([A-Fa-f0-9]{64})"
+        }
+    },
+    "notes": "Installs per-user under %LOCALAPPDATA%\\WisprFlow; it is not portable."
+}

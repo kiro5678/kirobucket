@@ -1,0 +1,159 @@
+name: Test Munder Difflin and Tactwell Scoop installs
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "bucket/munder-difflin.json"
+      - "bucket/tactwell.json"
+      - ".github/workflows/test-munder-tactwell-scoop-install.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  munder-difflin:
+    name: Munder Difflin NSIS extraction and Scoop lifecycle
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop and test Munder Difflin
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          $bucketDir = Join-Path $scoopRoot 'buckets\munder-difflin-test\bucket'
+          New-Item -ItemType Directory -Path $bucketDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\munder-difflin.json') -Destination (Join-Path $bucketDir 'munder-difflin.json') -Force
+
+          scoop install munder-difflin-test/munder-difflin
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation of Munder Difflin failed.' }
+
+          $appDir = Join-Path $scoopRoot 'apps\munder-difflin\current'
+          $required = @(
+            'Munder Difflin.exe',
+            'resources\app.asar',
+            'resources\app.asar.unpacked\node_modules\node-pty\build\Release\pty.node',
+            'resources\app.asar.unpacked\node_modules\better-sqlite3\build\Release\better_sqlite3.node',
+            'Munder-Difflin.cmd'
+          )
+          foreach ($relative in $required) {
+            $path = Join-Path $appDir $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Installed Munder Difflin payload is missing: $relative" }
+          }
+
+          $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\Munder Difflin.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw 'Munder Difflin Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutPath)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath((Join-Path $appDir 'Munder-Difflin.cmd'))) {
+            throw "Munder Difflin shortcut points to an unexpected target: $($shortcut.TargetPath)"
+          }
+
+          $shim = Join-Path $scoopRoot 'shims\munder-difflin.cmd'
+          if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw 'Munder Difflin command shim was not created.' }
+
+          $checkver = Join-Path $scoopRoot 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver.ps1 was not found: $checkver" }
+          & $checkver 'munder-difflin' $bucketDir -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed for Munder Difflin.' }
+
+          scoop uninstall munder-difflin
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall of Munder Difflin failed.' }
+          if (Test-Path -LiteralPath (Join-Path $scoopRoot 'apps\munder-difflin')) { throw 'Munder Difflin app directory remained after uninstall.' }
+          if (Test-Path -LiteralPath $shortcutPath) { throw 'Munder Difflin Start Menu shortcut remained after uninstall.' }
+          if (Test-Path -LiteralPath $shim) { throw 'Munder Difflin command shim remained after uninstall.' }
+
+          Write-Host 'Munder Difflin Scoop install, nested NSIS payload extraction, required files, shortcut, shim, Checkver, and uninstall passed.'
+
+  tactwell:
+    name: Tactwell silent setup and Scoop lifecycle
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop and test Tactwell
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          $bucketDir = Join-Path $scoopRoot 'buckets\tactwell-test\bucket'
+          New-Item -ItemType Directory -Path $bucketDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\tactwell.json') -Destination (Join-Path $bucketDir 'tactwell.json') -Force
+
+          $installOutput = @(scoop install tactwell-test/tactwell 2>&1)
+          $installExit = $LASTEXITCODE
+          $installOutput | ForEach-Object { Write-Host $_ }
+          if ($installExit -ne 0) { throw "Scoop installation of Tactwell failed with exit code $installExit." }
+          if (($installOutput -join [Environment]::NewLine) -notmatch 'Silent setup: skipped optional Ollama installation and model downloads') {
+            throw 'Tactwell did not enter the silent optional-component skip branch.'
+          }
+
+          $appDir = Join-Path $scoopRoot 'apps\tactwell\current'
+          $persistDir = Join-Path $scoopRoot 'persist\tactwell'
+          $required = @(
+            'installer\install.ps1',
+            'installer\scoop-install.ps1',
+            'installer\terms-accepted.txt',
+            'runtime\python\python.exe',
+            '.env.example'
+          )
+          foreach ($relative in $required) {
+            $path = Join-Path $appDir $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Installed Tactwell payload is missing: $relative" }
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $appDir '.env'))) { throw 'Tactwell .env file was not created.' }
+
+          $releaseManifest = Join-Path $appDir 'MANIFEST.sha256'
+          $manifestLine = Get-Content -LiteralPath $releaseManifest | Where-Object {
+            $_.EndsWith('  installer/install.ps1', [StringComparison]::OrdinalIgnoreCase) -or
+            $_.EndsWith('  installer\install.ps1', [StringComparison]::OrdinalIgnoreCase)
+          } | Select-Object -First 1
+          if (-not $manifestLine) { throw 'Tactwell release manifest does not list the original installer script.' }
+          $expectedHash = $manifestLine.Substring(0, 64).ToLowerInvariant()
+          $actualHash = (Get-FileHash -LiteralPath (Join-Path $appDir 'installer\install.ps1') -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw 'Scoop setup changed the original Tactwell installer, invalidating the upstream release integrity check.' }
+
+          $programs = [Environment]::GetFolderPath('Programs')
+          $shortcutPath = Join-Path $programs 'Tactwell.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw 'Tactwell Start Menu shortcut was not created by its setup script.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutPath)
+          if ($shortcut.Arguments -notmatch '(?i)apps\\tactwell\\.*installer\\launch\.ps1') {
+            throw "Tactwell shortcut does not target the Scoop-managed launch script: $($shortcut.Arguments)"
+          }
+
+          $markerDir = Join-Path $persistDir 'config'
+          New-Item -ItemType Directory -Path $markerDir -Force | Out-Null
+          $marker = Join-Path $markerDir 'silent-install-persist-test.txt'
+          Set-Content -LiteralPath $marker -Value 'tactwell-persist-ok' -Encoding ASCII
+
+          $checkver = Join-Path $scoopRoot 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver.ps1 was not found: $checkver" }
+          & $checkver 'tactwell' $bucketDir -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed for Tactwell.' }
+
+          scoop uninstall tactwell
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall of Tactwell failed.' }
+          if (Test-Path -LiteralPath $shortcutPath) { throw 'Tactwell Start Menu shortcut remained after uninstall.' }
+          if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne 'tactwell-persist-ok') {
+            throw 'Tactwell uninstall removed or modified the marker in Scoop persist.'
+          }
+
+          Write-Host 'Tactwell non-interactive setup, explicit terms marker, skipped optional Ollama, original installer hash, Start Menu shortcut, Checkver, and persist/uninstall tests passed.'

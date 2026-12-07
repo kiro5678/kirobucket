@@ -1,10 +1,10 @@
 {
-    "version": "0.4.8",
+    "version": "0.6.6",
     "description": "Native screenshot, annotation, image pinning, screen recording, and offline OCR tool.",
     "homepage": "https://github.com/wildalley/framely",
     "license": "MIT",
-    "url": "https://github.com/wildalley/framely/releases/download/v0.4.8/framely-0.4.8-windows-amd64-portable.zip",
-    "hash": "0de24232fda9fae6ebbfa0634bcb116fc2e923244847b1b64dc567899fc82979",
+    "url": "https://github.com/wildalley/framely/releases/download/v0.6.6/framely-0.6.6-windows-amd64-portable.zip",
+    "hash": "0ede6dfedf6d68fe406695e02e22828346559c0c86f03f1a857ba1dff0bc73fd",
     "bin": "Framely.exe",
     "shortcuts": [
         [

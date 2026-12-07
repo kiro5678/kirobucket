@@ -1,10 +1,10 @@
 {
-    "version": "1.0.3",
+    "version": "1.1.1",
     "description": "Multi-connection download manager for Windows with video downloads, torrents, browser extensions, and download queues.",
     "homepage": "https://github.com/Multron-Community/Multron-Download-Manager",
     "license": "Unknown",
-    "url": "https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.0.3/Multron-Download-Manager-1.0.3-x64-portable.zip",
-    "hash": "21615435573cdd81005349a68f92e7df6c8f01a01ff82147d16c87d086a6ebf6",
+    "url": "https://github.com/Multron-Community/Multron-Download-Manager/releases/download/v1.1.1/Multron-Download-Manager-1.1.1-x64-portable.zip",
+    "hash": "32c3c65c6dff7e1fde70f1e6f2eb66357d72b654d6db32066861802c944faf33",
     "extract_dir": "Multron-Download-Manager",
     "persist": "data",
     "bin": "multron-download-manager.exe",

@@ -1,9 +1,9 @@
 {
-    "version": "0.1.0",
+    "version": "0.1.2",
     "description": "Native Windows game launcher that finds installed games, displays Steam artwork and starts games.",
     "homepage": "https://github.com/yaffalhakim1/nova",
-    "url": "https://github.com/kiro5678/kirobucket/releases/download/awesome-mygo-games/nova-0.1.0-x64.zip",
-    "hash": "c43f74e8284d3e5b7507af73cff6e75165455ffa53a32d18a0446248273ff0f6",
+    "url": "https://github.com/kiro5678/kirobucket/releases/download/awesome-mygo-games/nova-0.1.2-x64.zip",
+    "hash": "e341d4b8fc1b910dc985c59d0c1403ec45a934f9807992f17ee032e6b9a3a2ff",
     "shortcuts": [
         [
             "Nova.exe",

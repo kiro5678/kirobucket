@@ -2,7 +2,7 @@ name: Pull Requests
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize, reopened]
   issue_comment:
     types: [created]
 
@@ -20,3 +20,558 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run Pull Request Handler
         uses: ScoopInstaller/GithubActions@5bceeda181721d9d10a18fdcc3ddca6f33467ae6 # v3.0.0
+
+  detect-requested-manifests:
+    name: Detect requested manifest changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      run_tests: ${{ steps.filter.outputs.run_tests }}
+      run_requested_apps: ${{ steps.filter.outputs.run_requested_apps }}
+      run_requested_misc: ${{ steps.filter.outputs.run_requested_misc }}
+    steps:
+      - name: Check changed files
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          changed_files="$(gh api "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename')"
+          printf 'Changed paths from GitHub:\\n%s\\n' "$changed_files"
+          candidates=(
+            "bucket/luma-circle.json"
+            "bucket/cometsnap.json"
+            "bucket/shelf.json"
+            "bucket/autumndeck.json"
+            "bucket/plugged.json"
+            "bucket/notpad.json"
+            "bucket/opentodo.json"
+            "bucket/easy-notch.json"
+            "bucket/prism-monitor.json"
+            "bucket/orbit-file-manager.json"
+            "bucket/still-clock.json"
+            "bucket/screenplus-github.json"
+            "bucket/screenplus-gitlab.json"
+          )
+          run_tests=false
+          for candidate in "${candidates[@]}"; do
+            if grep -Fxq "$candidate" <<< "$changed_files"; then
+              run_tests=true
+              break
+            fi
+          done
+          echo "run_tests=$run_tests" >> "$GITHUB_OUTPUT"
+
+          requested_apps=false
+          for candidate in \
+            "bucket/instafast-plus.json" \
+            "bucket/shadetube.json" \
+            "bucket/xenon.json"; do
+            if grep -Fxq "$candidate" <<< "$changed_files"; then
+              requested_apps=true
+              break
+            fi
+          done
+          echo "run_requested_apps=$requested_apps" >> "$GITHUB_OUTPUT"
+
+          requested_misc=false
+          for candidate in \
+            "bucket/rust-blender-mcp.json" \
+            "bucket/stickie.json" \
+            "bucket/tactwell.json" \
+            "bucket/flow-network-monitor.json" \
+            "bucket/duoaudio.json" \
+            "bucket/kinetik.json"; do
+            if grep -Fxq "$candidate" <<< "$changed_files"; then
+              requested_misc=true
+              break
+            fi
+          done
+          echo "run_requested_misc=$requested_misc" >> "$GITHUB_OUTPUT"
+
+  requested-manifest-install-tests:
+    name: Check checkver, portable setup and MSI extraction
+    needs: detect-requested-manifests
+    if: needs.detect-requested-manifests.outputs.run_tests == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+
+      - name: Validate declared SHA-256 hashes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+            $hashes = @()
+            if ($manifest.hash) { $hashes += [string]$manifest.hash }
+            if ($manifest.architecture) {
+              foreach ($architecture in $manifest.architecture.Values) {
+                if ($architecture.hash) { $hashes += [string]$architecture.hash }
+              }
+            }
+            if (-not $hashes -or @($hashes | Where-Object { $_ -notmatch '^[a-fA-F0-9]{64}$' }).Count -gt 0) {
+              throw "Manifest $name must declare valid 64-character SHA-256 hashes."
+            }
+            Write-Host "PASS: $name declares SHA-256 hash(es): $($hashes -join ', ')"
+          }
+          Write-Host 'The following Scoop install step verifies each downloaded release against these declared hashes; the test does not rewrite manifest hashes.'
+
+      - name: Validate checkver for each manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Checking $name"
+            & $checkver -App $manifest -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install manifests without launching applications
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from its manifest"
+            scoop install $manifest
+            if (-not $?) { throw "Scoop installation or extraction failed for $name." }
+          }
+
+      - name: Verify extracted executables, shortcuts and Cometsnap persistence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $applications = @(
+            @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
+            @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
+            @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
+            @{ Name = 'autumndeck'; Executable = 'AutumnDeck.exe'; Shortcut = 'AutumnDeck.lnk' },
+            @{ Name = 'plugged'; Executable = 'plugged.exe'; Shortcut = 'Plugged.lnk' },
+            @{ Name = 'notpad'; Executable = 'NotPad.exe'; Shortcut = 'NotPad.lnk' },
+            @{ Name = 'opentodo'; Executable = 'opentodo-windows-amd64.exe'; Shortcut = 'OpenTodo Server.lnk' },
+            @{ Name = 'easy-notch'; Executable = 'EasyNotch.exe'; Shortcut = 'Easy Notch.lnk' },
+            @{ Name = 'prism-monitor'; Executable = 'PrismMonitor.exe'; Shortcut = 'Prism Monitor.lnk' },
+            @{ Name = 'orbit-file-manager'; Executable = 'Orbit.exe'; Shortcut = 'Orbit File Manager.lnk' },
+            @{ Name = 'still-clock'; Executable = 'Still.exe'; Shortcut = 'Still.lnk' },
+            @{ Name = 'screenplus-github'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+.lnk'; Launcher = 'ScreenPlus-Scoop.cmd' },
+            @{ Name = 'screenplus-gitlab'; Executable = 'ScreenPlus.exe'; Shortcut = 'Screen+ (GitLab).lnk'; Launcher = 'ScreenPlus-Scoop.cmd' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+
+          foreach ($app in $applications) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop install directory is missing for $($app.Name): $prefix"
+            }
+            $executable = Get-ChildItem -LiteralPath $prefix -Filter $app.Executable -File -Recurse |
+              Select-Object -First 1
+            if (-not $executable) {
+              $inventory = Get-ChildItem -LiteralPath $prefix -File -Recurse |
+                Select-Object -ExpandProperty FullName
+              throw "Expected executable $($app.Executable) not found for $($app.Name). Files: $($inventory -join '; ')"
+            }
+            $relativeExecutable = [System.IO.Path]::GetRelativePath($prefix, $executable.FullName)
+            Write-Host "Executable path for $($app.Name): $relativeExecutable"
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
+              Select-Object -First 1
+            if (-not $shortcut) {
+              throw "Start Menu shortcut is missing for $($app.Name): $($app.Shortcut)"
+            }
+            if ($app.Launcher) {
+              $launcherPath = Join-Path $prefix $app.Launcher
+              if (-not (Test-Path -LiteralPath $launcherPath -PathType Leaf)) {
+                throw "ScreenPlus launcher is missing for $($app.Name): $launcherPath"
+              }
+              $persistData = Join-Path $env:SCOOP "persist\$($app.Name)\data"
+              if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+                throw "ScreenPlus persistent data directory is missing for $($app.Name): $persistData"
+              }
+              $launcherContent = Get-Content -LiteralPath $launcherPath -Raw
+              if ($launcherContent -notmatch [regex]::Escape($persistData)) {
+                throw "ScreenPlus launcher for $($app.Name) does not target its own persistent data folder."
+              }
+              $shortcutShell = New-Object -ComObject WScript.Shell
+              $shortcutTarget = $shortcutShell.CreateShortcut($shortcut.FullName).TargetPath
+              if ([System.IO.Path]::GetFileName($shortcutTarget) -ne $app.Launcher) {
+                throw "ScreenPlus shortcut for $($app.Name) does not launch its Scoop wrapper."
+              }
+            }
+            Write-Host "PASS: $($app.Name) -> $($executable.FullName)"
+          }
+
+          $cometPrefix = (& scoop prefix cometsnap | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix 'portable.txt'))) {
+            throw 'Cometsnap portable.txt marker was not created.'
+          }
+          $persistRoot = Join-Path $env:SCOOP 'persist\cometsnap'
+          foreach ($directory in @('CometsnapData', 'Captures')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix $directory))) {
+              throw "Cometsnap portable data link is missing: $directory"
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $persistRoot $directory))) {
+              throw "Cometsnap persistent directory is missing: $directory"
+            }
+          }
+
+          $autumnPrefix = (& scoop prefix autumndeck | Out-String).Trim()
+          $autumnPersist = Join-Path $env:SCOOP 'persist\autumndeck\Data'
+          if (-not (Test-Path -LiteralPath (Join-Path $autumnPrefix 'Data') -PathType Container) -or
+              -not (Test-Path -LiteralPath $autumnPersist -PathType Container)) {
+            throw 'AutumnDeck Data folder is not linked to Scoop persist.'
+          }
+          Write-Host 'PASS: AutumnDeck portable Data directory is persisted.'
+
+          $openTodoPrefix = (& scoop prefix opentodo | Out-String).Trim()
+          $openTodoLauncher = Join-Path $openTodoPrefix 'opentodo.cmd'
+          $openTodoPersist = Join-Path $env:SCOOP 'persist\opentodo\data'
+          if (-not (Test-Path -LiteralPath $openTodoLauncher -PathType Leaf)) {
+            throw "OpenTodo launcher was not generated: $openTodoLauncher"
+          }
+          $openTodoLauncherText = Get-Content -LiteralPath $openTodoLauncher -Raw
+          if ($openTodoLauncherText -notmatch 'cd /d "%~dp0"' -or
+              $openTodoLauncherText -notmatch 'opentodo-windows-amd64\.exe') {
+            throw 'OpenTodo launcher does not set its working directory and start the server binary.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $openTodoPrefix 'data') -PathType Container) -or
+              -not (Test-Path -LiteralPath $openTodoPersist -PathType Container)) {
+            throw 'OpenTodo data folder is not linked to Scoop persist.'
+          }
+          Write-Host 'PASS: OpenTodo starts from its app directory and persists its data.'
+
+          $configuredData = [Environment]::GetEnvironmentVariable('SCREENPLUS_DATA_DIR', 'User')
+          if ($configuredData -match '\\persist\\screenplus-(github|gitlab)\\data$') {
+            throw "ScreenPlus must not leave a user-wide SCREENPLUS_DATA_DIR value behind: $configuredData"
+          }
+          'All requested manifests installed and validated without starting the applications.' |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+
+  requested-app-manifest-tests:
+    name: Test InstaFast Plus, ShadeTube and Xenon
+    needs: detect-requested-manifests
+    if: needs.detect-requested-manifests.outputs.run_requested_apps == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-app-tests'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate JSON and checkver
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('instafast-plus', 'shadetube', 'xenon')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.architecture.'64bit'.url) {
+              throw "Required manifest fields are missing: $name"
+            }
+            Write-Host "checkver: $name"
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install portable ZIP manifests and verify extracted files and shortcuts
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(
+            @{ Name = 'instafast-plus'; Exe = 'instafast-plus.exe'; Shortcut = 'InstaFast Plus.lnk' },
+            @{ Name = 'shadetube'; Exe = 'ShadeTube.exe'; Shortcut = 'ShadeTube.lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($package in $packages) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$($package.Name).json"
+            Write-Host "Installing $($package.Name) from its manifest."
+            scoop install $manifest
+            if (-not $?) { throw "Scoop install/extraction failed for $($package.Name)." }
+            $prefix = (& scoop prefix $package.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $package.Exe) -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Expected executable missing for $($package.Name): $($package.Exe). Files: $($inventory -join '; ')"
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $package.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut missing for $($package.Name): $($package.Shortcut)" }
+            Write-Host "PASS: $($package.Exe) extracted under $prefix; shortcut: $($shortcut.FullName)"
+          }
+
+      - name: Verify Xenon setup signature and install under Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\xenon.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $url = $manifest.architecture.'64bit'.url
+          $installer = Join-Path $env:RUNNER_TEMP 'Xenon-Setup-x64.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $manifest.architecture.'64bit'.hash) {
+            throw "Xenon SHA-256 mismatch: expected $($manifest.architecture.'64bit'.hash), received $actual"
+          }
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          if ($signature.Status -ne 'Valid') { throw "Xenon Authenticode signature is not valid: $($signature.Status)" }
+          Write-Host 'PASS: Xenon release hash and Authenticode signature verified.'
+
+          scoop install $manifestPath
+          if (-not $?) { throw 'Scoop installation failed for Xenon.' }
+          $prefix = (& scoop prefix xenon | Out-String).Trim()
+          foreach ($relative in @('xenon-native.exe', 'uninstall.exe')) {
+            $path = Join-Path $prefix $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Xenon file missing after NSIS install: $relative. Files: $($inventory -join '; ')"
+            }
+            Write-Host "PASS: Xenon file found: $path"
+          }
+          $xenonShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Xenon.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $xenonShortcut) { throw 'Scoop Start Menu shortcut for Xenon is missing.' }
+          Write-Host 'The application itself was not launched; Xenon Complete setup is intentionally not run in CI.'
+          Write-Host 'The vendor uninstaller is not run in CI because it presents a user-data retention prompt.'
+
+
+  requested-misc-app-manifest-tests:
+    name: Test Rust Blender MCP, Stickie, Tactwell, Flow Network Monitor, DuoAudio and Kinetik
+    needs: detect-requested-manifests
+    if: needs.detect-requested-manifests.outputs.run_requested_misc == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-misc-app-tests'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest JSON and checkver
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor', 'duoaudio', 'kinetik')
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.architecture) {
+              throw "Required manifest fields are missing: $name"
+            }
+            Write-Host "checkver: $name"
+            & $checkver -App $manifestPath -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+          }
+
+      - name: Install packages and verify extracted files, persistence and shortcuts
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $startMenu = [Environment]::GetFolderPath('Programs')
+
+          foreach ($name in @('rust-blender-mcp', 'stickie', 'tactwell', 'flow-network-monitor', 'duoaudio', 'kinetik')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from its manifest."
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop installation or extraction failed for $name." }
+          }
+
+          $rustPrefix = (& scoop prefix rust-blender-mcp | Out-String).Trim()
+          foreach ($required in @('rust-blender-mcp.exe', 'bmcp_bridge.dll', 'README.md', 'LICENSE')) {
+            $found = Get-ChildItem -LiteralPath $rustPrefix -Filter $required -File -Recurse |
+              Select-Object -First 1
+            if (-not $found) { throw "Rust Blender MCP extracted file missing: $required" }
+            Write-Host "PASS: Rust Blender MCP file: $($found.FullName)"
+          }
+          $rustShim = Join-Path $env:SCOOP 'shims\rust-blender-mcp.exe'
+          if (-not (Test-Path -LiteralPath $rustShim -PathType Leaf)) { throw "Rust Blender MCP command shim missing: $rustShim" }
+
+          $stickiePrefix = (& scoop prefix stickie | Out-String).Trim()
+          $stickieExe = Join-Path $stickiePrefix 'Stickie.exe'
+          if (-not (Test-Path -LiteralPath $stickieExe -PathType Leaf)) { throw 'Stickie.exe is missing after install.' }
+          $stickieScoopShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Stickie.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $stickieScoopShortcut) { throw 'Scoop Start Menu shortcut for Stickie is missing.' }
+          Write-Host "PASS: Stickie executable and Scoop shortcut exist."
+
+          $stickieData = Join-Path $env:LOCALAPPDATA 'Stickie'
+          $stickieNotes = Join-Path $stickieData 'notes'
+          New-Item -ItemType Directory -Path $stickieNotes -Force | Out-Null
+          $stickieSentinel = Join-Path $stickieNotes 'scoop-uninstall-preserve-test.txt'
+          Set-Content -LiteralPath $stickieSentinel -Value 'keep-stickie-data' -Encoding ascii
+          $userShortcut = Join-Path $startMenu 'Stickie.lnk'
+          $shell = New-Object -ComObject WScript.Shell
+          $link = $shell.CreateShortcut($userShortcut)
+          $link.TargetPath = $stickieExe
+          $link.WorkingDirectory = $stickiePrefix
+          $link.Save()
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
+          Set-ItemProperty -LiteralPath $runKey -Name 'Stickie' -Value ('"' + $stickieExe + '"')
+          scoop uninstall stickie
+          if (-not $?) { throw 'Scoop uninstall failed for Stickie.' }
+          if (-not (Test-Path -LiteralPath $stickieSentinel -PathType Leaf)) {
+            throw 'Stickie uninstaller removed user notes; persisted user data must be preserved.'
+          }
+          if (Test-Path -LiteralPath $userShortcut) { throw 'Stickie per-user Start Menu shortcut was not removed.' }
+          $runValue = Get-ItemProperty -LiteralPath $runKey -Name 'Stickie' -ErrorAction SilentlyContinue
+          if ($runValue) { throw 'Stickie per-user startup registration was not removed.' }
+          Write-Host 'PASS: Stickie uninstall removes its own shortcut and startup entry but preserves user notes.'
+
+          $tactwellPrefix = (& scoop prefix tactwell | Out-String).Trim()
+          foreach ($relative in @(
+            'Install Tactwell.cmd',
+            'installer\install.ps1',
+            'installer\uninstall.ps1',
+            'runtime\python\python.exe',
+            'MANIFEST.sha256',
+            'hud\dist\index.html'
+          )) {
+            $path = Join-Path $tactwellPrefix $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Tactwell one-click release file missing: $relative"
+            }
+            Write-Host "PASS: Tactwell file: $relative"
+          }
+          $tactwellPersist = Join-Path $env:SCOOP 'persist\tactwell'
+          foreach ($relative in @('.env', 'data', 'config', 'voices')) {
+            $persisted = Join-Path $tactwellPersist $relative
+            if (-not (Test-Path -LiteralPath $persisted)) {
+              throw "Tactwell persist entry missing: $persisted"
+            }
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $tactwellPrefix '.env') -PathType Leaf)) {
+            throw 'Tactwell .env file was not initialized and linked into Scoop persist.'
+          }
+          $tactwellShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Tactwell Setup.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $tactwellShortcut) { throw 'Tactwell Setup Start Menu shortcut is missing.' }
+
+          $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+          & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tactwellPrefix 'installer\install.ps1') -DryRun -NoLaunch
+          if ($LASTEXITCODE -ne 0) { throw "Tactwell non-mutating setup dry-run failed with exit code $LASTEXITCODE." }
+          Write-Host 'PASS: Tactwell setup dry-run completed without accepting terms or installing optional components.'
+
+          $flowPrefix = (& scoop prefix flow-network-monitor | Out-String).Trim()
+          $flowExe = Join-Path $flowPrefix 'flow.exe'
+          if (-not (Test-Path -LiteralPath $flowExe -PathType Leaf)) { throw 'Flow Network Monitor flow.exe is missing.' }
+          foreach ($relative in @('README.md', 'LICENSE')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $flowPrefix $relative) -PathType Leaf)) {
+              throw "Flow Network Monitor package file missing: $relative"
+            }
+          }
+          $flowShim = Join-Path $env:SCOOP 'shims\flow-network-monitor.exe'
+          if (-not (Test-Path -LiteralPath $flowShim -PathType Leaf)) { throw 'Flow Network Monitor command alias shim is missing.' }
+          $flowShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Flow Network Monitor.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $flowShortcut) { throw 'Flow Network Monitor Start Menu shortcut is missing.' }
+          Write-Host 'PASS: Flow Network Monitor executable, alias shim and shortcut exist.'
+
+          $duoaudioPrefix = (& scoop prefix duoaudio | Out-String).Trim()
+          foreach ($relative in @(
+            'DuoAudio.exe',
+            'resources\app.asar',
+            'resources\runtime\node.exe',
+            'resources\bin\duoaudio_endpoint.exe'
+          )) {
+            $path = Join-Path $duoaudioPrefix $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "DuoAudio extracted payload file missing: $relative"
+            }
+            Write-Host "PASS: DuoAudio file: $relative"
+          }
+          $duoaudioShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'DuoAudio.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $duoaudioShortcut) { throw 'DuoAudio Start Menu shortcut is missing.' }
+          $duoaudioShell = New-Object -ComObject WScript.Shell
+          $duoaudioTarget = $duoaudioShell.CreateShortcut($duoaudioShortcut.FullName).TargetPath
+          if ([System.IO.Path]::GetFullPath($duoaudioTarget) -ne [System.IO.Path]::GetFullPath((Join-Path $duoaudioPrefix 'DuoAudio.exe'))) {
+            throw "DuoAudio shortcut target is incorrect: $duoaudioTarget"
+          }
+          Write-Host 'PASS: DuoAudio NSIS payload extracted without running the vendor installer.'
+
+          $kinetikPrefix = (& scoop prefix kinetik | Out-String).Trim()
+          $kinetikExe = Join-Path $kinetikPrefix 'KinetikStats.exe'
+          if (-not (Test-Path -LiteralPath $kinetikExe -PathType Leaf)) {
+            $inventory = @(Get-ChildItem -LiteralPath $kinetikPrefix -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "KinetikStats.exe missing after ZIP extraction. Files: $($inventory -join '; ')"
+          }
+          $kinetikShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Kinetik Stats.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (-not $kinetikShortcut) { throw 'Kinetik Stats Start Menu shortcut is missing.' }
+          Write-Host 'PASS: KinetikStats.exe and Kinetik Stats shortcut exist.'
+          @(
+            'Rust Blender MCP: extracted CLI, bridge DLL and command shim verified; application not started.'
+            'Stickie: extracted executable and shortcut verified; uninstaller preserved user notes and removed app-owned startup entries.'
+            'Tactwell: bundled runtime and files verified; Scoop persist attached; setup dry-run only, terms not accepted automatically.'
+            'Flow Network Monitor: extracted executable, command alias and shortcut verified.'
+            'DuoAudio: the NSIS app-64.7z payload, bundled Node runtime, native audio helper and shortcut were verified; installer was not run.'
+            'Kinetik Stats: portable ZIP executable and Start Menu shortcut verified; application was not launched.'
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
+

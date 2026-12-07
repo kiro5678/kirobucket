@@ -1,10 +1,10 @@
 {
-    "version": "0.0.26",
+    "version": "0.0.32",
     "description": "Native multi-repository development workspace built with Go and MyGo.",
     "homepage": "https://github.com/javatoai/silverwing",
     "license": "MIT",
-    "url": "https://github.com/javatoai/silverwing/releases/download/v0.0.26/silverwing-0.0.26-windows-x64-portable.zip",
-    "hash": "613bf84745f76748d3f7ec2cf802879eb8bd539543d40489b9547fe619efa819",
+    "url": "https://github.com/javatoai/silverwing/releases/download/v0.0.32/silverwing-0.0.32-windows-x64-portable.zip",
+    "hash": "876089c7ecd4773f982b6cb95bbc1a86792da4b7878e724d569c31cbd8e10044",
     "bin": "silverwing.exe",
     "shortcuts": [
         [

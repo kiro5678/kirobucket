@@ -1,16 +1,16 @@
 {
-    "version": "0.36.3",
+    "version": "0.38.0",
     "description": "Free, open-source download manager with resumable downloads, queues, scheduling, browser integration and video downloads from 1,000+ sites.",
     "homepage": "https://shahrukhalid.github.io/nexonic-download-manager/",
     "license": "MIT OR Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Shahrukhalid/nexonic-download-manager/releases/download/v0.36.3/NexonicDownloadManager-Windows-Portable.zip",
-            "hash": "9f426b86d22f00ccf36e31ec671fa65f884e63334b6dfe5c49aa179c22d9ae82"
+            "url": "https://github.com/Shahrukhalid/nexonic-download-manager/releases/download/v0.38.0/NexonicDownloadManager-Windows-Portable.zip",
+            "hash": "29968d8816ea81345ee5aedcbb4c5ca48e3e3ba4caa72438f210c2b1aa0bf688"
         },
         "arm64": {
-            "url": "https://github.com/Shahrukhalid/nexonic-download-manager/releases/download/v0.36.3/NexonicDownloadManager-Windows-ARM64-Portable.zip",
-            "hash": "236dedb8d5c72461e9e4209f0e5d72cc9821e19133bf5dc8a557068b352725fa"
+            "url": "https://github.com/Shahrukhalid/nexonic-download-manager/releases/download/v0.38.0/NexonicDownloadManager-Windows-ARM64-Portable.zip",
+            "hash": "aa5fbb3e950212326d3ab75e7bbd27c4785743251d19f45c0c40d50b0746c4fe"
         }
     },
     "bin": [

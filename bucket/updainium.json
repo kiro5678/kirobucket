@@ -1,10 +1,10 @@
 {
-    "version": "1.5.2",
+    "version": "1.6.2",
     "description": "Desktop update manager for downloading and installing application updates from their source.",
     "homepage": "https://github.com/livrasand/Updainium",
     "license": "GPL-3.0-only",
-    "url": "https://github.com/livrasand/Updainium/releases/download/v1.5.2/Updainium_1.5.2_x64_en-US.msi",
-    "hash": "f93d793ada675fd1fca7694163636e09680170a7b3afdd8ef0d777543f5be65a",
+    "url": "https://github.com/livrasand/Updainium/releases/download/v1.6.2/Updainium_1.6.2_x64_en-US.msi",
+    "hash": "547a5a6276732fda6411e5d5cd59065c009c4fa2ddb1b039438513a26ba1935a",
     "extract_dir": "PFiles/Updainium",
     "shortcuts": [
         [

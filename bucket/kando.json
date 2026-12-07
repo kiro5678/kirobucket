@@ -1,16 +1,16 @@
 {
-    "version": "0.12.0",
+    "version": "1.11.4",
     "description": "Native video language-learning app with local speech transcription, bilingual subtitles and AI translation.",
     "homepage": "https://github.com/yldm-tech/Kando",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yldm-tech/Kando/releases/download/v0.12.0/kando-setup-0.12.0-amd64.exe",
-            "hash": "60162b97c0065543e256d6092f1612c331a6261cf22ee6771d044e9557f2b2e4"
+            "url": "https://github.com/yldm-tech/Kando/releases/download/v1.11.4/kando-1.11.4-windows-x64-setup.exe",
+            "hash": "c37b9af9e16ce9b05e366b91582f2574a2a38a6444eed77785c375b35c4b9acc"
         },
         "arm64": {
-            "url": "https://github.com/yldm-tech/Kando/releases/download/v0.12.0/kando-setup-0.12.0-arm64.exe",
-            "hash": "ad8de795c7bc46aaaabc2af687330635fc3b4fdd071e0460c0ca81e805e7bd11"
+            "url": "https://github.com/yldm-tech/Kando/releases/download/v1.11.4/kando-1.11.4-windows-arm64-setup.exe",
+            "hash": "f0a1e6c9dd4ead2af3f35d631368b3268b11f27f8e45af3ba9d65ffd867104fb"
         }
     },
     "installer": {
@@ -31,19 +31,19 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/yldm-tech/Kando/releases/download/v$version/kando-setup-$version-amd64.exe",
+                "url": "https://github.com/yldm-tech/Kando/releases/download/v$version/kando-$version-windows-x64-setup.exe",
                 "hash": {
                     "mode": "json",
                     "url": "https://api.github.com/repos/yldm-tech/Kando/releases/tags/v$version",
-                    "jp": "$.assets[?(@.name == 'kando-setup-$version-amd64.exe')].digest"
+                    "jp": "$.assets[?(@.name == 'kando-$version-windows-x64-setup.exe')].digest"
                 }
             },
             "arm64": {
-                "url": "https://github.com/yldm-tech/Kando/releases/download/v$version/kando-setup-$version-arm64.exe",
+                "url": "https://github.com/yldm-tech/Kando/releases/download/v$version/kando-$version-windows-arm64-setup.exe",
                 "hash": {
                     "mode": "json",
                     "url": "https://api.github.com/repos/yldm-tech/Kando/releases/tags/v$version",
-                    "jp": "$.assets[?(@.name == 'kando-setup-$version-arm64.exe')].digest"
+                    "jp": "$.assets[?(@.name == 'kando-$version-windows-arm64-setup.exe')].digest"
                 }
             }
         }

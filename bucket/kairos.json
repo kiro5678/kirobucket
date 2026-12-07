@@ -1,12 +1,12 @@
 {
-    "version": "1.1.2",
+    "version": "1.2.4",
     "description": "Instant replay, game recording and clip editing for Windows games.",
     "homepage": "https://github.com/BasilForge/Kairos",
     "license": "GPL-2.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/BasilForge/Kairos/releases/download/v1.1.2/Kairos-1.1.2-full.nupkg#/dl.7z",
-            "hash": "8abe07478e135ebfff1d1886e07cf4bb4e1c9313cf4062ea608b07243130e620",
+            "url": "https://github.com/BasilForge/Kairos/releases/download/v1.2.4/Kairos-1.2.4-full.nupkg#/dl.7z",
+            "hash": "5789a8e92a3aeba1e7f8a3a5491e202155535014af302cc4ad58b9a749b0cb8b",
             "extract_dir": "lib/app"
         }
     },

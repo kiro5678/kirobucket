@@ -1,11 +1,11 @@
 {
     "##": "Installer Type: Inno Setup",
-    "version": "0.3.11",
+    "version": "0.3.14",
     "description": "Fast Rust-based Windows file manager with tabs, previews, full-computer search, and optional Explorer integration.",
     "homepage": "https://github.com/CakeDev4k/prime-files",
     "license": "MIT",
-    "url": "https://github.com/CakeDev4k/prime-files/releases/download/v0.3.11/PrimeFiles-Setup-0.3.11.exe",
-    "hash": "c017612f18fc58e4d0232c62292e45c3ae03f3312ece399720a9a2e1d6c142a2",
+    "url": "https://github.com/CakeDev4k/prime-files/releases/download/v0.3.14/PrimeFiles-Setup-0.3.14.exe",
+    "hash": "1cac067ca9675149b297e643dad38dfa8e047f16c81e3d5da1adcd078a8afb9d",
     "innosetup": true,
     "bin": "PrimeFiles.exe",
     "checkver": {

@@ -1,11 +1,11 @@
 {
-    "version": "26.11.2026.0",
+    "version": "5.12.2026.0",
     "description": "Portable Windows malware-diagnosis and recovery scan tool from Farbar.",
     "homepage": "https://www.bleepingcomputer.com/download/farbar-recovery-scan-tool/",
     "architecture": {
         "64bit": {
-            "url": "https://download.bleepingcomputer.com/dl/27112a6986f49626bee6c234ce977217a75e473433e5b6dd8af4cb081df13731/6b083d5b/windows/security/security-utilities/f/farbar-recovery-scan-tool/FRST64.exe",
-            "hash": "c32ed9694cd0a951dabfaac733463855d1edbc6b8a3b9830b3ee9f437907ca1e",
+            "url": "https://download.bleepingcomputer.com/dl/66a7d9d07fe2b9cc4e5e355dac5adc6f483500a5a7b5dedbb32f1ea7ac932ccc/6b144940/windows/security/security-utilities/f/farbar-recovery-scan-tool/FRST64.exe",
+            "hash": "e2127f3044e189e835863450ba3c5f868588a26c44a54ebc77209e0230ceec3f",
             "shortcuts": [
                 [
                     "FRST64.exe",
@@ -14,8 +14,8 @@
             ]
         },
         "32bit": {
-            "url": "https://download.bleepingcomputer.com/dl/66de0ff0f50a8d3acb526bb1854f7cc3bfe5729ee7dce3a0965e95d980213759/6b083d5b/windows/security/security-utilities/f/farbar-recovery-scan-tool/FRST.exe",
-            "hash": "c282d308a87409f67278bdad40d961a5dc0a5ddb38207aa275d87b215e627078",
+            "url": "https://download.bleepingcomputer.com/dl/71a11a9f5ba491bf9f8c8db029e12f32d3bc22eb07c3ca19ee4e1658a354edcc/6b144940/windows/security/security-utilities/f/farbar-recovery-scan-tool/FRST.exe",
+            "hash": "3ec0a871d5692bedd7d4b1a61a7d34d00ca38b1d68b16064301a712e94ca9a86",
             "shortcuts": [
                 [
                     "FRST.exe",

@@ -1,16 +1,16 @@
 {
-    "version": "0.3.12",
+    "version": "0.3.18",
     "description": "Native source code reader with project tree, tabs, search, symbols, diffs and terminal.",
     "homepage": "https://github.com/wibus-wee/see",
     "license": "Unknown",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/wibus-wee/see/releases/download/v0.3.12/see-0.3.12-windows-amd64.tar.gz",
-            "hash": "e0a09b48202e86b02f321cff9246308968dad459434c7866330de71bdcb2f69d"
+            "url": "https://github.com/wibus-wee/see/releases/download/v0.3.18/see-0.3.18-windows-amd64.tar.gz",
+            "hash": "0f791f00293b346be2e21c488f77beb07a236da8bf8ac7c91c914fad38a96805"
         },
         "arm64": {
-            "url": "https://github.com/wibus-wee/see/releases/download/v0.3.12/see-0.3.12-windows-arm64.tar.gz",
-            "hash": "df9ccde56d59e48e5944e2695794427e8c17b7e49e5b90037534d612b425bc92"
+            "url": "https://github.com/wibus-wee/see/releases/download/v0.3.18/see-0.3.18-windows-arm64.tar.gz",
+            "hash": "313284596da344b5de9b63331cfd3b19894719e0df7df96734953f48eca324b8"
         }
     },
     "bin": "See.exe",

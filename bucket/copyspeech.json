@@ -1,12 +1,12 @@
 {
-    "version": "0.3.2",
+    "version": "0.3.4",
     "description": "Clipboard text-to-speech desktop app with local and cloud voice engines, captions, tray integration, and browser companion.",
     "homepage": "https://github.com/ilyaizen/CopySpeech",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ilyaizen/CopySpeech/releases/download/v0.3.2/CopySpeech_0.3.2_x64_en-US.msi",
-            "hash": "a6bc4e571867886cded2b50ab1b4fccda87910422501a8b4ed6afa1f806ad728",
+            "url": "https://github.com/ilyaizen/CopySpeech/releases/download/v0.3.4/CopySpeech_0.3.4_x64_en-US.msi",
+            "hash": "535ab9a2eef8efbd6ace6faa1833cb0cb83bfc0dfbd8d07c09bdb6a60e0109ee",
             "extract_dir": "PFiles\\CopySpeech"
         }
     },

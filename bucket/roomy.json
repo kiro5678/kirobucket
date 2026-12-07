@@ -1,0 +1,35 @@
+{
+    "version": "0.1.8",
+    "description": "Windows disk space analyzer and cleaner for temporary files, caches, large files, and unused data.",
+    "homepage": "https://github.com/krezio/roomy",
+    "license": "MIT",
+    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-portable.exe",
+    "hash": "5f327651766ca222729bf3b698085e4112055dd63865299216c35933d864a0de",
+    "bin": [
+        [
+            "Roomy-portable.exe",
+            "roomy"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "Roomy-portable.exe",
+            "Roomy"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/krezio/roomy/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
+    "autoupdate": {
+        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-portable.exe",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/krezio/roomy/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == 'Roomy-portable.exe')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
+    },
+    "notes": "Uses the publisher's self-contained portable executable. Roomy stores preferences under %LOCALAPPDATA%\\Roomy, outside Scoop; they survive Scoop upgrades and uninstall."
+}

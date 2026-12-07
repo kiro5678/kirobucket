@@ -1,12 +1,12 @@
 {
-    "version": "0.23.6",
+    "version": "0.23.11",
     "description": "Native Go code editor with Vim mode, Git integration, search, terminal, and remote SSH.",
     "homepage": "https://github.com/sorrycc/Mayoi",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/sorrycc/Mayoi/releases/download/v0.23.6/mayoi-0.23.6-windows-amd64.tar.gz",
-            "hash": "c8cf31abfe7b2d86c68d4bf4f301a5f6ba627cc0f2e46e49aa8efdd362dc16f4",
+            "url": "https://github.com/sorrycc/Mayoi/releases/download/v0.23.11/mayoi-0.23.11-windows-amd64.tar.gz",
+            "hash": "b4cbb538aa3dd7e2796ec8d885dbed51381b800a7d17e2d0aa1c7871817e7408",
             "bin": "Mayoi.exe",
             "shortcuts": [
                 [
@@ -16,8 +16,8 @@
             ]
         },
         "arm64": {
-            "url": "https://github.com/sorrycc/Mayoi/releases/download/v0.23.6/mayoi-0.23.6-windows-arm64.tar.gz",
-            "hash": "5f307986b2137c4eee0796f802f45a9c5fe89fc100b9a34c2f8c09c5c6063b76",
+            "url": "https://github.com/sorrycc/Mayoi/releases/download/v0.23.11/mayoi-0.23.11-windows-arm64.tar.gz",
+            "hash": "8c2b223dc5cc72711df47eb959d5960968681ed621093514cdd3ddb0b58cec68",
             "bin": "Mayoi.exe",
             "shortcuts": [
                 [

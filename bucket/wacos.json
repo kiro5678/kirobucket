@@ -1,9 +1,9 @@
 {
-    "version": "2026-11-28",
+    "version": "2026-12-02",
     "description": "Native macOS-style desktop shell and built-in apps for Windows 11",
     "homepage": "https://github.com/renzyxx/WacOS",
-    "url": "https://github.com/renzyxx/WacOS/releases/latest/download/WacOS-2026-11-28.zip",
-    "hash": "ddfb82d6a094320c87cbf901f9234d71d83d5f216c80b104dc4cb373c8ee6ffa",
+    "url": "https://github.com/renzyxx/WacOS/releases/latest/download/WacOS-2026-12-02.zip",
+    "hash": "dab3306be112678e3e1b7fb0220e799d56ad1b6bdc39e60ce28a40984ca99c85",
     "shortcuts": [
         [
             "bin\\WacOSShell.exe",

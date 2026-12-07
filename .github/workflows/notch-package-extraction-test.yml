@@ -212,10 +212,10 @@ jobs:
             },
             @{
               Name = 'V-Notch'
-              Version = '2.2.1'
+              Version = '2.4.2'
               Kind = 'NSIS'
-              Url = 'https://github.com/w0otdev/V-Notch/releases/download/v2.2.1/V-Notch-Setup.exe'
-              Sha256 = '549fe1cf2c6ae6f493fe2d90fefb1cd9b4d152fe5ca7dcd9d83ed8d4fc5c004b'
+              Url = 'https://github.com/w0otdev/V-Notch/releases/download/v2.4.2/V-Notch-Setup.exe'
+              Sha256 = '483e0ede5a4c05ec04897bfca762c9561975eea40e25786120a82e65a293452d'
               AppExe = '$PLUGINSDIR/payload/V-Notch.exe'
             },
             @{
@@ -270,6 +270,23 @@ jobs:
               AppExe = 'Notch.exe'
             }
           )
+
+          # Keep the V-Notch extraction check tied to the manifest under test.
+          $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $vNotchSource = $vNotchManifest.architecture.'64bit'
+          $vNotchTarget = $targets | Where-Object { $_.Name -eq 'V-Notch' } | Select-Object -First 1
+          if ($null -eq $vNotchTarget -or $null -eq $vNotchSource) {
+            throw 'The V-Notch target or 64-bit manifest source is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$vNotchSource.url) -or
+              [string]::IsNullOrWhiteSpace([string]$vNotchSource.hash)) {
+            throw 'The V-Notch 64-bit manifest URL or SHA-256 is missing.'
+          }
+          $vNotchTarget.Version = [string]$vNotchManifest.version
+          $vNotchTarget.Url = ([string]$vNotchSource.url -split '#', 2)[0]
+          $vNotchTarget.Sha256 = [string]$vNotchSource.hash
+          $vNotchTarget.AppExe = 'V-Notch.exe'
+          Add-Report "V-Notch test target loaded from manifest: version $($vNotchTarget.Version), URL $($vNotchTarget.Url)"
 
           $pyinstExtractor = Join-Path $root 'pyinstxtractor.py'
           $pyinstExtractorUrl = 'https://raw.githubusercontent.com/extremecoders-re/pyinstxtractor/815d31cf26bc71e62f851b2e549452e7b7c9dd98/pyinstxtractor.py'
@@ -353,19 +370,96 @@ jobs:
                   $listing = & $sevenZip l -slt $installerPath 2>&1
                   if ($LASTEXITCODE -ne 0) { throw '7-Zip could not list the NSIS installer.' }
                   $listing | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-listing.txt') -Encoding utf8
+
                   $extractOutput = & $sevenZip x $installerPath "-o$extractRoot" '-y' '-bd' 2>&1
                   $exitCode = $LASTEXITCODE
                   $extractOutput | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-extraction.log') -Encoding utf8
                   if ($exitCode -ne 0) { throw "7-Zip NSIS extraction failed ($exitCode)." }
-                  $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
-                  $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
-                  $found = @(Get-ChildItem -LiteralPath $extractRoot -Filter $expectedFileName -File -Recurse | ForEach-Object {
-                    [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\', '/')
-                  })
-                  if ($found -notcontains $expectedRelative) {
-                    throw "Expected exact NSIS path '$expectedRelative'. Found: $($found -join ', ')"
+
+                  if ($target.Name -eq 'V-Notch') {
+                    $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+                    if ($null -ne $vNotchManifest.extract_dir) {
+                      throw 'V-Notch manifest must not use extract_dir for the nested payload.'
+                    }
+                    $preInstallScript = @($vNotchManifest.pre_install) -join [Environment]::NewLine
+                    if ([string]::IsNullOrWhiteSpace($preInstallScript)) {
+                      throw 'V-Notch manifest pre_install hook is missing.'
+                    }
+
+                    # Support both official NSIS layouts: a packed 7-Zip SFX extractor,
+                    # or files placed directly under $PLUGINSDIR\payload.
+                    $pluginDir = Join-Path $extractRoot '$PLUGINSDIR'
+                    $nestedExtractor = Join-Path $pluginDir 'extract-payload.exe'
+                    $payloadDir = Join-Path $pluginDir 'payload'
+                    $outerAppExe = Join-Path $extractRoot 'V-Notch.exe'
+                    $nestedRoot = Join-Path $targetRoot 'nested-payload'
+                    New-Item -ItemType Directory -Path $nestedRoot -Force | Out-Null
+
+                    if (Test-Path -LiteralPath $nestedExtractor -PathType Leaf) {
+                      $nestedOutput = & $nestedExtractor -y "-o$nestedRoot" 2>&1
+                      $nestedExit = $LASTEXITCODE
+                      $nestedOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'nested-payload-extraction.log') -Encoding utf8
+                      if ($nestedExit -ne 0) {
+                        throw "Embedded SFX extraction failed with exit code $nestedExit."
+                      }
+                      $extractionMode = 'embedded-extractor'
+                    } elseif (Test-Path -LiteralPath $payloadDir -PathType Container) {
+                      Get-ChildItem -LiteralPath $payloadDir -Force | ForEach-Object {
+                        Copy-Item -LiteralPath $_.FullName -Destination $nestedRoot -Recurse -Force
+                      }
+                      $extractionMode = 'direct-payload-directory'
+                    } elseif (Test-Path -LiteralPath $outerAppExe -PathType Leaf) {
+                      Copy-Item -LiteralPath $outerAppExe -Destination $nestedRoot -Force
+                      $extractionMode = 'direct-root-files'
+                    } else {
+                      $outerInventory = @(Get-ChildItem -LiteralPath $extractRoot -Force -Recurse | ForEach-Object {
+                        [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\', '/')
+                      })
+                      throw "NSIS payload has neither extract-payload.exe nor $PLUGINSDIR/payload nor a root V-Notch.exe. Found: $($outerInventory -join '; ')"
+                    }
+
+                    $nestedAppExe = Join-Path $nestedRoot 'V-Notch.exe'
+                    if (-not (Test-Path -LiteralPath $nestedAppExe -PathType Leaf)) {
+                      throw "The $extractionMode NSIS payload did not produce V-Notch.exe."
+                    }
+                    $nestedFiles = @(Get-ChildItem -LiteralPath $nestedRoot -File -Recurse -Force | ForEach-Object {
+                      [System.IO.Path]::GetRelativePath($nestedRoot, $_.FullName).Replace('\', '/')
+                    })
+                    Add-Report "NSIS outer archive: PASS; extraction mode=$extractionMode."
+                    Add-Report "NSIS application payload extraction: PASS; $($nestedFiles.Count) files."
+
+                    # Run the manifest hook against the exact outer extraction layout Scoop receives.
+                    $preInstallRoot = Join-Path $targetRoot 'manifest-pre-install'
+                    New-Item -ItemType Directory -Path $preInstallRoot -Force | Out-Null
+                    Copy-Item -Path (Join-Path $extractRoot '*') -Destination $preInstallRoot -Recurse -Force
+                    $dir = $preInstallRoot
+                    $preInstallBlock = [scriptblock]::Create($preInstallScript)
+                    Invoke-Command $preInstallBlock
+
+                    $preInstallApp = Join-Path $preInstallRoot 'V-Notch.exe'
+                    if (-not (Test-Path -LiteralPath $preInstallApp -PathType Leaf)) {
+                      throw 'Manifest pre_install hook did not place V-Notch.exe at the installation root.'
+                    }
+                    $requiredNativeDll = Join-Path $preInstallRoot 'vnotch_rust.dll'
+                    if (-not (Test-Path -LiteralPath $requiredNativeDll -PathType Leaf)) {
+                      throw 'Manifest pre_install hook did not preserve vnotch_rust.dll.'
+                    }
+                    if (Test-Path -LiteralPath (Join-Path $preInstallRoot '$PLUGINSDIR')) {
+                      throw 'Manifest pre_install hook did not clean the temporary NSIS payload directory.'
+                    }
+                    $preInstallFiles = @(Get-ChildItem -LiteralPath $preInstallRoot -File -Recurse -Force)
+                    Add-Report "Manifest pre_install simulation: PASS; $($preInstallFiles.Count) files staged at app root; temporary payload directory removed."
+                  } else {
+                    $expectedRelative = ([string]$target.AppExe).Replace('\', '/')
+                    $expectedFileName = [System.IO.Path]::GetFileName($expectedRelative)
+                    $found = @(Get-ChildItem -LiteralPath $extractRoot -Filter $expectedFileName -File -Recurse | ForEach-Object {
+                      [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\', '/')
+                    })
+                    if ($found -notcontains $expectedRelative) {
+                      throw "Expected exact NSIS path '$expectedRelative'. Found: $($found -join ', ')"
+                    }
+                    Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
                   }
-                  Add-Report "NSIS extraction: PASS; exact payload path $expectedRelative."
                 }
                 'QuickPill' {
                   $nsisRoot = Join-Path $targetRoot 'nsis-payload'
@@ -526,10 +620,75 @@ jobs:
             exit 1
           }
 
+      - name: Install V-Notch with Scoop using the updated manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-v-notch-lifecycle'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\v-notch.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop install failed for V-Notch (exit code $LASTEXITCODE)."
+          }
+
+          $appDir = Join-Path $env:SCOOP 'apps\v-notch\current'
+          $appExe = Join-Path $appDir 'V-Notch.exe'
+          if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
+            throw "V-Notch.exe is missing from the Scoop current directory: $appExe"
+          }
+
+          $pluginDir = Join-Path $appDir '$PLUGINSDIR'
+          if (Test-Path -LiteralPath $pluginDir) {
+            throw "Temporary NSIS payload directory remains after Scoop installation: $pluginDir"
+          }
+
+          foreach ($shimName in @('V-Notch.shim', 'V-Notch.exe')) {
+            $shimPath = Join-Path $env:SCOOP "shims\$shimName"
+            if (-not (Test-Path -LiteralPath $shimPath -PathType Leaf)) {
+              throw "Expected Scoop shim component is missing: $shimPath"
+            }
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'V-Notch.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcut) {
+            throw 'V-Notch Start Menu shortcut was not created.'
+          }
+
+          @(
+            '## V-Notch Scoop install test'
+            ''
+            '- Installed the current manifest through Scoop on Windows.'
+            '- Verified V-Notch.exe under apps\v-notch\current.'
+            '- Verified both Scoop shim files.'
+            '- Verified the Start Menu shortcut.'
+            '- Verified the temporary $PLUGINSDIR directory was removed.'
+            '- The V-Notch application was not launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          scoop uninstall v-notch
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop uninstall failed for V-Notch (exit code $LASTEXITCODE)."
+          }
+
+          Write-Host 'PASS: V-Notch Scoop install, file/shim/shortcut checks, and uninstall completed.'
+
       - name: Upload extraction report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notch-package-extraction-report
-          path: ${{ runner.temp }}/notch-package-extraction/extraction-report.txt
+          path: |
+            ${{ runner.temp }}/notch-package-extraction/extraction-report.txt
+            ${{ runner.temp }}/notch-package-extraction/V-Notch/**
           if-no-files-found: warn

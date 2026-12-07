@@ -1,16 +1,16 @@
 {
-    "version": "3.28.3",
+    "version": "3.37.5",
     "description": "Native terminal workspace for coding agents with persistent sessions, remote hosts and a CLI.",
     "homepage": "https://github.com/smallnest/hyla",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/smallnest/hyla/releases/download/v3.28.3/hyla-3.28.3-windows-amd64.tar.gz",
-            "hash": "3f1c72a66750b58d4d02c5f6f8507a6227a74ba5ac43cba20af3deee8203cbae"
+            "url": "https://github.com/smallnest/hyla/releases/download/v3.37.5/hyla-3.37.5-windows-amd64.tar.gz",
+            "hash": "abebccca3b0f2037d173e8657137d7be32d9407a75d4b26b058fb027138e1cd2"
         },
         "arm64": {
-            "url": "https://github.com/smallnest/hyla/releases/download/v3.28.3/hyla-3.28.3-windows-arm64.tar.gz",
-            "hash": "c55c3ee84af7b25f586009252001ef2c416a42236e5455effef4fae3c7afd666"
+            "url": "https://github.com/smallnest/hyla/releases/download/v3.37.5/hyla-3.37.5-windows-arm64.tar.gz",
+            "hash": "ad6918026bb10f78eb5cc7909920b5729f123e2543768cfd29e2d186e2c14c40"
         }
     },
     "bin": "Hyla.exe",

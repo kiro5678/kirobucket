@@ -1,0 +1,306 @@
+name: Inspect remaining requested launcher packages
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/launcher-package-inspection.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-packages:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+
+      - name: Download, verify, and inspect package payloads
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          $root = Join-Path $env:RUNNER_TEMP 'launcher-package-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $targets = @(
+            @{
+              Name = 'Alcove NSIS setup'
+              File = 'Alcove-setup.exe'
+              Url = 'https://github.com/IAmInControlll/alcove-web/releases/download/v0.1.5/Alcove-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '350c3a847ab5f7f954ae94e2c003cfeafa256f2e61eb11af0875efe0035aca33'
+            },
+            @{
+              Name = 'Game Launcher portable'
+              File = 'GameLauncher_1.2.1.zip'
+              Url = 'https://github.com/golimonkey/GameLauncher/releases/download/1.2.1/GameLauncher_1.2.1.zip'
+              Kind = 'ZIP'
+              Sha256 = '06bcf1ae55f86078f348e0f97ec7cd013732849b322089acaca923ee7c004bdc'
+            },
+            @{
+              Name = 'WinIsland setup'
+              File = 'winisland_setup.exe'
+              Url = 'https://github.com/adityasrivastava5098/WinIsland/releases/download/v1.1.0/winisland_setup.exe'
+              Kind = 'EXE'
+              Sha256 = '5af6196aeb953d87018bbe3fd1bd155bebae14c2a5471841661996b27dd637f5'
+            },
+            @{
+              Name = 'Djobar portable'
+              File = 'DjobarPortable-1.0.2.zip'
+              Url = 'https://www.djobar.com/downloads/DjobarPortable-1.0.2.zip'
+              Kind = 'ZIP'
+              Sha256 = ''
+            },
+            @{
+              Name = 'Pinpoint standalone'
+              File = 'Pinpoint-Standalone-0.4.9.zip'
+              Url = 'https://github.com/dkgv/pinpoint/releases/download/0.4.9/Pinpoint-Standalone-0.4.9.zip'
+              Kind = 'ZIP'
+              Sha256 = ''
+            },
+            @{
+              Name = 'Waypoint'
+              File = 'waypoint-1.1.0-win-x64.exe'
+              Url = 'https://github.com/alexsilver8/waypoint/releases/download/v1.1.0/waypoint-1.1.0-win-x64.exe'
+              Kind = 'EXE'
+              Sha256 = 'dc7d51d906002f849178b0c24c453ee7bfcd5534c0a018728c53413675ef5c4e'
+            },
+            @{
+              Name = 'ORBIT Dynamic Island'
+              File = 'ORBIT-Setup-1.0.0.exe'
+              Url = 'https://github.com/Sh3hann/ORBIT-dynamic-Island/releases/download/v1.0.0/ORBIT-Setup-1.0.0.exe'
+              Kind = 'EXE'
+              Sha256 = '4638422af7e4e43648bdc0259f270069539cac2f473e788e9e0f5d7db32d071b'
+            },
+            @{
+              Name = 'Quiera Island'
+              File = 'Quiera-Setup-x64.exe'
+              Url = 'https://github.com/quierapro/quiera-island/releases/download/v0.1.6/Quiera-Setup-x64.exe'
+              Kind = 'EXE'
+              Sha256 = 'bf49edf095e492bf16b520a8ba0e1eb9effa0da47655dd34cb2784c7d80cd031'
+            },
+            @{
+              Name = 'Fly Island NSIS setup'
+              File = 'fly-island_3.6.6_x64-setup.exe'
+              Url = 'https://github.com/flyl1u/fly-island/releases/download/v3.6.6/fly-island_3.6.6_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '563a2f02c03f5b0abe708d493c8e20686c2529e643fd94969bc41f5ef0bb6445'
+            },
+            @{
+              Name = 'Fly Island MSI'
+              File = 'fly-island_3.6.6_x64_en-US.msi'
+              Url = 'https://github.com/flyl1u/fly-island/releases/download/v3.6.6/fly-island_3.6.6_x64_en-US.msi'
+              Kind = 'MSI'
+              Sha256 = 'e4c6c852ddb12ffb6a2a54d51a0b8e2d5cf8edb154cc19c5785839724b36df52'
+            },
+            @{
+              Name = 'Ghostyak Notes'
+              File = 'ghostyak-notes-1.0.16-x64-setup.exe'
+              Url = 'https://github.com/ghostyak/notes/releases/download/v1.0.16/ghostyak-notes-1.0.16-x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '1519ae72dde511dd0fc7fbdc6665c4e993c065c886f9e71ad8bc66c7761ccaa0'
+            },
+            @{
+              Name = 'Ghostyak Boxes'
+              File = 'GhostyakBoxes-0.4.6-x64-setup.exe'
+              Url = 'https://github.com/ghostyak/boxes/releases/download/v0.4.6/GhostyakBoxes-0.4.6-x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '23159f9a65b606125a52609d9509b7c005b10c6cf3673ef952f1450f4aa7fc38'
+            },
+            @{
+              Name = 'Tomoyo portable'
+              File = 'Tomoyo-v4.0.1-windows-x64-portable.zip'
+              Url = 'https://github.com/q871958549/Tomoyo/releases/download/v4.0.1/Tomoyo-v4.0.1-windows-x64-portable.zip'
+              Kind = 'ZIP'
+              Sha256 = '662762437f6b1b63de8de1d83b61e641c1cd0c0c1cbff628ac4451284fb5d9e5'
+            },
+            @{
+              Name = 'Rovyl'
+              File = 'Rovyl.exe'
+              Url = 'https://github.com/HenryCauan/rovyl/releases/download/v1.2.6/Rovyl.exe'
+              Kind = 'EXE'
+              Sha256 = 'ae6b032966c0c4a25f6231f0996eb0d5cf5c2c9dea12f1108d1aa4674bbbf57b'
+            },
+            @{
+              Name = 'Openbar Windows 1.10.0'
+              File = 'Openbar_1.10.0_x64-setup.exe'
+              Url = 'https://github.com/wrr-studio/OpenBar/releases/download/windows-v1.10.0/Openbar_1.10.0_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = '3cf8d4d8c3ec96e6b21a24e32135ee88d7eb1eda7c2e4d1894281ab32aa8f42c'
+            },
+            @{
+              Name = 'Deskora 1.1.3.7'
+              File = 'Deskora-1.1.3.7.exe'
+              Url = 'https://www.deskora.de/download/Deskora-1.1.3.7.exe'
+              Kind = 'EXE'
+              Sha256 = ''
+            },
+            @{
+              Name = 'CLU VIEW 2.0.6'
+              File = 'CLU_VIEW_2.0.6_x64-setup.exe'
+              Referer = 'https://mr-clu.com/cluview'
+              Url = 'https://downloads.mr-clu.com/CLU_VIEW_2.0.6_x64-setup.exe'
+              Kind = 'EXE'
+              Sha256 = ''
+            },
+            @{
+              Name = 'VU1 Dial Controller 1.5.0'
+              File = 'VU1_Dial_Controller_Setup_1.5.0.7z'
+              Referer = 'https://mr-clu.com/vu1'
+              Url = 'https://mr-clu.com/dl/vu1?btn=main'
+              Kind = '7Z'
+              Sha256 = ''
+            },
+            @{
+              Name = 'Spec Card Generator 2.0.0'
+              File = 'SPEC_CARD_2.0.0_x64-setup.zip'
+              Referer = 'https://mr-clu.com/speccard'
+              Url = 'https://mr-clu.com/dl/speccard?btn=main'
+              Kind = 'ZIP'
+              Sha256 = ''
+            }
+          )
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('# Requested package extraction report')
+          $report.Add('')
+          $report.Add('Downloads are statically inspected. No downloaded application or installer is launched.')
+          $report.Add('')
+
+          $browserHeaders = @{
+            'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+            'Accept' = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+            'Accept-Language' = 'en-US,en;q=0.9'
+          }
+          $webSession = $null
+          try {
+            Invoke-WebRequest -Uri 'https://mr-clu.com/' -SessionVariable mrCluSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+            $webSession = $mrCluSession
+          } catch {
+            Write-Warning "Could not initialize Mr.Clu browser session: $($_.Exception.Message)"
+          }
+
+          foreach ($target in $targets) {
+            $folder = Join-Path $root ($target.Name -replace '[^A-Za-z0-9_-]', '-')
+            $download = Join-Path $folder $target.File
+            $extract = Join-Path $folder 'extracted'
+            New-Item -ItemType Directory -Path $folder,$extract -Force | Out-Null
+
+            $report.Add("## $($target.Name)")
+            try {
+              if ($target.Referer) {
+                $headers = $browserHeaders.Clone()
+                $headers['Referer'] = $target.Referer
+                if ($webSession) {
+                  Invoke-WebRequest -Uri $target.Referer -WebSession $webSession -Headers $browserHeaders -TimeoutSec 60 | Out-Null
+                  Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -WebSession $webSession -Headers $headers
+                } else {
+                  Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900 -Headers $headers
+                }
+              } else {
+                Invoke-WebRequest -Uri $target.Url -OutFile $download -MaximumRedirection 10 -TimeoutSec 900
+              }
+              $hash = (Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant()
+              $report.Add("- SHA-256: $hash")
+              if ($target.Sha256 -and $hash -ne $target.Sha256) {
+                throw "Publisher SHA-256 mismatch. Expected $($target.Sha256), received $hash."
+              }
+              if ($target.Sha256) { $report.Add('- Publisher SHA-256: PASS') }
+              else { $report.Add('- Publisher SHA-256: not published; local digest recorded') }
+
+              if ($target.Kind -eq 'MSI') {
+                $log = Join-Path $folder 'msi-admin-extraction.log'
+                & (Join-Path $env:SystemRoot 'System32\msiexec.exe') /a $download /qn "TARGETDIR=$extract" /l*v $log
+                $extractCode = $LASTEXITCODE
+                $report.Add("- MSI administrative extraction exit code: $extractCode")
+                if ($extractCode -notin @(0,3010)) { throw "MSI administrative extraction failed: $extractCode" }
+              } else {
+                $listing = & $sevenZip l -slt $download 2>&1
+                $listExit = $LASTEXITCODE
+                $listing | Set-Content (Join-Path $folder '7zip-listing.txt') -Encoding utf8
+                $report.Add("- 7-Zip listing exit code: $listExit")
+
+                if ($target.Kind -eq 'ZIP' -and $listExit -ne 0) {
+                  throw 'The official ZIP file failed 7-Zip integrity/listing.'
+                }
+                if ($listExit -le 1) {
+                  & $sevenZip x -y "-o$extract" $download *> (Join-Path $folder '7zip-extraction.log')
+                  $extractExit = $LASTEXITCODE
+                  $report.Add("- 7-Zip extraction exit code: $extractExit")
+                  if ($extractExit -gt 1) { throw "7-Zip extraction failed: $extractExit" }
+                } else {
+                  $report.Add('- 7-Zip did not recognize an extractable payload; treat as installer or unsupported EXE pending manual classification.')
+                }
+              }
+
+              # Extract nested application archives (NSIS/Tauri/MSI payloads commonly contain CAB/7z files).
+              $processedArchives = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+              for ($depth = 1; $depth -le 3; $depth++) {
+                $nested = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Extension -in @('.7z','.zip','.cab','.nupkg') -and -not $processedArchives.Contains($_.FullName) })
+                if (-not $nested.Count) { break }
+
+                foreach ($archive in $nested) {
+                  [void]$processedArchives.Add($archive.FullName)
+                  $baseName = [IO.Path]::GetFileNameWithoutExtension($archive.Name) -replace '[^A-Za-z0-9_-]', '_'
+                  $nestedOut = Join-Path $archive.DirectoryName ("nested-$depth-$baseName")
+                  New-Item -ItemType Directory -Path $nestedOut -Force | Out-Null
+                  & $sevenZip t $archive.FullName *> (Join-Path $folder "nested-test-$depth-$baseName.log")
+                  if ($LASTEXITCODE -le 1) {
+                    & $sevenZip x -y "-o$nestedOut" $archive.FullName *> (Join-Path $folder "nested-extract-$depth-$baseName.log")
+                    $nestedExit = $LASTEXITCODE
+                    if ($nestedExit -gt 1) {
+                      $report.Add("- Nested archive extraction failed: $($archive.Name), exit $nestedExit")
+                    } else {
+                      $report.Add("- Nested archive extracted: $($archive.Name)")
+                    }
+                  }
+                }
+              }
+
+              $allFiles = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force -ErrorAction SilentlyContinue)
+              $executables = @($allFiles | Where-Object Extension -IEQ '.exe')
+              if ($executables.Count) {
+                $report.Add('- Extracted executable inventory:')
+                foreach ($exe in $executables) {
+                  $relative = [IO.Path]::GetRelativePath($extract,$exe.FullName).Replace('\','/')
+                  $report.Add("  - $relative ($($exe.Length) bytes)")
+                }
+              } else {
+                $report.Add('- Extracted executable inventory: none')
+              }
+
+              $report.Add("- Extracted files: $($allFiles.Count)")
+              $report.Add('- File tree (first 150 files):')
+              foreach ($item in ($allFiles | Sort-Object FullName | Select-Object -First 150)) {
+                $relative = [IO.Path]::GetRelativePath($extract,$item.FullName).Replace('\','/')
+                $report.Add("  - $relative ($($item.Length) bytes)")
+              }
+            } catch {
+              $report.Add("- Inspection result: $($_.Exception.Message)")
+              Write-Warning "$($target.Name): $($_.Exception.Message)"
+            }
+            $report.Add('')
+          }
+
+          $report | Set-Content -LiteralPath (Join-Path $root 'inspection-report.md') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $report | ForEach-Object { Write-Host $_ }
+
+      - name: Upload inspection report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: requested-launcher-package-inspection
+          path: ${{ runner.temp }}/launcher-package-inspection/inspection-report.md
+          if-no-files-found: ignore

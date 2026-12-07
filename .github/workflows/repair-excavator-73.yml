@@ -1,0 +1,53 @@
+name: Isolated repair test for 73 Scoop manifests
+
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/checkver-diagnostics.ps1'
+      - '.github/scripts/repair-excavator-73.ps1'
+      - '.github/workflows/repair-excavator-73.yml'
+  push:
+    branches:
+      - improve-checkver-error-reporting
+    paths:
+      - '.github/scripts/checkver-diagnostics.ps1'
+      - '.github/scripts/repair-excavator-73.ps1'
+      - '.github/workflows/repair-excavator-73.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: excavator-73-manifest-repair
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checkver:
+    name: Check the 73 manifests without pushing changes
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Run isolated Scoop Checkver repair test
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.CHECKVER_GITHUB_TOKEN || secrets.ACTIONS_GITHUB_TOKEN || github.token }}
+          SCOOP_GH_TOKEN: ${{ secrets.CHECKVER_GITHUB_TOKEN || secrets.ACTIONS_GITHUB_TOKEN || github.token }}
+        run: |
+          & ./.github/scripts/repair-excavator-73.ps1
+
+      - name: Upload repair report and manifest diff
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: excavator-73-repair-report
+          path: |
+            ${{ runner.temp }}/excavator-73-repair-report.txt
+            ${{ runner.temp }}/excavator-73-manifest-diff.patch
+            ${{ runner.temp }}/excavator-73-repair-report.json
+          if-no-files-found: warn

@@ -1,12 +1,12 @@
 {
-    "version": "0.5.2",
+    "version": "0.7.0",
     "description": "Native Markdown rich-text editor with colorful spaces, split views, and local-first notes.",
     "homepage": "https://github.com/Ciao1019/ArcMD",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Ciao1019/ArcMD/releases/download/v0.5.2/arcmd-0.5.2-windows-amd64.zip",
-            "hash": "8c741d28c3dd7e1e4e97b0b4afc2cfb0660e0c6da376ad518ee1866afb300348"
+            "url": "https://github.com/Ciao1019/ArcMD/releases/download/v0.7.0/arcmd-0.7.0-windows-amd64.zip",
+            "hash": "a00599345639b1c10d2677551f2b8c72ff159bb44af422ceb22fb3ff6c4ecc51"
         }
     },
     "bin": "ArcMD.exe",

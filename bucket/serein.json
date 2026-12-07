@@ -1,16 +1,16 @@
 {
-    "version": "1.0.0-nightly.20261126.105",
+    "version": "1.0.0-nightly.20261205.116",
     "description": "Unofficial native Discord desktop client written in Rust (nightly build).",
     "homepage": "https://github.com/ViceVerse-cz/Serein",
     "license": "MIT OR Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261126.105/serein-v1.0.0-nightly.20261126.105-Windows-X64.zip",
-            "hash": "b6aea1323d2c26542168bcfcfe1c20b7570fed349945bae7f87bebfc939af399"
+            "url": "https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261205.116/serein-v1.0.0-nightly.20261205.116-Windows-X64.zip",
+            "hash": "49d34ce90113f47ea41ac87c224457ec1fcd23f59181afb544cf94c5cb838157"
         },
         "arm64": {
-            "url": "https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261126.105/serein-v1.0.0-nightly.20261126.105-Windows-ARM64.zip",
-            "hash": "175e097b4ed3385e461755c59bffe0cb5d57785f740839c3ae20d923851b2ea7"
+            "url": "https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261205.116/serein-v1.0.0-nightly.20261205.116-Windows-ARM64.zip",
+            "hash": "bff236fb6775eeebb5cae968536d55721b7b0e60f32e1d9b82ce1cdd990c1240"
         }
     },
     "bin": "serein.exe",
