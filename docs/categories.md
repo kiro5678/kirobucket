@@ -427,7 +427,7 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [argus](../bucket/argus.json) | 3.0.0 | 16.6 MiB | 2026-05-07 | Offline-first incident response and threat-hunting CLI with host forensics, YARA-X malware scanning, and structured reports. | [Homepage](https://github.com/25smoking/Argus) |
+| [argus-25smoking](../bucket/argus-25smoking.json) | 3.0.0 | 16.6 MiB | 2026-05-07 | Offline-first incident response and threat-hunting CLI with host forensics, YARA-X malware scanning, and structured reports. | [Homepage](https://github.com/25smoking/Argus) |
 | [bios-beep-codes-viewer](../bucket/bios-beep-codes-viewer.json) | 11.3.1.1992 | 3.9 MiB | 2024-12-09 | View BIOS beep-code meanings and diagnostics for common motherboard and BIOS vendors. | [Homepage](https://rizonesoft.com/downloads/bios-beep-codes-viewer/) |
 | [eric-amcacheparser](../bucket/eric-amcacheparser.json) | 2026.10.1 | 4.9 MiB | 2026-10-25 | Eric Zimmerman's AmcacheParser: Parser for Windows Amcache.hve forensic artifacts. | [Homepage](https://ericzimmerman.github.io/) |
 | [eric-appcompatcacheparser](../bucket/eric-appcompatcacheparser.json) | 2026.10.1 | 2.2 MiB | 2026-10-25 | Eric Zimmerman's AppCompatCacheParser: Parser for Windows AppCompatCache (ShimCache) artifacts. | [Homepage](https://ericzimmerman.github.io/) |
