@@ -40,7 +40,11 @@
             "Windows Dynamic Island (paraxyoz)"
         ]
     ],
-    "checkver": "github",
+    "checkver": {
+        "url": "https://api.github.com/repos/paraxyoz/windows-dynamic-island/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>.+)$"
+    },
     "autoupdate": {
         "url": "https://github.com/paraxyoz/windows-dynamic-island/releases/download/v$version/WindowsDynamicIslandSetup.exe"
     }
