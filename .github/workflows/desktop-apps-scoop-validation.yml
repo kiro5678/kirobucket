@@ -1,0 +1,209 @@
+name: Desktop Apps Scoop Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/whatnext.json"
+      - "bucket/atrium-desktop.json"
+      - "bucket/deskhalo.json"
+      - "bucket/windows-dynamic-island-paraxyoz.json"
+      - "bucket/islet.json"
+      - "bucket/windows-dynamic-island-heyyczer.json"
+      - "bucket/brimdeck.json"
+      - ".github/workflows/desktop-apps-scoop-validation.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/whatnext.json"
+      - "bucket/atrium-desktop.json"
+      - "bucket/deskhalo.json"
+      - "bucket/windows-dynamic-island-paraxyoz.json"
+      - "bucket/islet.json"
+      - "bucket/windows-dynamic-island-heyyczer.json"
+      - "bucket/brimdeck.json"
+      - ".github/workflows/desktop-apps-scoop-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-install:
+    name: Check manifests, download and install packages
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and extraction tools
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-desktop-app-validation'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the 7-Zip archive inspection tool.' }
+          scoop --version
+
+      - name: Validate JSON, SHA-256 values, and upstream versions
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'whatnext',
+            'atrium-desktop',
+            'deskhalo',
+            'windows-dynamic-island-paraxyoz',
+            'islet',
+            'windows-dynamic-island-heyyczer',
+            'brimdeck'
+          )
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Manifest is missing: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.url -or -not $manifest.homepage) {
+              throw "$name is missing version, url, or homepage."
+            }
+            if ($manifest.hash -and $manifest.hash -notmatch '^[a-fA-F0-9]{64}$') {
+              throw "$name has an invalid SHA-256 value."
+            }
+            if (-not $manifest.hash -and -not $manifest.architecture) {
+              throw "$name does not declare a SHA-256 value."
+            }
+            Write-Host "Running Scoop checkver for $name"
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $name." }
+          }
+          Write-Host 'PASS: all seven manifests are valid JSON, declare release hashes, and pass checkver.'
+
+      - name: Inspect DeskHalo portable archive layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/consoleisrealistic/dynamic-island-for-windows/releases/download/v1.5.0/Island-portable.zip'
+          $archive = Join-Path $env:RUNNER_TEMP 'Island-portable.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'deskhalo-extract'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 900
+          $expected = 'a120d29808d58707d61d7905e545f73139fa058cf7c9d197be6f03a6abffebc1'
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "DeskHalo SHA-256 mismatch during archive inspection: $actual" }
+          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
+          New-Item -ItemType Directory -Path $extract -Force | Out-Null
+          & $sevenZip x -y "-o$extract" $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the DeskHalo archive for layout inspection.' }
+          $executables = @(Get-ChildItem -LiteralPath $extract -Filter 'Island.exe' -File -Recurse)
+          if ($executables.Count -eq 0) {
+            $inventory = @(Get-ChildItem -LiteralPath $extract -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "Island.exe not found in DeskHalo ZIP. Extracted files: $($inventory -join '; ')"
+          }
+          foreach ($exe in $executables) {
+            Write-Host "DeskHalo executable path: $([IO.Path]::GetRelativePath($extract, $exe.FullName))"
+          }
+      - name: Install all seven manifests without launching applications
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'whatnext',
+            'atrium-desktop',
+            'deskhalo',
+            'windows-dynamic-island-paraxyoz',
+            'islet',
+            'windows-dynamic-island-heyyczer',
+            'brimdeck'
+          )
+          foreach ($name in $names) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from its manifest."
+            scoop install $manifest
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install or extraction failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify extracted payloads and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'whatnext'; Exe = 'whatNext-windows-x86_64.exe'; Shortcut = 'whatNext.lnk' },
+            @{ Name = 'atrium-desktop'; Exe = 'Atrium.exe'; Shortcut = 'Atrium.lnk' },
+            @{ Name = 'deskhalo'; Exe = 'Island.exe'; Shortcut = 'DeskHalo.lnk' },
+            @{ Name = 'windows-dynamic-island-paraxyoz'; Exe = 'WindowsDynamicIsland.exe'; Shortcut = 'Windows Dynamic Island (paraxyoz).lnk' },
+            @{ Name = 'islet'; Exe = 'Islet.exe'; Shortcut = 'Islet.lnk' },
+            @{ Name = 'windows-dynamic-island-heyyczer'; Exe = 'dynamic-island.exe'; Shortcut = 'Windows Dynamic Island (HeyyCzer).lnk' },
+            @{ Name = 'brimdeck'; Exe = 'BrimDeck.exe'; Shortcut = 'BrimDeck.lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $checks) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop installation directory is missing: $($app.Name) -> $prefix"
+            }
+            $exe = Join-Path $prefix $app.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Expected executable missing for $($app.Name): $($app.Exe). Files: $($inventory -join '; ')"
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $shortcut) { throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)" }
+            $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+            if (-not (Test-Path -LiteralPath $shortcutInfo.TargetPath -PathType Leaf)) {
+              throw "Shortcut target does not exist for $($app.Name): $($shortcutInfo.TargetPath)"
+            }
+            Write-Host "PASS: $($app.Name) -> $($app.Exe); shortcut -> $($shortcutInfo.TargetPath)"
+          }
+
+          $isletFirewallRule = Get-NetFirewallRule -DisplayName 'Islet Phone drop' -ErrorAction SilentlyContinue
+          if ($null -eq $isletFirewallRule) { throw 'Islet installer did not create its documented Windows Firewall rule.' }
+          Write-Host 'PASS: Islet installer created its documented firewall rule.'
+
+          $brimPrefix = (& scoop prefix 'brimdeck' | Out-String).Trim()
+          if (Test-Path -LiteralPath (Join-Path $brimPrefix 'BrimDeck.portable')) {
+            throw 'BrimDeck.portable marker was not removed; in-app updating could overwrite Scoop-managed files.'
+          }
+          Write-Host 'PASS: BrimDeck portable self-update marker removed.'
+
+      - name: Uninstall packages and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $names = @(
+            'brimdeck',
+            'windows-dynamic-island-heyyczer',
+            'islet',
+            'windows-dynamic-island-paraxyoz',
+            'deskhalo',
+            'atrium-desktop',
+            'whatnext'
+          )
+          foreach ($name in $names) {
+            Write-Host "Cleaning up $name"
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Scoop uninstall returned $LASTEXITCODE for $name." }
+          }
+          $remainingRule = Get-NetFirewallRule -DisplayName 'Islet Phone drop' -ErrorAction SilentlyContinue
+          if ($null -ne $remainingRule) {
+            Write-Warning 'Islet firewall rule remains after uninstall; inspect NSIS cleanup behavior.'
+          } else {
+            Write-Host 'PASS: Islet firewall rule removed during uninstall.'
+          }
