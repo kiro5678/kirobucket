@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/viarotel-org/escrcpy/releases/download/v3.3.1/Escrcpy-3.3.1-win-setup-x64.exe#/dl.7z",
-      "hash": "ecba4ccda783431f6297ca6aad0e9c0f9c5eab50ce82a6251d9dcb4eab28f430"
+      "hash": "ecba4ccda783431f6297ca6aad0e9e0f9c5eab50ce82a6251d9dcb4eab28f430"
     },
     "arm64": {
       "url": "https://github.com/viarotel-org/escrcpy/releases/download/v3.3.1/Escrcpy-3.3.1-win-setup-arm64.exe#/dl.7z",
