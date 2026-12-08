@@ -215,6 +215,7 @@
 | [powershell-np](../bucket/powershell-np.json) | 7.6.9 | 64bit: 112.1 MiB / 32bit: 105.3 MiB / arm64: 105.8 MiB | 2026-10-25 | PowerShell Core, the cross-platform task automation and configuration management framework/tool. | [Homepage](https://github.com/PowerShell/PowerShell) |
 | [pyinstxtractor-ng](../bucket/pyinstxtractor-ng.json) | 2026.07.03 | 7.6 MiB | 2026-07-03 | pyinstxtractor-ng is a tool to extract the contents of a Pyinstaller generated executable file. | [Homepage](https://github.com/pyinstxtractor/pyinstxtractor-ng) |
 | [rnaxray](../bucket/rnaxray.json) | 0.1.7 | 117.3 MiB | 2026-10-17 | Native desktop workbench for chimeric RNA read analysis and structure prediction. | [Homepage](https://github.com/Vicky-0256/RNAxRAY) |
+| [sculta](../bucket/sculta.json) | 0.4.6 | 0.6 MiB | 2026-12-07 | Cross-platform CLI and MCP server for 3D model generation using WebAssembly. | [Homepage](https://github.com/wrong-nebula/sculta) |
 | [sessionary](../bucket/sessionary.json) | 0.1.0 | 27.8 MiB | 2026-10-17 | Desktop workspace for managing AI coding-agent sessions, projects, and terminals. | [Homepage](https://github.com/onlynor/Sessionary-Desktop) |
 | [sordum-reg-converter](../bucket/sordum-reg-converter.json) | 1.2 | 439.0 KiB | 2021-03-27 | Reg Converter is a portable freeware utility to convert .reg data to .bat, .vbs, or .au3. (RegConverter可以将.reg文件转换为.bat，.vbs或.au3。这对于需要管理员权限才能合并到注册表中的文件或无人参与的自动化安装时特别有用。) | [Homepage](https://www.sordum.org/8478/reg-converter-v1-2/) |
 | [sordum-registry-key-jumper](../bucket/sordum-registry-key-jumper.json) | 1.3 | 964.8 KiB | 2025-12-01 | A tool that helps the user navigate to a user-defined registry key with minimal effort. | [Homepage](https://www.sordum.org/registry-key-jumper) |
@@ -1164,6 +1165,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [echophrase](../bucket/echophrase.json) | 1.3.3 | 64bit: 20.8 MiB | 2026-12-05 | Privacy-first, GPU-accelerated speech-to-text desktop app with local transcription. | [Homepage](https://echophrase.com) |
 | [handy](../bucket/handy.json) | 0.9.8 | 64bit: 18.7 MiB / arm64: 12.8 MiB | 2026-10-03 | Offline speech-to-text desktop app with local Whisper and Parakeet transcription. | [Homepage](https://handy.computer/) |
 | [one-asr](../bucket/one-asr.json) | 1.4.0 | 83.5 MiB | 2026-11-02 | 本地 · 离线 · 批量音视频 → SRT 字幕 | [Homepage](https://github.com/eclipse005/OneAsr) |
 | [sablate](../bucket/sablate.json) | 1.1.1 | 225.0 MiB | 2026-11-15 | Local speech transcription and subtitle translation with bundled Whisper and FFmpeg engines. | [Homepage](https://sablate.com/) |
