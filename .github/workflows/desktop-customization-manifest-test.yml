@@ -60,6 +60,7 @@ jobs:
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config aria2-enabled false
+          scoop bucket add versions
           scoop --version
 
       - name: Validate manifest JSON and checkver/autoupdate
@@ -199,6 +200,12 @@ jobs:
               if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
             }
           }
+
+          $runtimeList = & dotnet --list-runtimes
+          if (-not ($runtimeList | Select-String '^Microsoft\.WindowsDesktop\.App 8\.0\.')) {
+            throw '.NET 8 Windows Desktop Runtime was not installed through FluxDesk dependencies.'
+          }
+          Write-Host 'PASS: .NET 8 Windows Desktop Runtime dependency.'
 
           @(
             '# Desktop customization Scoop install test'
