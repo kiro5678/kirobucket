@@ -1,0 +1,105 @@
+name: Tutortop portable package validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - 'bucket/tutortop.json'
+      - '.github/workflows/tutortop-portable-inspection.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify official Windows portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\tutortop.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.url -notmatch '/tutortop-windows-amd64\\.zip$') {
+            throw "The manifest must use the official Windows portable ZIP, not a Setup installer: $($manifest.url)"
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'tutortop-windows-amd64.zip'
+          Invoke-WebRequest -Uri $manifest.url -OutFile $archive -TimeoutSec 300
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $manifest.hash.ToLowerInvariant()) {
+            throw "SHA-256 mismatch. Expected $($manifest.hash), received $actualHash."
+          }
+
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            $exe = @($zip.Entries | Where-Object { $_.FullName -ceq 'tutortop.exe' })
+            if ($exe.Count -ne 1) {
+              $entries = ($zip.Entries | ForEach-Object FullName) -join ', '
+              throw "Expected root-level tutortop.exe in the portable ZIP. Entries: $entries"
+            }
+            Write-Host "PASS: root-level tutortop.exe ($($exe[0].Length) bytes)"
+          } finally {
+            $zip.Dispose()
+          }
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'tutortop-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+
+      - name: Check version and install portable manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\tutortop.json'
+          $checkver = Join-Path $env:SCOOP 'apps\\scoop\\current\\bin\\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Tutortop checkver failed.' }
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify executable and Start Menu shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix tutortop | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($prefix)) {
+            throw 'Scoop could not resolve the Tutortop install directory.'
+          }
+          $exe = Join-Path $prefix 'tutortop.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Missing portable executable: $exe"
+          }
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Tutortop.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'Missing Scoop Start Menu shortcut Tutortop.lnk.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $target = $shell.CreateShortcut($shortcut.FullName).TargetPath
+          if ([System.IO.Path]::GetFullPath($target) -ne [System.IO.Path]::GetFullPath($exe)) {
+            throw "Incorrect shortcut target: $target"
+          }
+          Write-Host "PASS: executable and shortcut target: $target"
+          Write-Host 'The application was not launched; its documented Docker/Podman and coding-agent prerequisites require user setup.'
+
+      - name: Uninstall
+        if: always()
+        shell: pwsh
+        run: |
+          if ((Get-Command scoop -ErrorAction SilentlyContinue) -and
+              (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\\tutortop\\current'))) {
+            scoop uninstall tutortop
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed: $LASTEXITCODE" }
+          }
