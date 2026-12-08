@@ -367,7 +367,7 @@ This table lists only manifests classified as Nonportable, grouped by installer/
 
 ### Review before classifying
 
-- **Sculta — not added:** upstream v0.4.6 publishes Linux-only release assets. The README offers an npm/WASM route or source builds, but no verified native Windows executable or Windows package is published; do not create a Windows manifest until a real Windows artifact can be hashed and tested.
+
 
 
 - **Notas-Rust — not added:** the supplied GitLab URL is a public support/issue tracker, not a release download. The upstream author says the source is closed for now and the Windows installer link is sent privately on request; there is no public package URL or SHA-256 to verify. See [Manifest Review](manifest-review.md).
@@ -771,3 +771,20 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 - Updated the existing `bucket/odd-snap.json` instead of creating a duplicate. The publisher provides x64, x86 and ARM64 portable ZIPs and publishes SHA-256 digests for each architecture.
 - Updated the existing archive-verification workflow from its stale v0.9.0 download to the current v0.10.2 x64 portable ZIP. The Scoop lifecycle test verifies its executable and that persisted settings/screenshots survive uninstall.
 - Evidence: [upstream v0.10.2 release](https://github.com/jasperdevs/odd-snap/releases/tag/v0.10.2), [manifest](../bucket/odd-snap.json), and [Scoop test workflow](../.github/workflows/test-odd-snap-batterytray.yml).
+
+
+### Sculta 0.4.6 — Official npm WebAssembly package
+
+- The GitHub release provides Linux-only native binaries, so the Windows manifest uses the project's official cross-platform npm package `sculta-3d` rather than misusing a Linux executable. The npm package includes the CLI, MCP server, and WebAssembly engine and declares no external npm dependencies.
+- The package requires Node.js 18 or newer. The manifest installs the Scoop `nodejs-lts` dependency and creates Scoop command shims for `sculta`, `sculta-3d`, `sculta-mcp`, and `sculta-3d-mcp` using small launchers generated before Scoop creates shims.
+- The official 0.4.6 npm tarball is 634,947 bytes. Its published SHA-512 integrity value is pinned as `457ec2455ce6dd82406949074c8eda4452c0f83c0afe60402438ae3ba7e6f6f5134ff53b628b1be03ed349cd012e5db2b45fe50eb43e3278b99d305e3340444f`.
+- Classification: Portable. Scoop extracts the npm package into the managed application directory and does not run a vendor installer. This is the npm/WASM distribution, not a native Windows GUI or release executable.
+- Evidence: [upstream v0.4.6 release](https://github.com/wrong-nebula/sculta/releases/tag/v0.4.6), [upstream package metadata](https://github.com/wrong-nebula/sculta/blob/main/package.json), [CLI entry point](https://github.com/wrong-nebula/sculta/blob/main/bin/sculta.mjs), and [npm package](https://www.npmjs.com/package/sculta-3d).
+
+### EchoPhrase 1.3.3 — Official Tauri NSIS installer
+
+- The official Windows x64 setup is `Echophrase_1.3.3_x64-setup.exe` (21,796,240 bytes). Its published SHA-256 is `c0ea726a9aa301c9ee32f9c6a9e94ae0854ce19440456d082f9fd1b1b14b865e`.
+- The upstream Tauri configuration selects an NSIS bundle with `installMode: currentUser`. The manifest runs the vendor installer silently with `/S` and directs it to `$dir` using the final `/D=$dir` argument. This is a real per-user installation, so the manifest is classified Nonportable.
+- The manifest marks the install as Scoop-managed to disable the app's self-updater and invokes the official NSIS uninstaller with `/S` and `_?=$dir`. The install path must not contain spaces; the current `D:\\Scoop` root is compatible.
+- Settings remain under `%APPDATA%\\com.imperium42.echophrase`; downloaded speech models remain under `%USERPROFILE%\\.cache\\huggingface\\hub`. Both are outside the Scoop app directory and survive uninstall.
+- Evidence: [upstream v1.3.3 release](https://github.com/Imperium42/echophrase-releases/releases/tag/v1.3.3), [Tauri configuration](https://github.com/Imperium42/echophrase/blob/main/src-tauri/tauri.conf.json5), [upstream Scoop manifest](https://github.com/Imperium42/echophrase/blob/main/packaging/scoop/echophrase.json), and [upstream README](https://github.com/Imperium42/echophrase/blob/main/README.md).
