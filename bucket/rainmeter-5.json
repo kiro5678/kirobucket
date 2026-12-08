@@ -55,9 +55,9 @@
     ],
     "checkver": {
         "url": "https://api.github.com/repos/rainmeter/rainmeter/releases?per_page=1",
-        "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[0-9.]+)\".*?\"browser_download_url\"\\s*:\\s*\"(?<downloadUrl>https://github\\.com/rainmeter/rainmeter/releases/download/v[^/]+/Rainmeter-[^\"]+\\.exe)\""
+        "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[0-9.]+)\".*?\"browser_download_url\"\\s*:\\s*\"https://github\\.com/rainmeter/rainmeter/releases/download/v(?<tag>[0-9.]+)/(?<filename>Rainmeter-[^\"]+\\.exe)\""
     },
     "autoupdate": {
-        "url": "$matchDownloadurl"
+        "url": "https://github.com/rainmeter/rainmeter/releases/download/v$matchTag/$matchFilename"
     }
 }
