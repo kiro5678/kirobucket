@@ -295,10 +295,23 @@ jobs:
           $scoopCheckver = Join-Path $env:GITHUB_WORKSPACE 'scoop-core\bin\checkver.ps1'
           foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*-carifred.json' -File | Sort-Object Name) {
             $manifest = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
-            $response = Invoke-WebRequest -Uri $manifest.checkver.url -TimeoutSec 90 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
-            $match = [regex]::Match($response.Content,[string]$manifest.checkver.re)
-            if (-not $match.Success -or $match.Groups[1].Value -ne [string]$manifest.version) {
-              throw "$($file.Name): official page version '$($match.Groups[1].Value)' does not match manifest version '$($manifest.version)'."
+            if ($manifest.checkver.script) {
+              $versionFile = Join-Path $env:RUNNER_TEMP ('carifred-checkver-' + [guid]::NewGuid().ToString('N') + '.exe')
+              try {
+                Invoke-WebRequest -Uri $manifest.url -OutFile $versionFile -TimeoutSec 1200 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
+                $actualVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($versionFile).ProductVersion.Trim()
+                if ($actualVersion -ne [string]$manifest.version) {
+                  throw "$($file.Name): official executable ProductVersion '$actualVersion' does not match manifest version '$($manifest.version)'."
+                }
+              } finally {
+                Remove-Item -LiteralPath $versionFile -Force -ErrorAction SilentlyContinue
+              }
+            } else {
+              $response = Invoke-WebRequest -Uri $manifest.checkver.url -TimeoutSec 90 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
+              $match = [regex]::Match($response.Content,[string]$manifest.checkver.re)
+              if (-not $match.Success -or $match.Groups[1].Value -ne [string]$manifest.version) {
+                throw "$($file.Name): official page version '$($match.Groups[1].Value)' does not match manifest version '$($manifest.version)'."
+              }
             }
             & $scoopCheckver -App $file.BaseName -Dir $localManifestDir -ThrowError
             if (-not $?) { throw "$($file.Name): official Scoop checkver failed." }
