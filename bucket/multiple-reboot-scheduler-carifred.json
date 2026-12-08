@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/mrs/",
-        "re": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]*\\d)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/mrs/MultipleRebootScheduler.exe"

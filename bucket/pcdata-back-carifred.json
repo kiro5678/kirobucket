@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/pcdata_back/",
-        "re": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]*\\d)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/pcdata_back/PCData%20Back.exe#/PCDataBack.exe"
