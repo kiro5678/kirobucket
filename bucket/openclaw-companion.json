@@ -1,6 +1,6 @@
 {
     "version": "2026.12.1",
-    "description": "Native Windows desktop companion for OpenClaw with system tray, chat, Gateway setup, and Windows node capabilities.",
+    "description": "OpenClaw Companion is the native Windows desktop companion for OpenClaw with system tray, chat, Gateway setup, and Windows node capabilities.",
     "homepage": "https://openclaw.ai/",
     "license": "MIT",
     "architecture": {
