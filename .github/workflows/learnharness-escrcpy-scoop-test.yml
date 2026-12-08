@@ -1,0 +1,140 @@
+name: LearnHarness and Escrcpy Scoop install test
+
+on:
+  pull_request:
+    paths:
+      - "bucket/learnharness.json"
+      - "bucket/escrcpy.json"
+      - ".github/workflows/learnharness-escrcpy-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learnharness-escrcpy-scoop-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lifecycle:
+    name: Check, install, verify, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-learnharness-escrcpy'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip for NSIS payload extraction.' }
+
+      - name: Validate SHA-256, checkver, extraction, shortcuts, and persistence
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'X-GitHub-Api-Version' = '2022-11-28'
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+          }
+          $apps = @(
+            @{ Name = 'learnharness'; Repo = 'amosblomqvist/learnharness'; Executable = 'LearnHarness.exe'; Shortcut = 'LearnHarness.lnk'; Resource = 'resources\server\standalone\server.js'; Asset = { param($v, $a) "LearnHarness-$v-x64-setup.exe" } },
+            @{ Name = 'escrcpy'; Repo = 'viarotel-org/escrcpy'; Executable = 'Escrcpy.exe'; Shortcut = 'Escrcpy.lnk'; Resource = 'resources\app.asar'; Asset = { param($v, $a) "Escrcpy-$v-win-setup-x64.exe" } }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+
+          foreach ($app in $apps) {
+            Write-Host ""
+            Write-Host "============================================================"
+            Write-Host "Testing $($app.Name)"
+            Write-Host "============================================================"
+
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+            $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$($app.Repo)/releases/tags/v$($manifest.version)" -Headers $headers
+            $assetName = & $app.Asset $manifest.version '64bit'
+            $asset = @($release.assets | Where-Object { $_.name -ceq $assetName } | Select-Object -First 1)
+            if ($asset.Count -ne 1) { throw "Official release asset is missing: $assetName" }
+            $expectedHash = ([string]$asset[0].digest -replace '^sha256:', '').ToLowerInvariant()
+            $declaredHash = [string]$manifest.architecture['64bit'].hash
+            if ($expectedHash -notmatch '^[a-f0-9]{64}$' -or $declaredHash.ToLowerInvariant() -ne $expectedHash) {
+              throw "SHA-256 mismatch in $($app.Name): manifest=$declaredHash release=$expectedHash"
+            }
+
+            & $checkver -App $manifestPath -ThrowError
+            if (-not $?) { throw "checkver failed for $($app.Name)." }
+
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) { throw "Scoop installation failed for $($app.Name)." }
+
+            $versionDir = Join-Path $env:SCOOP "apps\$($app.Name)\$($manifest.version)"
+            $exePath = Join-Path $versionDir $app.Executable
+            $resourcePath = Join-Path $versionDir $app.Resource
+            if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
+              throw "Extracted executable is missing: $exePath"
+            }
+            if (-not (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
+              throw "Required packaged resource is missing: $resourcePath"
+            }
+            if (Test-Path -LiteralPath (Join-Path $versionDir '$PLUGINSDIR')) {
+              throw "NSIS temporary payload was left in the installed directory for $($app.Name)."
+            }
+            if (@(Get-ChildItem -LiteralPath $versionDir -Filter 'Uninst*' -Force).Count -gt 0) {
+              throw "NSIS uninstaller files were left in the installed directory for $($app.Name)."
+            }
+
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
+              Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut is missing for $($app.Name)." }
+
+            $persistData = Join-Path $env:SCOOP "persist\$($app.Name)\UserData"
+            if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+              throw "Scoop persistent UserData directory is missing for $($app.Name): $persistData"
+            }
+            $marker = Join-Path $persistData 'kirobucket-lifecycle-test.txt'
+            Set-Content -LiteralPath $marker -Value $app.Name -Encoding utf8
+
+            if ($app.Name -eq 'learnharness') {
+              $profile = Join-Path $env:APPDATA 'LearnHarness'
+              if (-not (Test-Path -LiteralPath $profile -PathType Container)) {
+                throw "LearnHarness AppData junction is missing: $profile"
+              }
+              $profileItem = Get-Item -LiteralPath $profile -Force
+              if (($profileItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+                throw 'LearnHarness userData is not redirected to the Scoop persist directory.'
+              }
+            } else {
+              $shortcutObject = $shell.CreateShortcut($shortcut.FullName)
+              if ($shortcutObject.Arguments -notlike "*--user-data-dir*$persistData*") {
+                throw 'Escrcpy shortcut does not direct Electron user data to Scoop persist.'
+              }
+            }
+
+            scoop uninstall $app.Name
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $($app.Name)." }
+            if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+              throw "Persistent user data was not retained after uninstall for $($app.Name)."
+            }
+            if ($app.Name -eq 'learnharness' -and (Test-Path -LiteralPath (Join-Path $env:APPDATA 'LearnHarness'))) {
+              throw 'LearnHarness AppData junction was not removed during uninstall.'
+            }
+            Write-Host "PASS: $($app.Name) install, extraction, shortcut, persistence, and uninstall."
+          }
