@@ -77,9 +77,6 @@ jobs:
           foreach ($spec in $specs) {
             Write-Host "::group::Scoop checkver: $($spec.Name)"
             & $checkver $spec.Name $bucketRoot -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) {
-              throw "Scoop checkver failed for $($spec.Name)."
-            }
 
             $manifestPath = Join-Path $bucketRoot $spec.Path
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
