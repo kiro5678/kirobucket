@@ -61,57 +61,7 @@ jobs:
           }
 
           $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
-          if ($versionInfo.FileVersion -notmatch '^1\.3\.5(?:\.0)?) {
-            throw "Unexpected executable version metadata: FileVersion='$($versionInfo.FileVersion)', ProductVersion='$($versionInfo.ProductVersion)'."
-          }
-
-          if (-not (Get-Command ZeroHook -ErrorAction SilentlyContinue)) {
-            throw 'The ZeroHook Scoop command shim was not created.'
-          }
-
-          $signature = Get-AuthenticodeSignature -LiteralPath $exe
-          Write-Host "PASS: installed official x64 executable; SHA-256 $actualHash; version $($versionInfo.FileVersion); signature $($signature.Status)."
-
-      - name: Uninstall and verify cleanup
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $appPath = Join-Path $env:SCOOP 'apps\zerohook'
-          if (Test-Path -LiteralPath $appPath -PathType Container) {
-            scoop uninstall zerohook
-            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for ZeroHook.' }
-            if (Test-Path -LiteralPath $appPath -PathType Container) {
-              throw 'Scoop did not remove the ZeroHook application directory.'
-            }
-            Write-Host 'PASS: Scoop removed the ZeroHook application directory.'
-          }
- -and $versionInfo.ProductVersion -notmatch '^1\.3\.5) {
-            throw "Unexpected executable version metadata: FileVersion='$($versionInfo.FileVersion)', ProductVersion='$($versionInfo.ProductVersion)'."
-          }
-
-          if (-not (Get-Command ZeroHook -ErrorAction SilentlyContinue)) {
-            throw 'The ZeroHook Scoop command shim was not created.'
-          }
-
-          $signature = Get-AuthenticodeSignature -LiteralPath $exe
-          Write-Host "PASS: installed official x64 executable; SHA-256 $actualHash; version $($versionInfo.FileVersion); signature $($signature.Status)."
-
-      - name: Uninstall and verify cleanup
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $appPath = Join-Path $env:SCOOP 'apps\zerohook'
-          if (Test-Path -LiteralPath $appPath -PathType Container) {
-            scoop uninstall zerohook
-            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for ZeroHook.' }
-            if (Test-Path -LiteralPath $appPath -PathType Container) {
-              throw 'Scoop did not remove the ZeroHook application directory.'
-            }
-            Write-Host 'PASS: Scoop removed the ZeroHook application directory.'
-          }
-) {
+          if ($versionInfo.FileVersion -notmatch '^1\.3\.5(?:\.0)?$' -and $versionInfo.ProductVersion -notmatch '^1\.3\.5$') {
             throw "Unexpected executable version metadata: FileVersion='$($versionInfo.FileVersion)', ProductVersion='$($versionInfo.ProductVersion)'."
           }
 
