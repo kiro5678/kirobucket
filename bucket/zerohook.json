@@ -7,11 +7,8 @@
         "url": "https://github.com/GS-ZeroHook/ZeroHook/blob/main/LICENSE"
     },
     "notes": [
-        "Requires Windows 10/11 and Windows PowerShell 5.1. ZeroHook requests UAC elevation when it needs to change services, scheduled tasks, registry settings, file permissions, or Windows Defender exclusions.",
-        "Review each selection before applying it: blocking can affect overlays, vendor services, startup entries, scheduled tasks, RGB/peripheral utilities, and game launchers. Use Restore Selected or Restore Everything to undo changes.",
-        "Auto-Run creates scheduled tasks and a protected copy under %ProgramData%\\ZeroHook outside Scoop. Turn Auto-Run off and use Restore Everything before uninstalling; Scoop cannot manage those external items.",
-        "Settings, exclusions, and logs are stored under %LOCALAPPDATA%\\ZeroHook and survive Scoop uninstall.",
-        "The official release executable is not code-signed and may trigger SmartScreen or antivirus warnings. Its SHA-256 is pinned below."
+        "The unsigned app requires UAC for system changes. Review selected blocks before applying; use Restore Everything to undo them.",
+        "Auto-Run creates a scheduled task and protected copy under %ProgramData%\\ZeroHook outside Scoop; disable Auto-Run and restore changes before uninstalling."
     ],
     "architecture": {
         "64bit": {
