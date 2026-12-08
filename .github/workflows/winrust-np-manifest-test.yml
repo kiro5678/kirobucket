@@ -33,12 +33,13 @@ jobs:
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust-np.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
 
-          if ($manifest.version -ne '0.4.1') { throw "Unexpected manifest version: $($manifest.version)" }
-          if ($manifest.architecture.'64bit'.url -ne 'https://github.com/Lemxy/WinRust/releases/download/v0.4.1/WinRust.exe') {
+          if ($manifest.version -ne '0.8.1') { throw "Unexpected manifest version: $($manifest.version)" }
+          if ($manifest.license -ne 'MIT OR Apache-2.0') { throw "Unexpected license: $($manifest.license)" }
+          if ($manifest.architecture.'64bit'.url -ne 'https://github.com/Lemxy/WinRust/releases/download/v0.8.1/WinRust.exe') {
             throw 'The 64-bit URL is not the pinned official WinRust release asset.'
           }
-          if ($manifest.architecture.'64bit'.hash -ne '1b516d0247c74a53e0518c3bb70f77b1035582de20248ad1146f2bf02604cce8') {
-            throw 'The pinned WinRust SHA-256 does not match the inspected official release.'
+          if ($manifest.architecture.'64bit'.hash -ne '7f86c86d815710c50339ea9b109aead21d2244cd3436d179437ed21329edf3e3') {
+            throw 'The pinned WinRust SHA-256 does not match the official GitHub release digest.'
           }
           if ($manifest.checkver.github -ne 'https://github.com/Lemxy/WinRust') { throw 'Unexpected checkver source.' }
           if ($manifest.autoupdate.architecture.'64bit'.url -ne 'https://github.com/Lemxy/WinRust/releases/download/v$version/WinRust.exe') {
@@ -54,7 +55,7 @@ jobs:
           }
           if ($hookText -notmatch 'rollback --yes') { throw 'The hook does not call the documented WinRust rollback command.' }
           if ($hookText -notmatch '(?i)-Verb\s+RunAs') { throw 'The non-elevated path does not request UAC elevation.' }
-          if ($hookText -notmatch '(?i)ExitCode') { throw 'The hook does not check the rollback exit code.' }
+          if ($hookText -notmatch '\$exitCode\s*-ne\s*0') { throw 'The hook does not stop removal after a failed rollback.' }
 
           $hook = [scriptblock]::Create($hookText)
           $script:mockExitCode = 0
@@ -114,7 +115,7 @@ jobs:
           @(
             '## WinRust Nonportable hook test'
             ''
-            '- Manifest version, official URL, pinned SHA-256, checkver, autoupdate and shortcut metadata validated.'
+            '- Manifest version, MIT/Apache license, official release URL, SHA-256, checkver, autoupdate and shortcut metadata validated.'
             '- scoop update simulation did not invoke rollback.'
             '- scoop uninstall simulation invoked rollback --yes with RunAs, Wait, and PassThru.'
             '- A nonzero rollback exit code correctly stopped the uninstall hook.'
