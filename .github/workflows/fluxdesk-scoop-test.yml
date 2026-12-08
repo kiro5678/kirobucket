@@ -1,0 +1,142 @@
+name: FluxDesk Scoop Manifest Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/fluxdesk.json"
+      - ".github/workflows/fluxdesk-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-install:
+    name: Checkver, extract, install and verify FluxDesk
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-fluxdesk-test'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop bucket add versions
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+          scoop --version
+
+      - name: Validate manifest, SHA-256 and checkver/autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\fluxdesk.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          foreach ($field in @('version', 'description', 'homepage', 'license', 'url', 'hash')) {
+            if ([string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
+              throw "FluxDesk manifest is missing '$field'."
+            }
+          }
+          if ([string]$manifest.hash -notmatch '^[a-fA-F0-9]{64}$') {
+            throw 'FluxDesk must declare a SHA-256 hash.'
+          }
+          if ([string]$manifest.depends -ne 'windowsdesktop-runtime-8.0') {
+            throw 'FluxDesk must declare the Windows Desktop Runtime 8.0 dependency.'
+          }
+
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-fluxdesk-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath $manifestPath -Destination $manifestDir
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          & $checkver 'fluxdesk' $manifestDir -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop checkver/autoupdate failed for FluxDesk.' }
+
+      - name: Install FluxDesk through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\fluxdesk.json')
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for FluxDesk (exit $LASTEXITCODE)." }
+
+      - name: Verify extracted app, shortcut and .NET runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\fluxdesk\current'
+          if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+            throw "FluxDesk Scoop directory was not created: $appDir"
+          }
+
+          $exe = Get-ChildItem -LiteralPath $appDir -Filter 'FluxDesk.exe' -File -Recurse |
+            Select-Object -First 1
+          if ($null -eq $exe) {
+            $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse |
+              Select-Object -First 50 -ExpandProperty FullName) -join '; '
+            throw "FluxDesk.exe was not extracted. Files: $files"
+          }
+
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse |
+            Where-Object { $_.BaseName -eq 'FluxDesk' } |
+            Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'FluxDesk Start Menu shortcut was not created.' }
+
+          $shell = New-Object -ComObject WScript.Shell
+          try {
+            $shortcutObject = $shell.CreateShortcut($shortcut.FullName)
+            if (-not (Test-Path -LiteralPath $shortcutObject.TargetPath -PathType Leaf)) {
+              throw "FluxDesk shortcut target does not exist: $($shortcutObject.TargetPath)"
+            }
+            if ([IO.Path]::GetFullPath($shortcutObject.TargetPath) -ine [IO.Path]::GetFullPath($exe.FullName)) {
+              throw "FluxDesk shortcut points to the wrong executable: $($shortcutObject.TargetPath)"
+            }
+          }
+          finally {
+            if ($shortcutObject) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcutObject) }
+            if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+          }
+
+          $runtimeList = & dotnet --list-runtimes
+          if (-not ($runtimeList | Select-String '^Microsoft\.WindowsDesktop\.App 8\.0\.')) {
+            throw '.NET 8 Windows Desktop Runtime was not installed through FluxDesk dependencies.'
+          }
+          Write-Host "PASS: FluxDesk executable: $($exe.FullName)"
+          Write-Host "PASS: FluxDesk shortcut: $($shortcut.FullName)"
+          Write-Host 'PASS: .NET 8 Windows Desktop Runtime dependency.'
+
+          @(
+            '# FluxDesk Scoop install test'
+            ''
+            '- Scoop validated the manifest and ran forced checkver/autoupdate.'
+            '- Scoop installed and extracted the official Windows x64 ZIP.'
+            '- The FluxDesk executable and Start Menu shortcut target were verified.'
+            '- The .NET 8 Windows Desktop Runtime dependency was verified.'
+            '- FluxDesk was not launched during CI.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall FluxDesk
+        if: always()
+        shell: pwsh
+        run: |
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall fluxdesk
+            if ($LASTEXITCODE -ne 0) {
+              Write-Warning "Scoop uninstall returned $LASTEXITCODE for FluxDesk."
+            }
+          }

@@ -19,7 +19,6 @@ on:
       - "bucket/now-playing-desktops.json"
       - "bucket/bevel95.json"
       - "bucket/tilewall.json"
-      - "bucket/fluxdesk.json"
       - "bucket/desktop-organizer.json"
       - "bucket/desktopmagic.json"
       - "bucket/transparentbar.json"
@@ -34,7 +33,6 @@ on:
       - "bucket/taskbarx.json"
       - "bucket/linkbar.json"
       - "bucket/opentaskbar.json"
-      - ".github/workflows/desktop-customization-manifest-test.yml"
 
 permissions:
   contents: read
@@ -68,7 +66,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $names = @(
             'autumndeck', 'desk-widgets', 'glassdesk', 'maktaby', 'openanima',
-            'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
+            'now-playing-desktops', 'bevel95', 'tilewall',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
             'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar', 'opentaskbar',
@@ -115,7 +113,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $names = @(
             'autumndeck', 'desk-widgets', 'glassdesk', 'maktaby', 'openanima',
-            'now-playing-desktops', 'bevel95', 'tilewall', 'fluxdesk',
+            'now-playing-desktops', 'bevel95', 'tilewall',
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
             'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar', 'opentaskbar',
@@ -148,7 +146,6 @@ jobs:
             @{ Name='now-playing-desktops'; Exe='now-playing-windows.exe'; Shortcut='Now Playing Desktops' },
             @{ Name='bevel95'; Exe='Bevel95.exe'; Shortcut='Bevel95' },
             @{ Name='tilewall'; Exe='TileWall.exe'; Shortcut='TileWall' },
-            @{ Name='fluxdesk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
             @{ Name='desktop-organizer'; Exe='DesktopOrganizer.App.exe'; Shortcut='DesktopOrganizer' },
             @{ Name='desktopmagic'; Exe='DesktopMagic.exe'; Shortcut='DesktopMagic' },
             @{ Name='transparentbar'; Exe='transparentbar.exe'; Shortcut='TransparentBar' },
@@ -199,6 +196,7 @@ jobs:
               if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
             }
           }
+
 
           @(
             '# Desktop customization Scoop install test'
@@ -268,7 +266,7 @@ jobs:
             'desktop-clock', 'windotra', 'win-widget-time', 'tui-clock', 'floating-clock',
             'linkbar', 'opentaskbar', 'taskbarx', 'windynamicdesktop', 'secureuxtheme', 'retrobar', 'lucent',
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
-            'desktopmagic', 'desktop-organizer', 'fluxdesk', 'tilewall', 'bevel95',
+            'desktopmagic', 'desktop-organizer', 'tilewall', 'bevel95',
             'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
             'desk-widgets', 'autumndeck'
           )
