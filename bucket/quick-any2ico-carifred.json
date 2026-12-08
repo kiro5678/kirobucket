@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/quick_any2ico/",
     "license": "Shareware",
     "url": "https://www.carifred.com/quick_any2ico/Quick_Any2Ico.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "54d3a584a530619cba599776f7d51c54bce81d061d192523096e756632367ac9",
     "bin": "Quick_Any2Ico.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/quick_any2ico/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/quick_any2ico/Quick_Any2Ico.exe"

@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/sos/",
     "license": "Freeware",
     "url": "https://www.carifred.com/sos/S.O.S.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "4b03ba713fd0fb6397bc919d371229b532f0419a64bf336cdffadd1db627d7ff",
     "bin": "S.O.S.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/sos/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/sos/S.O.S.exe"

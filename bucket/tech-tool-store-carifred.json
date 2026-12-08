@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/tech_tool_store/",
     "license": "Proprietary",
     "url": "https://www.carifred.com/tech_tool_store/TechToolStore.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "c3bd5b12f8146e99b7fa0e4d930f2195a4482338d05ca248d6a703dedefd0199",
     "bin": "TechToolStore.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/tech_tool_store/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/tech_tool_store/TechToolStore.exe"

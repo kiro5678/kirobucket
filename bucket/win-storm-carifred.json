@@ -4,19 +4,30 @@
     "homepage": "https://www.carifred.com/winstorm/",
     "license": "Proprietary",
     "url": "https://www.carifred.com/winstorm/WinSTORM.zip",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
-    "bin": "WinSTORM.exe",
+    "hash": "1eed3eef2e637006797e2f378b7ee84ab0cfd4cf51bd8a61c2ecbb5dd95d8d98",
+    "bin": "WinSTORM_en.exe",
     "shortcuts": [
         [
-            "WinSTORM.exe",
+            "WinSTORM_en.exe",
             "Win STORM"
         ]
     ],
     "checkver": {
         "url": "https://www.carifred.com/winstorm/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/winstorm/WinSTORM.zip"
+    },
+    "architecture": {
+        "64bit": {
+            "bin": "WinSTORM_en64.exe",
+            "shortcuts": [
+                [
+                    "WinSTORM_en64.exe",
+                    "Win STORM"
+                ]
+            ]
+        }
     }
 }

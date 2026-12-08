@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/unduplicate/",
     "license": "Freeware",
     "url": "https://www.carifred.com/unduplicate/UnDuplicate.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "fe01eb424a4242befc3b871440070885b2378eb74f2315b51da12bd7f6831cd5",
     "bin": "UnDuplicate.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/unduplicate/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/unduplicate/UnDuplicate.exe"

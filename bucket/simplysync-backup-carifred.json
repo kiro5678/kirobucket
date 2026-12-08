@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/simplysync_backup/",
     "license": "Freeware",
     "url": "https://www.carifred.com/simplysync_backup/SimplySync.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "ae4030940d856096ae0dec7138c4ebae479bdc99ac929a01c0a3f3d5517d2673",
     "bin": "SimplySync.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/simplysync_backup/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/simplysync_backup/SimplySync.exe"

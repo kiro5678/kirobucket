@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/pcdata_back/",
     "license": "Freeware",
     "url": "https://www.carifred.com/pcdata_back/PCData%20Back.exe#/PCDataBack.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "b18d4d5a8e50cf3e1febf6290a65f417f436e43a3b091b48f1a73f36478db52b",
     "bin": "PCDataBack.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/pcdata_back/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/pcdata_back/PCData%20Back.exe#/PCDataBack.exe"

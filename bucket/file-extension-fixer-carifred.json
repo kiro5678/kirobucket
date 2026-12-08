@@ -3,20 +3,20 @@
     "description": "Repairs Windows executable and script file associations.",
     "homepage": "https://www.carifred.com/exefixer/",
     "license": "Freeware",
-    "url": "https://www.carifred.com/exefixer/Exefixer.exe",
+    "url": "https://www.carifred.com/exefixer/ExeFixer.exe",
     "hash": "0000000000000000000000000000000000000000000000000000000000000000",
-    "bin": "Exefixer.exe",
+    "bin": "ExeFixer.exe",
     "shortcuts": [
         [
-            "Exefixer.exe",
+            "ExeFixer.exe",
             "File Extension Fixer"
         ]
     ],
     "checkver": {
         "url": "https://www.carifred.com/exefixer/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
-        "url": "https://www.carifred.com/exefixer/Exefixer.exe"
+        "url": "https://www.carifred.com/exefixer/ExeFixer.exe"
     }
 }

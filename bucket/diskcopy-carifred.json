@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/diskcopy/",
     "license": "Freeware",
     "url": "https://www.carifred.com/diskcopy/DiskCopy.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "7877fd7808bcd36490b93eb436e7a81c86c10e900f4c31570e7ce65566d3fe69",
     "bin": "DiskCopy.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/diskcopy/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/diskcopy/DiskCopy.exe"

@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/heavyfolderfinder/",
     "license": "Freeware",
     "url": "https://www.carifred.com/heavyfolderfinder/HeavyFolderFinder.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "a5619793db89a8411ffcb6967f7586eac0b31dd734df84fa6c9a31360b98fc49",
     "bin": "HeavyFolderFinder.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/heavyfolderfinder/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/heavyfolderfinder/HeavyFolderFinder.exe"

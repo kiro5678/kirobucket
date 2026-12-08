@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/wau_manager/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/wau_manager/WAUManager.exe"

@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/2browse/",
     "license": "Freeware",
     "url": "https://www.carifred.com/2browse/2Browse.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "df59db8cd2eba2854f3cc54b84779bc44003461409bd7a8db652708bc35bf8ac",
     "bin": "2Browse.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/2browse/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/2browse/2Browse.exe"

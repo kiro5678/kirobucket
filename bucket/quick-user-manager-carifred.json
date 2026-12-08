@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/quick_user_manager/",
     "license": "Freeware",
     "url": "https://www.carifred.com/quick_user_manager/QuickUserManager.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "cf5046d7845562304fd108b1f598e1be47e9fdb5d2148624dcaff8805b275919",
     "bin": "QuickUserManager.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/quick_user_manager/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/quick_user_manager/QuickUserManager.exe"

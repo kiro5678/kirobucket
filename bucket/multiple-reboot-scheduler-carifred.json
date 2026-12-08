@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/mrs/",
     "license": "Freeware",
     "url": "https://www.carifred.com/mrs/MultipleRebootScheduler.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "35cb6fd4cc45f804dabc5733aef0084fe4e3e08f1564fff1d4230cb00a24931e",
     "bin": "MultipleRebootScheduler.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/mrs/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/mrs/MultipleRebootScheduler.exe"

@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/apf/",
     "license": "Freeware",
     "url": "https://www.carifred.com/apf/AccountProfileFixer.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "22434194379410d9c2191790391f57061ae85937ea63655f8c8af9eb5183ac18",
     "bin": "AccountProfileFixer.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/apf/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/apf/AccountProfileFixer.exe"

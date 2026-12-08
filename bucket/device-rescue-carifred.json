@@ -4,7 +4,7 @@
     "homepage": "https://www.carifred.com/device_rescue/",
     "license": "Freeware",
     "url": "https://www.carifred.com/device_rescue/DeviceRescue.exe",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "213cc776702d9b74ce72e4d068fbd884ea1242972d27f5a4d7759a1085bc0d24",
     "bin": "DeviceRescue.exe",
     "shortcuts": [
         [
@@ -14,7 +14,7 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/device_rescue/",
-        "regex": "(?i)Current version:\\s*([\\d.]+)"
+        "re": "(?i)Current version:\\s*([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/device_rescue/DeviceRescue.exe"

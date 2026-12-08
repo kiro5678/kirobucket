@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 jobs:
-  inspect-and-install:
-    name: Inspect packages and test Scoop installs
+  validate:
+    name: Inspect downloads and test Scoop installs
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -27,7 +27,7 @@ jobs:
           repository: ScoopInstaller/Scoop
           path: scoop-core
 
-      - name: Install isolated Scoop
+      - name: Install isolated Scoop and 7-Zip
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -38,153 +38,161 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
-          scoop --version
+
           $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
           if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
             $cmd = Get-Command 7z.exe -ErrorAction SilentlyContinue
-            if (-not $cmd) { throw '7-Zip is not available on this GitHub runner.' }
+            if (-not $cmd) { throw '7-Zip is not available on the runner.' }
             $sevenZip = $cmd.Source
           }
           "CARIFRED_7ZIP=$sevenZip" >> $env:GITHUB_ENV
+          scoop --version
+          & $sevenZip i | Select-Object -First 4
 
-      - name: Download, inspect, calculate SHA-256 and prepare local bucket
+      - name: Download packages, detect installer types, hash and prepare local bucket
         id: inspect
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $workspace = $env:GITHUB_WORKSPACE
-          $sourceDir = Join-Path $workspace 'bucket'
-          $manifestFiles = @(Get-ChildItem -LiteralPath $sourceDir -Filter '*-carifred.json' -File | Sort-Object Name)
-          if ($manifestFiles.Count -eq 0) { throw 'No *-carifred.json manifests were found.' }
-          $sevenZip = $env:CARIFRED_7ZIP
-          $downloadRoot = Join-Path $env:RUNNER_TEMP 'carifred-package-inspection'
+          $manifestDir = Join-Path $env:GITHUB_WORKSPACE 'bucket'
+          $files = @(Get-ChildItem -LiteralPath $manifestDir -Filter '*-carifred.json' -File | Sort-Object Name)
+          if ($files.Count -eq 0) { throw 'No Carifred manifests were found.' }
+
+          $reportDir = Join-Path $env:RUNNER_TEMP 'carifred-package-inspection'
           $localRoot = Join-Path $env:RUNNER_TEMP 'carifred-local-bucket'
-          $localBucket = Join-Path $localRoot 'bucket'
-          New-Item -ItemType Directory -Path $downloadRoot,$localBucket -Force | Out-Null
-
+          $localManifestDir = Join-Path $localRoot 'bucket'
+          New-Item -ItemType Directory -Path $reportDir,$localManifestDir -Force | Out-Null
+          $sevenZip = $env:CARIFRED_7ZIP
           $results = [System.Collections.Generic.List[object]]::new()
-          $pendingHashes = 0
-          $hardFailures = 0
+          $downloadFailures = 0
 
-          foreach ($file in $manifestFiles) {
+          foreach ($file in $files) {
             $manifest = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -AsHashtable
-            $appDir = Join-Path $downloadRoot $file.BaseName
+            $appDir = Join-Path $reportDir $file.BaseName
+            $extractDir = Join-Path $appDir 'extracted'
             New-Item -ItemType Directory -Path $appDir -Force | Out-Null
-            $record = [ordered]@{
+
+            $result = [ordered]@{
               manifest = $file.Name
               version = [string]$manifest.version
-              url = [string]$manifest.url
-              detected_type = ''
+              package_type = ''
               sha256 = ''
               declared_sha256 = [string]$manifest.hash
               hash_status = 'not-tested'
-              main_executable = ''
-              exe_inventory = @()
-              checkver_status = 'not-tested'
-              scoop_install_status = 'not-tested'
+              entry_point = ''
+              executable_inventory = @()
               error = ''
             }
 
             try {
-              if ($manifest.url -is [array]) { throw 'This validation workflow currently expects one URL per manifest.' }
+              if ($manifest.url -is [array]) { throw 'This workflow expects one package URL per manifest.' }
               $uri = [Uri][string]$manifest.url
               $downloadName = [Uri]::UnescapeDataString([IO.Path]::GetFileName($uri.AbsolutePath))
               if ($uri.Fragment -match '^#/(?<name>.+)$') {
                 $downloadName = [Uri]::UnescapeDataString($Matches.name)
               }
-              if ([string]::IsNullOrWhiteSpace($downloadName)) { throw 'Could not derive the downloaded filename from the URL.' }
-              $packagePath = Join-Path $appDir $downloadName
-              Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $packagePath -MaximumRedirection 10 -TimeoutSec 1200 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
-              if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) { throw "Download did not create $downloadName." }
+              if ([string]::IsNullOrWhiteSpace($downloadName)) { throw 'The package filename could not be derived from its URL.' }
 
-              $actualHash = (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash.ToLowerInvariant()
-              $record.sha256 = $actualHash
-              if ($record.declared_sha256 -match '^0{64}$') {
-                $record.hash_status = 'placeholder'
-                $pendingHashes++
-              } elseif ($record.declared_sha256.ToLowerInvariant() -eq $actualHash) {
-                $record.hash_status = 'verified'
+              $package = Join-Path $appDir $downloadName
+              Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $package -MaximumRedirection 10 -TimeoutSec 1200 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
+              if (-not (Test-Path -LiteralPath $package -PathType Leaf)) { throw "Download did not create $downloadName." }
+
+              $actualHash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+              $result.sha256 = $actualHash
+              if ($result.declared_sha256 -match '^0{64}$') {
+                $result.hash_status = 'placeholder'
+              } elseif ($result.declared_sha256.ToLowerInvariant() -eq $actualHash) {
+                $result.hash_status = 'verified'
               } else {
-                $record.hash_status = 'mismatch'
-                $hardFailures++
+                $result.hash_status = 'mismatch'
               }
 
               $extension = [IO.Path]::GetExtension($downloadName).ToLowerInvariant()
-              $extractRoot = Join-Path $appDir 'extracted'
-              $needsExtract = $false
               $type = ''
+              $extract = $false
               $isInno = $false
               $isNsis = $false
 
               if ($extension -eq '.msi') {
                 $type = 'MSI'
-                $needsExtract = $true
-                New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
-                $msiLog = Join-Path $appDir 'msiexec-admin.log'
-                $process = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList @('/a', $packagePath, '/qn', "TARGETDIR=$extractRoot", '/l*v', $msiLog) -Wait -PassThru
+                $extract = $true
+                New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+                $log = Join-Path $appDir 'msiexec-admin.log'
+                $process = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList @('/a',$package,'/qn',"TARGETDIR=$extractDir",'/l*v',$log) -Wait -PassThru
                 if ($process.ExitCode -notin @(0,3010)) { throw "MSI administrative extraction failed with exit code $($process.ExitCode)." }
               } elseif ($extension -in @('.zip','.7z','.rar','.tar','.gz')) {
                 $type = $extension.TrimStart('.').ToUpperInvariant()
-                $needsExtract = $true
-                New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
-                & $sevenZip x $packagePath "-o$extractRoot" -y -bd 2>&1 | Set-Content -LiteralPath (Join-Path $appDir '7zip-extract.log') -Encoding utf8
-                if ($LASTEXITCODE -ne 0) { throw "$type extraction failed (7-Zip exit code $LASTEXITCODE)." }
+                $extract = $true
+                New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+                & $sevenZip x $package "-o$extractDir" -y -bd 2>&1 | Set-Content -LiteralPath (Join-Path $appDir '7zip-extract.log') -Encoding utf8
+                if ($LASTEXITCODE -ne 0) { throw "$type extraction failed with 7-Zip exit code $LASTEXITCODE." }
               } elseif ($extension -eq '.exe') {
-                $bytes = [IO.File]::ReadAllBytes($packagePath)
+                $bytes = [IO.File]::ReadAllBytes($package)
                 $ascii = [Text.Encoding]::ASCII.GetString($bytes)
                 if ($ascii -match 'Inno Setup Setup Data') {
                   $type = 'Inno Setup'
                   $isInno = $true
-                } elseif ($ascii -match 'NullsoftInst|Nullsoft Install System|NSIS') {
+                  $extract = $true
+                } elseif ($ascii -match 'NullsoftInst|Nullsoft Install System') {
                   $type = 'NSIS'
                   $isNsis = $true
-                  $needsExtract = $true
+                  $extract = $true
                 } else {
-                  $listing = & $sevenZip l -slt $packagePath 2>&1
+                  $listing = & $sevenZip l -slt $package 2>&1
                   $listExit = $LASTEXITCODE
-                  if ($listExit -eq 0 -and (($listing | Out-String) -match '(?m)^Path = .+')) {
+                  $outerType = [regex]::Match(($listing | Out-String),'(?m)^Type = (.+)$')
+                  if ($listExit -eq 0 -and $outerType.Success -and $outerType.Groups[1].Value -notmatch '^(?i:PE)$') {
                     $type = '7-Zip SFX'
-                    $needsExtract = $true
+                    $extract = $true
                   } else {
                     $type = 'Standalone EXE'
                   }
                 }
-                if ($needsExtract) {
-                  New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
-                  & $sevenZip x $packagePath "-o$extractRoot" -y -bd 2>&1 | Set-Content -LiteralPath (Join-Path $appDir '7zip-extract.log') -Encoding utf8
-                  if ($LASTEXITCODE -ne 0 -and -not $isInno) { throw "$type extraction failed (7-Zip exit code $LASTEXITCODE)." }
+
+                if ($extract) {
+                  New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+                  & $sevenZip x $package "-o$extractDir" -y -bd 2>&1 | Set-Content -LiteralPath (Join-Path $appDir '7zip-extract.log') -Encoding utf8
+                  if ($LASTEXITCODE -ne 0) { throw "$type extraction failed with 7-Zip exit code $LASTEXITCODE." }
                 }
               } else {
                 throw "Unsupported package extension: $extension"
               }
 
-              $expected = [string]$manifest.bin
-              if ([string]::IsNullOrWhiteSpace($expected)) {
-                if ($manifest.shortcuts -and $manifest.shortcuts.Count -gt 0) { $expected = [string]$manifest.shortcuts[0][0] }
+              $config = $manifest
+              if ($manifest.architecture -and $manifest.architecture['64bit']) {
+                $config = $manifest.architecture['64bit']
               }
-              if ([string]::IsNullOrWhiteSpace($expected)) { throw 'Manifest must define bin or shortcuts for executable verification.' }
+              $expected = [string]$config.bin
+              if ([string]::IsNullOrWhiteSpace($expected) -and $config.shortcuts.Count -gt 0) {
+                $expected = [string]$config.shortcuts[0][0]
+              }
+              if ([string]::IsNullOrWhiteSpace($expected)) { throw 'Manifest has no bin or shortcut entry point.' }
 
-              $mainPath = ''
-              $inventory = @()
-              if ($needsExtract -and (Test-Path -LiteralPath $extractRoot -PathType Container)) {
-                $allExe = @(Get-ChildItem -LiteralPath $extractRoot -Filter '*.exe' -File -Recurse -Force -ErrorAction SilentlyContinue)
-                $inventory = @($allExe | ForEach-Object { [IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\','/') })
-                $match = $allExe | Where-Object { $_.Name -ieq [IO.Path]::GetFileName($expected) } | Select-Object -First 1
-                if ($match) { $mainPath = [IO.Path]::GetRelativePath($extractRoot, $match.FullName).Replace('\','/') }
-                if ($mainPath -and $type -notin @('Inno Setup')) {
-                  $manifest.bin = $mainPath
-                  if ($manifest.shortcuts -and $manifest.shortcuts.Count -gt 0) { $manifest.shortcuts[0][0] = $mainPath }
+              if ($extract) {
+                $executables = @(Get-ChildItem -LiteralPath $extractDir -Filter '*.exe' -File -Recurse -Force -ErrorAction SilentlyContinue)
+                $result.executable_inventory = @($executables | ForEach-Object { [IO.Path]::GetRelativePath($extractDir,$_.FullName).Replace('\','/') })
+                $main = $executables | Where-Object { $_.Name -ieq [IO.Path]::GetFileName($expected) } | Select-Object -First 1
+                if (-not $main -and $isInno) {
+                  $main = $executables | Where-Object { $_.Name -ieq [IO.Path]::GetFileName($expected) } | Select-Object -First 1
                 }
+                if (-not $main) { throw "Expected executable '$expected' was not found after $type extraction. Found: $($result.executable_inventory -join ', ')" }
+                $entry = [IO.Path]::GetRelativePath($extractDir,$main.FullName).Replace('\','/')
+                if ($manifest.architecture -and $manifest.architecture['64bit']) {
+                  $manifest.architecture['64bit'].bin = $entry
+                  if ($manifest.architecture['64bit'].shortcuts.Count -gt 0) { $manifest.architecture['64bit'].shortcuts[0][0] = $entry }
+                } else {
+                  $manifest.bin = $entry
+                  if ($manifest.shortcuts.Count -gt 0) { $manifest.shortcuts[0][0] = $entry }
+                }
+                $result.entry_point = $entry
               } else {
-                $mainPath = $downloadName
-                $inventory = @($downloadName)
-                $manifest.bin = $downloadName
-                if ($manifest.shortcuts -and $manifest.shortcuts.Count -gt 0) { $manifest.shortcuts[0][0] = $downloadName }
+                $entry = $downloadName
+                $manifest.bin = $entry
+                if ($manifest.shortcuts.Count -gt 0) { $manifest.shortcuts[0][0] = $entry }
+                $result.executable_inventory = @($downloadName)
+                $result.entry_point = $entry
               }
-              $record.detected_type = $type
-              $record.main_executable = $mainPath
-              $record.exe_inventory = $inventory
 
               if ($isInno) {
                 $manifest.innosetup = $true
@@ -197,132 +205,122 @@ jobs:
                   'Remove-Item -LiteralPath $setup -Force'
                 )
               }
-              if ($needsExtract -and -not $mainPath -and -not $isInno) {
-                throw "No executable matching $expected was found in the extracted payload. Files: $($inventory -join ', ')"
-              }
 
               $manifest.hash = $actualHash
-              $temporaryManifest = Join-Path $localBucket $file.Name
-              $manifest | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $temporaryManifest -Encoding utf8
-              $record.error = ''
+              $manifest | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath (Join-Path $localManifestDir $file.Name) -Encoding utf8
+              $result.package_type = $type
             } catch {
-              $record.error = $_.Exception.Message
-              $hardFailures++
+              $result.error = $_.Exception.Message
+              $downloadFailures++
             }
-            $results.Add([PSCustomObject]$record)
+            $results.Add([PSCustomObject]$result)
           }
+
+          $results | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $reportDir 'carifred-results.json') -Encoding utf8
+          $results | Export-Csv -LiteralPath (Join-Path $reportDir 'carifred-results.csv') -NoTypeInformation -Encoding utf8
+          "CARIFRED_LOCAL_BUCKET=$localRoot" >> $env:GITHUB_ENV
 
           Push-Location $localRoot
           try {
             git init --initial-branch=master
-            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local test bucket.' }
             git config user.name 'GitHub Actions'
             git config user.email 'actions@github.com'
             git add bucket
-            git commit -m 'Prepare Carifred manifests for isolated Scoop test'
-            if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
-          } finally { Pop-Location }
+            $staged = @(git diff --cached --name-only)
+            if ($staged.Count -eq 0) { throw 'No successfully inspected Carifred manifests were generated.' }
+            git commit -m 'Prepare Carifred manifests for isolated Scoop testing'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the temporary manifest bucket commit.' }
+          } finally {
+            Pop-Location
+          }
 
-          "CARIFRED_LOCAL_BUCKET=$localRoot" >> $env:GITHUB_ENV
-          $results | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $downloadRoot 'carifred-results.json') -Encoding utf8
-          $results | Export-Csv -LiteralPath (Join-Path $downloadRoot 'carifred-results.csv') -NoTypeInformation -Encoding utf8
           @(
             '## Carifred package inspection'
             ''
-            '| Manifest | Detected type | SHA-256 | Hash status | Main executable |'
-            '|---|---|---|---|---|'
-            foreach ($r in $results) {
-              "| $($r.manifest) | $($r.detected_type) | $($r.sha256) | $($r.hash_status) | $($r.main_executable) |"
+            '| Manifest | Detected type | SHA-256 | Hash | Entry point | Error |'
+            '|---|---|---|---|---|---|'
+            foreach ($item in $results) {
+              "| $($item.manifest) | $($item.package_type) | $($item.sha256) | $($item.hash_status) | $($item.entry_point) | $($item.error) |"
             }
             ''
-            "Unresolved checksum placeholders: $pendingHashes"
-            "Inspection/download failures: $hardFailures"
+            "Download or extraction failures: $downloadFailures"
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-          if ($hardFailures -gt 0) { throw "Package inspection reported $hardFailures error(s). See the artifact report." }
+          if ($downloadFailures -gt 0) { throw "$downloadFailures package download/extraction check(s) failed. See the uploaded report." }
 
-      - name: Test installation and shortcuts with Scoop
-        if: always()
+      - name: Install every inspected manifest with Scoop
+        if: success()
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
+          $ErrorActionPreference = 'Stop'
           $localRoot = $env:CARIFRED_LOCAL_BUCKET
-          if ([string]::IsNullOrWhiteSpace($localRoot)) { throw 'Local bucket was not prepared.' }
+          $localManifestDir = Join-Path $localRoot 'bucket'
           $bucketUrl = 'file:///' + $localRoot.Replace('\','/')
           scoop bucket add carifred-ci $bucketUrl
-          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local Carifred test bucket.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the temporary Carifred bucket.' }
 
-          $manifestDir = Join-Path $localRoot 'bucket'
-          $files = @(Get-ChildItem -LiteralPath $manifestDir -Filter '*-carifred.json' -File | Sort-Object Name)
           $failed = 0
-          $report = [System.Collections.Generic.List[string]]::new()
-          foreach ($file in $files) {
+          foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*-carifred.json' -File | Sort-Object Name) {
             $app = [IO.Path]::GetFileNameWithoutExtension($file.Name)
             Write-Host "Scoop install $app"
             scoop install $app
             if ($LASTEXITCODE -ne 0) {
               $failed++
-              $report.Add("$app : install failed ($LASTEXITCODE)")
+              Write-Host "FAIL: scoop install $app"
               continue
             }
+
             $manifest = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            $config = $manifest
+            if ($manifest.architecture -and $manifest.architecture.'64bit') { $config = $manifest.architecture.'64bit' }
             $appDir = Join-Path $env:SCOOP "apps\$app\current"
-            $entry = [string]$manifest.bin
+            $entry = [string]$config.bin
+            if ([string]::IsNullOrWhiteSpace($entry)) { $entry = [string]$config.shortcuts[0][0] }
             if (-not (Test-Path -LiteralPath (Join-Path $appDir $entry) -PathType Leaf)) {
               $failed++
-              $report.Add("$app : expected executable missing: $entry")
+              Write-Host "FAIL: $app entry point missing: $entry"
               continue
             }
-            $shortcut = [string]$manifest.shortcuts[0][1]
-            $shortcutPath = Join-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps') "$shortcut.lnk"
-            if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) {
-              $failed++
-              $report.Add("$app : shortcut missing: $shortcutPath")
-              continue
-            }
-            $report.Add("$app : install, executable and shortcut PASS")
-            Write-Host "PASS: $app"
-          }
-          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-          if ($failed -gt 0) { throw "$failed Scoop installation/shortcut check(s) failed." }
 
-      - name: Validate checkver against official pages
-        if: always()
+            $shortcut = [string]$config.shortcuts[0][1]
+            $shortcutFile = Join-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps') "$shortcut.lnk"
+            if (-not (Test-Path -LiteralPath $shortcutFile -PathType Leaf)) {
+              $failed++
+              Write-Host "FAIL: $app shortcut missing: $shortcutFile"
+              continue
+            }
+            Write-Host "PASS: $app installed; entry point and shortcut exist."
+          }
+          if ($failed -gt 0) { throw "$failed Scoop install/entry point/shortcut checks failed." }
+
+      - name: Validate checkver with official Scoop checkver
+        if: success()
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
-          $manifestDir = Join-Path $env:CARIFRED_LOCAL_BUCKET 'bucket'
-          if (-not (Test-Path -LiteralPath $manifestDir)) { throw 'Temporary manifest directory is missing.' }
+          $ErrorActionPreference = 'Stop'
+          $localManifestDir = Join-Path $env:CARIFRED_LOCAL_BUCKET 'bucket'
           $scoopCheckver = Join-Path $env:GITHUB_WORKSPACE 'scoop-core\bin\checkver.ps1'
-          $failed = 0
-          foreach ($file in Get-ChildItem -LiteralPath $manifestDir -Filter '*-carifred.json' -File) {
+          foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*-carifred.json' -File | Sort-Object Name) {
             $manifest = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
-            try {
-              $page = Invoke-WebRequest -Uri $manifest.checkver.url -TimeoutSec 90 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
-              $match = [regex]::Match($page.Content, [string]$manifest.checkver.regex)
-              if (-not $match.Success -or $match.Groups[1].Value -ne [string]$manifest.version) {
-                throw "Page version '$($match.Groups[1].Value)' does not match manifest version '$($manifest.version)'."
-              }
-              & $scoopCheckver -App $file.BaseName -Dir $manifestDir -ThrowError
-              if ($LASTEXITCODE -ne 0) { throw 'Official Scoop checkver command returned a failure.' }
-              Write-Host "PASS: checkver $($file.BaseName)"
-            } catch {
-              $failed++
-              Write-Host "FAIL: checkver $($file.BaseName): $($_.Exception.Message)"
+            $response = Invoke-WebRequest -Uri $manifest.checkver.url -TimeoutSec 90 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
+            $match = [regex]::Match($response.Content,[string]$manifest.checkver.re)
+            if (-not $match.Success -or $match.Groups[1].Value -ne [string]$manifest.version) {
+              throw "$($file.Name): official page version '$($match.Groups[1].Value)' does not match manifest version '$($manifest.version)'."
             }
+            & $scoopCheckver -App $file.BaseName -Dir $localManifestDir -ThrowError
+            if (-not $?) { throw "$($file.Name): official Scoop checkver failed." }
+            Write-Host "PASS: $($file.Name)"
           }
-          if ($failed -gt 0) { throw "$failed checkver validation(s) failed." }
 
-      - name: Require verified hashes
-        if: always()
+      - name: Require matching, verified SHA-256 values
+        if: success()
         shell: pwsh
         run: |
-          $resultFile = Join-Path $env:RUNNER_TEMP 'carifred-package-inspection\carifred-results.json'
-          if (-not (Test-Path -LiteralPath $resultFile)) { throw 'Checksum report is missing.' }
-          $results = Get-Content -LiteralPath $resultFile -Raw | ConvertFrom-Json
+          $resultsFile = Join-Path $env:RUNNER_TEMP 'carifred-package-inspection\carifred-results.json'
+          $results = Get-Content -LiteralPath $resultsFile -Raw | ConvertFrom-Json
           $bad = @($results | Where-Object { $_.hash_status -ne 'verified' -or -not [string]::IsNullOrWhiteSpace($_.error) })
           if ($bad.Count -gt 0) {
-            $bad | Format-Table manifest,detected_type,sha256,hash_status,error -AutoSize | Out-String | Write-Host
-            throw "$($bad.Count) manifest(s) still need a verified SHA-256 or a package inspection fix."
+            $bad | Format-Table manifest,sha256,hash_status,error -AutoSize | Out-String | Write-Host
+            throw "$($bad.Count) manifest(s) need a verified SHA-256 or package inspection fix."
           }
 
       - name: Upload package inspection report
