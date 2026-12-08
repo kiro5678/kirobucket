@@ -367,6 +367,9 @@ This table lists only manifests classified as Nonportable, grouped by installer/
 
 ### Review before classifying
 
+- **Sculta — not added:** upstream v0.4.6 publishes Linux-only release assets. The README offers an npm/WASM route or source builds, but no verified native Windows executable or Windows package is published; do not create a Windows manifest until a real Windows artifact can be hashed and tested.
+
+
 - **Notas-Rust — not added:** the supplied GitLab URL is a public support/issue tracker, not a release download. The upstream author says the source is closed for now and the Windows installer link is sent privately on request; there is no public package URL or SHA-256 to verify. See [Manifest Review](manifest-review.md).
 
 - **USBCD — Nonportable:** `bucket/usbcd.json` runs the official v0.6.28 Inno Setup installer elevated and leaves the installed application in Program Files, outside Scoop's versioned folders. This is intentional: the vendor hardens its app directory for the USBCDHelper LocalSystem service and webcam DLL, installs the MttVDD display driver, and registers the webcam COM class under HKLM. Scoop updates and removal call the official Inno uninstaller rather than deleting the protected program directory directly. The manifest backs up `%LOCALAPPDATA%\USBCD\usbcd.toml` into Scoop `persist` before the vendor uninstaller removes that data, then restores it after installation. The optional VB-CABLE task is excluded from silent installation to avoid adding a separate third-party audio driver; tablet-speaker routing therefore needs VB-CABLE to be installed separately. UAC elevation is expected, and `/NORESTART` prevents automatic reboot. Evidence: [README](https://github.com/samuelgoestomars2607/USBCD/blob/main/README.md), [Inno Setup definition](https://github.com/samuelgoestomars2607/USBCD/blob/main/installer/USBCD.iss), [setup helper](https://github.com/samuelgoestomars2607/USBCD/blob/main/installer/setup-helper.ps1), [v0.6.28 release](https://github.com/samuelgoestomars2607/USBCD/releases/tag/v0.6.28).
@@ -747,3 +750,24 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 - SHA-256: x64 d5f3781adfd1dd1bfb04ebc662ed6fd325d25699ce3ae884e38ec73f713d79bb; x86 17fbfac761015569500989201a8eda09c790b86c971ff7947d110c11bef2d754. These match the GitHub v0.3.4 release asset digests.
 - The portable build checks GitHub Releases for updates. Its automatic updater can replace the Scoop-managed executable when enabled; use Scoop for updates and leave the in-app automatic-install option disabled.
 - Evidence: https://github.com/alztrk/opentaskbar/releases/tag/v0.3.4, https://github.com/alztrk/opentaskbar/blob/master/docs/guides/installing.md, and https://github.com/alztrk/opentaskbar/blob/master/crates/opentaskbar-core/src/paths.rs.
+
+## Requested desktop applications — December 8, 2026
+
+### Font Wizard 6.0 — Inno Setup payload extraction
+
+- The official v6.0 Windows release asset is `Font_Wizard_6.exe` (44,613,055 bytes); its published SHA-256 is `d886bf0e295705e1b05a6f99b4349a86175c5839764042e48f3c0b8535dc61c1`.
+- The upstream `App/installer.iss` confirms Inno Setup 6. Its `[Files]` section places `FontWizard.exe` in `{app}`; the Scoop manifest uses `innosetup: true` and does not execute the vendor setup routine.
+- The manifest exposes `FontWizard.exe` and creates a Start Menu shortcut. Because the app can change Windows system fonts, restore the original fonts in the app before uninstalling if those changes should be reverted.
+- Evidence: [upstream release](https://github.com/karnyadavdev/FontWizard/releases/tag/v6.0), [Inno Setup script](https://github.com/karnyadavdev/FontWizard/blob/main/App/installer.iss), and [manifest](../bucket/font-wizard.json).
+
+### PulseWin11 2.4.0 — Official portable ZIP
+
+- Uses the official `PulseWin11-portable.zip` (122,487 bytes) with SHA-256 `20ba1c96eee0b1715c3cfdd085c7281e360dfb706ff5ac0b91cb98c262cd7483`; it is a standalone Windows executable using Windows/.NET Framework components.
+- The app saves registry and service backups under `%LOCALAPPDATA%\\PulseWin11\\Snapshots`, outside the Scoop app directory. The `--auto-heal` option can apply changes without the normal interactive review, so do not use it unintentionally.
+- Evidence: [upstream release](https://github.com/huseyinyalciinn/pulsewin11/releases/tag/v2.4.0), [README](https://github.com/huseyinyalciinn/pulsewin11/blob/main/README.md), and [manifest](../bucket/pulsewin11.json).
+
+### OddSnap 0.10.2 — Updated existing portable ZIP manifest
+
+- Updated the existing `bucket/odd-snap.json` instead of creating a duplicate. The publisher provides x64, x86 and ARM64 portable ZIPs and publishes SHA-256 digests for each architecture.
+- Updated the existing archive-verification workflow from its stale v0.9.0 download to the current v0.10.2 x64 portable ZIP. The Scoop lifecycle test verifies its executable and that persisted settings/screenshots survive uninstall.
+- Evidence: [upstream v0.10.2 release](https://github.com/jasperdevs/odd-snap/releases/tag/v0.10.2), [manifest](../bucket/odd-snap.json), and [Scoop test workflow](../.github/workflows/test-odd-snap-batterytray.yml).

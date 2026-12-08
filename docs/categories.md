@@ -21,7 +21,7 @@
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
 | Games & Game Utilities | 9 | [View](#games-game-utilities) |
 | Games Tools | 16 | [View](#games-tools) |
-| Images & Photos | 65 | [View](#images-photos) |
+| Images & Photos | 66 | [View](#images-photos) |
 | Keyboard & Language | 18 | [View](#keyboard-language) |
 | Media & Audio/Video | 64 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
@@ -44,10 +44,10 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 107 | [View](#windows-customization) |
-| Windows Privacy & Tweaks | 52 | [View](#windows-privacy-tweaks) |
+| Windows Customization | 108 | [View](#windows-customization) |
+| Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 6 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1324**
+**Total unique categorized manifests: 1327**
 
 
 ## Android & Device Tools
@@ -525,6 +525,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [odd-snap](../bucket/odd-snap.json) | 0.10.2 | 64bit: 82.8 MiB / 32bit: 77.1 MiB / arm64: 78.2 MiB | 2026-12-07 | Portable screenshot and screen-recording utility with annotation, OCR, stickers, and captions. | [Homepage](https://github.com/jasperdevs/odd-snap) |
 | [aurelitec-thumbico](../bucket/aurelitec-thumbico.json) | 2.0.0 | 11.9 MiB | 2026-09-21 | View Windows-generated thumbnails and icons at selectable sizes, and export them to image formats. | [Homepage](https://www.aurelitec.com/thumbico/) |
 | [basic-stability-api-gui-thiojoe](../bucket/basic-stability-api-gui-thiojoe.json) | 1.0.0 | 360.4 KiB | 2024-04-20 | GUI client for generating and upscaling images through the Stability AI API. | [Homepage](https://github.com/ThioJoe/BasicStabilityAPI-GUI) |
 | [gmic-animator-thiojoe](../bucket/gmic-animator-thiojoe.json) | 1.0.0 | 85.7 MiB | 2024-05-21 | Windows GUI for animating G'MIC filter parameters and exporting frame sequences or GIFs. | [Homepage](https://github.com/ThioJoe/Gmic-Animation-Tools) |
@@ -1390,6 +1391,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [font-wizard](../bucket/font-wizard.json) | 6.0 | 42.6 MiB | 2026-11-20 | Windows 10 and 11 system UI font customization and restoration utility. | [Homepage](https://github.com/karnyadavdev/FontWizard) |
 | [meridian-shell](../bucket/meridian-shell.json) | 1.0-beta-1 | 3.5 MiB | 2026-11-16 | Windows 11 shell replacement with an alternative taskbar, Start menu, and file manager. | [Homepage](https://github.com/meridiandrive/Meridian-Shell) |
 | [stellaria](../bucket/stellaria.json) | 1.1.0 | 23.4 MiB | 2026-11-18 | Material You desktop shell for Windows 11 with a taskbar, widgets, launcher, and system panels. | [Homepage](https://github.com/SMIDR76/stellaria-windows) |
 | [winrust-np](../bucket/winrust-np.json) | 0.4.1 | 64bit: 6.0 MiB | 2026-11-19 | Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities. | [Homepage](https://github.com/Lemxy/WinRust) |
@@ -1501,6 +1503,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [pulsewin11](../bucket/pulsewin11.json) | 2.4.0 | 0.1 MiB | 2026-12-06 | Windows maintenance utility for system health, power, privacy, disk cleanup, startup and services. | [Homepage](https://github.com/huseyinyalciinn/pulsewin11) |
 | [kernel-mindzy007](../bucket/kernel-mindzy007.json) | 26.11.19.1 | 59.8 MiB | 2026-11-19 | Windows 11 utility for live hardware monitoring, system tweaks, debloating, storage management, and app installs. | [Homepage](https://github.com/mindzy007/kernel) |
 | [anti-yandex](../bucket/anti-yandex.json) | 1.3 | 11.0 MiB | 2026-10-27 | Utility for finding and removing Yandex Browser files and registry entries | [Homepage](https://github.com/TheCawa/AntiYandex) |
 | [Auslogics-boost-speed](../bucket/Auslogics-boost-speed.json) | 14.2.0.6 | 48.2 MiB | 2026-05-01 | PC optimization and maintenance utility | [Homepage](https://www.auslogics.com/en/software/boost-speed/) |
