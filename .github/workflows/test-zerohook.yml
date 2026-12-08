@@ -54,14 +54,14 @@ jobs:
             throw "ZeroHook.exe was not installed: $exe"
           }
 
-          $expectedHash = 'bc5774298c1b0b9d0518530a8df0ec57fd71d33601153ba5fb0cd057b642c436'
+          $expectedHash = '699a8dcc5535b4cccc8a041f88d81e77556aa4013c7b53843c26ec033e0e5460'
           $actualHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actualHash -ne $expectedHash) {
             throw "SHA-256 mismatch. Expected $expectedHash; got $actualHash."
           }
 
           $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
-          if ($versionInfo.FileVersion -notmatch '^1\.3\.4(?:\.0)?$' -and $versionInfo.ProductVersion -notmatch '^1\.3\.4$') {
+          if ($versionInfo.FileVersion -notmatch '^1\.3\.5(?:\.0)?$' -and $versionInfo.ProductVersion -notmatch '^1\.3\.5$') {
             throw "Unexpected executable version metadata: FileVersion='$($versionInfo.FileVersion)', ProductVersion='$($versionInfo.ProductVersion)'."
           }
 
