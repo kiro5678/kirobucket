@@ -1,0 +1,151 @@
+name: TExplorer Scoop portable test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/texplorer.json"
+      - ".github/workflows/texplorer-scoop-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install, verify, and persist TExplorer
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'texplorer-scoop-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure Scoop GitHub authentication.' }
+
+      - name: Validate checkver and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\texplorer.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'TExplorer checkver failed.' }
+
+          $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          $testManifest.version = '1.0.6'
+          $testManifest.hash = '0000000000000000000000000000000000000000000000000000000000000000'
+          $testPath = Join-Path $env:RUNNER_TEMP 'texplorer-autoupdate-test.json'
+          $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
+
+          & $checkver -App $testPath -Update -ThrowError
+          if (-not $?) { throw 'TExplorer autoupdate test failed.' }
+
+          $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json
+          if ($updated.version -ne '1.1.0') { throw "Unexpected updated version: $($updated.version)" }
+          if ($updated.hash -ne '72a821df42743292b23158a5ab4954d9b9d410b7ced46dc191987de24055c020') {
+            throw "Unexpected updated SHA-256: $($updated.hash)"
+          }
+          if ($updated.url -ne 'https://github.com/Textic/TExplorer/releases/download/v1.1.0/texplorer-v1.1.0-windows-x86_64.exe') {
+            throw "Unexpected updated download URL: $($updated.url)"
+          }
+          Write-Host 'PASS: checkver and autoupdate resolved the current official release and SHA-256.'
+
+      - name: Prepare an existing AppData profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appData = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'TExplorer'
+          New-Item -ItemType Directory -Path $appData -Force | Out-Null
+          Set-Content -LiteralPath (Join-Path $appData 'config.toml') -Value '# Existing profile migration test' -Encoding utf8
+          Write-Host "Prepared profile at $appData"
+
+      - name: Install TExplorer from the manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\texplorer.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop install failed for TExplorer.' }
+
+      - name: Verify the portable executable, shortcut, and persisted profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix texplorer | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $prefix -PathType Container)) {
+            throw "Scoop prefix is missing: $prefix"
+          }
+
+          $exe = Join-Path $prefix 'texplorer.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Portable executable was not placed in the Scoop app directory: $exe"
+          }
+          if (Test-Path -LiteralPath (Join-Path $prefix 'texplorer-v1.1.0-windows-x86_64.exe')) {
+            throw 'pre_install did not rename the versioned portable executable.'
+          }
+
+          $programs = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $programs -Filter 'TExplorer.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'TExplorer Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutTarget = $shell.CreateShortcut($shortcut.FullName).TargetPath
+          if ([IO.Path]::GetFullPath($shortcutTarget) -ine [IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut target mismatch: $shortcutTarget"
+          }
+
+          $appData = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'TExplorer'
+          $appDataItem = Get-Item -LiteralPath $appData -Force
+          if (($appDataItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $appDataItem.LinkType -ne 'Junction') {
+            throw "TExplorer AppData is not a junction: $appData"
+          }
+
+          $persistData = Join-Path $env:SCOOP 'persist\texplorer\TExplorer-Data'
+          $config = Join-Path $persistData 'config.toml'
+          if (-not (Test-Path -LiteralPath $config -PathType Leaf)) {
+            throw 'Existing AppData profile was not migrated into Scoop persist.'
+          }
+          if ((Get-Content -LiteralPath $config -Raw) -notmatch 'Existing profile migration test') {
+            throw 'Migrated TExplorer configuration content changed.'
+          }
+
+          $sentinel = Join-Path $appData 'scoop-persist-test.txt'
+          Set-Content -LiteralPath $sentinel -Value 'persist-ok' -Encoding ascii
+          if (-not (Test-Path -LiteralPath (Join-Path $persistData 'scoop-persist-test.txt') -PathType Leaf)) {
+            throw 'AppData writes are not reaching the Scoop persist directory.'
+          }
+          Write-Host 'PASS: portable EXE, Start Menu shortcut, existing profile migration, and AppData junction.'
+
+      - name: Verify uninstall preserves TExplorer data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $persistData = Join-Path $env:SCOOP 'persist\texplorer\TExplorer-Data'
+          scoop uninstall texplorer
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for TExplorer.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $persistData 'config.toml') -PathType Leaf)) {
+            throw 'TExplorer profile was removed during Scoop uninstall.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $persistData 'scoop-persist-test.txt') -PathType Leaf)) {
+            throw 'TExplorer persisted data did not survive Scoop uninstall.'
+          }
+          Write-Host 'PASS: TExplorer AppData survives Scoop uninstall in persist.'
