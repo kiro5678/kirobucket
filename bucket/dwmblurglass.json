@@ -1,0 +1,24 @@
+{
+    "version": "2.3.1r",
+    "description": "Custom blur and glass effects for Windows title bars.",
+    "homepage": "https://github.com/Maplespe/DWMBlurGlass",
+    "license": "LGPL-3.0-only",
+    "url": "https://github.com/Maplespe/DWMBlurGlass/releases/download/2.3.1r/DWMBlurGlass_2.3.1_x64.zip",
+    "hash": "cfda271d28f0fd9bda4978bd8bd793e31957632c5ca442441de9701c47f6707e",
+    "persist": "data",
+    "shortcuts": [
+        [
+            "DWMBlurGlass.exe",
+            "DWMBlurGlass"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/Maplespe/DWMBlurGlass",
+        "regex": "(?<version>[\\d.]+r)"
+    },
+    "autoupdate": {
+        "url": "https://github.com/Maplespe/DWMBlurGlass/releases/download/$version/DWMBlurGlass_$matchHead_x64.zip",
+        "extract_dir": "Release"
+    },
+    "extract_dir": "Release"
+}
