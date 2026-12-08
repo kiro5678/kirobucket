@@ -33,8 +33,7 @@
         "    if (Get-Process -Name 'muelle' -ErrorAction SilentlyContinue) {",
         "        Write-Warning 'Muelle is still running. Close it manually; autostart has been disabled.'",
         "    }",
-        "    Remove-Variable exe",
-        "}",
+        "}"
     ],
     "bin": "muelle-settings.exe",
     "shortcuts": [
