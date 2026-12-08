@@ -41,10 +41,7 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
-          if (-not (scoop bucket list | Select-String -Pattern '^main\s')) {
-            scoop bucket add main
-            if ($LASTEXITCODE -ne 0) { throw 'Could not add the Scoop Main bucket.' }
-          }
+          # The Scoop bootstrap already registers the Main bucket.
           scoop --version
 
       - name: Install and verify Sculta npm/WASM commands
@@ -56,7 +53,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Scoop failed to install Sculta.' }
 
           $nodeVersion = (& node.exe --version).Trim()
-          if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(?:18|19|2[0-9])\.') {
+          if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(?<major>\d+)\.') {
+            throw "Could not read the installed Node.js version: $nodeVersion"
+          }
+          if ([int]$Matches.major -lt 18) {
             throw "Sculta requires Node.js 18 or newer; received: $nodeVersion"
           }
 
