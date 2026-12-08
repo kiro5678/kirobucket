@@ -13,7 +13,7 @@ on:
       - ".github/workflows/scoop-install-test-desktop-apps.yml"
       - "bucket/ctrlz.json"
       - "bucket/driverhub.json"
-      - "bucket/openclaw-companion.json"
+      - "bucket/openclaw.json"
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -21,7 +21,7 @@ on:
     paths:
       - "bucket/ctrlz.json"
       - "bucket/driverhub.json"
-      - "bucket/openclaw-companion.json"
+      - "bucket/openclaw.json"
       - ".github/workflows/scoop-install-test-desktop-apps.yml"
   workflow_dispatch:
 
@@ -58,7 +58,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-desktop-apps-test'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw-companion')
+          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')
           $sourceBucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in @('ctrlz', 'driverhub')) {
@@ -93,7 +93,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw-companion')) {
+          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')) {
             Write-Host "Installing $name"
             scoop install $name
             if ($LASTEXITCODE -ne 0) {
@@ -114,7 +114,7 @@ jobs:
             @{ Name = 'WinIsland (rheme18)'; App = 'winisland-rheme18'; RelativeExe = 'WinIsland.exe'; Shortcut = 'WinIsland (rheme18).lnk' },
             @{ Name = 'CTRL+Z'; App = 'ctrlz'; Manifest = 'ctrlz'; RequiredFiles = @('portable.flag') },
             @{ Name = 'Driver Hub'; App = 'driverhub'; Manifest = 'driverhub'; RequiredFiles = @('resources\app.asar') },
-            @{ Name = 'OpenClaw Companion'; App = 'openclaw-companion'; RelativeExe = 'OpenClaw.Tray.WinUI.exe'; Shortcuts = @('OpenClaw Companion.lnk', 'OpenClaw Gateway Setup.lnk', 'OpenClaw Companion Settings.lnk', 'OpenClaw Chat.lnk', 'Check for Updates.lnk') }
+            @{ Name = 'OpenClaw Companion'; App = 'openclaw'; RelativeExe = 'OpenClaw.Tray.WinUI.exe'; Shortcuts = @('OpenClaw Companion.lnk', 'OpenClaw Gateway Setup.lnk', 'OpenClaw Companion Settings.lnk', 'OpenClaw Chat.lnk', 'Check for Updates.lnk') }
           )
 
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -236,7 +236,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:SCOOP 'apps\openclaw-companion\current\OpenClaw.Tray.WinUI.exe'
+          $exe = Join-Path $env:SCOOP 'apps\openclaw\current\OpenClaw.Tray.WinUI.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw \"OpenClaw executable is missing: $exe\" }
           $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru
           try {
@@ -256,7 +256,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw-companion')) {
+          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')) {
             Write-Host "Uninstalling $name"
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) {
