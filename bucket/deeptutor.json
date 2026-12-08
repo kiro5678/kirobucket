@@ -23,8 +23,9 @@
     },
     "shortcuts": [
         [
-            "Open DeepTutor-win32-x64/Open DeepTutor.exe",
+            "Open DeepTutor.exe",
             "Open DeepTutor"
         ]
-    ]
+    ],
+    "extract_dir": "Open DeepTutor-win32-x64"
 }

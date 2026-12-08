@@ -33,8 +33,8 @@ jobs:
           if ($actual -ne $manifest.hash.ToLowerInvariant()) { throw "SHA-256 mismatch: $actual" }
           $destination = Join-Path $env:RUNNER_TEMP 'deeptutor-extracted'
           Expand-Archive -LiteralPath $archive -DestinationPath $destination
-          $exe = Get-ChildItem -LiteralPath $destination -Filter 'Open DeepTutor.exe' -File -Recurse | Select-Object -First 1
-          if ($null -eq $exe) { throw 'Open DeepTutor.exe was not found in the extracted portable archive.' }
+          $exe = Join-Path $destination 'Open DeepTutor-win32-x64\Open DeepTutor.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Expected executable path missing from portable archive: $exe" }
           Write-Host "PASS: $($exe.FullName)"
 
       - name: Install isolated Scoop
@@ -65,7 +65,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $prefix = (& scoop prefix deeptutor | Out-String).Trim()
-          $exe = Join-Path $prefix 'Open DeepTutor-win32-x64\Open DeepTutor.exe'
+          $exe = Join-Path $prefix 'Open DeepTutor.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing executable: $exe" }
           $shortcut = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter 'Open DeepTutor.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($null -eq $shortcut) { throw 'Missing Start Menu shortcut Open DeepTutor.lnk.' }
