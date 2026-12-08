@@ -10,9 +10,7 @@
         }
     },
     "persist": "userdata",
-    "post_install": [
-        "New-Item -ItemType File -Path (Join-Path $dir 'portable.txt') -Force | Out-Null"
-    ],
+    "post_install": "New-Item -ItemType File -Path (Join-Path $dir 'portable.txt') -Force | Out-Null",
     "shortcuts": [
         [
             "ogplay.exe",
