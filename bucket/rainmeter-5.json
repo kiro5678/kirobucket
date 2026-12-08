@@ -52,5 +52,12 @@
             "Rainmeter.exe",
             "Rainmeter 5"
         ]
-    ]
+    ],
+    "checkver": {
+        "url": "https://version.rainmeter.net/rainmeter/v5.ini",
+        "regex": "(?m)^Version=(?<version>[0-9.]+)\\r?\\nURL=(?<downloadUrl>https://(?:github\\.com/rainmeter/rainmeter/releases/download/v[^/]+|builds\\.rainmeter\\.net/[^\\s]+)/Rainmeter-[^\\r\\n]+\\.exe)"
+    },
+    "autoupdate": {
+        "url": "$matchDownloadUrl"
+    }
 }
