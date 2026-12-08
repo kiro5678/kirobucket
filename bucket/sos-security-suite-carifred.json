@@ -17,7 +17,7 @@
         "script": [
             "$file = Join-Path $env:TEMP ('sos-checkver-' + [guid]::NewGuid().ToString('N') + '.exe')",
             "try {",
-            "    Invoke-WebRequest -Uri 'https://www.carifred.com/sos/S.O.S.exe' -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200",
+            "    $null = Invoke-WebRequest -Uri 'https://www.carifred.com/sos/S.O.S.exe' -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200",
             "    [System.Diagnostics.FileVersionInfo]::GetVersionInfo($file).ProductVersion",
             "} finally {",
             "    Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue",

@@ -296,15 +296,12 @@ jobs:
           foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*-carifred.json' -File | Sort-Object Name) {
             $manifest = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
             if ($manifest.checkver.script) {
-              $versionFile = Join-Path $env:RUNNER_TEMP ('carifred-checkver-' + [guid]::NewGuid().ToString('N') + '.exe')
-              try {
-                Invoke-WebRequest -Uri $manifest.url -OutFile $versionFile -TimeoutSec 1200 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }
-                $actualVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($versionFile).ProductVersion.Trim()
-                if ($actualVersion -ne [string]$manifest.version) {
-                  throw "$($file.Name): official executable ProductVersion '$actualVersion' does not match manifest version '$($manifest.version)'."
-                }
-              } finally {
-                Remove-Item -LiteralPath $versionFile -Force -ErrorAction SilentlyContinue
+              $scriptBlock = [scriptblock]::Create(($manifest.checkver.script -join "`r`n"))
+              $scriptResult = @(& $scriptBlock)
+              $actualVersion = [string]($scriptResult | Select-Object -Last 1)
+              $actualVersion = $actualVersion.Trim()
+              if ($actualVersion -ne [string]$manifest.version) {
+                throw "$($file.Name): checkver script returned '$actualVersion', expected '$($manifest.version)'."
               }
             } else {
               $response = Invoke-WebRequest -Uri $manifest.checkver.url -TimeoutSec 90 -MaximumRedirection 10 -Headers @{ 'User-Agent' = 'kirobucket-carifred-validation' }

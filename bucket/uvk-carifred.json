@@ -14,7 +14,20 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/uvk/",
-        "re": "(?i)Current version:\\s*([\\d.]*\\d)"
+        "re": "(\\d+(?:\\.\\d+)+)",
+        "script": [
+            "$zip = Join-Path $env:TEMP ('uvk-checkver-' + [guid]::NewGuid().ToString('N') + '.zip')",
+            "$folder = Join-Path $env:TEMP ('uvk-checkver-' + [guid]::NewGuid().ToString('N'))",
+            "try {",
+            "    $null = Invoke-WebRequest -Uri 'https://www.carifred.com/uvk/UVK.zip' -OutFile $zip -MaximumRedirection 10 -TimeoutSec 1200",
+            "    Add-Type -AssemblyName System.IO.Compression.FileSystem",
+            "    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)",
+            "    [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $folder 'UVK_en64.exe')).ProductVersion",
+            "} finally {",
+            "    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue",
+            "    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue",
+            "}"
+        ]
     },
     "autoupdate": {
         "url": "https://www.carifred.com/uvk/UVK.zip"
