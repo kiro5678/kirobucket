@@ -139,15 +139,9 @@ jobs:
                   $isNsis = $true
                   $extract = $true
                 } else {
-                  $listing = & $sevenZip l -slt $package 2>&1
-                  $listExit = $LASTEXITCODE
-                  $outerType = [regex]::Match(($listing | Out-String),'(?m)^Type = (.+)$')
-                  if ($listExit -eq 0 -and $outerType.Success -and $outerType.Groups[1].Value -notmatch '^(?i:PE)$') {
-                    $type = '7-Zip SFX'
-                    $extract = $true
-                  } else {
-                    $type = 'Standalone EXE'
-                  }
+                  # Carifred standalone EXEs may contain ZIP payloads inside PE resources.
+                  # Do not treat embedded resources as an installable archive.
+                  $type = 'Standalone EXE'
                 }
 
                 if ($extract) {
@@ -196,7 +190,7 @@ jobs:
 
               if ($isInno) {
                 $manifest.innosetup = $true
-              } elseif ($isNsis -or $type -eq '7-Zip SFX') {
+              } elseif ($isNsis) {
                 $manifest.depends = '7zip'
                 $manifest.pre_install = @(
                   '$setup = Join-Path $dir "' + $downloadName + '"'
