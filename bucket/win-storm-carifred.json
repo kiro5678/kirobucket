@@ -14,7 +14,21 @@
     ],
     "checkver": {
         "url": "https://www.carifred.com/winstorm/",
-        "re": "(?i)Current version:\\s*([\\d.]*\\d)"
+        "re": "(\\d+(?:\\.\\d+)+)",
+        "script": [
+            "$zip = Join-Path $env:TEMP ('winstorm-checkver-' + [guid]::NewGuid().ToString('N') + '.zip')",
+            "$folder = Join-Path $env:TEMP ('winstorm-checkver-' + [guid]::NewGuid().ToString('N'))",
+            "try {",
+            "    $null = Invoke-WebRequest -Uri 'https://www.carifred.com/winstorm/WinSTORM.zip' -OutFile $zip -MaximumRedirection 10 -TimeoutSec 1200",
+            "    Add-Type -AssemblyName System.IO.Compression.FileSystem",
+            "    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $folder)",
+            "    $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $folder 'WinSTORM_en64.exe')).ProductVersion",
+            "    $version -replace '\\s+Beta$', ''",
+            "} finally {",
+            "    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue",
+            "    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue",
+            "}"
+        ]
     },
     "autoupdate": {
         "url": "https://www.carifred.com/winstorm/WinSTORM.zip"
