@@ -89,7 +89,7 @@ jobs:
           scoop bucket add kirobucket-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local kirobucket test bucket.' }
 
-      - name: Install the five manifests with Scoop
+      - name: Install the desktop manifests with Scoop
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -221,11 +221,22 @@ jobs:
             Write-Host "PASS: $($marker.Name) persisted data is visible through its app path."
           }
 
+      - name: Install the Windows App Runtime required by OpenClaw 2026.12.1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://aka.ms/windowsappsdk/2.6/2.6.5/windowsappruntimeinstall-x64.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-2.6.5.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 600
+          & $installer --quiet
+          if ($LASTEXITCODE -ne 0) { throw \"Windows App Runtime 2.6.5 install failed with exit code $LASTEXITCODE\" }
+          Write-Host 'PASS: Windows App Runtime 2.6.5 installed.'
+
       - name: Smoke-test OpenClaw Windows Hub launch
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:SCOOP 'apps\\openclaw-windows-hub\\current\\OpenClaw.Tray.WinUI.exe'
+          $exe = Join-Path $env:SCOOP 'apps\openclaw-windows-hub\current\OpenClaw.Tray.WinUI.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw \"OpenClaw executable is missing: $exe\" }
           $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru
           try {
@@ -276,4 +287,4 @@ jobs:
               throw "Scoop uninstall removed persistent user data: $marker"
             }
           }
-          Write-Host 'PASS: all seven apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
+          Write-Host 'PASS: all eight apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
