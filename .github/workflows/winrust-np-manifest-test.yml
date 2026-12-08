@@ -20,28 +20,54 @@ permissions:
 
 jobs:
   test-uninstall-hook:
-    name: Verify WinRust uninstall hook without running WinRust
+    name: Verify WinRust manifest and uninstall hook without running WinRust
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Validate manifest metadata and simulate Scoop hook calls
+      - name: Validate manifest against the latest official release
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust-np.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
 
-          if ($manifest.version -ne '0.8.1') { throw "Unexpected manifest version: $($manifest.version)" }
           if ($manifest.license -ne 'MIT OR Apache-2.0') { throw "Unexpected license: $($manifest.license)" }
-          if ($manifest.architecture.'64bit'.url -ne 'https://github.com/Lemxy/WinRust/releases/download/v0.8.1/WinRust.exe') {
-            throw 'The 64-bit URL is not the pinned official WinRust release asset.'
-          }
-          if ($manifest.architecture.'64bit'.hash -ne '7f86c86d815710c50339ea9b109aead21d2244cd3436d179437ed21329edf3e3') {
-            throw 'The pinned WinRust SHA-256 does not match the official GitHub release digest.'
-          }
           if ($manifest.checkver.github -ne 'https://github.com/Lemxy/WinRust') { throw 'Unexpected checkver source.' }
+          if ($manifest.checkver.jsonpath -ne '$.tag_name') { throw 'checkver must read the GitHub release tag, not the release display name.' }
+          if ($manifest.checkver.regex -ne 'v([\d.]+)') { throw 'checkver must extract the numeric version from a v-prefixed release tag.' }
+
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/Lemxy/WinRust/releases/latest' -Headers @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-winrust-manifest-test'
+          }
+          $releaseTag = [string]$release.tag_name
+          if ($releaseTag -notmatch '^v([\d.]+)$') { throw "Unexpected upstream release tag: $releaseTag" }
+          $releaseVersion = $Matches[1]
+          if ($manifest.version -ne $releaseVersion) {
+            throw "Manifest version $($manifest.version) does not match the latest release tag $releaseTag."
+          }
+
+          $matchedVersion = [regex]::Match($releaseTag, $manifest.checkver.regex).Groups[1].Value
+          if ($matchedVersion -ne $releaseVersion) {
+            throw "checkver regex returned '$matchedVersion' instead of '$releaseVersion' from $releaseTag."
+          }
+
+          $asset = @($release.assets | Where-Object { $_.name -eq 'WinRust.exe' })
+          if ($asset.Count -ne 1) { throw "Expected exactly one WinRust.exe asset in release $releaseTag." }
+          if ([string]::IsNullOrWhiteSpace([string]$asset[0].digest) -or $asset[0].digest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
+            throw 'The latest WinRust.exe release asset does not publish a valid SHA-256 digest.'
+          }
+          $releaseHash = $Matches[1].ToLowerInvariant()
+          if ($manifest.architecture.'64bit'.hash -ne $releaseHash) {
+            throw "Manifest SHA-256 does not match the upstream release digest for $releaseTag."
+          }
+
+          $expectedUrl = "https://github.com/Lemxy/WinRust/releases/download/$releaseTag/WinRust.exe"
+          if ($manifest.architecture.'64bit'.url -ne $expectedUrl) {
+            throw "The 64-bit URL is not the pinned official release asset: expected $expectedUrl."
+          }
           if ($manifest.autoupdate.architecture.'64bit'.url -ne 'https://github.com/Lemxy/WinRust/releases/download/v$version/WinRust.exe') {
             throw 'Unexpected autoupdate URL template.'
           }
@@ -49,13 +75,29 @@ jobs:
             throw 'The Start Menu shortcut does not target WinRust.exe.'
           }
 
+          "Validated WinRust release $releaseTag and SHA-256 $releaseHash."
+          "## WinRust release metadata" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "- Release tag: $releaseTag" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "- Version: $releaseVersion" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "- SHA-256: $releaseHash" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Simulate Scoop uninstall hook without executing WinRust
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust-np.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
           $hookText = @($manifest.pre_uninstall) -join [Environment]::NewLine
+
           if (-not $hookText.Contains('$cmd -eq ''uninstall''')) {
             throw 'The rollback hook must run only for scoop uninstall, not during upgrades.'
           }
-          if ($hookText -notmatch 'rollback --yes') { throw 'The hook does not call the documented WinRust rollback command.' }
+          if ($hookText -notmatch 'rollback --yes') { throw 'The hook does not call the documented rollback command.' }
           if ($hookText -notmatch '(?i)-Verb\s+RunAs') { throw 'The non-elevated path does not request UAC elevation.' }
           if ($hookText -notmatch '\$exitCode\s*-ne\s*0') { throw 'The hook does not stop removal after a failed rollback.' }
+          if ($hookText -notmatch '(?s)&\s+\$exe\s+rollback\s+--yes') {
+            throw 'The already-elevated path does not invoke WinRust.exe rollback --yes directly.'
+          }
 
           $hook = [scriptblock]::Create($hookText)
           $script:mockExitCode = 0
@@ -113,11 +155,11 @@ jobs:
           if ($script:mockCalls.Count -ne 2) { throw 'The failed rollback path was not exercised.' }
 
           @(
-            '## WinRust Nonportable hook test'
+            '## WinRust uninstall-hook simulation'
             ''
-            '- Manifest version, MIT/Apache license, official release URL, SHA-256, checkver, autoupdate and shortcut metadata validated.'
             '- scoop update simulation did not invoke rollback.'
             '- scoop uninstall simulation invoked rollback --yes with RunAs, Wait, and PassThru.'
+            '- The elevated execution path is checked for a direct WinRust.exe rollback --yes invocation.'
             '- A nonzero rollback exit code correctly stopped the uninstall hook.'
             '- WinRust.exe was not executed; rollback was mocked.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
