@@ -1,0 +1,135 @@
+name: ExaGameBooster Scoop Lifecycle Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/exagamebooster.json"
+      - ".github/workflows/exagamebooster-scoop-lifecycle.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/exagamebooster.json"
+      - ".github/workflows/exagamebooster-scoop-lifecycle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-exagamebooster-lifecycle'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop --version
+
+      - name: Validate manifest and forced autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\exagamebooster.json'
+          $manifestDir = Split-Path -Parent $manifestPath
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 was not found: $checkver"
+          }
+
+          $null = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          & $checkver 'exagamebooster' $manifestDir -ForceUpdate -ThrowError
+
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $expectedUrl = 'https://github.com/tall1on/ExaGameBooster/releases/download/v3.1.0/ExaGameBooster.exe'
+          $expectedHash = '3584ed741c9b75817f2298107664fd3642de8f9330317f25e3c3d040771ac124'
+          if ($manifest.version -ne '3.1.0') {
+            throw "Unexpected latest release version: $($manifest.version)"
+          }
+          if ($manifest.architecture.'64bit'.url -ne $expectedUrl) {
+            throw "Unexpected autoupdate URL: $($manifest.architecture.'64bit'.url)"
+          }
+          if ($manifest.architecture.'64bit'.hash -ne $expectedHash) {
+            throw "Unexpected SHA-256 after forced autoupdate: $($manifest.architecture.'64bit'.hash)"
+          }
+          Write-Host 'PASS: manifest JSON, GitHub checkver, autoupdate URL, and release SHA-256.'
+
+      - name: Install manifest with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\exagamebooster.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop install failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Verify executable, SHA-256, shim, and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\exagamebooster\current'
+          $exe = Join-Path $appDir 'ExaGameBooster.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Extracted executable is missing: $exe"
+          }
+
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedHash = '3584ed741c9b75817f2298107664fd3642de8f9330317f25e3c3d040771ac124'
+          if ($hash -ne $expectedHash) {
+            throw "Downloaded executable SHA-256 mismatch: $hash"
+          }
+
+          foreach ($shim in @(
+            (Join-Path $env:SCOOP 'shims\exagamebooster.exe'),
+            (Join-Path $env:SCOOP 'shims\exagamebooster.shim')
+          )) {
+            if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) {
+              throw "Scoop shim component was not created: $shim"
+            }
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'ExaGameBooster.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcutFile) {
+            throw 'The ExaGameBooster Start Menu shortcut was not created.'
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ($shortcut.TargetPath -ne $exe) {
+            throw "Shortcut target mismatch: $($shortcut.TargetPath)"
+          }
+          Write-Host "PASS: executable SHA-256, Scoop shims, and Start Menu shortcut. The application was not launched."
+
+      - name: Uninstall and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            $appDir = Join-Path $env:SCOOP 'apps\exagamebooster'
+            if (Test-Path -LiteralPath $appDir -PathType Container) {
+              scoop uninstall exagamebooster
+              if ($LASTEXITCODE -ne 0) {
+                throw "Scoop uninstall failed with exit code $LASTEXITCODE."
+              }
+            }
+            if (Test-Path -LiteralPath $appDir) {
+              throw "Scoop uninstall left the application directory behind: $appDir"
+            }
+          }
+          Write-Host 'PASS: Scoop uninstall cleanup completed.'
