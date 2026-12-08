@@ -65,7 +65,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $prefix = (& scoop prefix deeptutor | Out-String).Trim()
-          $exe = Join-Path $prefix 'Open DeepTutor.exe'
+          $exe = Join-Path $prefix 'Open DeepTutor-win32-x64\Open DeepTutor.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing executable: $exe" }
           $shortcut = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter 'Open DeepTutor.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($null -eq $shortcut) { throw 'Missing Start Menu shortcut Open DeepTutor.lnk.' }
