@@ -1,0 +1,98 @@
+name: WinCompositorGuard Scoop Lifecycle Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/win-compositor-guard.json"
+      - ".github/workflows/test-win-compositor-guard.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/win-compositor-guard.json"
+      - ".github/workflows/test-win-compositor-guard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    name: Install, verify, smoke-test, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop into an isolated directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-win-compositor-guard'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          scoop --version
+
+      - name: Install and verify WinCompositorGuard
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\win-compositor-guard.json'
+          scoop install $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop failed to install WinCompositorGuard.' }
+
+          $exe = Join-Path $env:SCOOP 'apps\win-compositor-guard\current\WinCompositorGuard.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "WinCompositorGuard.exe was not installed: $exe"
+          }
+
+          $expectedHash = '2b5dc805c63b7662d76cf428c9afdf1d9d8150c97edcb59399d59ff2ef5aea15'
+          $actualHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "SHA-256 mismatch. Expected $expectedHash; got $actualHash."
+          }
+
+          $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+          if ($versionInfo.FileVersion -notmatch '^1\.1\.2(?:\.|$)' -and $versionInfo.ProductVersion -notmatch '^1\.1\.2(?:\.|$)') {
+            throw "Unexpected executable version metadata: FileVersion='$($versionInfo.FileVersion)', ProductVersion='$($versionInfo.ProductVersion)'."
+          }
+
+          if (-not (Get-Command WinCompositorGuard -ErrorAction SilentlyContinue)) {
+            throw 'The WinCompositorGuard Scoop command shim was not created.'
+          }
+
+          Write-Host "PASS: installed x64 executable; SHA-256 $actualHash; version $($versionInfo.FileVersion)."
+
+      - name: Smoke-test help without starting the daemon
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:SCOOP 'apps\win-compositor-guard\current\WinCompositorGuard.exe'
+          $process = Start-Process -FilePath $exe -ArgumentList '--help' -NoNewWindow -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "WinCompositorGuard --help exited with code $($process.ExitCode)."
+          }
+          Write-Host 'PASS: --help exits successfully without starting the daemon or requesting elevation.'
+
+      - name: Uninstall and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appPath = Join-Path $env:SCOOP 'apps\win-compositor-guard'
+          if (Test-Path -LiteralPath $appPath -PathType Container) {
+            scoop uninstall win-compositor-guard
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for WinCompositorGuard.' }
+            if (Test-Path -LiteralPath $appPath -PathType Container) {
+              throw 'Scoop did not remove the WinCompositorGuard application directory.'
+            }
+            Write-Host 'PASS: Scoop removed the WinCompositorGuard application directory.'
+          }
