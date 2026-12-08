@@ -14,9 +14,9 @@
     ],
     "checkver": {
         "github": "https://github.com/Maplespe/DWMBlurGlass",
-        "regex": "(?<version>(?<fileVersion>[\\d.]+)r)"
+        "regex": "(?<version>[\\d.]+r)"
     },
     "autoupdate": {
-        "url": "https://github.com/Maplespe/DWMBlurGlass/releases/download/$version/DWMBlurGlass_$matchFileVersion_x64.zip"
+        "url": "https://github.com/Maplespe/DWMBlurGlass/releases/download/$version/DWMBlurGlass_$matchHead_x64.zip"
     }
 }
