@@ -3,9 +3,7 @@
     "description": "Private Windows desktop workspace manager with shell redirection, independent workspaces, and wallpaper support.",
     "homepage": "https://github.com/l1vensi/FluxDesk",
     "license": "MIT",
-    "depends": [
-        "windowsdesktop-runtime-8.0"
-    ],
+    "depends": "windowsdesktop-runtime-8.0",
     "url": "https://github.com/l1vensi/FluxDesk/releases/download/v2.2.0-beta/FluxDesk-v2.2.0-beta-win-x64.zip",
     "hash": "7ae26a3b593ccca76d6719a76f1ccefd2b7526cacae3ec23522101f2b79b2174",
     "shortcuts": [
