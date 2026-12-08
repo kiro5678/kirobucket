@@ -522,7 +522,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [tcno-acc-switcher](../bucket/tcno-acc-switcher.json) | 4.0.8 | 64bit: 43.7 MiB | 2025-11-21 | Account switcher for Steam, Battle.net, Epic Games, Discord, EA, Riot, Ubisoft and other game clients. | [Homepage](https://github.com/TCNOco/TcNo-Acc-Switcher) |
 | [uesave](../bucket/uesave.json) | 0.7.1 | 839.1 KiB | 2026-03-23 | A library for reading and writing Unreal Engine save files | [Homepage](https://github.com/trumank/uesave-rs) |
 
-| [zerohook](../bucket/zerohook.json) | 1.3.4 | 2.4 MiB | 2026-12-07 | Windows utility for blocking game overlay hooks and background bloat, with live hook detection and PC diagnostics. | [Homepage](https://github.com/GS-ZeroHook/ZeroHook) |
+| [zerohook](../bucket/zerohook.json) | 1.3.5 | 2.4 MiB | 2026-12-08 | Windows utility for blocking game overlay hooks and background bloat, with live hook detection and PC diagnostics. | [Homepage](https://github.com/GS-ZeroHook/ZeroHook) |
 ## Images & Photos
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
