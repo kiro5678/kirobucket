@@ -1,62 +1,62 @@
 {
-  "version": "3.3.1",
-  "description": "Graphical Scrcpy to display and control Android devices, powered by Electron",
-  "homepage": "https://github.com/viarotel-org/escrcpy",
-  "license": "Apache-2.0",
-  "architecture": {
-    "64bit": {
-      "url": "https://github.com/viarotel-org/escrcpy/releases/download/v3.3.1/Escrcpy-3.3.1-win-setup-x64.exe#/dl.7z",
-      "hash": "ecba4ccda783431f6297ca6aad0e9e0f9c5eab50ce82a6251d9dcb4eab28f430"
-    },
-    "arm64": {
-      "url": "https://github.com/viarotel-org/escrcpy/releases/download/v3.3.1/Escrcpy-3.3.1-win-setup-arm64.exe#/dl.7z",
-      "hash": "72cafbb933bcc2a0274a1e2c21c93b152a98da3f224a9da17dc7cf363190c572"
-    }
-  },
-  "pre_install": [
-    "Get-ChildItem \"$dir\\`$PLUGINSDIR\\app*.7z\" | Rename-Item -NewName 'app.7z'",
-    "Expand-7zipArchive -Path \"$dir\\`$PLUGINSDIR\\app.7z\" \"$dir\"",
-    "Remove-Item \"$dir\\`$*\", \"$dir\\Uninst*\" -Recurse"
-  ],
-  "installer": {
-    "script": [
-      "if (Test-Path \"$env:AppData\\escrcpy\") {",
-      "    info '[Persistent AppData]: Moving user data...'",
-      "    ensure \"$persist_dir\\UserData\" | Out-Null",
-      "    Copy-Item \"$env:AppData\\escrcpy\\*\" \"$persist_dir\\UserData\\\" -Recurse -Force -ErrorAction 'SilentlyContinue'",
-      "    Remove-Item \"$env:AppData\\escrcpy\" -Recurse -Force -ErrorAction 'SilentlyContinue'",
-      "}"
-    ]
-  },
-  "shortcuts": [
-    [
-      "Escrcpy.exe",
-      "Escrcpy",
-      "--user-data-dir=\"$persist_dir\\UserData\""
-    ]
-  ],
-  "persist": [
-    "UserData"
-  ],
-  "checkver": {
-    "github": "https://github.com/viarotel-org/escrcpy"
-  },
-  "autoupdate": {
+    "version": "3.3.1",
+    "description": "Graphical Scrcpy to display and control Android devices, powered by Electron",
+    "homepage": "https://github.com/viarotel-org/escrcpy",
+    "license": "Apache-2.0",
     "architecture": {
-      "64bit": {
-        "url": "https://github.com/viarotel-org/escrcpy/releases/download/v$version/Escrcpy-$version-win-setup-x64.exe#/dl.7z",
-        "hash": {
-          "url": "https://api.github.com/repos/viarotel-org/escrcpy/releases/tags/v$version",
-          "regex": "\"name\"\\s*:\\s*\"Escrcpy-$version-win-setup-x64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+        "64bit": {
+            "url": "https://github.com/viarotel-org/escrcpy/releases/download/v3.3.1/Escrcpy-3.3.1-win-setup-x64.exe#/dl.7z",
+            "hash": "ecba4ccda783431f6297ca6aad0e9e0f9c5eab50ce82a6251d9dcb4eab28f430"
+        },
+        "arm64": {
+            "url": "https://github.com/viarotel-org/escrcpy/releases/download/v3.3.1/Escrcpy-3.3.1-win-setup-arm64.exe#/dl.7z",
+            "hash": "72cafbb933bcc2a0274a1e2c21c93b152a98da3f224a9da17dc7cf363190c572"
         }
-      },
-      "arm64": {
-        "url": "https://github.com/viarotel-org/escrcpy/releases/download/v$version/Escrcpy-$version-win-setup-arm64.exe#/dl.7z",
-        "hash": {
-          "url": "https://api.github.com/repos/viarotel-org/escrcpy/releases/tags/v$version",
-          "regex": "\"name\"\\s*:\\s*\"Escrcpy-$version-win-setup-arm64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+    },
+    "pre_install": [
+        "Get-ChildItem \"$dir\\`$PLUGINSDIR\\app*.7z\" | Rename-Item -NewName 'app.7z'",
+        "Expand-7zipArchive -Path \"$dir\\`$PLUGINSDIR\\app.7z\" \"$dir\"",
+        "Remove-Item \"$dir\\`$*\", \"$dir\\Uninst*\" -Recurse"
+    ],
+    "installer": {
+        "script": [
+            "if (Test-Path \"$env:AppData\\escrcpy\") {",
+            "    info '[Persistent AppData]: Moving user data...'",
+            "    ensure \"$persist_dir\\UserData\" | Out-Null",
+            "    Copy-Item \"$env:AppData\\escrcpy\\*\" \"$persist_dir\\UserData\\\" -Recurse -Force -ErrorAction 'SilentlyContinue'",
+            "    Remove-Item \"$env:AppData\\escrcpy\" -Recurse -Force -ErrorAction 'SilentlyContinue'",
+            "}"
+        ]
+    },
+    "shortcuts": [
+        [
+            "Escrcpy.exe",
+            "Escrcpy",
+            "--user-data-dir=\"$persist_dir\\UserData\""
+        ]
+    ],
+    "persist": [
+        "UserData"
+    ],
+    "checkver": {
+        "github": "https://github.com/viarotel-org/escrcpy"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/viarotel-org/escrcpy/releases/download/v$version/Escrcpy-$version-win-setup-x64.exe#/dl.7z",
+                "hash": {
+                    "url": "https://api.github.com/repos/viarotel-org/escrcpy/releases/tags/v$version",
+                    "regex": "\"name\"\\s*:\\s*\"Escrcpy-$version-win-setup-x64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+                }
+            },
+            "arm64": {
+                "url": "https://github.com/viarotel-org/escrcpy/releases/download/v$version/Escrcpy-$version-win-setup-arm64.exe#/dl.7z",
+                "hash": {
+                    "url": "https://api.github.com/repos/viarotel-org/escrcpy/releases/tags/v$version",
+                    "regex": "\"name\"\\s*:\\s*\"Escrcpy-$version-win-setup-arm64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+                }
+            }
         }
-      }
     }
-  }
 }
