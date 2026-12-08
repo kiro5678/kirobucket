@@ -1,5 +1,5 @@
 {
-    "version": "1.3.4",
+    "version": "1.3.5",
     "description": "Windows gaming utility for blocking overlay DLL hooks and background bloat, with live hook detection and PC diagnostics.",
     "homepage": "https://github.com/GS-ZeroHook/ZeroHook",
     "license": {
@@ -12,8 +12,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/GS-ZeroHook/ZeroHook/releases/download/v1.3.4/ZeroHook.exe",
-            "hash": "bc5774298c1b0b9d0518530a8df0ec57fd71d33601153ba5fb0cd057b642c436"
+            "url": "https://github.com/GS-ZeroHook/ZeroHook/releases/download/v1.3.5/ZeroHook.exe",
+            "hash": "699a8dcc5535b4cccc8a041f88d81e77556aa4013c7b53843c26ec033e0e5460"
         }
     },
     "bin": "ZeroHook.exe",
