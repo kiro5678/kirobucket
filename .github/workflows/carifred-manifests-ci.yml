@@ -5,7 +5,27 @@ on:
     branches:
       - master
     paths:
-      - "bucket/*-carifred.json"
+      - "bucket/2browse.json"
+      - "bucket/account-profile-fixer.json"
+      - "bucket/clear-disk-info.json"
+      - "bucket/device-rescue.json"
+      - "bucket/diskcopy.json"
+      - "bucket/file-extension-fixer.json"
+      - "bucket/fvie.json"
+      - "bucket/heavy-folder-finder.json"
+      - "bucket/multiple-reboot-scheduler.json"
+      - "bucket/pcdata-back.json"
+      - "bucket/quick-any2ico.json"
+      - "bucket/quick-user-manager.json"
+      - "bucket/simplysync-backup.json"
+      - "bucket/sos-security-suite.json"
+      - "bucket/stop-resetting-my-apps.json"
+      - "bucket/tech-tool-store.json"
+      - "bucket/ultra-adware-killer.json"
+      - "bucket/unduplicate.json"
+      - "bucket/uvk.json"
+      - "bucket/wau-manager.json"
+      - "bucket/win-storm.json"
       - ".github/workflows/carifred-manifests-ci.yml"
   workflow_dispatch:
 
@@ -56,7 +76,31 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
           $manifestDir = Join-Path $env:GITHUB_WORKSPACE 'bucket'
-          $files = @(Get-ChildItem -LiteralPath $manifestDir -Filter '*-carifred.json' -File | Sort-Object Name)
+          $manifestNames = @(
+  '2browse'
+  'account-profile-fixer'
+  'clear-disk-info'
+  'device-rescue'
+  'diskcopy'
+  'file-extension-fixer'
+  'fvie'
+  'heavy-folder-finder'
+  'multiple-reboot-scheduler'
+  'pcdata-back'
+  'quick-any2ico'
+  'quick-user-manager'
+  'simplysync-backup'
+  'sos-security-suite'
+  'stop-resetting-my-apps'
+  'tech-tool-store'
+  'ultra-adware-killer'
+  'unduplicate'
+  'uvk'
+  'wau-manager'
+  'win-storm'
+)
+$files = @(Get-ChildItem -LiteralPath $manifestDir -Filter '*.json' -File | Where-Object { $_.BaseName -in $manifestNames } | Sort-Object Name)
+if ($files.Count -ne $manifestNames.Count) { throw "Expected $($manifestNames.Count) manifests; found $($files.Count)." }
           if ($files.Count -eq 0) { throw 'No Carifred manifests were found.' }
 
           $reportDir = Join-Path $env:RUNNER_TEMP 'carifred-package-inspection'
@@ -253,7 +297,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the temporary Carifred bucket.' }
 
           $failed = 0
-          foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*-carifred.json' -File | Sort-Object Name) {
+          foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*.json' -File | Sort-Object Name) {
             $app = [IO.Path]::GetFileNameWithoutExtension($file.Name)
             Write-Host "Scoop install $app"
             scoop install $app
@@ -293,7 +337,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $localManifestDir = Join-Path $env:CARIFRED_LOCAL_BUCKET 'bucket'
           $scoopCheckver = Join-Path $env:GITHUB_WORKSPACE 'scoop-core\bin\checkver.ps1'
-          foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*-carifred.json' -File | Sort-Object Name) {
+          foreach ($file in Get-ChildItem -LiteralPath $localManifestDir -Filter '*.json' -File | Sort-Object Name) {
             $manifest = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
             if ($manifest.checkver.script) {
               $scriptBlock = [scriptblock]::Create(($manifest.checkver.script -join "`r`n"))
