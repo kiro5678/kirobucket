@@ -25,7 +25,7 @@
 | Keyboard & Language | 18 | [View](#keyboard-language) |
 | Media & Audio/Video | 64 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
-| Network & DNS | 49 | [View](#network-dns) |
+| Network & DNS | 50 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
 | Notch | 55 | [View](#notch) |
 | Notes & Knowledge | 30 | [View](#notes-knowledge) |
@@ -47,7 +47,7 @@
 | Windows Customization | 108 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 6 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1327**
+**Total unique categorized manifests: 1328**
 
 
 ## Android & Device Tools
@@ -59,7 +59,7 @@
 | [another](../bucket/another.json) | 0.4.4 | 64bit: 13.1 MiB | 2026-10-06 | A desktop app for mirroring and controlling Android devices over USB. | [Homepage](https://github.com/Zfinix/another) |
 | [imazing-np](../bucket/imazing-np.json) | 3.6.5 | 206.2 MiB | 2026-09-23 | Manage your iPhone. Your way. | [Homepage](https://imazing.com/) |
 | [scrcpy](../bucket/scrcpy.json) | 5.0.1 | 64bit: 10.7 MiB / 32bit: 9.7 MiB | 2026-10-08 | Display and control Android devices from Windows. | [Homepage](https://github.com/Genymobile/scrcpy) |
-| [scrcpy-gui-georgeenglezos](../bucket/scrcpy-gui-georgeenglezos.json) | 1.7.5 | 64bit: 16.7 MiB | 2026-08-28 | A modern GUI for scrcpy | [Homepage](https://github.com/GeorgeEnglezos/Scrcpy-GUI) |
+| [scrcpy-gui-georgeenglezos](../bucket/scrcpy-gui-georgeenglezos.json) | 1.7.6 | 64bit: 17.3 MiB | 2026-12-02 | A modern GUI for scrcpy | [Homepage](https://github.com/GeorgeEnglezos/Scrcpy-GUI) |
 | [scrcpy-gui-kil0bit](../bucket/scrcpy-gui-kil0bit.json) | 4.1.0 | 6.1 MiB | 2026-08-24 | Modern desktop GUI for scrcpy with Android device control, mirroring, and OTG support. | [Homepage](https://github.com/kil0bit-kb/scrcpy-gui) |
 | [scrcpy-gui-simonaking](../bucket/scrcpy-gui-simonaking.json) | 2.5.0 | 64bit: 153.1 MiB / 32bit: 133.5 MiB | 2026-10-27 | Modern desktop GUI for scrcpy with bundled scrcpy and ADB. | [Homepage](https://github.com/SimonAKing/scrcpy-gui) |
 | [uad-ng](../bucket/uad-ng.json) | 1.3.1 | 64bit: 19.3 MiB | 2026-11-02 | Next-generation Rust GUI for debloating non-rooted Android devices using ADB. | [Homepage](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) |
@@ -709,6 +709,7 @@ Desktop software focused on piano learning, music reading, music theory, and ins
 | [cstatus](../bucket/cstatus.json) | 1.2.7.1 | — | — | Free network monitoring and scanning tool for Windows | [Homepage](https://www.hnsoft.pt/cstatus) |
 | [dnschanger](../bucket/dnschanger.json) | 2.3.14 | 162.8 MiB | 2026-08-25 | Open-source DNS changer for Windows, macOS, and Linux. | [Homepage](https://github.com/DnsChanger/dnsChanger-desktop) |
 | [dnschanger-msi](../bucket/dnschanger-msi.json) | 2.3.14 | 128.6 MiB | 2026-08-25 | Open-source DNS changer for Windows, macOS, and Linux. | [Homepage](https://github.com/DnsChanger/dnsChanger-desktop) |
+| [DZMAC](../bucket/DZMAC.json) | 1.2.0.0 | 827.5 KiB | 2026-12-08 | Windows desktop application for changing and managing network adapter MAC addresses. | [Homepage](https://github.com/DeltaZulu-OU/dzmac) |
 | [internet-test](../bucket/internet-test.json) | 9.1.0.2602 | 4.8 MiB | 2026-02-17 | Your Windows connection toolkit. Monitor, diagnose, and optimize internet connectivity with ease. | [Homepage](https://leocorporation.dev/store/internettest) |
 | [mitec-network-scanner](../bucket/mitec-network-scanner.json) | 6.1.0 | 10.8 MiB | 2026-04-23 | Network discovery and scanning utility for hosts, ports, shares, services, SNMP and Active Directory. | [Homepage](https://www.mitec.cz/wp/mns/) |
 | [nat-type-tester](../bucket/nat-type-tester.json) | 10.0.10 | 64bit: 12.8 MiB | 2026-10-08 | Test the NAT type of the current network (STUN) | [Homepage](https://github.com/HMBSbige/NatTypeTester) |
@@ -1426,7 +1427,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [dragwin](../bucket/dragwin.json) | 1.1.6 | 31.8 MiB | 2025-12-03 | Move and resize Windows without holding Alt or Control. | [Homepage](https://github.com/PinchToDebug/DragWin) |
 | [fancywm](../bucket/fancywm.json) | 2.19.0 | 8.4 MiB | 2026-03-14 | Windows tiling window manager designed for power users. | [Homepage](https://github.com/FancyWM/fancywm) |
 | [fancywm-msix-cert](../bucket/fancywm-msix-cert.json) | 2.19.0 | 812 B | 2026-03-14 | FancyWM MSIX signing certificate (download only; for MSIX installation). | [Homepage](https://github.com/FancyWM/fancywm) |
-| [FoliCon](../bucket/FoliCon.JSON) | 5.3.1 | 64bit: 15.6 MiB | 2026-08-30 | Folder icon customizer for movies, TV shows, music, games, anime, and books. | [Homepage](https://github.com/DineshSolanki/FoliCon) |
+| [FoliCon](../bucket/FoliCon.JSON) | 5.4 | 64bit: 17.1 MiB | 2026-12-08 | Folder icon customizer for movies, TV shows, music, games, anime, and books. | [Homepage](https://github.com/DineshSolanki/FoliCon) |
 | [softwareok-fontviewok](../bucket/softwareok-fontviewok.json) | 9.33 | 64bit: 307.6 KiB | 2026-05-06 | Create a quick visual overview of installed fonts. | [Homepage](https://www.softwareok.com/?Download=FontViewOK) |
 | [funk-hrc](../bucket/funk-hrc.json) | 2.1 | 471.4 KiB | 2025-06-25 | Tray utility for assigning hotkeys to switch between display resolutions. | [Homepage](https://funk.eu/hrc/) |
 | [funk-icu](../bucket/funk-icu.json) | 6 | 1.7 MiB | 2025-06-25 | Saves and restores Windows desktop icon layouts after display changes or icons being rearranged. | [Homepage](https://funk.eu/icu-icon-configuration-utility/) |
