@@ -1317,7 +1317,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [watermin](../bucket/watermin.json) | 11.8.3.8535 | 3.9 MiB | 2024-12-09 | Memory optimizer for Waterfox and compatible browsers. | [Homepage](https://rizonesoft.com/downloads/firemin/) |
 | [sysinternals](../bucket/sysinternals.json) | 2026.11.05 | — | 2026-11-05 | One Scoop app containing the Sysinternals Suite, Ctrl2Cap, RootkitRevealer, and 64-bit/ARM64 PortMon. | [Homepage](https://learn.microsoft.com/sysinternals/downloads/) |
 | [oo-deskinfo](../bucket/oo-deskinfo.json) | 2.0.1033 | 64bit: 76.3 MiB | 2026-01-28 | Portable desktop system information overlay and resource monitor. | [Homepage](https://www.oo-software.com/en/oodeskinfo) |
-
+| [win-compositor-guard](../bucket/win-compositor-guard.json) | 1.1.2 | 511.0 KiB | 2026-12-08 | Windows compositor and input stability daemon that manages DWM scheduling, CPU affinity, and runaway threads. | [Homepage](https://github.com/LoreanXavier/WinCompositorGuard) |
 
 ## Text-to-Speech (TTS)
 
