@@ -22,7 +22,8 @@
             "} finally {",
             "    Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue",
             "}"
-        ]
+        ],
+        "re": "(\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
         "url": "https://www.carifred.com/sos/S.O.S.exe"
