@@ -1,0 +1,43 @@
+{
+    "version": "1.1.2",
+    "description": "Windows compositor and input stability daemon that protects DWM responsiveness under heavy CPU and GPU load.",
+    "homepage": "https://github.com/LoreanXavier/WinCompositorGuard",
+    "license": {
+        "identifier": "MIT",
+        "url": "https://github.com/LoreanXavier/WinCompositorGuard/blob/main/LICENSE"
+    },
+    "notes": [
+        "The default tray daemon requests UAC elevation. Use 'WinCompositorGuard --monitor' for the read-only console monitor.",
+        "The daemon changes process CPU affinity and priorities and WDDM GPU scheduling; automatic DWM recovery can restart dwm.exe when a compositor stall is detected.",
+        "Do not enable 'Start with Windows' for a Scoop-managed copy: upstream copies the executable to %ProgramFiles% and registers a separate Task Scheduler logon task outside Scoop. Disable that task before uninstalling if you enabled it.",
+        "Configuration is stored in %LOCALAPPDATA%\\WinCompositorGuard\\config.ini and survives Scoop uninstall. Exit the daemon before updating or uninstalling.",
+        "The release executable is unsigned; its SHA-256 is pinned below. Upstream also publishes a GitHub build-provenance attestation."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/LoreanXavier/WinCompositorGuard/releases/download/v1.1.2/WinCompositorGuard.exe",
+            "hash": "2b5dc805c63b7662d76cf428c9afdf1d9d8150c97edcb59399d59ff2ef5aea15"
+        }
+    },
+    "bin": "WinCompositorGuard.exe",
+    "shortcuts": [
+        [
+            "WinCompositorGuard.exe",
+            "WinCompositorGuard"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/LoreanXavier/WinCompositorGuard"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/LoreanXavier/WinCompositorGuard/releases/download/v$version/WinCompositorGuard.exe",
+                "hash": {
+                    "url": "https://api.github.com/repos/LoreanXavier/WinCompositorGuard/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'WinCompositorGuard.exe')].digest"
+                }
+            }
+        }
+    }
+}
