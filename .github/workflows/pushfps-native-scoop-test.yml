@@ -1,0 +1,158 @@
+name: PushFPS Native Scoop validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - 'bucket/pushfps-native.json'
+      - '.github/workflows/pushfps-native-scoop-test.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'bucket/pushfps-native.json'
+      - '.github/workflows/pushfps-native-scoop-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Validate, install and verify portable package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'pushfps-native-scoop-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure GitHub API access.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest and force-check upstream version, URL and SHA-256
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:GITHUB_WORKSPACE 'bucket\pushfps-native.json'
+          $testDir = Join-Path $env:RUNNER_TEMP 'pushfps-native-checkver'
+          New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+          $testManifest = Join-Path $testDir 'pushfps-native.json'
+          Copy-Item -LiteralPath $source -Destination $testManifest
+          $manifest = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -AsHashtable
+          foreach ($field in @('version', 'description', 'homepage', 'license', 'url', 'hash', 'checkver', 'autoupdate', 'shortcuts')) {
+            if ($null -eq $manifest[$field]) { throw "Manifest is missing '$field'." }
+          }
+          if ($manifest.hash -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid SHA-256 format.' }
+          if ($manifest.version -ne '1.3.0') { throw "Unexpected manifest version: $($manifest.version)" }
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $testManifest -Force -ThrowError
+          if (-not $?) { throw 'Scoop checkver/autoupdate validation failed.' }
+          $updated = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '1.3.0') { throw "Upstream version mismatch: $($updated.version)" }
+          if ($updated.url -notlike '*v1.3.0/PushFPS-Native-1.3.0-win64.zip') { throw "Unexpected autoupdate URL: $($updated.url)" }
+          Write-Host "PASS: checkver and autoupdate resolved version $($updated.version)."
+
+      - name: Confirm external profile path is clean, then install without launching
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profilePath = Join-Path $env:LOCALAPPDATA 'PushFPS Native'
+          if (Test-Path -LiteralPath $profilePath) { throw "Unexpected pre-existing profile path on clean runner: $profilePath" }
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pushfps-native.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed (exit $LASTEXITCODE)." }
+
+      - name: Verify package files, shortcut and persistent profile junction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix pushfps-native | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw 'Scoop current directory is missing.' }
+
+          $expected = @(
+            'PushFPS Native.exe',
+            'pushfps-native-dxgi.dll',
+            'pushfps-native-x86.dll',
+            'README.md',
+            'LICENSE',
+            'THIRD_PARTY_NOTICES.md',
+            'SECURITY.md',
+            'READ-ME-FIRST.txt'
+          )
+          foreach ($name in $expected) {
+            $path = Join-Path $prefix $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Expected release file missing: $path" }
+          }
+          Write-Host 'PASS: all eight files from the official Windows ZIP are present in Scoop current.'
+
+          $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\PushFPS Native.lnk'
+          if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Start Menu shortcut is missing.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutInfo = $shell.CreateShortcut($shortcut)
+          if ([IO.Path]::GetFullPath($shortcutInfo.TargetPath) -ne [IO.Path]::GetFullPath((Join-Path $prefix 'PushFPS Native.exe'))) {
+            throw "Shortcut target is incorrect: $($shortcutInfo.TargetPath)"
+          }
+          Write-Host 'PASS: Start Menu shortcut targets the portable executable.'
+
+          $persistPath = Join-Path $env:SCOOP 'persist\pushfps-native\userdata'
+          $profilePath = Join-Path $env:LOCALAPPDATA 'PushFPS Native'
+          if (-not (Test-Path -LiteralPath $persistPath -PathType Container)) { throw 'Scoop persist profile directory is missing.' }
+          $profileItem = Get-Item -LiteralPath $profilePath -Force
+          if ($profileItem.LinkType -ne 'Junction') { throw 'LocalAppData profile is not a junction.' }
+          if ([IO.Path]::GetFullPath([string]$profileItem.Target).TrimEnd('\') -ne [IO.Path]::GetFullPath($persistPath).TrimEnd('\')) {
+            throw "Profile junction points to the wrong directory: $($profileItem.Target)"
+          }
+          $scoopLink = Join-Path $prefix 'userdata'
+          $scoopItem = Get-Item -LiteralPath $scoopLink -Force
+          if ($scoopItem.LinkType -ne 'Junction') { throw 'Scoop userdata link is missing.' }
+          Write-Host 'PASS: LocalAppData and Scoop persist refer to the persistent profile.'
+
+          $marker = Join-Path $profilePath 'scoop-persistence-test.txt'
+          Set-Content -LiteralPath $marker -Value 'PushFPS Native Scoop persistence test' -Encoding utf8
+          if (-not (Test-Path -LiteralPath (Join-Path $persistPath 'scoop-persistence-test.txt') -PathType Leaf)) {
+            throw 'A file written through the LocalAppData profile did not reach Scoop persist.'
+          }
+          Write-Host 'PASS: profile data written through the Junction is stored in persist.'
+
+      - name: Uninstall package and verify profile data remains
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          scoop uninstall pushfps-native
+          $profilePath = Join-Path $env:LOCALAPPDATA 'PushFPS Native'
+          if (Test-Path -LiteralPath $profilePath) { Write-Error 'LocalAppData Junction remains after uninstall.' }
+          $marker = Join-Path $env:SCOOP 'persist\pushfps-native\userdata\scoop-persistence-test.txt'
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            Write-Error 'Persistent profile data did not survive uninstall.'
+          } else {
+            Write-Host 'PASS: uninstall removed the external Junction but retained persistent profile data.'
+          }
+
+      - name: Record safety boundary
+        if: always()
+        shell: pwsh
+        run: |
+          @(
+            'The application executable was not launched.'
+            'No game executable was launched and no game folder was modified.'
+            'The test covered archive extraction, checksum/checkver, shortcut creation and persisted profile lifecycle only.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
