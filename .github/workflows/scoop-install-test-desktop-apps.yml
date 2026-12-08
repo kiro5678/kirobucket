@@ -1,4 +1,4 @@
-name: Scoop Install Test - StackDock, StellarHub, LiteChat, Kernel, WinIsland
+name: Scoop Install Test - Desktop Apps including OpenClaw Windows Hub
 
 on:
   push:
@@ -13,6 +13,7 @@ on:
       - ".github/workflows/scoop-install-test-desktop-apps.yml"
       - "bucket/ctrlz.json"
       - "bucket/driverhub.json"
+      - "bucket/openclaw-windows-hub.json"
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -20,6 +21,7 @@ on:
     paths:
       - "bucket/ctrlz.json"
       - "bucket/driverhub.json"
+      - "bucket/openclaw-windows-hub.json"
       - ".github/workflows/scoop-install-test-desktop-apps.yml"
   workflow_dispatch:
 
@@ -56,7 +58,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-desktop-apps-test'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub')
+          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw-windows-hub')
           $sourceBucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in @('ctrlz', 'driverhub')) {
@@ -87,11 +89,11 @@ jobs:
           scoop bucket add kirobucket-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local kirobucket test bucket.' }
 
-      - name: Install the five manifests with Scoop
+      - name: Install the desktop manifests with Scoop
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub')) {
+          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw-windows-hub')) {
             Write-Host "Installing $name"
             scoop install $name
             if ($LASTEXITCODE -ne 0) {
@@ -111,7 +113,8 @@ jobs:
             @{ Name = 'Kernel'; App = 'kernel-mindzy007'; RelativeExe = 'Kernel.exe'; Shortcut = 'Kernel.lnk' },
             @{ Name = 'WinIsland (rheme18)'; App = 'winisland-rheme18'; RelativeExe = 'WinIsland.exe'; Shortcut = 'WinIsland (rheme18).lnk' },
             @{ Name = 'CTRL+Z'; App = 'ctrlz'; Manifest = 'ctrlz'; RequiredFiles = @('portable.flag') },
-            @{ Name = 'Driver Hub'; App = 'driverhub'; Manifest = 'driverhub'; RequiredFiles = @('resources\app.asar') }
+            @{ Name = 'Driver Hub'; App = 'driverhub'; Manifest = 'driverhub'; RequiredFiles = @('resources\app.asar') },
+            @{ Name = 'OpenClaw Windows Hub'; App = 'openclaw-windows-hub'; RelativeExe = 'OpenClaw.Tray.WinUI.exe'; Shortcuts = @('OpenClaw Companion.lnk', 'OpenClaw Gateway Setup.lnk', 'OpenClaw Companion Settings.lnk', 'OpenClaw Chat.lnk', 'Check for Updates.lnk') }
           )
 
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -119,7 +122,7 @@ jobs:
           foreach ($check in $checks) {
             $appDir = Join-Path $apps "$($check.App)\current"
             $relativeExe = [string]$check.RelativeExe
-            $shortcutName = [string]$check.Shortcut
+            $shortcutNames = if ($check.ContainsKey('Shortcuts')) { @($check.Shortcuts) } else { @([string]$check.Shortcut) }
             if ($check.ContainsKey('Manifest')) {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($check.Manifest).json"
               $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -131,7 +134,7 @@ jobs:
                 throw "$($check.Name) manifest does not declare a bin executable."
               }
               if ($manifest.shortcuts.Count -gt 0) {
-                $shortcutName = [string]$manifest.shortcuts[0][1] + '.lnk'
+                $shortcutNames = @([string]$manifest.shortcuts[0][1] + '.lnk')
               } else {
                 throw "$($check.Name) manifest does not declare a shortcut."
               }
@@ -151,16 +154,18 @@ jobs:
               }
             }
 
-            $shortcut = Get-ChildItem -LiteralPath $programs -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue |
-              Select-Object -First 1
-            if ($null -eq $shortcut) {
-              throw "$($check.Name) Start Menu shortcut is missing: $shortcutName"
+            foreach ($shortcutName in $shortcutNames) {
+              $shortcut = Get-ChildItem -LiteralPath $programs -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+              if ($null -eq $shortcut) {
+                throw "$($check.Name) Start Menu shortcut is missing: $shortcutName"
+              }
+              $shortcutTarget = $shell.CreateShortcut($shortcut.FullName).TargetPath
+              if (-not (Test-Path -LiteralPath $shortcutTarget -PathType Leaf)) {
+                throw "$($check.Name) shortcut points to a missing executable: $shortcutTarget"
+              }
+              Write-Host "PASS: $($check.Name) shortcut $shortcutName resolves to $shortcutTarget"
             }
-            $shortcutTarget = $shell.CreateShortcut($shortcut.FullName).TargetPath
-            if (-not (Test-Path -LiteralPath $shortcutTarget -PathType Leaf)) {
-              throw "$($check.Name) shortcut points to a missing executable: $shortcutTarget"
-            }
-            Write-Host "PASS: $($check.Name) shortcut resolves to $shortcutTarget"
           }
 
           function Assert-Junction {
@@ -216,11 +221,42 @@ jobs:
             Write-Host "PASS: $($marker.Name) persisted data is visible through its app path."
           }
 
+      - name: Install the Windows App Runtime required by OpenClaw 2026.12.1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://aka.ms/windowsappsdk/2.6/2.6.5/windowsappruntimeinstall-x64.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-2.6.5.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 600
+          & $installer --quiet
+          if ($LASTEXITCODE -ne 0) { throw \"Windows App Runtime 2.6.5 install failed with exit code $LASTEXITCODE\" }
+          Write-Host 'PASS: Windows App Runtime 2.6.5 installed.'
+
+      - name: Smoke-test OpenClaw Windows Hub launch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:SCOOP 'apps\openclaw-windows-hub\current\OpenClaw.Tray.WinUI.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw \"OpenClaw executable is missing: $exe\" }
+          $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $process.Refresh()
+            if ($process.HasExited) { throw \"OpenClaw exited during launch smoke test (exit code $($process.ExitCode)).\" }
+            Write-Host \"PASS: OpenClaw Windows Hub stayed running after launch (PID $($process.Id)).\"
+          }
+          finally {
+            if ($null -ne $process -and -not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+              $process.WaitForExit()
+            }
+          }
+
       - name: Uninstall and verify persistent data survives
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub')) {
+          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw-windows-hub')) {
             Write-Host "Uninstalling $name"
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) {
@@ -251,4 +287,4 @@ jobs:
               throw "Scoop uninstall removed persistent user data: $marker"
             }
           }
-          Write-Host 'PASS: all seven apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
+          Write-Host 'PASS: all eight apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
