@@ -1,0 +1,176 @@
+name: Portable desktop manifest validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - 'bucket/localsr.json'
+      - 'bucket/dwmblurglass.json'
+      - 'bucket/breeze-shell.json'
+      - 'bucket/snowair.json'
+      - 'bucket/ogplay.json'
+      - '.github/workflows/portable-desktop-manifests.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'bucket/localsr.json'
+      - 'bucket/dwmblurglass.json'
+      - 'bucket/breeze-shell.json'
+      - 'bucket/snowair.json'
+      - 'bucket/ogplay.json'
+      - '.github/workflows/portable-desktop-manifests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-install:
+    name: Validate manifests and install portable packages
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-manifest-validation'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate JSON, SHA-256 values and upstream versions
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('localsr', 'dwmblurglass', 'breeze-shell', 'snowair', 'ogplay')
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.homepage) { throw "$name is missing version or homepage." }
+            $entries = @()
+            if ($manifest.url) { $entries += @{ url = $manifest.url; hash = $manifest.hash } }
+            if ($manifest.architecture) {
+              foreach ($arch in $manifest.architecture.Keys) {
+                $entries += @{ url = $manifest.architecture[$arch].url; hash = $manifest.architecture[$arch].hash }
+              }
+            }
+            if ($entries.Count -eq 0) { throw "$name has no download URL." }
+            foreach ($entry in $entries) {
+              if (-not $entry.hash -or $entry.hash -notmatch '^[a-fA-F0-9]{64}$') {
+                throw "$name does not declare a valid SHA-256."
+              }
+            }
+            Write-Host "Running Scoop checkver for $name"
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $name." }
+          }
+
+      - name: Install manifests without launching applications
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('localsr', 'dwmblurglass', 'breeze-shell', 'snowair', 'ogplay')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name"
+            scoop install $manifest
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify extracted executables, shortcuts and portable data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @(
+            @{ Name = 'localsr'; Exe = 'LocalSR.exe'; Shortcut = 'LocalSR.lnk' },
+            @{ Name = 'dwmblurglass'; Exe = 'DWMBlurGlass.exe'; Shortcut = 'DWMBlurGlass.lnk' },
+            @{ Name = 'breeze-shell'; Exe = 'breeze.exe'; Shortcut = 'Breeze Shell.lnk' },
+            @{ Name = 'snowair'; Exe = 'SnowAir.exe'; Shortcut = 'SnowAir.lnk' },
+            @{ Name = 'ogplay'; Exe = 'ogplay.exe'; Shortcut = 'OGPlay.lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $apps) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw "Missing Scoop directory: $($app.Name)" }
+            $exe = Join-Path $prefix $app.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Missing executable $($app.Exe) for $($app.Name). Files: $($inventory -join '; ')"
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $shortcut) { throw "Missing Start Menu shortcut: $($app.Shortcut)" }
+            $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+            if (-not (Test-Path -LiteralPath $shortcutInfo.TargetPath -PathType Leaf)) { throw "Broken shortcut for $($app.Name)." }
+            Write-Host "PASS: $($app.Name) executable and shortcut."
+          }
+
+          $persistRoot = Join-Path $env:SCOOP 'persist'
+          $localsrData = Join-Path $persistRoot 'localsr\LocalSR-Data'
+          $dwmData = Join-Path $persistRoot 'dwmblurglass\data'
+          $breezeData = Join-Path $persistRoot 'breeze-shell\scoop-data'
+          $snowData = Join-Path $persistRoot 'snowair\scoop-data'
+          $ogplayData = Join-Path $persistRoot 'ogplay\userdata'
+          foreach ($path in @($localsrData, $dwmData, $breezeData, $snowData, $ogplayData)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Missing persistent data directory: $path" }
+          }
+
+          $externalLinks = @(
+            @{ Path = (Join-Path $env:USERPROFILE '.breeze-shell'); Target = $breezeData },
+            @{ Path = (Join-Path $env:APPDATA 'SnowAir'); Target = $snowData }
+          )
+          foreach ($link in $externalLinks) {
+            $item = Get-Item -LiteralPath $link.Path -Force
+            if ($item.LinkType -ne 'Junction') { throw "Expected a junction at $($link.Path)." }
+            if ([IO.Path]::GetFullPath([string]$item.Target).TrimEnd('\') -ne [IO.Path]::GetFullPath($link.Target).TrimEnd('\')) {
+              throw "Incorrect junction target at $($link.Path): $($item.Target)"
+            }
+          }
+
+          $ogPrefix = (& scoop prefix 'ogplay' | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $ogPrefix 'portable.txt') -PathType Leaf)) {
+            throw 'OGPlay portable marker was not created.'
+          }
+          Write-Host 'PASS: persistent directories, settings junctions and OGPlay portable mode.'
+
+      - name: Uninstall packages and verify persisted data survives
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($name in @('ogplay', 'snowair', 'breeze-shell', 'dwmblurglass', 'localsr')) {
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Scoop uninstall returned $LASTEXITCODE for $name." }
+          }
+          foreach ($path in @(
+            (Join-Path $env:SCOOP 'persist\localsr\LocalSR-Data'),
+            (Join-Path $env:SCOOP 'persist\dwmblurglass\data'),
+            (Join-Path $env:SCOOP 'persist\breeze-shell\scoop-data'),
+            (Join-Path $env:SCOOP 'persist\snowair\scoop-data'),
+            (Join-Path $env:SCOOP 'persist\ogplay\userdata')
+          )) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+              Write-Warning "Persistent directory was not retained: $path"
+            }
+          }
+          foreach ($path in @((Join-Path $env:USERPROFILE '.breeze-shell'), (Join-Path $env:APPDATA 'SnowAir'))) {
+            if (Test-Path -LiteralPath $path) { Write-Warning "External junction remains after uninstall: $path" }
+          }
