@@ -52,9 +52,6 @@ jobs:
 
           $null = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
           & $checkver 'exagamebooster' $manifestDir -ForceUpdate -ThrowError
-          if ($LASTEXITCODE -ne 0) {
-            throw "Scoop checkver failed with exit code $LASTEXITCODE."
-          }
 
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
           $expectedUrl = 'https://github.com/tall1on/ExaGameBooster/releases/download/v3.1.0/ExaGameBooster.exe'
