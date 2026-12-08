@@ -35,9 +35,7 @@
             "--user-data-dir=\"$persist_dir\\UserData\""
         ]
     ],
-    "persist": [
-        "UserData"
-    ],
+    "persist": "UserData",
     "checkver": {
         "github": "https://github.com/viarotel-org/escrcpy"
     },
