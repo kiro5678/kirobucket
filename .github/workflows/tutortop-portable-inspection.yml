@@ -24,9 +24,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\tutortop.json'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\tutortop.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-          if ($manifest.url -notmatch '/tutortop-windows-amd64\\.zip$') {
+          if ($manifest.url -notmatch '/tutortop-windows-amd64\.zip$') {
             throw "The manifest must use the official Windows portable ZIP, not a Setup installer: $($manifest.url)"
           }
           $archive = Join-Path $env:RUNNER_TEMP 'tutortop-windows-amd64.zip'
@@ -62,8 +62,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\tutortop.json'
-          $checkver = Join-Path $env:SCOOP 'apps\\scoop\\current\\bin\\checkver.ps1'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\tutortop.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           & $checkver -App $manifestPath -ThrowError
           if (-not $?) { throw 'Tutortop checkver failed.' }
           scoop install $manifestPath
@@ -82,7 +82,7 @@ jobs:
             throw "Missing portable executable: $exe"
           }
 
-          $startMenu = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Tutortop.lnk' -File -Recurse -ErrorAction SilentlyContinue |
             Select-Object -First 1
           if ($null -eq $shortcut) { throw 'Missing Scoop Start Menu shortcut Tutortop.lnk.' }
@@ -99,7 +99,7 @@ jobs:
         shell: pwsh
         run: |
           if ((Get-Command scoop -ErrorAction SilentlyContinue) -and
-              (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\\tutortop\\current'))) {
+              (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\tutortop\current'))) {
             scoop uninstall tutortop
             if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed: $LASTEXITCODE" }
           }
