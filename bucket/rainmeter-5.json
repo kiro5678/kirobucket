@@ -58,6 +58,6 @@
         "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[0-9.]+)\".*?\"browser_download_url\"\\s*:\\s*\"(?<downloadUrl>https://github\\.com/rainmeter/rainmeter/releases/download/v[^/]+/Rainmeter-[^\"]+\\.exe)\""
     },
     "autoupdate": {
-        "url": "$matchDownloadUrl"
+        "url": "$matchDownloadurl"
     }
 }
