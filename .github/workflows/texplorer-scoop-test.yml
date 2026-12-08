@@ -46,7 +46,7 @@ jobs:
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
 
           & $checkver -App $manifestPath -ThrowError
-          if ($LASTEXITCODE -ne 0) { throw 'TExplorer checkver failed.' }
+          if (-not $?) { throw 'TExplorer checkver failed.' }
 
           $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
           $testManifest.version = '1.0.6'
@@ -55,7 +55,7 @@ jobs:
           $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
 
           & $checkver -App $testPath -Update -ThrowError
-          if ($LASTEXITCODE -ne 0) { throw 'TExplorer autoupdate test failed.' }
+          if (-not $?) { throw 'TExplorer autoupdate test failed.' }
 
           $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json
           if ($updated.version -ne '1.1.0') { throw "Unexpected updated version: $($updated.version)" }
