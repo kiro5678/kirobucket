@@ -1712,4 +1712,5 @@ Installer Type is inferred from manifest metadata and the declared download form
 | [wispr-flow](../bucket/wispr-flow.json) | Other Utilities | 1.6.1710 | 348.8 MiB | EXE | 2026-12-07 | 2026-12-03 | [Homepage](https://wisprflow.ai) | AI voice-to-text dictation and notetaking app for Windows. |
 | [diskray](../bucket/diskray.json) | Other Utilities | 0.2.0 | 3.4 MiB | ZIP archive | 2026-12-08 | 2026-12-07 | [Homepage](https://github.com/Kenshin9977/diskray) | Disk space analyzer for Windows with treemap and NTFS MFT scanning |
 | [noxel](../bucket/noxel.json) | Other Utilities | 1.1.1 | 68.9 MiB | EXE | 2026-12-08 | 2026-12-07 | [Homepage](https://github.com/reprinted/NOXEL) | Windows display utility for resolution, refresh rate, color and presets |
+| [rainmeter-5](../bucket/rainmeter-5.json) | Other Utilities | 5.0.0.5363 | 1.5 MiB | EXE | 2026-12-08 | 2026-11-15 | [Homepage](https://www.rainmeter.net) | Desktop customization tool (Rainmeter 5.0 RC2) |
 
