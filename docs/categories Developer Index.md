@@ -8,6 +8,7 @@
 | Awesome MyGo Community | 174 | 41 | 3,342.30 MiB | [View](#awesome-mygo-showcase) |
 | Aurelitec Suite | 5 | 0 | 12.03 MiB | [View](#aurelitec-suite) |
 | Auslogics Suite | 15 | 0 | 399.60 MiB | [View](#auslogics-suite) |
+| Carifred Suite | 21 | 0 | — | [View](#carifred-suite) |
 | ChemTable Suite | 5 | 0 | 107.40 MiB | [View](#chemtable-suite) |
 | ComputerSluggish Suite | 1 | 8 | 0.85 MiB | [View](#computersluggish-suite) |
 | EFSoftware Suite | 13 | 0 | 29.57 MiB | [View](#efsoftware-suite) |
@@ -26,7 +27,7 @@
 | ThioJoe Suite | 20 | — | 363.61 MiB | [View](#thiojoe-suite) |
 | Türkaysoft Suite | 8 | 0 | 7.05 MiB | [View](#turkaysoft-suite) |
 | Vovsoft Suite | 174 | 4 | 2,031.00 MiB | [View](#vovsoft-suite) |
-| **Total** | **746** | **80 identified** | **9,216.58 MiB** | — |
+| **Total** | **767** | **80 identified** | **9,216.58 MiB** | — |
 
 <a id="akiraeng"></a>
 ## AkiraEng
@@ -57,6 +58,36 @@
 | [Auslogics-video-grabber](../bucket/Auslogics-video-grabber.json) | 1.0.0.13 | 74.5 MiB | 2026-07-24 | Online video capture and download utility | [Homepage](https://www.auslogics.com/en/software/video-grabber/) |
 | [Auslogics-windows-slimmer](../bucket/Auslogics-windows-slimmer.json) | 5.2.0.6 | 23.4 MiB | 2026-04-29 | Windows cleanup and disk space management utility | [Homepage](https://www.auslogics.com/en/software/windows-slimmer/) |
 | **TOTAL DOWNLOAD SIZE** | — | **399.60 MiB** | — | — | — |
+
+<a id="carifred-suite"></a>
+## Carifred Suite
+
+Carifred develops Windows utilities for system maintenance, security, troubleshooting, file management, and administration. This section lists the 21 Carifred manifests in this bucket.
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [2browse](../bucket/2browse.json) | 1.9.2.0 | — | — | Lightweight browser designed for technicians. | [Homepage](https://www.carifred.com/2browse/) |
+| [account-profile-fixer](../bucket/account-profile-fixer.json) | 1.9.0.0 | — | — | Utility for repairing Windows user profiles. | [Homepage](https://www.carifred.com/apf/) |
+| [clear-disk-info](../bucket/clear-disk-info.json) | 4.4.1.0 | — | — | SMART and health information viewer for storage devices. | [Homepage](https://www.carifred.com/cleardiskinfo/) |
+| [device-rescue](../bucket/device-rescue.json) | 1.1.1.0 | — | — | Advanced replacement for Windows Device Manager. | [Homepage](https://www.carifred.com/device_rescue/) |
+| [diskcopy](../bucket/diskcopy.json) | 1.4.5.0 | — | — | Disk imaging and copying utility. | [Homepage](https://www.carifred.com/diskcopy/) |
+| [file-extension-fixer](../bucket/file-extension-fixer.json) | 2.3.1.0 | — | — | Repairs Windows executable and script file associations. | [Homepage](https://www.carifred.com/exefixer/) |
+| [fvie](../bucket/fvie.json) | 1.5.0.0 | — | — | Edit file version information embedded in Windows executables. | [Homepage](https://www.carifred.com/fvie/) |
+| [heavy-folder-finder](../bucket/heavy-folder-finder.json) | 1.0.0.0 | — | — | Finds folders that consume the most disk space. | [Homepage](https://www.carifred.com/heavyfolderfinder/) |
+| [multiple-reboot-scheduler](../bucket/multiple-reboot-scheduler.json) | 2.6.0.0 | — | — | Schedules repeated Windows reboots. | [Homepage](https://www.carifred.com/mrs/) |
+| [pcdata-back](../bucket/pcdata-back.json) | 3.0.2.0 | — | — | Personal computer data backup utility. | [Homepage](https://www.carifred.com/pcdata_back/) |
+| [quick-any2ico](../bucket/quick-any2ico.json) | 3.5.0.0 | — | — | Portable icon converter for files, folders and resources. | [Homepage](https://www.carifred.com/quick_any2ico/) |
+| [quick-user-manager](../bucket/quick-user-manager.json) | 2.2.0.0 | — | — | Manage local Windows user accounts and groups. | [Homepage](https://www.carifred.com/quick_user_manager/) |
+| [simplysync-backup](../bucket/simplysync-backup.json) | 2.8.0.0 | — | — | File backup and synchronization utility. | [Homepage](https://www.carifred.com/simplysync_backup/) |
+| [sos-security-suite](../bucket/sos-security-suite.json) | 2.9.12.0 | — | — | Windows security, malware and system repair utility suite. | [Homepage](https://www.carifred.com/sos/) |
+| [stop-resetting-my-apps](../bucket/stop-resetting-my-apps.json) | 1.9.1.0 | — | — | Prevents Windows from resetting selected default app associations. | [Homepage](https://www.carifred.com/stop_resetting_my_apps/) |
+| [tech-tool-store](../bucket/tech-tool-store.json) | 9.5.5.0 | — | — | Collection of Windows maintenance and troubleshooting utilities. | [Homepage](https://www.carifred.com/tech_tool_store/) |
+| [ultra-adware-killer](../bucket/ultra-adware-killer.json) | 10.9.12.0 | — | — | Adware and potentially unwanted software removal utility. | [Homepage](https://www.carifred.com/ultra_adware_killer/) |
+| [unduplicate](../bucket/unduplicate.json) | 1.3.0.0 | — | — | Duplicate file finder and remover. | [Homepage](https://www.carifred.com/unduplicate/) |
+| [uvk](../bucket/uvk.json) | 11.10.29.0 | — | — | Malware removal and Windows system repair toolkit. | [Homepage](https://www.carifred.com/uvk/) |
+| [wau-manager](../bucket/wau-manager.json) | 3.8.8.0 | — | — | Advanced interface for managing Windows updates. | [Homepage](https://www.carifred.com/wau_manager/) |
+| [win-storm](../bucket/win-storm.json) | 1.0.3.0 | — | — | Windows system monitoring, repair and maintenance toolkit. | [Homepage](https://www.carifred.com/winstorm/) |
+| **TOTAL DOWNLOAD SIZE** | — | **—** | — | — | — |
 
 <a id="chemtable-suite"></a>
 ## ChemTable Suite
