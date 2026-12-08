@@ -44,6 +44,13 @@ jobs:
           # The Scoop bootstrap already registers the Main bucket.
           scoop --version
 
+      - name: Install Node.js LTS test prerequisite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install nodejs-lts
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the Node.js LTS test prerequisite.' }
+
       - name: Install and verify Sculta npm/WASM commands
         shell: pwsh
         run: |
