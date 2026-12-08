@@ -1,0 +1,22 @@
+{
+    "version": "10.9.12.0",
+    "description": "Adware and potentially unwanted software removal utility.",
+    "homepage": "https://www.carifred.com/ultra_adware_killer/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/ultra_adware_killer/UltraAdwareKiller.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "UltraAdwareKiller.exe",
+    "shortcuts": [
+        [
+            "UltraAdwareKiller.exe",
+            "Ultra Adware Killer"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/ultra_adware_killer/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/ultra_adware_killer/UltraAdwareKiller.exe"
+    }
+}

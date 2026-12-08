@@ -1,0 +1,22 @@
+{
+    "version": "1.9.0.0",
+    "description": "Utility for repairing Windows user profiles.",
+    "homepage": "https://www.carifred.com/apf/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/apf/AccountProfileFixer.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "AccountProfileFixer.exe",
+    "shortcuts": [
+        [
+            "AccountProfileFixer.exe",
+            "Account Profile Fixer"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/apf/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/apf/AccountProfileFixer.exe"
+    }
+}

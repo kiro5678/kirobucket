@@ -1,0 +1,22 @@
+{
+    "version": "11.10.29.0",
+    "description": "Malware removal and Windows system repair toolkit.",
+    "homepage": "https://www.carifred.com/uvk/",
+    "license": "Proprietary",
+    "url": "https://www.carifred.com/uvk/UVK.zip",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "UVK.exe",
+    "shortcuts": [
+        [
+            "UVK.exe",
+            "UVK - Ultra Virus Killer"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/uvk/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/uvk/UVK.zip"
+    }
+}

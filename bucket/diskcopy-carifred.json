@@ -1,0 +1,22 @@
+{
+    "version": "1.4.5.0",
+    "description": "Disk imaging and copying utility.",
+    "homepage": "https://www.carifred.com/diskcopy/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/diskcopy/DiskCopy.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "DiskCopy.exe",
+    "shortcuts": [
+        [
+            "DiskCopy.exe",
+            "DiskCopy"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/diskcopy/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/diskcopy/DiskCopy.exe"
+    }
+}

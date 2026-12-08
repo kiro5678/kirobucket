@@ -1,0 +1,22 @@
+{
+    "version": "1.0.0.0",
+    "description": "Finds folders that consume the most disk space.",
+    "homepage": "https://www.carifred.com/heavyfolderfinder/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/heavyfolderfinder/HeavyFolderFinder.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "HeavyFolderFinder.exe",
+    "shortcuts": [
+        [
+            "HeavyFolderFinder.exe",
+            "Heavy Folder Finder"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/heavyfolderfinder/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/heavyfolderfinder/HeavyFolderFinder.exe"
+    }
+}

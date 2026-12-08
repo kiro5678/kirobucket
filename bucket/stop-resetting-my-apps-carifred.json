@@ -1,0 +1,22 @@
+{
+    "version": "1.9.1.0",
+    "description": "Prevents Windows from resetting selected default app associations.",
+    "homepage": "https://www.carifred.com/stop_resetting_my_apps/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/stop_resetting_my_apps/StopResettingMyApps.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "StopResettingMyApps.exe",
+    "shortcuts": [
+        [
+            "StopResettingMyApps.exe",
+            "Stop Resetting My Apps"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/stop_resetting_my_apps/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/stop_resetting_my_apps/StopResettingMyApps.exe"
+    }
+}

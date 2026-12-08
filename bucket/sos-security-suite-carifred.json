@@ -1,0 +1,22 @@
+{
+    "version": "2.9.12.0",
+    "description": "Windows security, malware and system repair utility suite.",
+    "homepage": "https://www.carifred.com/sos/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/sos/S.O.S.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "S.O.S.exe",
+    "shortcuts": [
+        [
+            "S.O.S.exe",
+            "S.O.S. Security Suite"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/sos/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/sos/S.O.S.exe"
+    }
+}

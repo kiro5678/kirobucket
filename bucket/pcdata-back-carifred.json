@@ -1,0 +1,22 @@
+{
+    "version": "3.0.2.0",
+    "description": "Personal computer data backup utility.",
+    "homepage": "https://www.carifred.com/pcdata_back/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/pcdata_back/PCData%20Back.exe#/PCDataBack.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "PCDataBack.exe",
+    "shortcuts": [
+        [
+            "PCDataBack.exe",
+            "PCData Back"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/pcdata_back/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/pcdata_back/PCData%20Back.exe#/PCDataBack.exe"
+    }
+}

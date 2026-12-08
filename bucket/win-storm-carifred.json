@@ -1,0 +1,22 @@
+{
+    "version": "1.0.3.0",
+    "description": "Windows system monitoring, repair and maintenance toolkit.",
+    "homepage": "https://www.carifred.com/winstorm/",
+    "license": "Proprietary",
+    "url": "https://www.carifred.com/winstorm/WinSTORM.zip",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "WinSTORM.exe",
+    "shortcuts": [
+        [
+            "WinSTORM.exe",
+            "Win STORM"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/winstorm/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/winstorm/WinSTORM.zip"
+    }
+}

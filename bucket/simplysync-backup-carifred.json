@@ -1,0 +1,22 @@
+{
+    "version": "2.8.0.0",
+    "description": "File backup and synchronization utility.",
+    "homepage": "https://www.carifred.com/simplysync_backup/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/simplysync_backup/SimplySync.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "SimplySync.exe",
+    "shortcuts": [
+        [
+            "SimplySync.exe",
+            "SimplySync Backup"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/simplysync_backup/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/simplysync_backup/SimplySync.exe"
+    }
+}

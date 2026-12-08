@@ -1,0 +1,22 @@
+{
+    "version": "2.2.0.0",
+    "description": "Manage local Windows user accounts and groups.",
+    "homepage": "https://www.carifred.com/quick_user_manager/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/quick_user_manager/QuickUserManager.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "QuickUserManager.exe",
+    "shortcuts": [
+        [
+            "QuickUserManager.exe",
+            "Quick User Manager"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/quick_user_manager/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/quick_user_manager/QuickUserManager.exe"
+    }
+}

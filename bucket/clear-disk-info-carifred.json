@@ -1,0 +1,22 @@
+{
+    "version": "4.4.1.0",
+    "description": "SMART and health information viewer for storage devices.",
+    "homepage": "https://www.carifred.com/cleardiskinfo/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/cleardiskinfo/ClearDiskInfo.exe",
+    "hash": "1b363f9ce85ef1fa4ee2827682f45147c7f0b67210911013e8a3b5df76212c6a",
+    "bin": "ClearDiskInfo.exe",
+    "shortcuts": [
+        [
+            "ClearDiskInfo.exe",
+            "Clear Disk Info"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/cleardiskinfo/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/cleardiskinfo/ClearDiskInfo.exe"
+    }
+}

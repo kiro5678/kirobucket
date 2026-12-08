@@ -1,0 +1,22 @@
+{
+    "version": "3.5.0.0",
+    "description": "Portable icon converter for files, folders and resources.",
+    "homepage": "https://www.carifred.com/quick_any2ico/",
+    "license": "Shareware",
+    "url": "https://www.carifred.com/quick_any2ico/Quick_Any2Ico.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "Quick_Any2Ico.exe",
+    "shortcuts": [
+        [
+            "Quick_Any2Ico.exe",
+            "Quick Any2Ico"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/quick_any2ico/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/quick_any2ico/Quick_Any2Ico.exe"
+    }
+}

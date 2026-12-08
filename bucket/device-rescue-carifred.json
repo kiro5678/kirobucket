@@ -1,0 +1,22 @@
+{
+    "version": "1.1.1.0",
+    "description": "Advanced replacement for Windows Device Manager.",
+    "homepage": "https://www.carifred.com/device_rescue/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/device_rescue/DeviceRescue.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "DeviceRescue.exe",
+    "shortcuts": [
+        [
+            "DeviceRescue.exe",
+            "DeviceRescue"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/device_rescue/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/device_rescue/DeviceRescue.exe"
+    }
+}

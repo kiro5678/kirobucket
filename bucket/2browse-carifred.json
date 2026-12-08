@@ -1,0 +1,22 @@
+{
+    "version": "1.9.2.0",
+    "description": "Lightweight browser designed for technicians.",
+    "homepage": "https://www.carifred.com/2browse/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/2browse/2Browse.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "2Browse.exe",
+    "shortcuts": [
+        [
+            "2Browse.exe",
+            "2Browse"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/2browse/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/2browse/2Browse.exe"
+    }
+}

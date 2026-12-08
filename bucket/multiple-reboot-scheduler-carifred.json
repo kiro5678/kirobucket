@@ -1,0 +1,22 @@
+{
+    "version": "2.6.0.0",
+    "description": "Schedules repeated Windows reboots.",
+    "homepage": "https://www.carifred.com/mrs/",
+    "license": "Freeware",
+    "url": "https://www.carifred.com/mrs/MultipleRebootScheduler.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "MultipleRebootScheduler.exe",
+    "shortcuts": [
+        [
+            "MultipleRebootScheduler.exe",
+            "Multiple Reboot Scheduler"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/mrs/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/mrs/MultipleRebootScheduler.exe"
+    }
+}

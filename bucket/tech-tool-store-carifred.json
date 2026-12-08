@@ -1,0 +1,22 @@
+{
+    "version": "9.5.5.0",
+    "description": "Collection of Windows maintenance and troubleshooting utilities.",
+    "homepage": "https://www.carifred.com/tech_tool_store/",
+    "license": "Proprietary",
+    "url": "https://www.carifred.com/tech_tool_store/TechToolStore.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "bin": "TechToolStore.exe",
+    "shortcuts": [
+        [
+            "TechToolStore.exe",
+            "Tech Tool Store"
+        ]
+    ],
+    "checkver": {
+        "url": "https://www.carifred.com/tech_tool_store/",
+        "regex": "(?i)Current version:\\s*([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://www.carifred.com/tech_tool_store/TechToolStore.exe"
+    }
+}
