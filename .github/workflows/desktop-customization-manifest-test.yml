@@ -33,7 +33,6 @@ on:
       - "bucket/taskbarx.json"
       - "bucket/linkbar.json"
       - "bucket/opentaskbar.json"
-      - ".github/workflows/desktop-customization-manifest-test.yml"
 
 permissions:
   contents: read
