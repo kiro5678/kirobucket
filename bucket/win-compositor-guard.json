@@ -7,7 +7,7 @@
         "url": "https://github.com/LoreanXavier/WinCompositorGuard/blob/main/LICENSE"
     },
     "notes": [
-        "The default tray daemon requests UAC elevation. Use 'WinCompositorGuard --monitor' for the read-only console monitor.",
+        "The default tray daemon requests UAC elevation and changes MMCSS SystemResponsiveness from 0 to 10 if found. Use 'WinCompositorGuard --monitor' for the read-only console monitor.",
         "The daemon changes process CPU affinity and priorities and WDDM GPU scheduling; automatic DWM recovery can restart dwm.exe when a compositor stall is detected.",
         "Do not enable 'Start with Windows' for a Scoop-managed copy: upstream copies the executable to %ProgramFiles% and registers a separate Task Scheduler logon task outside Scoop. Disable that task before uninstalling if you enabled it.",
         "Configuration is stored in %LOCALAPPDATA%\\WinCompositorGuard\\config.ini and survives Scoop uninstall. Exit the daemon before updating or uninstalling.",
