@@ -78,7 +78,7 @@ jobs:
               }
             }
             Write-Host "Running Scoop checkver for $name"
-            & $checkver -App $path -ThrowError
+            & $checkver -App $path -Force -ThrowError
             if (-not $?) { throw "Scoop checkver failed for $name." }
           }
 
