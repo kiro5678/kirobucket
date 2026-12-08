@@ -1,0 +1,192 @@
+name: Requested FoliCon, DZMAC and Scrcpy-GUI Scoop lifecycle tests
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/FoliCon.JSON"
+      - "bucket/DZMAC.json"
+      - "bucket/scrcpy-gui-georgeenglezos.json"
+      - ".github/workflows/dzmac-folicon-scrcpy-gui-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-app-tests'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not install the 7-Zip archive extractor.'
+          }
+          scoop --version
+
+      - name: Validate checkver, autoupdate URLs and SHA-256 values
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bucketRoot = Join-Path $env:GITHUB_WORKSPACE 'bucket'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $specs = @(
+            [pscustomobject]@{
+              Name = 'FoliCon'
+              Path = 'FoliCon.JSON'
+              Version = '5.4'
+              Url = 'https://github.com/DineshSolanki/FoliCon/releases/download/v5.4/FoliCon-v5.4-x64.zip'
+              Hash = '41b7b20dfa8bad8e71511e461048ffa3dbcb0486041c8ac2dfa664ab4b7fcd48'
+            },
+            [pscustomobject]@{
+              Name = 'DZMAC'
+              Path = 'DZMAC.json'
+              Version = '1.2.0.0'
+              Url = 'https://github.com/DeltaZulu-OU/dzmac/releases/download/v1.2.0.0/DZMAC.exe'
+              Hash = 'd1dd2050176344a968045633b7f0e12fd02f7b029e9ae8bd8075555436196caf'
+            },
+            [pscustomobject]@{
+              Name = 'scrcpy-gui-georgeenglezos'
+              Path = 'scrcpy-gui-georgeenglezos.json'
+              Version = '1.7.6'
+              Url = 'https://github.com/GeorgeEnglezos/Scrcpy-GUI/releases/download/v1.7.6/scrcpy-gui-windows-v1.7.6.zip'
+              Hash = 'e8aa7e25839567b3c7b483d50d412e5df886a52aa0f35727b61ae3d8f145c321'
+            }
+          )
+
+          foreach ($spec in $specs) {
+            Write-Host "::group::Scoop checkver: $($spec.Name)"
+            & $checkver $spec.Name $bucketRoot -ForceUpdate -ThrowError
+
+            $manifestPath = Join-Path $bucketRoot $spec.Path
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            $url = $manifest.url
+            $hash = $manifest.hash
+            if ($manifest.architecture.'64bit') {
+              $url = $manifest.architecture.'64bit'.url
+              $hash = $manifest.architecture.'64bit'.hash
+            }
+            if ($manifest.version -ne $spec.Version) {
+              throw "$($spec.Name): expected version $($spec.Version), got $($manifest.version)."
+            }
+            if ($url -ne $spec.Url) {
+              throw "$($spec.Name): unexpected autoupdate URL: $url"
+            }
+            if ($hash -ne $spec.Hash) {
+              throw "$($spec.Name): unexpected SHA-256: $hash"
+            }
+            Write-Host "PASS: $($spec.Name) $($spec.Version), URL and SHA-256 verified."
+            Write-Host '::endgroup::'
+          }
+
+      - name: Install all three manifests with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifests = @(
+            'bucket\FoliCon.JSON',
+            'bucket\DZMAC.json',
+            'bucket\scrcpy-gui-georgeenglezos.json'
+          )
+          foreach ($manifest in $manifests) {
+            scoop install (Join-Path $env:GITHUB_WORKSPACE $manifest)
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $manifest."
+            }
+          }
+
+      - name: Verify extracted executables, shims and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @(
+            [pscustomobject]@{
+              Name = 'FoliCon'
+              Exe = 'FoliCon.exe'
+              Shortcut = 'FoliCon'
+            },
+            [pscustomobject]@{
+              Name = 'DZMAC'
+              Exe = 'DZMAC.exe'
+              Shortcut = 'DZMAC'
+            },
+            [pscustomobject]@{
+              Name = 'scrcpy-gui-georgeenglezos'
+              Exe = 'scrcpy_gui_prod.exe'
+              Shortcut = 'Scrcpy GUI - GeorgeEnglezos'
+            }
+          )
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $apps) {
+            $appDir = Join-Path $env:SCOOP "apps\$($app.Name)\current"
+            $exe = Join-Path $appDir $app.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              throw "Expected executable was not extracted to the Scoop app directory: $exe"
+            }
+
+            $shimBase = [IO.Path]::GetFileNameWithoutExtension($app.Exe)
+            foreach ($extension in @('.exe', '.shim')) {
+              $shim = Join-Path $env:SCOOP "shims\$shimBase$extension"
+              if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) {
+                throw "Scoop shim component is missing: $shim"
+              }
+            }
+
+            $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter "$($app.Shortcut).lnk" -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $shortcutFile) {
+              throw "Start Menu shortcut is missing: $($app.Shortcut).lnk"
+            }
+            $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+            if ($shortcut.TargetPath -ine $exe) {
+              throw "Shortcut target mismatch for $($app.Name): $($shortcut.TargetPath)"
+            }
+            Write-Host "PASS: $($app.Name) executable, shim and shortcut verified."
+          }
+
+          @(
+            '## Requested Scoop lifecycle tests'
+            ''
+            '- Scoop checkver and forced autoupdate passed for FoliCon 5.4, DZMAC 1.2.0.0 and Scrcpy-GUI 1.7.6.'
+            '- Scoop validated each downloaded SHA-256 and installed the official ZIP/EXE asset.'
+            '- The expected executables, command shims and Start Menu shortcuts were present.'
+            '- No application was launched; DZMAC requests administrator privileges and can change network adapter settings.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test applications
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @('scrcpy-gui-georgeenglezos', 'DZMAC', 'FoliCon')
+          foreach ($app in $apps) {
+            $appDir = Join-Path $env:SCOOP "apps\$app"
+            if (Test-Path -LiteralPath $appDir -PathType Container) {
+              scoop uninstall $app
+              if ($LASTEXITCODE -ne 0) {
+                throw "Scoop uninstall failed for $app."
+              }
+            }
+          }
