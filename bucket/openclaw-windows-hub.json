@@ -58,7 +58,5 @@
             }
         }
     },
-    "notes": [
-        "Settings remain in %APPDATA%\\OpenClawTray. Remove the local Gateway in Settings before uninstalling to avoid leaving its WSL distro behind."
-    ]
+    "notes": "Settings remain in %APPDATA%\\OpenClawTray. Remove the local Gateway in Settings before uninstalling to avoid leaving its WSL distro behind."
 }
