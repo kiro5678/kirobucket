@@ -44,16 +44,10 @@
     ],
     "checkver": {
         "url": "https://api.github.com/repos/krezio/roomy/releases/latest",
-        "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[\\d.]+)\".*?\"assets\"\\s*:\\s*\\[.*?\"id\"\\s*:\\s*(?<assetId>\\d+),\\s*\"node_id\"\\s*:\\s*\"[^\"]+\",\\s*\"name\"\\s*:\\s*\"Roomy-Setup\\.exe\""
+        "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[\\d.]+)\".*?\"assets\"\\s*:\\s*\\[.*?\"id\"\\s*:\\s*(?<assetid>\\d+),\\s*\"node_id\"\\s*:\\s*\"[^\"]+\",\\s*\"name\"\\s*:\\s*\"Roomy-Setup\\.exe\""
     },
     "autoupdate": {
-        "url": "https://api.github.com/repos/krezio/roomy/releases/assets/$matchAssetId",
-        "hash": {
-            "mode": "json",
-            "url": "https://api.github.com/repos/krezio/roomy/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == 'Roomy-Setup.exe')].digest",
-            "regex": "^sha256:([a-fA-F0-9]{64})$"
-        }
+        "url": "https://api.github.com/repos/krezio/roomy/releases/assets/$matchAssetid"
     },
     "notes": "Uses the publisher's Inno Setup build installed inside Scoop. Downloads through the GitHub release asset API; the launcher keeps .NET bundle extraction in the app directory. Preferences remain in %LOCALAPPDATA%\\Roomy."
 }
