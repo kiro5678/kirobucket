@@ -25,5 +25,6 @@
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
     },
-    "notes": "Requires AutoHotkey v1.1 or v2.0."
+    "notes": "Requires AutoHotkey v1.1 or v2.0.",
+    "extract_dir": "AutoHotkey Map"
 }
