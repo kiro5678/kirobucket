@@ -93,5 +93,11 @@
   },
   "notes": [
     "The release is a per-user NSIS installer, not a portable build; ScreenCut also has a separate signed in-app updater."
+  ],
+  "shortcuts": [
+    [
+      "screencut.exe",
+      "ScreenCut"
+    ]
   ]
 }
