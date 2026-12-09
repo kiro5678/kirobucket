@@ -13,8 +13,9 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/ahmtsahin/pc-aquarium",
-        "regex": "v([\\d.]+)"
+        "url": "https://api.github.com/repos/ahmtsahin/pc-aquarium/releases/latest",
+        "jsonpath": "$.name",
+        "regex": "PC Aquarium ([\\d.]+)"
     },
     "autoupdate": {
         "url": "https://github.com/ahmtsahin/pc-aquarium/releases/download/v$version/pc-aquarium-$version-windows-x64.zip",
