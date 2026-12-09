@@ -26,6 +26,8 @@ on:
       - 'bucket/wintousb.json'
       - 'bucket/pake-desktop.json'
       - 'bucket/termilly.json'
+      - 'logs/manifests/couch-launcher-1.0.0-installer-probe.md'
+      - 'bucket/couch-launcher.json'
       - '.github/workflows/multi-engine-installer-type-inspector.yml'
   pull_request:
     types: [opened, synchronize, reopened]
@@ -36,6 +38,8 @@ on:
       - 'bucket/anton.json'
       - 'bucket/pake-desktop.json'
       - 'bucket/talkbar.json'
+      - 'logs/manifests/couch-launcher-1.0.0-installer-probe.md'
+      - 'bucket/couch-launcher.json'
       - '.github/workflows/multi-engine-installer-type-inspector.yml'
 
 permissions:
@@ -84,8 +88,14 @@ jobs:
             $runForTermilly = ($pushEvent.head_commit.message -match '(?i)Termilly') -or ($changedPaths -contains 'bucket/termilly.json') -or ($changedPaths -contains '.github/workflows/multi-engine-installer-type-inspector.yml')
             $runForKeptInFlow = ($pushEvent.head_commit.message -eq 'Run installer inspector for KeptInFlow') -or ($changedPaths -contains 'bucket/keptinflow.json')
             $runForWinToUSB = ($pushEvent.head_commit.message -match '(?i)WinToUSB') -or ($changedPaths -contains 'bucket/wintousb.json')
+            $runForCouchLauncher = ($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')
+            $directDownloadProbe = $false
 
-            if ($runForTermilly) {
+            if ($runForCouchLauncher) {
+              $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
+              $officialReleasePrefix = 'https://downloads.couchlauncher.com/'
+              $targetProduct = 'Couch Launcher'
+            } elseif ($runForTermilly) {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/termilly.json'
               $officialReleasePrefix = 'https://github.com/termilly/termilly/releases/download/'
               $targetProduct = 'Termilly'
@@ -107,27 +117,29 @@ jobs:
               $targetProduct = 'MajorPrivacy'
             }
 
-            if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest not found: $manifestPath" }
-            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
-            if ($targetProduct -eq 'Pake Desktop') {
-              $pakeExtractionMode = ([string]$manifest.extract_dir -eq 'lib\app') -and ([string]$manifest.url -like '*#/dl.7z')
-              if ($pakeExtractionMode) {
-                if ([string]$manifest.url -ne 'https://pake.run/updates/windows/Tw93.Pake-win-x64-Setup.exe#/dl.7z') { throw 'Pake Desktop extraction manifest URL is not the official x64 setup asset with the 7-Zip marker.' }
-                if ([string]$manifest.bin -ne 'Pake.exe') { throw 'Pake Desktop extraction manifest must shim Pake.exe.' }
-              } else {
-                $arm64Source = $manifest.architecture.arm64
-                $arm64Url = [string]$arm64Source.url
-                $expectedArm64Hash = [string]$arm64Source.hash
-                if ($arm64Url -ne 'https://pake.run/updates/windows/Tw93.Pake-win-arm64-Setup.exe') { throw 'Pake Desktop ARM64 URL is not the official setup asset.' }
-                if ($expectedArm64Hash.Length -ne 64) { throw 'Pake Desktop ARM64 hash must be exactly 64 characters.' }
+            if (-not $directDownloadProbe) {
+              if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest not found: $manifestPath" }
+              $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+              if ($targetProduct -eq 'Pake Desktop') {
+                $pakeExtractionMode = ([string]$manifest.extract_dir -eq 'lib\app') -and ([string]$manifest.url -like '*#/dl.7z')
+                if ($pakeExtractionMode) {
+                  if ([string]$manifest.url -ne 'https://pake.run/updates/windows/Tw93.Pake-win-x64-Setup.exe#/dl.7z') { throw 'Pake Desktop extraction manifest URL is not the official x64 setup asset with the 7-Zip marker.' }
+                  if ([string]$manifest.bin -ne 'Pake.exe') { throw 'Pake Desktop extraction manifest must shim Pake.exe.' }
+                } else {
+                  $arm64Source = $manifest.architecture.arm64
+                  $arm64Url = [string]$arm64Source.url
+                  $expectedArm64Hash = [string]$arm64Source.hash
+                  if ($arm64Url -ne 'https://pake.run/updates/windows/Tw93.Pake-win-arm64-Setup.exe') { throw 'Pake Desktop ARM64 URL is not the official setup asset.' }
+                  if ($expectedArm64Hash.Length -ne 64) { throw 'Pake Desktop ARM64 hash must be exactly 64 characters.' }
+                }
               }
+              $source = if ($manifest.architecture.'64bit'.url) { $manifest.architecture.'64bit' } else { $manifest }
+              $url = if ($source.url -is [array]) { [string]$source.url[0] } else { [string]$source.url }
+              $name = [System.IO.Path]::GetFileName(([System.Uri]$url).AbsolutePath)
+              $expectedHash = if ($source.hash -is [array]) { [string]$source.hash[0] } else { [string]$source.hash }
+              if (-not $url.StartsWith($officialReleasePrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Manifest URL is not an official $targetProduct release asset." }
+              if ($expectedHash.Length -ne 64 -or $expectedHash -match '[^0-9a-fA-F]') { throw "Manifest SHA-256 for $targetProduct must be a 64-character hexadecimal digest." }
             }
-            $source = if ($manifest.architecture.'64bit'.url) { $manifest.architecture.'64bit' } else { $manifest }
-            $url = if ($source.url -is [array]) { [string]$source.url[0] } else { [string]$source.url }
-            $name = [System.IO.Path]::GetFileName(([System.Uri]$url).AbsolutePath)
-            $expectedHash = if ($source.hash -is [array]) { [string]$source.hash[0] } else { [string]$source.hash }
-            if (-not $url.StartsWith($officialReleasePrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Manifest URL is not an official $targetProduct release asset." }
-            if ($expectedHash.Length -ne 64 -or $expectedHash -match '[^0-9a-fA-F]') { throw "Manifest SHA-256 for $targetProduct must be a 64-character hexadecimal digest." }
           } elseif ($env:EVENT_NAME -eq 'pull_request') {
             $pullRequestEvent = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json -ErrorAction Stop
             $baseSha = [string]$pullRequestEvent.pull_request.base.sha
@@ -141,7 +153,17 @@ jobs:
             }
             Write-Output "Pull request changed paths: $($changedPaths -join ', ')"
 
-            if ($changedPaths -contains 'bucket/pake-desktop.json') {
+            if (($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')) {
+              $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
+              $targetProduct = 'Couch Launcher'
+              if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest not found: $manifestPath" }
+              $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+              $url = [string]$manifest.url
+              $name = [System.IO.Path]::GetFileName(([System.Uri]$url).AbsolutePath)
+              $expectedHash = [string]$manifest.hash
+              if ($url -ne 'https://downloads.couchlauncher.com/CouchLauncherSetup-1.0.0.exe') { throw 'Couch Launcher URL differs from the inspected official 1.0.0 setup.' }
+              if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') { throw 'Couch Launcher manifest must pin the inspected SHA-256 digest.' }
+            } elseif ($changedPaths -contains 'bucket/pake-desktop.json') {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/pake-desktop.json'
               $targetProduct = 'Pake Desktop'
               if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest not found: $manifestPath" }
@@ -1269,6 +1291,81 @@ jobs:
             Write-Output ("PAYLOAD {0} [{1} bytes]" -f [IO.Path]::GetRelativePath($outer,$file.FullName).Replace('\','/'),$file.Length)
           }
 
+      - name: Install and verify Couch Launcher manifest through Scoop without launching the app
+        if: steps.source.outputs.target_product == 'Couch Launcher'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          TARGET_SHA256: ${{ steps.target.outputs.sha256 }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'couch-launcher-scoop-validation'
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
+          if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'Couch Launcher Scoop manifest is missing.' }
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          if ($manifest.version -ne '1.0.0') { throw "Unexpected Couch Launcher manifest version: $($manifest.version)" }
+          if ($manifest.url -ne 'https://downloads.couchlauncher.com/CouchLauncherSetup-1.0.0.exe') { throw 'Couch Launcher download URL is not the inspected official asset.' }
+          if ($manifest.hash.ToLowerInvariant() -ne $env:TARGET_SHA256.ToLowerInvariant()) { throw 'Couch Launcher manifest SHA-256 does not match the downloaded installer.' }
+          if ($manifest.innosetup -ne $true) { throw 'Couch Launcher must use Scoop Inno Setup payload extraction.' }
+          if ($manifest.bin -ne 'CouchLauncher.exe') { throw 'Couch Launcher bin must point to CouchLauncher.exe.' }
+          if ($manifest.shortcuts[0][0] -ne 'CouchLauncher.exe' -or $manifest.shortcuts[0][1] -ne 'Couch Launcher') {
+            throw 'Couch Launcher shortcut definition does not match the extracted executable.'
+          }
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop install failed for Couch Launcher.' }
+
+          $prefix = (& scoop prefix couch-launcher | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw "Scoop app directory does not exist: $prefix" }
+          $exe = Join-Path $prefix 'CouchLauncher.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'CouchLauncher.exe is missing from the extracted application root.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $prefix '_internal') -PathType Container)) { throw 'Couch Launcher bundled _internal runtime directory is missing.' }
+
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+          if ($info.ProductName.Trim() -ne 'Couch Launcher' -or $info.FileVersion -ne '1.0.0') {
+            throw "Unexpected CouchLauncher.exe metadata: Product='$($info.ProductName)' Version='$($info.FileVersion)'."
+          }
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Couch Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'Couch Launcher Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+          if ([IO.Path]::GetFullPath($shortcutInfo.TargetPath) -ne [IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut target is not CouchLauncher.exe: $($shortcutInfo.TargetPath)"
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'couch-launcher-inno-extraction'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse -Force)
+          $report = @(
+            'Couch Launcher 1.0.0 — Scoop manifest lifecycle validation'
+            '========================================================='
+            "Installer SHA-256: $env:TARGET_SHA256"
+            "Extracted files: $($inventory.Count)"
+            "Main executable: $([IO.Path]::GetRelativePath($prefix,$exe))"
+            "Product/version: $($info.ProductName) $($info.FileVersion)"
+            "Start Menu shortcut: $($shortcut.FullName)"
+            "Shortcut target: $($shortcutInfo.TargetPath)"
+            'Scoop Inno Setup extraction: PASS'
+            'Installer and extracted application were not executed.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'inno-extraction-inventory.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          scoop uninstall couch-launcher
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for Couch Launcher.' }
+          if (Test-Path -LiteralPath $prefix) { throw 'Scoop uninstall left the Couch Launcher application directory behind.' }
+          if (Test-Path -LiteralPath $shortcut.FullName) { throw 'Scoop uninstall left the Couch Launcher Start Menu shortcut behind.' }
+          Write-Output 'PASS: Scoop uninstall removed the app directory and Start Menu shortcut.'
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1278,4 +1375,5 @@ jobs:
             ${{ runner.temp }}/detect-it-easy-api/*.txt
             ${{ runner.temp }}/pake-desktop-verification/*
             ${{ runner.temp }}/talkbar-nsis-extraction/*
+            ${{ runner.temp }}/couch-launcher-inno-extraction/*
           if-no-files-found: ignore
