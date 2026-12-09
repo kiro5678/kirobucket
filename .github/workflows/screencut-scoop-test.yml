@@ -1,0 +1,178 @@
+name: ScreenCut Scoop install test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/screencut.json"
+      - ".github/workflows/screencut-scoop-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install, verify, and persist ScreenCut
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'screencut-scoop-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure Scoop GitHub authentication.' }
+
+      - name: Validate checkver and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\screencut.json'
+          $checkver = Join-Path $env:SCOOP 'apps\\scoop\\current\\bin\\checkver.ps1'
+
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'ScreenCut checkver failed.' }
+
+          $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          $testManifest.version = '0.1.0'
+          $testManifest.architecture.'64bit'.hash = '0000000000000000000000000000000000000000000000000000000000000000'
+          $testPath = Join-Path $env:RUNNER_TEMP 'screencut-autoupdate-test.json'
+          $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
+
+          & $checkver -App $testPath -Update -ThrowError
+          if (-not $?) { throw 'ScreenCut autoupdate test failed.' }
+
+          $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json
+          if ($updated.version -ne '0.1.1') { throw "Unexpected updated version: $($updated.version)" }
+          if ($updated.architecture.'64bit'.hash -ne '9d64041cbd951baa33ccf576983da07ca511de8a8729bdf6035c980ebbd054b4') {
+            throw "Unexpected updated SHA-256: $($updated.architecture.'64bit'.hash)"
+          }
+          if ($updated.architecture.'64bit'.url -ne 'https://github.com/UnifiedOblivion/ScreenCut/releases/download/v0.1.1/ScreenCut_0.1.1_x64-setup.exe') {
+            throw "Unexpected updated URL: $($updated.architecture.'64bit'.url)"
+          }
+          Write-Host 'PASS: checkver/autoupdate resolved the official release, installer URL, and SHA-256.'
+
+      - name: Prepare existing user data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $config = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'ScreenCut'
+          $data = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenCut'
+          New-Item -ItemType Directory -Path $config -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $data 'captures\\existing-history') -Force | Out-Null
+          Set-Content -LiteralPath (Join-Path $config 'settings.json') -Value '{"existingProfile":"preserve-me"}' -Encoding utf8
+          Set-Content -LiteralPath (Join-Path $data 'screencut.log') -Value 'existing log must be preserved' -Encoding utf8
+          Set-Content -LiteralPath (Join-Path $data 'captures\\existing-history\\meta.json') -Value '{"capture":"preserve-me"}' -Encoding utf8
+          Write-Host 'Prepared existing ScreenCut config and capture history.'
+
+      - name: Install ScreenCut from the manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\screencut.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop install failed for ScreenCut.' }
+
+      - name: Verify installation and persistent profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix screencut | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $prefix -PathType Container)) {
+            throw "Scoop prefix is missing: $prefix"
+          }
+
+          $uninstaller = Join-Path $prefix 'uninstall.exe'
+          if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+            throw "NSIS uninstaller is not inside the Scoop app directory: $uninstaller"
+          }
+          $appExe = Get-ChildItem -LiteralPath $prefix -Filter '*.exe' -File |
+            Where-Object { $_.Name -ine 'uninstall.exe' } | Select-Object -First 1
+          if ($null -eq $appExe) { throw 'ScreenCut application executable was not installed in the Scoop app directory.' }
+          Write-Host "Installed executable: $($appExe.FullName)"
+
+          $programs = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Microsoft\\Windows\\Start Menu\\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object {
+              $target = $shell.CreateShortcut($_.FullName).TargetPath
+              $target -and [IO.Path]::GetFullPath($target) -ieq [IO.Path]::GetFullPath($appExe.FullName)
+            } | Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'ScreenCut Start Menu shortcut targeting the installed executable was not created.' }
+
+          $config = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'ScreenCut'
+          $data = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenCut'
+          foreach ($path in @($config, $data)) {
+            $item = Get-Item -LiteralPath $path -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -or $item.LinkType -ne 'Junction') {
+              throw "ScreenCut data path is not a junction: $path"
+            }
+          }
+
+          $persistConfig = Join-Path $env:SCOOP 'persist\\screencut\\config'
+          $persistData = Join-Path $env:SCOOP 'persist\\screencut\\data'
+          if ((Get-Content -LiteralPath (Join-Path $persistConfig 'settings.json') -Raw) -notmatch 'preserve-me') {
+            throw 'Existing ScreenCut settings were not migrated into Scoop persist unchanged.'
+          }
+          if ((Get-Content -LiteralPath (Join-Path $persistData 'screencut.log') -Raw) -notmatch 'existing log must be preserved') {
+            throw 'Existing ScreenCut log was not migrated into Scoop persist unchanged.'
+          }
+          if ((Get-Content -LiteralPath (Join-Path $persistData 'captures\\existing-history\\meta.json') -Raw) -notmatch 'preserve-me') {
+            throw 'Existing ScreenCut capture history was not migrated.'
+          }
+
+          Set-Content -LiteralPath (Join-Path $config 'scoop-persist-test.txt') -Value 'config-persist-ok' -Encoding ascii
+          Set-Content -LiteralPath (Join-Path $data 'scoop-persist-test.txt') -Value 'data-persist-ok' -Encoding ascii
+          if (-not (Test-Path -LiteralPath (Join-Path $persistConfig 'scoop-persist-test.txt') -PathType Leaf)) {
+            throw 'ScreenCut config writes are not reaching persist.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $persistData 'scoop-persist-test.txt') -PathType Leaf)) {
+            throw 'ScreenCut local data writes are not reaching persist.'
+          }
+          Write-Host 'PASS: NSIS install inside Scoop, Start Menu shortcut, both junctions, and existing user data migration.'
+
+      - name: Verify uninstall preserves ScreenCut data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $persistConfig = Join-Path $env:SCOOP 'persist\\screencut\\config'
+          $persistData = Join-Path $env:SCOOP 'persist\\screencut\\data'
+          scoop uninstall screencut
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for ScreenCut.' }
+
+          foreach ($path in @(
+            (Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'ScreenCut'),
+            (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ScreenCut')
+          )) {
+            if (Test-Path -LiteralPath $path) { throw "ScreenCut external junction was left behind: $path" }
+          }
+
+          foreach ($file in @(
+            (Join-Path $persistConfig 'settings.json'),
+            (Join-Path $persistConfig 'scoop-persist-test.txt'),
+            (Join-Path $persistData 'screencut.log'),
+            (Join-Path $persistData 'captures\\existing-history\\meta.json'),
+            (Join-Path $persistData 'scoop-persist-test.txt')
+          )) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "ScreenCut persistent data was removed during uninstall: $file"
+            }
+          }
+          Write-Host 'PASS: NSIS uninstall removed external junctions and preserved configuration, logs, and history in persist.'
