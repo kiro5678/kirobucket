@@ -72,5 +72,28 @@
     "autoupdate": {
         "url": "https://download.microsoft.com/download/$matchId/PCAssistInstaller_en_v$version.exe"
     },
-    "notes": "The app payload is extracted without running Setup; the installer-created pcassist URI handler and HKCU entries are not registered."
+    "notes": "Registers the pcassist URL protocol for the current user and removes it on uninstall only while it still points to this Scoop installation.",
+    "post_install": [
+        "$protocolKey = 'HKCU:\\Software\\Classes\\pcassist'",
+        "New-Item -Path $protocolKey -Force | Out-Null",
+        "Set-Item -LiteralPath $protocolKey -Value 'URL:PCAssist Protocol' -Force",
+        "New-ItemProperty -LiteralPath $protocolKey -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null",
+        "$iconKey = Join-Path $protocolKey 'DefaultIcon'",
+        "New-Item -Path $iconKey -Force | Out-Null",
+        "Set-Item -LiteralPath $iconKey -Value ('\"' + (Join-Path $dir 'PCAssist.UI.exe') + '\",0') -Force",
+        "$commandKey = Join-Path $protocolKey 'shell\\open\\command'",
+        "New-Item -Path $commandKey -Force | Out-Null",
+        "Set-Item -LiteralPath $commandKey -Value ('\"' + (Join-Path $dir 'PCAssist.UI.exe') + '\" \"%1\"') -Force"
+    ],
+    "pre_uninstall": [
+        "$protocolKey = 'HKCU:\\Software\\Classes\\pcassist'",
+        "$commandKey = Join-Path $protocolKey 'shell\\open\\command'",
+        "if (Test-Path -LiteralPath $commandKey) {",
+        "    $currentExecutable = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $dir) 'current\\PCAssist.UI.exe'))",
+        "    $registeredCommand = [string](Get-Item -LiteralPath $commandKey).GetValue('')",
+        "    if ($registeredCommand -and $registeredCommand.IndexOf($currentExecutable, [StringComparison]::OrdinalIgnoreCase) -ge 0) {",
+        "        Remove-Item -LiteralPath $protocolKey -Recurse -Force",
+        "    }",
+        "}"
+    ]
 }
