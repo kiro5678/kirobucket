@@ -137,8 +137,8 @@ jobs:
           }
           python -m pip install --no-index --no-deps $wheel
           if ($LASTEXITCODE -ne 0) { throw 'Could not install the verified dotnet-sce wheel.' }
-          dotnet-sce --help
-          if ($LASTEXITCODE -ne 0) { throw 'dotnet-sce CLI did not start.' }
+          python -c "from dotnet_sce.bundle import Bundle; print('dotnet-sce Bundle API loaded.')"
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet-sce extraction library did not import.' }
 
       - name: Extract and inventory the .NET installer bundle without executing it
         shell: pwsh
@@ -151,8 +151,25 @@ jobs:
           $actualHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actualHash -ne $env:INSTALLER_SHA256) { throw 'Installer hash changed before extraction.' }
 
-          dotnet-sce $env:INSTALLER_PATH $extractDir 2>&1 | Tee-Object -FilePath (Join-Path $root 'dotnet-sce-extraction.log')
-          if ($LASTEXITCODE -ne 0) { throw "dotnet-sce extraction failed with exit code $LASTEXITCODE." }
+          $extractScript = Join-Path $root 'extract_bundle.py'
+          @'
+          import sys
+          from dotnet_sce.bundle import Bundle
+
+          bundle_path, output_dir = sys.argv[1], sys.argv[2]
+          offset = Bundle.find_bundle_offset(bundle_path)
+          if offset is None:
+              print("Could not locate the .NET single-file bundle signature.")
+              raise SystemExit(2)
+
+          print(f"Bundle offset: 0x{offset:X}")
+          bundle = Bundle(bundle_path, offset)
+          if not bundle.read_bundle():
+              raise SystemExit(1)
+          bundle.extract_files(output_dir)
+          '@ | Set-Content -LiteralPath $extractScript -Encoding utf8
+          python $extractScript $env:INSTALLER_PATH $extractDir 2>&1 | Tee-Object -FilePath (Join-Path $root 'dotnet-sce-extraction.log')
+          if ($LASTEXITCODE -ne 0) { throw "dotnet-sce bundle extraction failed with exit code $LASTEXITCODE." }
 
           $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
           if ($files.Count -eq 0) { throw 'Bundle extraction produced no files.' }
