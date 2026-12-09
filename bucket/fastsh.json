@@ -61,5 +61,9 @@
                 }
             }
         }
-    }
+    },
+    "notes": [
+        "Run 'fastsh install --dry-run' to preview MCP agent integration, then 'fastsh install --with-rules' to configure detected agents.",
+        "Agent integrations use a copy under %LOCALAPPDATA%\\fastsh; rerun the integration command after Scoop updates."
+    ]
 }
