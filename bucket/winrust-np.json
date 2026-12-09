@@ -1,0 +1,51 @@
+{
+    "version": "0.8.1",
+    "description": "Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities.",
+    "homepage": "https://github.com/Lemxy/WinRust",
+    "license": "MIT OR Apache-2.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Lemxy/WinRust/releases/download/v0.8.1/WinRust.exe",
+            "hash": "7f86c86d815710c50339ea9b109aead21d2244cd3436d179437ed21329edf3e3"
+        }
+    },
+    "shortcuts": [
+        [
+            "WinRust.exe",
+            "WinRust"
+        ]
+    ],
+    "pre_uninstall": [
+        "if ($cmd -eq 'uninstall') {",
+        "    $exe = Join-Path $dir 'WinRust.exe'",
+        "    if (!(is_admin)) {",
+        "        $process = Start-Process -FilePath $exe -ArgumentList 'rollback --yes' -Verb RunAs -Wait -PassThru",
+        "        $exitCode = $process.ExitCode",
+        "    } else {",
+        "        & $exe rollback --yes",
+        "        $exitCode = $LASTEXITCODE",
+        "    }",
+        "    if ($exitCode -ne 0) {",
+        "        throw \"WinRust rollback failed with exit code $exitCode. Scoop will keep WinRust installed until the cleanup errors are resolved.\"",
+        "    }",
+        "}"
+    ],
+    "checkver": {
+        "github": "https://github.com/Lemxy/WinRust",
+        "jsonpath": "$.tag_name",
+        "regex": "v([\\d.]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Lemxy/WinRust/releases/download/v$version/WinRust.exe"
+            }
+        }
+    },
+    "##": "Installer Type: EXE",
+    "notes": [
+        "Nonportable: WinRust.exe requires Administrator rights and can replace the Windows shell, disable Windows Search, install services, and modify system and user settings.",
+        "Scoop uninstall runs rollback --yes with UAC elevation. If rollback fails, Scoop stops the removal. The upstream Purge feature irreversibly removes selected built-in Windows apps.",
+        "The executable is unsigned; Windows SmartScreen may display a warning."
+    ]
+}
