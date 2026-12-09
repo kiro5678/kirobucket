@@ -1,0 +1,22 @@
+{
+    "version": "670",
+    "description": "Windows x64 Inno Setup extractor with support for installers up to Inno Setup 6.7.0.",
+    "homepage": "https://github.com/UserUnknownFactor/innoextract_win",
+    "license": "Zlib",
+    "url": "https://github.com/UserUnknownFactor/innoextract_win/releases/download/670/innoextract670.zip",
+    "hash": "79b69b9b1fcd98f42ccd4b245efdf6a03bcfb674ba6af482f5a46891c9ed4d14",
+    "bin": "innoextract.exe",
+    "checkver": {
+        "url": "https://api.github.com/repos/UserUnknownFactor/innoextract_win/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^(?<version>\\d+)$"
+    },
+    "autoupdate": {
+        "url": "https://github.com/UserUnknownFactor/innoextract_win/releases/download/$version/innoextract$version.zip",
+        "hash": {
+            "url": "https://api.github.com/repos/UserUnknownFactor/innoextract_win/releases/tags/$version",
+            "jsonpath": "$.assets[?(@.name == 'innoextract$version.zip')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
+    }
+}

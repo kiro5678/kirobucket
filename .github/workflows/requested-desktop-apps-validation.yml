@@ -1,0 +1,229 @@
+name: Requested Desktop Apps Scoop Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/iconger.json"
+      - "bucket/autohotkey-map.json"
+      - "bucket/fastsh.json"
+      - "bucket/pith.json"
+      - "bucket/zcmd.json"
+      - "bucket/wisp-sumir.json"
+      - "bucket/box.json"
+      - "bucket/glazewm.json"
+      - "bucket/flectar-mail.json"
+      - "bucket/renotepad.json"
+      - "bucket/lume-hloongdev.json"
+      - "bucket/innoextract.json"
+      - ".github/workflows/requested-desktop-apps-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-install:
+    name: Check versions, extract packages, and verify shortcuts
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and extraction tools
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-apps'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop config aria2-enabled false
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+          scoop --version
+
+      - name: Validate manifest JSON, SHA-256, checkver, and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'iconger', 'autohotkey-map', 'fastsh', 'pith', 'zcmd',
+            'wisp-sumir', 'box', 'glazewm', 'flectar-mail', 'renotepad',
+            'innoextract', 'lume-hloongdev'
+          )
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 was not found: $checkver"
+          }
+          $checkDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Manifest is missing: $source"
+            }
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.description -or
+                -not $manifest.homepage -or -not $manifest.license) {
+              throw "$name is missing required Scoop metadata."
+            }
+
+            $hashes = @()
+            if ($manifest.hash) { $hashes += [string]$manifest.hash }
+            if ($manifest.architecture) {
+              foreach ($architecture in $manifest.architecture.Keys) {
+                $entry = $manifest.architecture[$architecture]
+                if (-not $entry.url -or -not $entry.hash) {
+                  throw "$name has incomplete $architecture download metadata."
+                }
+                $hashes += [string]$entry.hash
+              }
+            }
+            if ($hashes.Count -eq 0) { throw "$name has no declared SHA-256 value." }
+            foreach ($hash in $hashes) {
+              if ($hash -notmatch '^[a-fA-F0-9]{64}$') {
+                throw "$name contains an invalid SHA-256: $hash"
+              }
+            }
+
+            $copy = Join-Path $checkDir "$name.json"
+            Copy-Item -LiteralPath $source -Destination $copy -Force
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver -App $copy -ForceUpdate -ThrowError
+            if (-not $?) { throw "Scoop checkver/autoupdate failed for $name." }
+
+            $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if (-not $updated.version) { throw "$name lost its version during autoupdate." }
+            Write-Host "PASS: $name -> $($updated.version)"
+          }
+
+      - name: Install all requested manifests with Scoop extraction
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'iconger', 'autohotkey-map', 'fastsh', 'pith', 'zcmd',
+            'wisp-sumir', 'box', 'glazewm', 'flectar-mail', 'renotepad',
+            'innoextract', 'lume-hloongdev'
+          )
+          foreach ($name in $names) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifest"
+            scoop install $manifest
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install/extraction failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted executable files and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='iconger'; Exe='iconger.exe'; Shortcut='Iconger' },
+            @{ Name='autohotkey-map'; Exe='AutoHotkey Map.bat'; Shortcut='AutoHotkey Map' },
+            @{ Name='fastsh'; Exe='fastsh-windows-x86_64.exe'; Shortcut='fastsh' },
+            @{ Name='pith'; Exe='pith.exe'; Shortcut='Pith' },
+            @{ Name='zcmd'; Exe='zcmd.exe'; Shortcut='Zcmd' },
+            @{ Name='wisp-sumir'; Exe='wisp.exe'; Shortcut='Wisp' },
+            @{ Name='box'; Exe='Box.exe'; Shortcut='Box' },
+            @{ Name='glazewm'; Exe='cli\GlazeWM.exe'; Shortcut='GlazeWM' },
+            @{ Name='flectar-mail'; Exe='flectar-mail.exe'; Shortcut='Flectar Mail' },
+            @{ Name='renotepad'; Exe='RENotepad.exe'; Shortcut='RENotepad' },
+            @{ Name='lume-hloongdev'; Exe='LumeShell.exe'; Shortcut='Lume' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+
+          try {
+            foreach ($check in $checks) {
+              $prefix = (& scoop prefix $check.Name | Out-String).Trim()
+              if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+                throw "$($check.Name): Scoop app directory is missing: $prefix"
+              }
+              $exe = Join-Path $prefix $check.Exe
+              if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+                $found = @(Get-ChildItem -LiteralPath $prefix -File -Recurse -ErrorAction SilentlyContinue |
+                  Select-Object -First 50 -ExpandProperty FullName)
+                throw "$($check.Name): expected payload is missing: $exe. Extracted files: $($found -join '; ')"
+              }
+              Write-Host "PASS: $($check.Name) payload: $exe"
+
+              $shortcutFile = Get-ChildItem -LiteralPath $startMenu -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.BaseName -eq $check.Shortcut } |
+                Select-Object -First 1
+              if ($null -eq $shortcutFile) {
+                throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+              }
+              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+              if (-not (Test-Path -LiteralPath $shortcut.TargetPath -PathType Leaf)) {
+                throw "$($check.Name): shortcut target does not exist: $($shortcut.TargetPath)"
+              }
+              Write-Host "PASS: $($check.Name) shortcut -> $($shortcut.TargetPath)"
+            }
+          }
+          finally {
+            if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+          }
+
+      - name: Verify Scoop persistence directories
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $persistPaths = @(
+            (Join-Path $env:SCOOP 'persist\pith\data'),
+            (Join-Path $env:SCOOP 'persist\autohotkey-map\data'),
+            (Join-Path $env:SCOOP 'persist\lume-hloongdev\Data'),
+            (Join-Path $env:SCOOP 'persist\lume-hloongdev\Wallpapers')
+          )
+          foreach ($path in $persistPaths) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+              throw "Expected Scoop persist directory is missing: $path"
+            }
+            Write-Host "PASS: persisted directory exists: $path"
+          }
+
+          @(
+            '# Requested desktop apps Scoop validation'
+            ''
+            '- Verified JSON metadata and SHA-256 declaration for the 11 requested apps and the Inno Setup helper.'
+            '- Ran Scoop checkver and forced autoupdate for the 11 requested apps and the Inno Setup helper.'
+            '- Installed the packages through Scoop, including ZIP, MSI, and Inno Setup extraction.'
+            '- Verified executable payloads and Start Menu shortcut targets.'
+            '- Verified persistent data directories for Pith, AutoHotkey Map, and Lume.'
+            '- Applications were not launched.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall packages
+        if: always()
+        shell: pwsh
+        run: |
+          $names = @(
+            'lume-hloongdev', 'renotepad', 'flectar-mail', 'glazewm', 'box',
+            'innoextract',
+            'wisp-sumir', 'zcmd', 'pith', 'fastsh', 'autohotkey-map', 'iconger'
+          )
+          foreach ($name in $names) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for $($name): $($_.Exception.Message)"
+            }
+          }
