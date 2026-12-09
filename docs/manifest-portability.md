@@ -852,3 +852,19 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 
 - The new [Windows validation workflow](../.github/workflows/portable-desktop-manifests.yml) checks manifest JSON and SHA-256 formatting, runs Scoop `checkver`, installs all four packages, checks their expected executable paths and Start Menu shortcut targets, and uninstalls them.
 - The workflow does not launch the GUI apps or trigger Mimvox's first-run model downloads. Runtime behavior beyond package extraction and Scoop lifecycle remains untested until those separate checks are performed.
+
+
+### Couch Launcher 1.0.0 — Inno Setup payload extraction
+
+- The official product page identifies Couch Launcher as a Windows PC game, application, and web-service launcher designed for TV/controller navigation. The direct Windows Setup asset is `CouchLauncherSetup-1.0.0.exe` (62,240,788 bytes) from `downloads.couchlauncher.com`.
+- GitHub Actions downloaded the official asset and computed SHA-256 `557398a7bc84b33533291cc1f6f20368b64c491758a7906803258ffbeb0690c1`. PE metadata reports Product Name `Couch Launcher` and File Description `Couch Launcher Setup`; Authenticode reports `NotSigned` (no signer certificate).
+- Detect It Easy 4.0.0 identifies a PE32 Delphi 12.0 executable with an Inno Setup module. Scoop's own `innosetup: true` extraction succeeded without executing the publisher's setup program.
+- The extracted payload contains 486 files. The only `.exe` in the extracted inventory is `CouchLauncher.exe` at the application root; its metadata reports Product Name `Couch Launcher` and File Version `1.0.0`. The bundled `_internal/` directory includes the packaged Python/PyQt/Pygame runtime files. The manifest points `bin` and the Start Menu shortcut to the verified root executable.
+- The manifest records the license as `Unknown`; no license statement was found on the retrieved official product page. No `checkver` or `autoupdate` rule is included because no supported version listing or future download URL pattern has been verified. The fixed version remains pinned to the inspected file and digest.
+- Classification is limited to the package/install layout. The installer and extracted application were not executed; runtime behavior, settings location, auto-start behavior, and application-specific external writes have not been tested. Do not infer a persistent settings path from the installer payload alone.
+- Evidence: [official product page](https://cloudgamingcouch.com/couch-launcher/), [direct Windows Setup 1.0.0](https://downloads.couchlauncher.com/CouchLauncherSetup-1.0.0.exe), [installer probe and CI report](../logs/manifests/couch-launcher-1.0.0-installer-probe.md), and [manifest](../bucket/couch-launcher.json).
+
+### Couch Launcher validation scope
+
+- The Windows validation job downloads and verifies the exact SHA-256, confirms the Inno Setup type with Detect It Easy, installs through Scoop payload extraction, checks `CouchLauncher.exe`, its version metadata and Start Menu shortcut target, and removes the Scoop package.
+- The validation job does not execute the downloaded setup or application. Runtime testing remains outside this package extraction test.
