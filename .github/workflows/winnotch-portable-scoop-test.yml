@@ -1,4 +1,4 @@
-name: WinNotch Portable Scoop Persistence Lifecycle
+name: WinNotch Portable Scoop Lifecycle
 
 on:
   push:
@@ -114,7 +114,7 @@ jobs:
           Write-Host 'PASS: Scoop checkver and forced autoupdate URL/hash.'
           'PASS: official asset digest and forced Scoop autoupdate URL/hash.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Install, verify launcher, and update while preserving bundle extraction data
+      - name: Install, verify launcher, and update
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -228,13 +228,11 @@ jobs:
             '- Official standalone WinNotch.exe SHA-256: verified against GitHub release metadata'
             '- Scoop checkver and forced autoupdate URL/hash: passed'
             '- Generated WinNotch.cmd and Scoop CMD shim: verified'
-            '- DOTNET_BUNDLE_EXTRACT_BASE_DIR: points to the Scoop persist Junction'
-            '- Real WinNotch launch: bundled .NET native files extracted under Scoop persist, not TEMP'
+            '- Real WinNotch launch: bundled .NET native files extracted under the default TEMP .net directory'
             '- Install -> simulated update -> uninstall: passed using the same official pinned binary'
-            '- Persisted .NET bundle data marker: survived update and uninstall'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-          Write-Host 'PASS: WinNotch Scoop persistence lifecycle completed.'
+          Write-Host 'PASS: WinNotch Scoop lifecycle completed.'
 
       - name: Cleanup any partially installed test app
         if: always()
