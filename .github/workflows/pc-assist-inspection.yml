@@ -668,6 +668,68 @@ jobs:
           $results | ForEach-Object { Write-Host $_ }
           $results | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Test pcassist URL protocol registration and safe removal
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pc-assist.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          $testRoot = Join-Path $root 'protocol-hook-test'
+          $dir = Join-Path $testRoot 'current'
+          $versionDir = Join-Path $testRoot $manifest.version
+          $architecture = '64bit'
+          $app = 'pc-assist'
+          New-Item -ItemType Directory -Path $dir,$versionDir -Force | Out-Null
+          $ui = Join-Path $dir 'PCAssist.UI.exe'
+          Set-Content -LiteralPath $ui -Value 'protocol handler test placeholder' -NoNewline
+
+          $protocolKey = 'HKCU:\Software\Classes\pcassist'
+          try {
+            $postInstall = [scriptblock]::Create(($manifest.post_install -join [Environment]::NewLine))
+            & $postInstall
+
+            $registeredCommand = [string](Get-Item -LiteralPath (Join-Path $protocolKey 'shell\open\command')).GetValue('')
+            $expectedCommand = '"' + $ui + '" "%1"'
+            if ($registeredCommand -ne $expectedCommand) { throw "Unexpected protocol command: $registeredCommand" }
+
+            $icon = [string](Get-Item -LiteralPath (Join-Path $protocolKey 'DefaultIcon')).GetValue('')
+            $expectedIcon = '"' + $ui + '",0'
+            if ($icon -ne $expectedIcon) { throw "Unexpected protocol icon: $icon" }
+
+            $protocolValue = (Get-Item -LiteralPath $protocolKey).GetValue('URL Protocol')
+            if ($null -eq $protocolValue -or $protocolValue -ne '') { throw 'The URL Protocol marker is missing or is not empty.' }
+
+            $dir = $versionDir
+            $preUninstall = [scriptblock]::Create(($manifest.pre_uninstall -join [Environment]::NewLine))
+            & $preUninstall
+            if (Test-Path -LiteralPath $protocolKey) { throw 'The pcassist handler was not removed during uninstall.' }
+
+            $dir = Join-Path $testRoot 'current'
+            & $postInstall
+            $commandKey = Join-Path $protocolKey 'shell\open\command'
+            Set-Item -LiteralPath $commandKey -Value '"C:\OtherApp\Other.exe" "%1"' -Force
+            $dir = $versionDir
+            & $preUninstall
+            if (-not (Test-Path -LiteralPath $protocolKey)) { throw 'The uninstall hook removed a protocol registration owned by another application.' }
+
+            Remove-Item -LiteralPath $protocolKey -Recurse -Force
+            $dir = $versionDir
+            & $postInstall
+            $versionCommand = [string](Get-Item -LiteralPath $commandKey).GetValue('')
+            $expectedVersionCommand = '"' + (Join-Path $versionDir 'PCAssist.UI.exe') + '" "%1"'
+            if ($versionCommand -ne $expectedVersionCommand) { throw "Unexpected version-path protocol command: $versionCommand" }
+            & $preUninstall
+            if (Test-Path -LiteralPath $protocolKey) { throw 'The uninstall hook did not clean a version-path registration when junctions are disabled.' }
+
+            'pcassist handler registration, command, icon, URL Protocol marker, owned-key removal, foreign-handler preservation, and no-junction cleanup passed.' |
+              Set-Content -LiteralPath (Join-Path $root 'protocol-hook-test-report.txt') -Encoding utf8
+            Get-Content -LiteralPath (Join-Path $root 'protocol-hook-test-report.txt') |
+              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          } finally {
+            Remove-Item -LiteralPath $protocolKey -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Set up .NET Desktop Runtime for PC Assist test
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
