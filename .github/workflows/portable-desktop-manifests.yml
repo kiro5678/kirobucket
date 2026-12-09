@@ -23,6 +23,10 @@ on:
       - 'bucket/breeze-shell.json'
       - 'bucket/snowair.json'
       - 'bucket/ogplay.json'
+      - 'bucket/mimvox.json'
+      - 'bucket/fast-workflows.json'
+      - 'bucket/melomaniac.json'
+      - 'bucket/bins.json'
       - '.github/workflows/portable-desktop-manifests.yml'
   workflow_dispatch:
 
