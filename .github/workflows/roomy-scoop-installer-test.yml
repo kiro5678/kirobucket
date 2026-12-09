@@ -129,6 +129,14 @@ jobs:
           }
 
           $running | Stop-Process -Force -ErrorAction SilentlyContinue
+          $exitDeadline = (Get-Date).AddSeconds(15)
+          do {
+            Start-Sleep -Milliseconds 500
+            $remainingProcesses = @(Get-Process -Name Roomy -ErrorAction SilentlyContinue)
+          } while ($remainingProcesses.Count -gt 0 -and (Get-Date) -lt $exitDeadline)
+          if ($remainingProcesses.Count -gt 0) {
+            throw 'Roomy process did not exit before uninstall.'
+          }
           Write-Host "PASS: Roomy installed under Scoop and extracted .NET files under $bundleRoot."
           "Roomy install path: $prefix" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "Runtime extraction path: $bundleRoot" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
@@ -141,14 +149,34 @@ jobs:
           scoop uninstall roomy
           if (-not $?) { throw 'Scoop uninstall failed for Roomy.' }
 
+          Start-Sleep -Seconds 3
           if (Test-Path -LiteralPath (Join-Path $prefix 'Roomy.exe')) {
             throw 'Roomy.exe remains after Scoop uninstall.'
           }
 
-          $appId = '{6B0F3B2E-6C1A-4C7E-9E3B-52A1F0D7C6A4}_is1'
-          $uninstallKey = Join-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' $appId
-          if (Test-Path -LiteralPath $uninstallKey) {
-            throw 'Roomy Inno Setup uninstall registry entry remains after Scoop uninstall.'
+          $uninstallRoots = @(
+            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+            'HKCU:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+          )
+          $remainingRoomyKeys = @(
+            foreach ($root in $uninstallRoots) {
+              if (Test-Path -LiteralPath $root) {
+                Get-ChildItem -LiteralPath $root -ErrorAction SilentlyContinue | ForEach-Object {
+                  $entry = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue
+                  if ($entry.DisplayName -eq 'Roomy') { $_.PSPath }
+                }
+              }
+            }
+          )
+          if ($remainingRoomyKeys.Count -gt 0) {
+            throw "Roomy uninstall registration remains: $($remainingRoomyKeys -join '; ')"
+          }
+
+          if (Test-Path -LiteralPath $prefix) {
+            $leftovers = @(Get-ChildItem -LiteralPath $prefix -Force -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+            if ($leftovers.Count -gt 0) {
+              throw "Scoop left files in the Roomy version directory: $($leftovers -join '; ')"
+            }
           }
 
           Write-Host 'PASS: Roomy was removed through its Inno Setup uninstaller and Scoop.'
