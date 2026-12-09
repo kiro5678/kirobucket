@@ -3,17 +3,51 @@
     "description": "Windows disk space analyzer and cleaner for temporary files, caches, large files, and unused data.",
     "homepage": "https://github.com/krezio/roomy",
     "license": "MIT",
-    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-portable.exe",
-    "hash": "5f327651766ca222729bf3b698085e4112055dd63865299216c35933d864a0de",
+    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-Setup.exe",
+    "hash": "b395fc6dde63e09b9772054a86478f936e062b394a9c5ab07a5e347adc9d4658",
+    "installer": {
+        "args": [
+            "/VERYSILENT",
+            "/SUPPRESSMSGBOXES",
+            "/NORESTART",
+            "/SP-",
+            "/DIR=$dir",
+            "/NOICONS"
+        ],
+        "script": [
+            "$launcher = Join-Path $dir 'roomy.cmd'",
+            "@'\n@echo off\nset \"DOTNET_BUNDLE_EXTRACT_BASE_DIR=%~dp0.net\"\nstart \"\" \"%~dp0Roomy.exe\" %*\n'@ | Set-Content -LiteralPath $launcher -Encoding ASCII",
+            "if (-not (Test-Path -LiteralPath (Join-Path $dir 'Roomy.exe') -PathType Leaf)) { throw 'Roomy.exe was not installed into the Scoop version directory.' }",
+            "if (-not (Test-Path -LiteralPath (Join-Path $dir 'unins000.exe') -PathType Leaf)) { throw 'Roomy Inno Setup uninstaller was not created.' }"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$roomyProcesses = Get-CimInstance Win32_Process -Filter \"Name = 'Roomy.exe'\" | Where-Object { $_.ExecutablePath -eq (Join-Path $dir 'Roomy.exe') }",
+            "foreach ($process in $roomyProcesses) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }",
+            "if ($roomyProcesses) { Start-Sleep -Seconds 2 }",
+            "$env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $dir '.net'",
+            "$uninstaller = Join-Path $dir 'unins000.exe'",
+            "if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Roomy Inno Setup uninstaller is missing.' }",
+            "& $uninstaller /VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+            "if ($LASTEXITCODE -ne 0) { throw \"Roomy uninstaller failed with exit code $LASTEXITCODE.\" }",
+            "$appId = '{6B0F3B2E-6C1A-4C7E-9E3B-52A1F0D7C6A4}_is1'",
+            "$uninstallKeys = @(",
+            "    (Join-Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall' $appId),",
+            "    (Join-Path 'HKCU:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall' $appId)",
+            ")",
+            "foreach ($key in $uninstallKeys) { if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Recurse -Force } }"
+        ]
+    },
     "bin": [
         [
-            "Roomy-portable.exe",
+            "roomy.cmd",
             "roomy"
         ]
     ],
     "shortcuts": [
         [
-            "Roomy-portable.exe",
+            "roomy.cmd",
             "Roomy"
         ]
     ],
@@ -23,13 +57,7 @@
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-portable.exe",
-        "hash": {
-            "mode": "json",
-            "url": "https://api.github.com/repos/krezio/roomy/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == 'Roomy-portable.exe')].digest",
-            "regex": "^sha256:([a-fA-F0-9]{64})$"
-        }
+        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-Setup.exe"
     },
-    "notes": "Uses the publisher's self-contained portable executable. Roomy stores preferences under %LOCALAPPDATA%\\Roomy, outside Scoop; they survive Scoop upgrades and uninstall."
+    "notes": "Installs the publisher's Inno Setup build inside Scoop. The launcher keeps .NET bundle extraction in the app directory. Preferences remain in %LOCALAPPDATA%\\Roomy."
 }
