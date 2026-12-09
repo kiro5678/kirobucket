@@ -41,8 +41,12 @@ jobs:
           if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
             $version = [string]$manifest.version
-            $url = [string]$manifest.url
-            $expectedHash = [string]$manifest.hash
+            $targetArchitecture = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq [System.Runtime.InteropServices.Architecture]::Arm64) { 'arm64' } else { '64bit' }
+            $assetProperty = $manifest.architecture.PSObject.Properties[$targetArchitecture]
+            if (-not $assetProperty) { throw "Manifest does not provide a $targetArchitecture download." }
+            $asset = $assetProperty.Value
+            $url = [string]$asset.url
+            $expectedHash = [string]$asset.hash
             if ($url -notmatch '^https://download\.microsoft\.com/download/[0-9a-fA-F-]+/PCAssistInstaller_en_v[0-9.]+\.exe$') {
               throw "Manifest URL is not a versioned Microsoft PC Assist installer: $url"
             }
