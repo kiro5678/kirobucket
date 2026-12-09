@@ -850,5 +850,5 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 
 ### Validation scope
 
-- The new [Windows validation workflow](../.github/workflows/requested-windows-manifests.yml) checks manifest JSON and SHA-256 formatting, runs Scoop `checkver`, installs all four packages, checks their expected executable paths and Start Menu shortcut targets, and uninstalls them.
+- The new [Windows validation workflow](../.github/workflows/portable-desktop-manifests.yml) checks manifest JSON and SHA-256 formatting, runs Scoop `checkver`, installs all four packages, checks their expected executable paths and Start Menu shortcut targets, and uninstalls them.
 - The workflow does not launch the GUI apps or trigger Mimvox's first-run model downloads. Runtime behavior beyond package extraction and Scoop lifecycle remains untested until those separate checks are performed.
