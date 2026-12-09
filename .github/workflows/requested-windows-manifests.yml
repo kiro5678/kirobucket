@@ -1,0 +1,154 @@
+name: Requested Windows manifest validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/mimvox.json"
+      - "bucket/fast-workflows.json"
+      - "bucket/melomaniac.json"
+      - "bucket/bins.json"
+      - ".github/workflows/requested-windows-manifests.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/mimvox.json"
+      - "bucket/fast-workflows.json"
+      - "bucket/melomaniac.json"
+      - "bucket/bins.json"
+      - ".github/workflows/requested-windows-manifests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Verify official assets and Scoop install lifecycle
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and archive tools
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-manifests'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'))) {
+            throw 'Scoop checkver.ps1 was not installed.'
+          }
+
+      - name: Validate manifest JSON, pinned hashes, and upstream versions
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expectedVersions = @{
+            mimvox = '0.10.1'
+            'fast-workflows' = '0.3.1'
+            melomaniac = '5.4.0'
+            bins = '1.9.2'
+          }
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $expectedVersions.Keys) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Required manifest is missing: $path"
+            }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if ([string]$manifest.version -ne $expectedVersions[$name]) {
+              throw "$name version changed unexpectedly: $($manifest.version)"
+            }
+            $asset = $manifest.architecture.'64bit'
+            if ($null -eq $asset) { throw "$name has no verified 64bit download." }
+            if ([string]$asset.hash -notmatch '^[a-fA-F0-9]{64}$') {
+              throw "$name does not have a valid SHA-256."
+            }
+            if ([string]$asset.url -notmatch '^https://') { throw "$name does not use HTTPS." }
+
+            Write-Host "Running Scoop checkver for $name"
+            & $checkver -App $path -Force -ThrowError
+            if ($LASTEXITCODE -ne 0) { throw "Scoop checkver failed for $name." }
+          }
+
+      - name: Install all four manifests through Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('mimvox', 'fast-workflows', 'melomaniac', 'bins')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifest"
+            scoop install $manifest
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted application files and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'mimvox'; Exe = 'mimvox.exe'; Shortcut = 'Mimvox.lnk'; RequiredPath = 'engine\src\mimvox_engine' },
+            @{ Name = 'fast-workflows'; Exe = 'fast-workflows.exe'; Shortcut = 'Fast Workflows.lnk'; RequiredPath = $null },
+            @{ Name = 'melomaniac'; Exe = 'Melomaniac.exe'; Shortcut = 'Melomaniac.lnk'; RequiredPath = 'versions\5.4.0\Melomaniac.exe' },
+            @{ Name = 'bins'; Exe = 'Bins.exe'; Shortcut = 'Bins.lnk'; RequiredPath = $null }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $checks) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Missing Scoop application directory: $($app.Name)"
+            }
+            $exe = Join-Path $prefix $app.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "$($app.Name) executable is missing: $exe. Files: $($inventory -join '; ')"
+            }
+            if ($app.RequiredPath) {
+              $required = Join-Path $prefix $app.RequiredPath
+              if (-not (Test-Path -LiteralPath $required)) {
+                throw "$($app.Name) package layout is incomplete; missing $required"
+              }
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $shortcut) {
+              throw "$($app.Name) Start Menu shortcut was not created: $($app.Shortcut)"
+            }
+            $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+            if ([IO.Path]::GetFullPath($shortcutInfo.TargetPath) -ne [IO.Path]::GetFullPath($exe)) {
+              throw "$($app.Name) shortcut points to '$($shortcutInfo.TargetPath)' instead of '$exe'."
+            }
+            Write-Host "PASS: $($app.Name) executable, package layout, and shortcut."
+          }
+
+      - name: Uninstall all four manifests
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($name in @('bins', 'melomaniac', 'fast-workflows', 'mimvox')) {
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) {
+              Write-Warning "Scoop uninstall returned $LASTEXITCODE for $name."
+            }
+          }
