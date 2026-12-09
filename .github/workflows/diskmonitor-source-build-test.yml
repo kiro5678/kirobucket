@@ -3,6 +3,7 @@ name: DiskMonitor Source Build Test
 on:
   push:
     branches:
+      - master
       - diskmonitor-source-build-verification
     paths:
       - ".github/workflows/diskmonitor-source-build-test.yml"
