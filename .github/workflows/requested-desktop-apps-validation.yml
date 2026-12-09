@@ -16,6 +16,7 @@ on:
       - "bucket/flectar-mail.json"
       - "bucket/renotepad.json"
       - "bucket/lume-hloongdev.json"
+      - "bucket/innounp-unicode.json"
       - ".github/workflows/requested-desktop-apps-validation.yml"
 
 permissions:
@@ -58,7 +59,7 @@ jobs:
           $names = @(
             'iconger', 'autohotkey-map', 'fastsh', 'pith', 'zcmd',
             'wisp-sumir', 'box', 'glazewm', 'flectar-mail', 'renotepad',
-            'lume-hloongdev'
+            'innounp-unicode', 'lume-hloongdev'
           )
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
@@ -116,7 +117,7 @@ jobs:
           $names = @(
             'iconger', 'autohotkey-map', 'fastsh', 'pith', 'zcmd',
             'wisp-sumir', 'box', 'glazewm', 'flectar-mail', 'renotepad',
-            'lume-hloongdev'
+            'innounp-unicode', 'lume-hloongdev'
           )
           foreach ($name in $names) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -198,8 +199,8 @@ jobs:
           @(
             '# Requested desktop apps Scoop validation'
             ''
-            '- Verified JSON metadata and SHA-256 declaration for all 11 manifests.'
-            '- Ran Scoop checkver and forced autoupdate for all 11 manifests.'
+            '- Verified JSON metadata and SHA-256 declaration for the 11 requested apps and the Inno Setup helper.'
+            '- Ran Scoop checkver and forced autoupdate for the 11 requested apps and the Inno Setup helper.'
             '- Installed the packages through Scoop, including ZIP, MSI, and Inno Setup extraction.'
             '- Verified executable payloads and Start Menu shortcut targets.'
             '- Verified persistent data directories for Pith, AutoHotkey Map, and Lume.'
@@ -212,6 +213,7 @@ jobs:
         run: |
           $names = @(
             'lume-hloongdev', 'renotepad', 'flectar-mail', 'glazewm', 'box',
+            'innounp-unicode',
             'wisp-sumir', 'zcmd', 'pith', 'fastsh', 'autohotkey-map', 'iconger'
           )
           foreach ($name in $names) {
