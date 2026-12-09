@@ -43,11 +43,11 @@ jobs:
           if ($manifest.innosetup -ne $true) {
             throw 'Roomy must use Scoop Inno Setup extraction.'
           }
-          if ($manifest.installer -or $manifest.uninstaller) {
-            throw 'Roomy must not run the publisher installer or uninstaller.'
+          if ($manifest.installer -or $manifest.uninstaller -or $manifest.pre_install -or $manifest.post_install) {
+            throw 'Roomy must not define custom install, uninstall, or launch-wrapper scripts.'
           }
-          if (-not $manifest.pre_install -or $manifest.bin -ne 'roomy.cmd') {
-            throw 'Roomy Scoop launcher configuration is incomplete.'
+          if ($manifest.bin -ne 'Roomy.exe' -or $manifest.shortcuts[0][0] -ne 'Roomy.exe') {
+            throw 'Scoop must launch Roomy.exe directly.'
           }
 
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
@@ -74,9 +74,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json')
-          if (-not $?) { throw 'Scoop installation failed for Roomy.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed for Roomy.' }
 
-      - name: Verify extraction and redirected .NET bundle path
+      - name: Verify default .NET extraction to TEMP
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -86,10 +86,12 @@ jobs:
             throw "Roomy was extracted outside Scoop: $prefix"
           }
 
-          foreach ($file in @('Roomy.exe', 'roomy.cmd')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $prefix $file) -PathType Leaf)) {
-              throw "Expected extracted file is missing: $file"
-            }
+          $exe = Join-Path $prefix 'Roomy.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw 'Roomy.exe is missing from the Scoop app directory.'
+          }
+          if (Test-Path -LiteralPath (Join-Path $prefix 'roomy.cmd')) {
+            throw 'Unexpected custom launcher exists.'
           }
           if (Test-Path -LiteralPath (Join-Path $prefix 'unins000.exe')) {
             throw 'The Inno Setup installer was executed instead of being extracted by Scoop.'
@@ -98,49 +100,50 @@ jobs:
             throw 'Roomy installed outside Scoop.'
           }
 
+          Remove-Item Env:DOTNET_BUNDLE_EXTRACT_BASE_DIR -ErrorAction SilentlyContinue
           $tempNet = Join-Path $env:TEMP '.net'
           $beforeTempFiles = @()
           if (Test-Path -LiteralPath $tempNet) {
             $beforeTempFiles = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
           }
 
-          & (Join-Path $prefix 'roomy.cmd') --demo
-          $deadline = (Get-Date).AddSeconds(30)
-          $bundleRoot = Join-Path $prefix '.net'
+          $appNet = Join-Path $prefix '.net'
+          if (Test-Path -LiteralPath $appNet) {
+            throw 'Unexpected .NET extraction folder already exists inside the Scoop app directory.'
+          }
+
+          $process = Start-Process -FilePath $exe -ArgumentList '--demo' -PassThru
+          $deadline = (Get-Date).AddSeconds(45)
+          $newTempFiles = @()
           do {
             Start-Sleep -Seconds 1
-            $bundleFiles = @()
-            if (Test-Path -LiteralPath $bundleRoot) {
-              $bundleFiles = @(Get-ChildItem -LiteralPath $bundleRoot -File -Recurse -ErrorAction SilentlyContinue)
+            $afterTempFiles = @()
+            if (Test-Path -LiteralPath $tempNet) {
+              $afterTempFiles = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
             }
-            $running = @(Get-Process -Name Roomy -ErrorAction SilentlyContinue)
-          } while (($bundleFiles.Count -eq 0 -or $running.Count -eq 0) -and (Get-Date) -lt $deadline)
+            $newTempFiles = @($afterTempFiles | Where-Object { $_ -notin $beforeTempFiles })
+            $running = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+          } while (($newTempFiles.Count -eq 0 -or -not $running) -and (Get-Date) -lt $deadline)
 
-          if ($bundleFiles.Count -eq 0) {
-            throw 'Roomy did not extract its .NET bundle under the Scoop app directory.'
+          if ($newTempFiles.Count -eq 0) {
+            throw "Roomy did not create .NET bundle files under the default TEMP path: $tempNet"
           }
-          if ($running.Count -eq 0) {
-            throw 'Roomy did not remain running after launch in demo mode.'
+          if (-not $running) {
+            throw 'Roomy did not remain running after direct launch in demo mode.'
           }
-
-          $afterTempFiles = @()
-          if (Test-Path -LiteralPath $tempNet) {
-            $afterTempFiles = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
-          }
-          $newTempFiles = @($afterTempFiles | Where-Object { $_ -notin $beforeTempFiles })
-          if ($newTempFiles.Count -gt 0) {
-            throw "Roomy extracted .NET bundle files into TEMP: $($newTempFiles -join '; ')"
+          if (Test-Path -LiteralPath $appNet) {
+            throw "Roomy unexpectedly extracted .NET files inside the Scoop app directory: $appNet"
           }
 
-          $roomyProcesses = Get-CimInstance Win32_Process -Filter "Name = 'Roomy.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $prefix 'Roomy.exe') }
-          foreach ($process in $roomyProcesses) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
-          if ($roomyProcesses) { Start-Sleep -Seconds 2 }
-          $remaining = Get-CimInstance Win32_Process -Filter "Name = 'Roomy.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $prefix 'Roomy.exe') }
-          if ($remaining) { throw 'Roomy.exe is still running after the test shutdown.' }
+          Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) {
+            throw 'Roomy.exe is still running after the test shutdown.'
+          }
 
-          Write-Host "PASS: Roomy was extracted by Scoop and used $bundleRoot for .NET extraction."
-          "Roomy extraction path: $prefix" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "Runtime extraction path: $bundleRoot" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host "PASS: Roomy.exe launched directly and extracted .NET files under $tempNet."
+          "Roomy executable: $exe" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "Default .NET extraction path: $tempNet" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Verify Scoop uninstall
         shell: pwsh
@@ -148,7 +151,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $prefix = (& scoop prefix roomy | Out-String).Trim()
           scoop uninstall roomy
-          if (-not $?) { throw 'Scoop uninstall failed for Roomy.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for Roomy.' }
 
           Start-Sleep -Seconds 2
           if (Test-Path -LiteralPath $prefix) {
@@ -158,5 +161,5 @@ jobs:
             }
           }
 
-          Write-Host 'PASS: Scoop removed the extracted Roomy directory without running a publisher uninstaller.'
+          Write-Host 'PASS: Scoop removed the extracted Roomy directory.'
           'Roomy Scoop uninstall passed.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
