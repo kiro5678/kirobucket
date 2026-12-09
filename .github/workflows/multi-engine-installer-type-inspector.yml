@@ -1286,6 +1286,69 @@ jobs:
             Write-Output ("PAYLOAD {0} [{1} bytes]" -f [IO.Path]::GetRelativePath($outer,$file.FullName).Replace('\','/'),$file.Length)
           }
 
+      - name: Extract Couch Launcher Inno Setup payload using Scoop without running setup
+        if: steps.source.outputs.target_product == 'Couch Launcher'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'couch-launcher-scoop-probe'
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+
+          $probeManifest = [ordered]@{
+            version = '1.0.0'
+            description = 'Temporary inspection manifest; not a published application manifest.'
+            homepage = 'https://cloudgamingcouch.com/couch-launcher/'
+            license = 'Unknown'
+            url = 'https://downloads.couchlauncher.com/CouchLauncherSetup-1.0.0.exe'
+            hash = '557398a7bc84b33533291cc1f6f20368b64c491758a7906803258ffbeb0690c1'
+            innosetup = $true
+          }
+          $probePath = Join-Path $env:RUNNER_TEMP 'couch-launcher-probe.json'
+          $probeManifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $probePath -Encoding utf8
+
+          scoop install $probePath
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop Inno Setup extraction failed for Couch Launcher.' }
+
+          $prefix = (& scoop prefix couch-launcher-probe | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw "Scoop did not create the extracted application directory: $prefix" }
+
+          $root = Join-Path $env:RUNNER_TEMP 'couch-launcher-inno-extraction'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $files = @(Get-ChildItem -LiteralPath $prefix -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'Inno Setup extraction produced no files.' }
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('Couch Launcher 1.0.0 — Scoop Inno Setup payload inventory')
+          $report.Add('========================================================')
+          $report.Add("Installer SHA-256: 557398a7bc84b33533291cc1f6f20368b64c491758a7906803258ffbeb0690c1")
+          $report.Add("Extracted files: $($files.Count)")
+          $report.Add('')
+          $report.Add('Executable inventory:')
+          foreach ($exe in $files | Where-Object { $_.Extension -ieq '.exe' } | Sort-Object FullName) {
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            $relative = [IO.Path]::GetRelativePath($prefix, $exe.FullName)
+            $report.Add(("$relative | {0} bytes | Product={1} | Version={2} | Description={3}" -f $exe.Length,$info.ProductName,$info.FileVersion,$info.FileDescription))
+          }
+          $report.Add('')
+          $report.Add('Complete extracted file inventory:')
+          foreach ($file in $files | Sort-Object FullName) {
+            $report.Add(("{0} | {1} bytes" -f [IO.Path]::GetRelativePath($prefix,$file.FullName),$file.Length))
+          }
+          $report | Set-Content -LiteralPath (Join-Path $root 'inno-extraction-inventory.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          scoop uninstall couch-launcher-probe
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop probe uninstall failed.' }
+          Write-Output 'PASS: Scoop extracted the Inno payload and removed the temporary probe package.'
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1295,4 +1358,5 @@ jobs:
             ${{ runner.temp }}/detect-it-easy-api/*.txt
             ${{ runner.temp }}/pake-desktop-verification/*
             ${{ runner.temp }}/talkbar-nsis-extraction/*
+            ${{ runner.temp }}/couch-launcher-inno-extraction/*
           if-no-files-found: ignore
