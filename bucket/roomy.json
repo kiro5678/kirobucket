@@ -55,5 +55,5 @@
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
     },
-    "notes": "Installs the publisher's Inno Setup build inside Scoop. The launcher keeps .NET bundle extraction in the app directory; preferences remain in %LOCALAPPDATA%\\Roomy."
+    "notes": "Uses the publisher's Inno Setup build installed inside Scoop. Downloads through the GitHub release asset API; the launcher keeps .NET bundle extraction in the app directory. Preferences remain in %LOCALAPPDATA%\\Roomy."
 }
