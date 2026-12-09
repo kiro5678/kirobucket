@@ -75,13 +75,11 @@ jobs:
           }
 
           $launcherText = Get-Content -LiteralPath $launcher -Raw
-          foreach ($expected in @(
-            'DOTNET_BUNDLE_EXTRACT_BASE_DIR=%~dp0data\dotnet',
-            'LauncherCompanion.exe'
-          )) {
-            if ($launcherText -notmatch [regex]::Escape($expected)) {
-              throw "Portable launcher is missing expected setting: $expected"
-            }
+          if ($launcherText -match 'DOTNET_BUNDLE_EXTRACT_BASE_DIR') {
+            throw 'Launcher Companion must leave .NET bundle extraction at the runtime default.'
+          }
+          if ($launcherText -notmatch 'LauncherCompanion.exe') {
+            throw 'Portable launcher does not invoke LauncherCompanion.exe.'
           }
 
           $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE 'scoop' }
@@ -139,7 +137,7 @@ jobs:
             ''
             '- Scoop installed the official self-contained x64 executable and verified its SHA-256.'
             '- The application executable was not launched.'
-            '- The CMD launcher sets only .NET bundle extraction to data\dotnet.'
+            '- The CMD launcher leaves .NET bundle extraction at the runtime default.'
             '- The actual %LOCALAPPDATA%\LauncherCompanion folder resolves through a junction to Scoop persist.'
             '- The launcher shim and Start Menu shortcut were created and verified.'
             '- The Start Menu shortcut targets the CMD launcher.'
