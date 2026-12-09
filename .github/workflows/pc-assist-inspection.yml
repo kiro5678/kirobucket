@@ -209,6 +209,89 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Extract and inspect the large embedded PE payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $rawPayload = Join-Path $root 'embedded-payload.bin'
+          $extractDir = Join-Path $root 'embedded-payload-extracted'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          $process = Start-Process -FilePath $env:SEVENZIP_PATH -ArgumentList @('e','-so',$env:INSTALLER_PATH,'[0]') -RedirectStandardOutput $rawPayload -NoNewWindow -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Could not extract embedded PE stream [0] from the Microsoft installer. Exit code: $($process.ExitCode)." }
+          $item = Get-Item -LiteralPath $rawPayload
+          if ($item.Length -lt 1000000) { throw "Embedded payload is unexpectedly small: $($item.Length) bytes." }
+
+          $hash = (Get-FileHash -LiteralPath $rawPayload -Algorithm SHA256).Hash.ToLowerInvariant()
+          $stream = [IO.File]::OpenRead($rawPayload)
+          try {
+            $header = New-Object byte[] 64
+            $null = $stream.Read($header,0,$header.Length)
+          } finally { $stream.Dispose() }
+          $signature = [Text.Encoding]::ASCII.GetString($header,0,2)
+          $peOffset = [BitConverter]::ToInt32($header,0x3c)
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($rawPayload)
+          $authenticode = Get-AuthenticodeSignature -LiteralPath $rawPayload
+
+          $list = @(& $env:SEVENZIP_PATH l -slt $rawPayload 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $list | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-7zip-list.txt') -Encoding utf8
+          $testExit = -1
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0) {
+            $test = @(& $env:SEVENZIP_PATH t $rawPayload 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            $test | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-7zip-test.txt') -Encoding utf8
+            if ($testExit -eq 0) {
+              $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $rawPayload 2>&1 | ForEach-Object { "$_" })
+              $extractExit = $LASTEXITCODE
+              $extract | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-extraction.txt') -Encoding utf8
+              if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
+            }
+          }
+
+          $bytes = [IO.File]::ReadAllBytes($rawPayload)
+          $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [Text.Encoding]::Unicode.GetString($bytes)
+          $markers = @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.runtimeconfig.json','Microsoft.WindowsDesktop.App','PCAssist','ChromeEnableWatcher','DotNet')
+          $markerResults = foreach ($marker in $markers) {
+            "$marker | ASCII=$($ascii.Contains($marker)) | UTF16=$($unicode.Contains($marker))"
+          }
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "Embedded stream [0] size: $($item.Length) bytes"
+            "Embedded stream SHA-256: $hash"
+            "First two bytes: $signature"
+            "PE header offset from first 64 bytes: 0x$('{0:X}' -f $peOffset)"
+            "PE ProductName: $($versionInfo.ProductName)"
+            "PE FileDescription: $($versionInfo.FileDescription)"
+            "PE FileVersion: $($versionInfo.FileVersion)"
+            "Embedded stream Authenticode: $($authenticode.Status)"
+            "Embedded stream signer: $($authenticode.SignerCertificate.Subject)"
+            "7-Zip list exit code: $listExit"
+            "7-Zip test exit code: $testExit"
+            "7-Zip extraction exit code: $extractExit"
+            "Nested files extracted: $($files.Count)"
+            ''
+            'Application marker scan:'
+            $markerResults
+            ''
+            'Nested extracted files:'
+            $inventory
+            ''
+            'No executable content was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
       - name: Upload inspection evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
