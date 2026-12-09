@@ -745,6 +745,17 @@ jobs:
             throw "Microsoft Desktop Runtime ZIP SHA-512 mismatch. Expected $expectedRuntimeHash, received $runtimeHash."
           }
           Expand-Archive -LiteralPath $runtimeZip -DestinationPath $appDir -Force
+
+          # The Desktop Runtime ZIP contains the WPF framework only; add the base .NET Runtime ZIP for hostfxr and Microsoft.NETCore.App.
+          $coreRuntimeZip = Join-Path $root "dotnet-runtime-$runtimeVersion-win-x64.zip"
+          $coreRuntimeUrl = "https://builds.dotnet.microsoft.com/dotnet/Runtime/$runtimeVersion/dotnet-runtime-$runtimeVersion-win-x64.zip"
+          $expectedCoreRuntimeHash = '49d59abed15d08c1369a9b8b4441dc472ef95a915d38c0c1090d0b2d6b5fa9e430cf4e6a410629afeab54dac4b3b0d102ebcdc07ae3930f5954dcf8fe0c30858'
+          Invoke-WebRequest -Uri $coreRuntimeUrl -OutFile $coreRuntimeZip -MaximumRedirection 10 -TimeoutSec 600
+          $coreRuntimeHash = (Get-FileHash -LiteralPath $coreRuntimeZip -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($coreRuntimeHash -ne $expectedCoreRuntimeHash) {
+            throw "Microsoft .NET Runtime ZIP SHA-512 mismatch. Expected $expectedCoreRuntimeHash, received $coreRuntimeHash."
+          }
+          Expand-Archive -LiteralPath $coreRuntimeZip -DestinationPath $appDir -Force
           # Desktop Runtime ZIP carries hostfxr/shared frameworks, but not necessarily the dotnet CLI.
           $hostfxr = Get-ChildItem -LiteralPath $appDir -Filter 'hostfxr.dll' -File -Recurse | Where-Object {
             $_.FullName -match '[\\/]host[\\/]fxr[\\/][^\\/]+[\\/]hostfxr\.dll$'
@@ -801,6 +812,7 @@ jobs:
             "Renamed x64 variants: $($x64Files.Count)"
             "Bundled .NET Desktop Runtime: $runtimeVersion"
             "Bundled .NET Desktop Runtime ZIP SHA-512: $runtimeHash"
+            "Bundled .NET Runtime ZIP SHA-512: $coreRuntimeHash"
             "Local DOTNET_ROOT: $runtimeRoot"
             "Local .NET runtime files: $($localRuntimeFiles -join '; ')"
             "Microsoft.WindowsDesktop.App 10 installed: $($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')"
