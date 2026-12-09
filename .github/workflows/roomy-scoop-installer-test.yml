@@ -52,6 +52,17 @@ jobs:
           & $checkver -App $manifestPath -ThrowError
           if (-not $?) { throw 'Roomy checkver failed.' }
 
+          $temporaryManifest = Join-Path $env:RUNNER_TEMP 'roomy-autoupdate-test.json'
+          $manifest.version = '0.1.7'
+          $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $temporaryManifest -Encoding utf8
+          & $checkver -App $temporaryManifest -Update -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Roomy autoupdate test failed.' }
+          $updatedManifest = Get-Content -LiteralPath $temporaryManifest -Raw | ConvertFrom-Json
+          $expectedAssetUrl = 'https://api.github.com/repos/krezio/roomy/releases/assets/832295534'
+          if ($updatedManifest.version -ne '0.1.8' -or $updatedManifest.url -ne $expectedAssetUrl) {
+            throw "Roomy autoupdate did not resolve the Setup asset ID. Version=$($updatedManifest.version); URL=$($updatedManifest.url)"
+          }
+
       - name: Install Roomy with Scoop
         shell: pwsh
         run: |
