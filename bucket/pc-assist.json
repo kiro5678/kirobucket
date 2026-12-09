@@ -90,8 +90,9 @@
         "$commandKey = Join-Path $protocolKey 'shell\\open\\command'",
         "if (Test-Path -LiteralPath $commandKey) {",
         "    $currentExecutable = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $dir) 'current\\PCAssist.UI.exe'))",
+        "    $versionExecutable = [IO.Path]::GetFullPath((Join-Path $dir 'PCAssist.UI.exe'))",
         "    $registeredCommand = [string](Get-Item -LiteralPath $commandKey).GetValue('')",
-        "    if ($registeredCommand -and $registeredCommand.IndexOf($currentExecutable, [StringComparison]::OrdinalIgnoreCase) -ge 0) {",
+        "    if ($registeredCommand -and ($registeredCommand.IndexOf($currentExecutable, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or $registeredCommand.IndexOf($versionExecutable, [StringComparison]::OrdinalIgnoreCase) -ge 0)) {",
         "        Remove-Item -LiteralPath $protocolKey -Recurse -Force",
         "    }",
         "}"
