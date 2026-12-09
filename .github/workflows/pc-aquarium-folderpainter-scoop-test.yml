@@ -77,6 +77,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          # Preserve the FolderPainter MSI administrative extraction layout; do not guess extract_dir.
           foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from $manifestPath"
