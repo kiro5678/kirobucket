@@ -52,8 +52,6 @@ jobs:
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
-          scoop install 7zip
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
 
       - name: Validate JSON, SHA-256 values and upstream versions
         shell: pwsh
