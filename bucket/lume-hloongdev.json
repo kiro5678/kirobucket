@@ -9,13 +9,13 @@
             "hash": "f2e5d85e15f4102e69e3e289204aa49f1039f32f6795127fb251b42135c50558"
         }
     },
-    "depends": "innounp-unicode",
+    "depends": "innoextract",
     "installer": {
         "script": [
-            "innounp -x -q -y \"-d$dir\" \"$dir\\LumeSetup-$version.exe\"",
-            "Move-Item \"$dir\\{app}\\*\" \"$dir\" -Force",
-            "Remove-Item \"$dir\\{app}\", \"$dir\\{tmp}\" -Force -Recurse",
-            "Remove-Item \"$dir\\LumeSetup-$version.exe\", \"$dir\\install_script.iss\" -Force"
+            "innoextract --silent --output-dir \"$dir\" \"$dir\\LumeSetup-$version.exe\"",
+            "Move-Item \"$dir\\app\\*\" \"$dir\" -Force",
+            "Remove-Item \"$dir\\app\", \"$dir\\tmp\" -Force -Recurse -ErrorAction SilentlyContinue",
+            "Remove-Item \"$dir\\LumeSetup-$version.exe\", \"$dir\\install_script.iss\" -Force -ErrorAction SilentlyContinue"
         ]
     },
     "bin": "LumeShell.exe",
