@@ -44,10 +44,10 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 107 | [View](#windows-customization) |
+| Windows Customization | 109 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1364**
+**Total unique categorized manifests: 1366**
 
 
 ## Android & Device Tools
@@ -1397,6 +1397,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [atrium-desktop](../bucket/atrium-desktop.json) | 3.2.0 | — | — | Native glass desktop shell for Windows 11 with a floating taskbar, Start menu, control center, notifications, and desktop widgets. | [Homepage](https://github.com/wynter-yaxley/atrium-desktop) |
+| [folderpainter-sizwinz](../bucket/folderpainter-sizwinz.json) | 0.2.5 | 5.3 MiB | 2026-12-08 | Modern Windows folder icon customization studio. | [Homepage](https://github.com/sizwinz/FolderPainter) |
 | [font-wizard](../bucket/font-wizard.json) | 6.0 | 42.6 MiB | 2026-11-20 | Windows 10 and 11 system UI font customization and restoration utility. | [Homepage](https://github.com/karnyadavdev/FontWizard) |
 | [meridian-shell](../bucket/meridian-shell.json) | 1.0-beta-1 | 3.5 MiB | 2026-11-16 | Windows 11 shell replacement with an alternative taskbar, Start menu, and file manager. | [Homepage](https://github.com/meridiandrive/Meridian-Shell) |
 | [stellaria](../bucket/stellaria.json) | 1.1.0 | 23.4 MiB | 2026-11-18 | Material You desktop shell for Windows 11 with a taskbar, widgets, launcher, and system panels. | [Homepage](https://github.com/SMIDR76/stellaria-windows) |
@@ -1458,6 +1459,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [open-shell-nightly](../bucket/open-shell-nightly.json) | 4.4.202 | 9.7 MiB | 2026-10-12 | A collection of utilities bringing back classic features to Windows. Latest Open-Shell pre-release build. | [Homepage](https://github.com/Open-Shell/Open-Shell-Menu) |
 | [openglass](../bucket/openglass.json) | 3.0.2.3749 | 3.9 MiB | 2026-10-05 | A replacement for the Desktop Window Manager glass effect on Windows. | [Homepage](https://github.com/ALTaleX531/OpenGlass) |
 | [openrgb](../bucket/openrgb.json) | 1.1 | 64bit: 21.0 MiB / 32bit: 17.2 MiB | 2026-10-16 | RGB lighting control that does not depend on manufacturer software. | [Homepage](https://openrgb.org) |
+| [pc-aquarium](../bucket/pc-aquarium.json) | 0.1.0 | 4.1 MiB | 2026-12-09 | Live wallpaper that visualizes running programs as fish. | [Homepage](https://github.com/ahmtsahin/pc-aquarium) |
 | [pecofence](../bucket/pecofence.json) | 0.4.0 | 4.7 MiB | 2026-11-13 | Open-source desktop organizer with glass fences, live folders, tabs, and Peek search. | [Homepage](https://github.com/DayuanJiang/PecoFence) |
 | [pickets](../bucket/pickets.json) | 1.0.2 | 72.0 MiB | 2026-10-03 | Lightweight desktop organizer for grouping Windows files, folders, and shortcuts into movable pickets. | [Homepage](https://github.com/Creeptones/Pickets) |
 | [softwareok-pointerstick](../bucket/softwareok-pointerstick.json) | 7.22 | 64bit: 749.0 KiB | 2026-10-26 | Display a virtual pointer stick on the desktop for presentations. | [Homepage](https://www.softwareok.com/?Download=PointerStick) |
