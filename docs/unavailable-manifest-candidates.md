@@ -1,6 +1,6 @@
 # Software candidates without a current Scoop-ready Windows package
 
-**Last checked:** 2026-11-20
+**Last checked:** 2026-12-09
 
 This page records software from repository research that does not currently have a suitable, version-pinned Windows download for a maintainable Scoop manifest. These are documentation-only entries: they are not active manifests and are not kept as placeholder JSON files in `bucket/` or `under review scoop bucket/`.
 
@@ -156,3 +156,34 @@ These projects are Android-first releases for Scoop purposes unless their upstre
 ### Package test evidence
 
 The Windows inspection workflow verified official release SHA-256 values and extracted ZIP, MSI and standalone EXE assets without running vendor installers or application binaries. MSI extraction was checked using both `msiexec /a` and 7-Zip. See [successful archive inspection run 44433299379](https://github.com/kiro5678/kirobucket/actions/runs/44433299379), [standalone EXE and ZIP inspection run 44434128597](https://github.com/kiro5678/kirobucket/actions/runs/44434128597), and [MSI 7-Zip verification run 44435159442](https://github.com/kiro5678/kirobucket/actions/runs/44435159442).
+
+
+## Requested candidates without a current Scoop-ready Windows package (checked 2026-12-09)
+
+### Mush — Drew-Chase
+
+- **Source:** [Drew-Chase/mush](https://github.com/Drew-Chase/mush)
+- **Windows support:** the upstream README advertises native Windows x64 support and lists an NSIS installer or portable ZIP under GitHub Releases. The project can also be built from source with Rust.
+- **Latest release checked:** [v0.2.0](https://github.com/Drew-Chase/mush/releases/tag/v0.2.0), published 2026-04-14. The GitHub release API currently lists no attached release assets; GitHub's automatically generated source archives are not ready-to-install Windows packages.
+- **Decision:** no versioned Windows binary URL or checksum can currently be pinned. Do not create a Scoop manifest from the source archive or invent the promised installer/ZIP URLs. Revisit when the publisher attaches the Windows x64 installer or portable archive with a verifiable SHA-256.
+
+### Couch Launcher — Cloud Gaming Couch
+
+- **Source:** [Cloud Gaming Couch — Couch Launcher](https://cloudgamingcouch.com/couch-launcher/)
+- **Additional upstream reference:** [Cloud Gaming Couch's Windows launchers video](https://www.youtube.com/watch?v=fryDjkPQ314), published 2026-10-01; it introduces new software from the channel and labels a segment “Couch Launcher” at 09:29.
+- **Current blocker:** the supplied product page could not be retrieved during this check, and no official versioned Windows installer/portable download URL or SHA-256 could be verified from the available publisher references.
+- **Decision:** this is recorded as **unverified for Scoop**, not as proof that the product does not support Windows. Do not create a manifest until the publisher's download page provides a stable Windows artifact, version, and verifiable checksum.
+
+### Corvo — Ayushxxy
+
+- **Source:** [Ayushxxy/Corvo](https://github.com/Ayushxxy/Corvo)
+- **Latest release checked:** [v5.1](https://github.com/Ayushxxy/Corvo/releases/tag/v5.1), published 2026-12-02. Its release assets are an Android APK and an HTML map-cutter page.
+- **Platform:** upstream describes Corvo as an offline running companion for Android; no Windows desktop build or Windows release asset is published.
+- **Decision:** Android-only; not a Windows Scoop candidate. Do not package the APK as a Windows application.
+
+### Tessera — tessera-foss
+
+- **Source:** [tessera-foss/Tessera](https://gitlab.com/tessera-foss/tessera)
+- **Platform:** the GitLab project describes Tessera as an Android home-screen launcher, built with Kotlin/Jetpack Compose. Its project topics identify Android and launcher/home-screen development.
+- **Windows package:** no Windows application target or versioned Windows installer/archive is published.
+- **Decision:** Android-only; not a Windows Scoop candidate. Do not create a manifest for the Android project.
