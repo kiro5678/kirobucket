@@ -5,12 +5,12 @@
 | Android & Device Tools | 10 | [View](#android-device-tools) |
 | Associations | 13 | [View](#associations) |
 | Browser Launchers | 6 | [View](#browser-launchers) |
-| Browsers & Communication | 15 | [View](#browsers-communication) |
+| Browsers & Communication | 16 | [View](#browsers-communication) |
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 8 | [View](#cross-device-integration) |
 | Desktop Docks | 18 | [View](#desktop-docks) |
-| Developer & Technical Tools | 60 | [View](#developer-technical-tools) |
+| Developer & Technical Tools | 61 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
@@ -20,9 +20,9 @@
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
 | Games & Game Utilities | 9 | [View](#games-game-utilities) |
-| Games Tools | 16 | [View](#games-tools) |
-| Images & Photos | 66 | [View](#images-photos) |
-| Keyboard & Language | 18 | [View](#keyboard-language) |
+| Games Tools | 17 | [View](#games-tools) |
+| Images & Photos | 65 | [View](#images-photos) |
+| Keyboard & Language | 19 | [View](#keyboard-language) |
 | Media & Audio/Video | 64 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 50 | [View](#network-dns) |
@@ -34,20 +34,20 @@
 | PDF & Documents | 33 | [View](#pdf-documents) |
 | Productivity & Launchers | 37 | [View](#productivity-launchers) |
 | Security | 46 | [View](#security) |
-| Speech-to-Text (STT) | 8 | [View](#speech-to-text-stt) |
+| Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 34 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 79 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 108 | [View](#windows-customization) |
+| Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
-| Windows Update & Management | 6 | [View](#windows-update-management) |
-**Total unique categorized manifests: 1328**
+| Windows Update & Management | 7 | [View](#windows-update-management) |
+**Total unique categorized manifests: 1364**
 
 
 ## Android & Device Tools
@@ -113,6 +113,7 @@
 | [yt-spammer-purge-thiojoe](../bucket/yt-spammer-purge-thiojoe.json) | 2.18.0 | 19.7 MiB | 2025-05-27 | Scan YouTube comments for spam and review matches for moderation actions. | [Homepage](https://github.com/ThioJoe/YT-Spammer-Purge) |
 | [zapfast](../bucket/zapfast.json) | 0.20.1 | 64bit: 29.4 MiB / arm64: 27.9 MiB | 2026-10-24 | Unofficial native WhatsApp desktop client built with Rust, with linked devices, chat history, media, calls, and notifications. | [Homepage](https://zapfast.rocks/) |
 | [zapzap](../bucket/zapzap.json) | 7.5.1 | 64bit: 195.5 MiB / arm64: 166.1 MiB | 2026-10-15 | Unofficial WhatsApp Web desktop client built with Python and PyQt6. | [Homepage](https://github.com/rafatosta/zapzap) |
+| [whatnext](../bucket/whatnext.json) | 0.6.0 | — | — | Native Rust-based unofficial WhatsApp desktop client. | [Homepage](https://github.com/t3z4/whatNext) |
 
 ## Clipboard Tools
 
@@ -1395,6 +1396,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [atrium-desktop](../bucket/atrium-desktop.json) | 3.2.0 | — | — | Native glass desktop shell for Windows 11 with a floating taskbar, Start menu, control center, notifications, and desktop widgets. | [Homepage](https://github.com/wynter-yaxley/atrium-desktop) |
 | [font-wizard](../bucket/font-wizard.json) | 6.0 | 42.6 MiB | 2026-11-20 | Windows 10 and 11 system UI font customization and restoration utility. | [Homepage](https://github.com/karnyadavdev/FontWizard) |
 | [meridian-shell](../bucket/meridian-shell.json) | 1.0-beta-1 | 3.5 MiB | 2026-11-16 | Windows 11 shell replacement with an alternative taskbar, Start menu, and file manager. | [Homepage](https://github.com/meridiandrive/Meridian-Shell) |
 | [stellaria](../bucket/stellaria.json) | 1.1.0 | 23.4 MiB | 2026-11-18 | Material You desktop shell for Windows 11 with a taskbar, widgets, launcher, and system panels. | [Homepage](https://github.com/SMIDR76/stellaria-windows) |
