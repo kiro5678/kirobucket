@@ -45,27 +45,1589 @@ jobs:
             $assetProperty = $manifest.architecture.PSObject.Properties[$targetArchitecture]
             if (-not $assetProperty) { throw "Manifest does not provide a $targetArchitecture download." }
             $asset = $assetProperty.Value
-            $url = [string]$asset.url
-            $expectedHash = [string]$asset.hash
-            if ($url -notmatch '^https://download\.microsoft\.com/download/[0-9a-fA-F-]+/PCAssistInstaller_en_v[0-9.]+\.exe$') {
-              throw "Manifest URL is not a versioned Microsoft PC Assist installer: $url"
+            $urls = @($asset.url)
+            $hashes = @($asset.hash)
+            if ($urls.Count -ne 3 -or $hashes.Count -ne 3) { throw "The $targetArchitecture manifest must provide three URL/hash pairs." }
+            $url = [string]$urls[0]
+            $expectedHash = [string]$hashes[0]
+            if ($url -notmatch '^https://download\.microsoft\.com/download/[0-9a-fA-F-]+/PCAssistInstaller_en_v[0-9.]+\.exe
+          } else {
+            $pageUrl = 'https://pcassist.microsoft.com/pcassist/download'
+            $page = Invoke-WebRequest -Uri $pageUrl -MaximumRedirection 10 -TimeoutSec 120
+            $candidateUrls = @()
+            foreach ($link in @($page.Links)) {
+              $href = [string]$link.href
+              if ($href -match '(?i)^https://download\.microsoft\.com/download/[0-9a-f-]+/PCAssistInstaller_en_v[0-9.]+\.exe$') {
+                $candidateUrls += $href
+              }
+            }
+            if ($candidateUrls.Count -eq 0) {
+              $matches = [regex]::Matches([string]$page.Content, '(?i)https://download\.microsoft\.com/download/[0-9a-f-]+/PCAssistInstaller_en_v[0-9.]+\.exe')
+              $candidateUrls = @($matches | ForEach-Object { $_.Value } | Select-Object -Unique)
+            }
+            if ($candidateUrls.Count -eq 0) {
+              throw 'The official Microsoft PC Assist download page did not expose a versioned installer URL.'
+            }
+            $url = [string]$candidateUrls[0]
+            $filename = [System.IO.Path]::GetFileName(([uri]$url).AbsolutePath)
+            $versionMatch = [regex]::Match($filename, 'PCAssistInstaller_en_v(?<version>[0-9.]+)\.exe')
+            if (-not $versionMatch.Success) { throw "Could not parse version from the official filename: $filename" }
+            $version = $versionMatch.Groups['version'].Value
+            Write-Host "Resolved current official page version: $version"
+            Write-Host "Official URL: $url"
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $filename = [System.IO.Path]::GetFileName(([uri]$url).AbsolutePath)
+          $installer = Join-Path $root $filename
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 900
+
+          $item = Get-Item -LiteralPath $installer
+          if ($item.Length -lt 1000000) { throw "Downloaded installer is unexpectedly small: $($item.Length) bytes." }
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expectedHash -and $actualHash -ne $expectedHash.ToLowerInvariant()) {
+            throw "SHA-256 mismatch. Expected $expectedHash, received $actualHash."
+          }
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Authenticode validation failed: status=$($signature.Status); signer=$($signature.SignerCertificate.Subject)"
+          }
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer)
+          $report = @(
+            "Official product: Microsoft PC Assist"
+            "Release version from filename: $version"
+            "Filename: $filename"
+            "URL: $url"
+            "Size: $($item.Length) bytes"
+            "SHA-256: $actualHash"
+            "Authenticode: $($signature.Status)"
+            "Signer: $($signature.SignerCertificate.Subject)"
+            "PE ProductName: $($versionInfo.ProductName)"
+            "PE FileDescription: $($versionInfo.FileDescription)"
+            "PE FileVersion: $($versionInfo.FileVersion)"
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'download-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Host $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          "INSTALLER_PATH=$installer" >> $env:GITHUB_ENV
+          "INSTALLER_SHA256=$actualHash" >> $env:GITHUB_ENV
+          "PC_ASSIST_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Extract official 7-Zip utility from its signed MSI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $msi = Join-Path $root '7zip.msi'
+          $toolDir = Join-Path $root '7zip-tool'
+          New-Item -ItemType Directory -Path $root,$toolDir -Force | Out-Null
+
+          $url = 'https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi'
+          $expectedHash = '6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f'
+          Invoke-WebRequest -Uri $url -OutFile $msi -MaximumRedirection 10 -TimeoutSec 300
+          $actualHash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "7-Zip MSI SHA-256 mismatch: $actualHash" }
+
+          $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/a', $msi, '/qn', "TARGETDIR=$toolDir") -Wait -PassThru
+          if ($process.ExitCode -notin @(0,3010)) { throw "7-Zip administrative extraction failed with exit code $($process.ExitCode)." }
+
+          $sevenZip = Get-ChildItem -LiteralPath $toolDir -Filter '7z.exe' -File -Recurse | Select-Object -First 1
+          if (-not $sevenZip) { throw 'Administrative extraction did not produce 7z.exe.' }
+          "SEVENZIP_PATH=$($sevenZip.FullName)" >> $env:GITHUB_ENV
+          Write-Host "7-Zip SHA-256: $actualHash"
+          Write-Host "7-Zip file version: $((Get-Item $sevenZip.FullName).VersionInfo.FileVersion)"
+
+      - name: Inspect the official PC Assist executable with 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $extractDir = Join-Path $root '7zip-extracted'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          $actualHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) { throw 'Installer hash changed before inspection.' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $env:INSTALLER_PATH
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Microsoft Authenticode validation failed: $($signature.Status)"
+          }
+
+          $list = @(& $env:SEVENZIP_PATH l -slt $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $list | Set-Content -LiteralPath (Join-Path $root '7zip-list.txt') -Encoding utf8
+
+          $test = @()
+          $testExit = -1
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0) {
+            $test = @(& $env:SEVENZIP_PATH t $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            $test | Set-Content -LiteralPath (Join-Path $root '7zip-test.txt') -Encoding utf8
+            if ($testExit -eq 0) {
+              $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+              $extractExit = $LASTEXITCODE
+              $extract | Set-Content -LiteralPath (Join-Path $root '7zip-extraction.txt') -Encoding utf8
+              if ($extractExit -eq 0) {
+                $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+              }
+            }
+          }
+
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) {
+              [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+            } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "PC Assist version: $env:PC_ASSIST_VERSION"
+            "Installer SHA-256: $actualHash"
+            "Authenticode: $($signature.Status)"
+            "Signer: $($signature.SignerCertificate.Subject)"
+            "7-Zip list exit code: $listExit"
+            "7-Zip archive test exit code: $testExit"
+            "7-Zip extraction exit code: $extractExit"
+            "Files extracted: $($files.Count)"
+            ''
+            '7-Zip listing:'
+            $list
+            ''
+            'Extracted file inventory:'
+            $inventory
+            ''
+            'The installer was not executed. Extraction was attempted only if 7-Zip recognized and passed the embedded archive test.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root '7zip-inspection-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Carve and inspect the large embedded PE stream without executing it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $rawPayload = Join-Path $root 'embedded-stream.bin'
+          $extractDir = Join-Path $root 'embedded-stream-extracted'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          $listText = Get-Content -LiteralPath (Join-Path $root '7zip-list.txt') -Raw
+          $streamMatch = [regex]::Match($listText, '(?s)Path = \[0\]\s+Size = (?<size>\d+).*?Offset = (?<offset>\d+)')
+          if (-not $streamMatch.Success) { throw 'Could not parse the first PE stream offset and size from the 7-Zip report.' }
+          $offset = [Int64]$streamMatch.Groups['offset'].Value
+          $length = [Int64]$streamMatch.Groups['size'].Value
+          $source = [IO.File]::OpenRead($env:INSTALLER_PATH)
+          try {
+            if ($offset -lt 0 -or $length -lt 1MB -or ($offset + $length) -gt $source.Length) {
+              throw "Embedded stream range is outside the installer: offset=$offset length=$length file=$($source.Length)"
+            }
+            $null = $source.Seek($offset,[IO.SeekOrigin]::Begin)
+            $destination = [IO.File]::Create($rawPayload)
+            try {
+              $buffer = New-Object byte[] (1024 * 1024)
+              $remaining = $length
+              while ($remaining -gt 0) {
+                $toRead = [int][Math]::Min($buffer.Length,$remaining)
+                $read = $source.Read($buffer,0,$toRead)
+                if ($read -le 0) { throw 'Unexpected end of installer while carving the embedded stream.' }
+                $destination.Write($buffer,0,$read)
+                $remaining -= $read
+              }
+            } finally { $destination.Dispose() }
+          } finally { $source.Dispose() }
+
+          $item = Get-Item -LiteralPath $rawPayload
+          $hash = (Get-FileHash -LiteralPath $rawPayload -Algorithm SHA256).Hash.ToLowerInvariant()
+          $signature = [IO.File]::OpenRead($rawPayload)
+          try {
+            $header = New-Object byte[] 32
+            $null = $signature.Read($header,0,$header.Length)
+          } finally { $signature.Dispose() }
+          $hex = [BitConverter]::ToString($header)
+          $asciiHead = [Text.Encoding]::ASCII.GetString($header)
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($rawPayload)
+          $authenticode = Get-AuthenticodeSignature -LiteralPath $rawPayload
+
+          $list = @(& $env:SEVENZIP_PATH l -slt $rawPayload 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $list | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-7zip-list.txt') -Encoding utf8
+          $testExit = -1
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0) {
+            $test = @(& $env:SEVENZIP_PATH t $rawPayload 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            $test | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-7zip-test.txt') -Encoding utf8
+            if ($testExit -eq 0) {
+              $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $rawPayload 2>&1 | ForEach-Object { "$_" })
+              $extractExit = $LASTEXITCODE
+              $extract | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-extraction.txt') -Encoding utf8
+              if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
+            }
+          }
+
+          $bytes = [IO.File]::ReadAllBytes($rawPayload)
+          $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [Text.Encoding]::Unicode.GetString($bytes)
+          $markers = @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.runtimeconfig.json','Microsoft.WindowsDesktop.App','PCAssist','ChromeEnableWatcher','DotNet')
+          $markerResults = foreach ($marker in $markers) {
+            "$marker | ASCII=$($ascii.Contains($marker)) | UTF16=$($unicode.Contains($marker))"
+          }
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "Embedded PE stream offset: $offset"
+            "Embedded PE stream size: $($item.Length) bytes"
+            "Embedded PE stream SHA-256: $hash"
+            "First 32 bytes: $hex"
+            "First 32 bytes ASCII: $asciiHead"
+            "File version: $($versionInfo.FileVersion)"
+            "Product: $($versionInfo.ProductName)"
+            "Description: $($versionInfo.FileDescription)"
+            "Authenticode: $($authenticode.Status)"
+            "7-Zip list exit code: $listExit"
+            "7-Zip test exit code: $testExit"
+            "7-Zip extraction exit code: $extractExit"
+            "Nested files extracted: $($files.Count)"
+            ''
+            'Application marker scan:'
+            $markerResults
+            ''
+            'Nested extracted files:'
+            $inventory
+            ''
+            'No executable content was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Materialize the signed .NET single-file bundle without installing PC Assist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleDir = Join-Path $root 'dotnet-host-extraction'
+          New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
+
+          $hash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) { throw 'Installer hash changed before host extraction.' }
+
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $bundleDir
+          $process = Start-Process -FilePath $env:INSTALLER_PATH -ArgumentList @('/?') -PassThru
+          $exited = $process.WaitForExit(12000)
+          if (-not $exited) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+          Start-Sleep -Seconds 2
+
+          $files = @(Get-ChildItem -LiteralPath $bundleDir -File -Recurse -Force -ErrorAction SilentlyContinue)
+          $important = @($files | Where-Object {
+            $_.Name -in @('PCAssistInstaller.dll','PCAssistInstaller.runtimeconfig.json','PCAssistInstaller.deps.json','UniversalInstaller.installer-distributions.json','appsettings.json','PCAssist.UI.exe','PCAssist.UI.runtimeconfig.json')
+          })
+          $jsonReport = [System.Collections.Generic.List[string]]::new()
+          foreach ($file in $important | Where-Object { $_.Extension -ieq '.json' }) {
+            $jsonReport.Add("### $($file.Name)")
+            try {
+              $jsonReport.Add((Get-Content -LiteralPath $file.FullName -Raw))
+            } catch {
+              $jsonReport.Add("Could not read JSON file: $($_.Exception.Message)")
+            }
+          }
+          $exeReport = foreach ($file in $files | Where-Object { $_.Extension -in @('.exe','.dll') } | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($bundleDir,$file.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+          $report = @(
+            "Installer SHA-256: $hash"
+            "Installer process exited on its own: $exited"
+            "Extracted .NET host files: $($files.Count)"
+            "Key assembly/config files found: $($important.Count)"
+            ''
+            'Executable and assembly inventory:'
+            $exeReport
+            ''
+            'Embedded configuration/catalog files:'
+            $jsonReport
+            ''
+            'The installer was started only with the help switch in an ephemeral GitHub runner; no install button or package deployment action was invoked.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'dotnet-host-extraction-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Inspect installer assembly resources and nested PC Assist package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $resourceDir = Join-Path $root 'assembly-resources'
+          $innerDir = Join-Path $root 'nested-pc-assist-installer'
+          New-Item -ItemType Directory -Path $resourceDir,$innerDir -Force | Out-Null
+
+          $dll = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.dll' -File -Recurse | Select-Object -First 1
+          if (-not $dll) { throw 'The .NET host extraction did not contain PCAssistInstaller.dll.' }
+          $assembly = [Reflection.Assembly]::LoadFrom($dll.FullName)
+          $resourceNames = @($assembly.GetManifestResourceNames())
+          $resourceNames | Set-Content -LiteralPath (Join-Path $root 'assembly-resource-names.txt') -Encoding utf8
+          $resourceReport = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($resourceName in $resourceNames) {
+            $stream = $assembly.GetManifestResourceStream($resourceName)
+            if ($null -eq $stream) { continue }
+            try {
+              $safeName = [Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($resourceName))
+              $resourcePath = Join-Path $resourceDir "$safeName.bin"
+              $output = [IO.File]::Create($resourcePath)
+              try { $stream.CopyTo($output) } finally { $output.Dispose() }
+              $resourceReport.Add("$resourceName | $((Get-Item $resourcePath).Length) bytes | $safeName.bin")
+            } finally { $stream.Dispose() }
+          }
+
+          $resourceStrings = [System.Collections.Generic.List[string]]::new()
+          foreach ($resource in Get-ChildItem -LiteralPath $resourceDir -Filter '*.bin' -File) {
+            try {
+              $reader = [System.Resources.ResourceReader]::new($resource.FullName)
+              try {
+                $enumerator = $reader.GetEnumerator()
+                while ($enumerator.MoveNext()) {
+                  $key = [string]$enumerator.Key
+                  $value = $enumerator.Value
+                  if ($value -is [string] -and $value -match 'UniversalInstaller|downloadCenter|storage-downloads|PackageUrl|PackageName|\.msix|\.exe|https?://') {
+                    $resourceStrings.Add("$($resource.Name) :: $key = $value")
+                  }
+                }
+              } finally { $reader.Dispose() }
+            } catch {
+              # Non-.resources resource streams are intentionally left as binary dumps.
+            }
+          }
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          $innerReport = [System.Collections.Generic.List[string]]::new()
+          if ($inner) {
+            $innerInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($inner.FullName)
+            $innerSignature = Get-AuthenticodeSignature -LiteralPath $inner.FullName
+            $innerReport.Add("Inner installer: $($inner.FullName)")
+            $innerReport.Add("Size: $($inner.Length)")
+            $innerReport.Add("SHA-256: $((Get-FileHash -LiteralPath $inner.FullName -Algorithm SHA256).Hash.ToLowerInvariant())")
+            $innerReport.Add("Product: $($innerInfo.ProductName)")
+            $innerReport.Add("File description: $($innerInfo.FileDescription)")
+            $innerReport.Add("File version: $($innerInfo.FileVersion)")
+            $innerReport.Add("Authenticode: $($innerSignature.Status)")
+            $innerReport.Add("Signer: $($innerSignature.SignerCertificate.Subject)")
+
+            $innerList = @(& $env:SEVENZIP_PATH l -slt $inner.FullName 2>&1 | ForEach-Object { "$_" })
+            $innerListExit = $LASTEXITCODE
+            $innerList | Set-Content -LiteralPath (Join-Path $root 'nested-installer-7zip-list.txt') -Encoding utf8
+            $innerReport.Add("7-Zip list exit code: $innerListExit")
+            if ($innerListExit -eq 0) {
+              $innerTest = @(& $env:SEVENZIP_PATH t $inner.FullName 2>&1 | ForEach-Object { "$_" })
+              $innerTestExit = $LASTEXITCODE
+              $innerTest | Set-Content -LiteralPath (Join-Path $root 'nested-installer-7zip-test.txt') -Encoding utf8
+              $innerReport.Add("7-Zip test exit code: $innerTestExit")
+              if ($innerTestExit -eq 0) {
+                $innerExtract = @(& $env:SEVENZIP_PATH x -y "-o$innerDir" $inner.FullName 2>&1 | ForEach-Object { "$_" })
+                $innerExtractExit = $LASTEXITCODE
+                $innerExtract | Set-Content -LiteralPath (Join-Path $root 'nested-installer-extraction.txt') -Encoding utf8
+                $innerReport.Add("7-Zip extraction exit code: $innerExtractExit")
+                if ($innerExtractExit -eq 0) {
+                  foreach ($file in Get-ChildItem -LiteralPath $innerDir -File -Recurse) {
+                    $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+                    $innerReport.Add("$([IO.Path]::GetRelativePath($innerDir,$file.FullName)) | $($file.Length) bytes | $($info.ProductName) | $($info.FileVersion)")
+                  }
+                }
+              }
+            }
+          } else { $innerReport.Add('Resources/PCAssistInstaller.exe was not found in the extracted bundle.') }
+
+          $report = @(
+            "Installer assembly: $($dll.FullName)"
+            ''
+            'Manifest resource names and sizes:'
+            $resourceReport
+            ''
+            'Embedded string resources:'
+            $resourceStrings
+            ''
+            'Nested app installer inspection:'
+            $innerReport
+            ''
+            'No embedded resource executable was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'assembly-resource-inspection-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Extract the nested PC Assist Inno Setup package with Scoop-compatible innounp
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $innounpZip = Join-Path $root 'innounp-2.zip'
+          $toolDir = Join-Path $root 'innounp-tool'
+          $extractDir = Join-Path $root 'innounp-app-extracted'
+          New-Item -ItemType Directory -Path $toolDir,$extractDir -Force | Out-Null
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          if (-not $inner) { throw 'Could not find nested Resources/PCAssistInstaller.exe.' }
+          $innerHash = (Get-FileHash -LiteralPath $inner.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedInnerHash = '6d1ac149dc27b0649f4de80e6b01cf536e80aa7b0d2a63425cb23c11fc175c9b'
+          if ($innerHash -ne $expectedInnerHash) { throw "Nested Microsoft setup hash mismatch: $innerHash" }
+          $innerSignature = Get-AuthenticodeSignature -LiteralPath $inner.FullName
+          if ($innerSignature.Status -ne 'Valid' -or -not $innerSignature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Nested PC Assist setup Authenticode validation failed: $($innerSignature.Status)"
+          }
+
+          $innounpUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/refs/heads/master/innounp-2/bin/innounp-2.zip'
+          $expectedToolHash = 'd987918fa192bd05c775492be3f49b73cba526d74102c6bf7d81839c6ca445fa'
+          Invoke-WebRequest -Uri $innounpUrl -OutFile $innounpZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($toolHash -ne $expectedToolHash) { throw "innounp archive SHA-256 mismatch: $toolHash" }
+          Expand-Archive -LiteralPath $innounpZip -DestinationPath $toolDir -Force
+          $innounp = Get-ChildItem -LiteralPath $toolDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe not found in the checksum-verified Scoop tool archive.' }
+
+          $version = @(& $innounp.FullName -i 2>&1 | ForEach-Object { "$_" })
+          if ($LASTEXITCODE -ne 0 -or -not ($version -match '7\.2\.0')) {
+            throw 'The innounp build does not report support for Inno Setup 7.2.0-preview-1.'
+          }
+
+          $listing = @(& $innounp.FullName -v $inner.FullName 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-list.txt') -Encoding utf8
+
+          $test = @(& $innounp.FullName -t $inner.FullName 2>&1 | ForEach-Object { "$_" })
+          $testExit = $LASTEXITCODE
+          $test | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-test.txt') -Encoding utf8
+
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0 -and $testExit -eq 0) {
+            $output = @(& $innounp.FullName -x "-d$extractDir" $inner.FullName -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
+            $extractExit = $LASTEXITCODE
+            $output | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-extraction.txt') -Encoding utf8
+            if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
+          }
+
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "Nested setup: $($inner.FullName)"
+            "Nested setup SHA-256: $innerHash"
+            "Nested setup Authenticode: $($innerSignature.Status)"
+            "Nested setup signer: $($innerSignature.SignerCertificate.Subject)"
+            "innounp SHA-256: $toolHash"
+            "innounp list exit code: $listExit"
+            "innounp integrity-test exit code: $testExit"
+            "innounp extraction exit code: $extractExit"
+            "Files extracted: $($files.Count)"
+            ''
+            'Inno Setup file listing:'
+            $listing
+            ''
+            'Extracted {app} file inventory:'
+            $inventory
+            ''
+            'No extracted executable was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Recover the nested Inno Setup install script and inspect installation behavior
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $fullDir = Join-Path $root 'innounp-full-package'
+          $toolDir = Join-Path $root 'innounp-tool'
+          New-Item -ItemType Directory -Path $fullDir -Force | Out-Null
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          $innounp = Get-ChildItem -LiteralPath $toolDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $inner -or -not $innounp) { throw 'Missing nested installer or checksum-verified innounp binary.' }
+
+          Push-Location $root
+          try {
+            $output = @(& $innounp.FullName -x -m "-d$fullDir" $inner.FullName -y 2>&1 | ForEach-Object { "$_" })
+            $exitCode = $LASTEXITCODE
+            $output | Set-Content -LiteralPath (Join-Path $root 'innounp-full-extraction.txt') -Encoding utf8
+          } finally { Pop-Location }
+          if ($exitCode -ne 0) { throw "Full innounp extraction failed: $exitCode." }
+
+          $files = @(Get-ChildItem -LiteralPath $fullDir -File -Recurse -Force)
+          $script = Get-ChildItem -LiteralPath $root -Filter 'install_script.iss' -File -Recurse | Select-Object -First 1
+          if ($script) { Copy-Item -LiteralPath $script.FullName -Destination (Join-Path $root 'install_script.iss') -Force }
+
+          $behaviorReport = [System.Collections.Generic.List[string]]::new()
+          if ($script) {
+            $iss = Get-Content -LiteralPath $script.FullName -Raw
+            foreach ($section in @('Setup','Files','Dirs','Icons','Registry','Run','UninstallRun','Tasks','Components','InstallDelete','UninstallDelete')) {
+              $match = [regex]::Match($iss,"(?ms)^\[$section\]\s*(.*?)(?=^\[|\z)")
+              if ($match.Success) {
+                $behaviorReport.Add("### [$section]")
+                $behaviorReport.Add($match.Groups[1].Value.Trim())
+                $behaviorReport.Add('')
+              }
+            }
+          } else {
+            $behaviorReport.Add('innounp did not produce install_script.iss in the current directory.')
+          }
+
+          $mainFiles = @($files | Where-Object { $_.Name -match '^PCAssist\.(UI|Core).*\.(exe|dll|deps.*|runtimeconfig.*)$' })
+          $hashReport = foreach ($file in $mainFiles | Sort-Object Name) {
+            "$($file.Name) | $($file.Length) bytes | $((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+          }
+
+          $registryMatches = @($behaviorReport | Where-Object { $_ -match '(?i)HKCU|HKLM|Software\\Microsoft|App Paths|Uninstall|RunOnce|Shell\s*:' })
+          $externalPathMatches = @($behaviorReport | Where-Object { $_ -match '(?i)AppData|LocalAppData|ProgramData|Program Files|Start Menu|CommonAppData|{user|{localappdata|{autopf|{userappdata' })
+          $report = @(
+            "Files from full Inno extraction: $($files.Count)"
+            "Install script recovered: $([bool]$script)"
+            "Install script bytes: $(if ($script) { $script.Length } else { 0 })"
+            ''
+            'Primary application file hashes:'
+            $hashReport
+            ''
+            'Registry and external path references from install sections:'
+            ($registryMatches + $externalPathMatches)
+            ''
+            'Relevant Inno Setup sections:'
+            $behaviorReport
+            ''
+            'No setup action or extracted executable was run.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'innounp-install-behavior-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Execute manifest pre_install for x64 and ARM64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pc-assist.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          $innounp = Get-ChildItem -LiteralPath (Join-Path $root 'innounp-tool') -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'The checksum-verified innounp executable was not found.' }
+          $env:PATH = "$(Split-Path -Parent $innounp.FullName);$env:PATH"
+          $fname = [IO.Path]::GetFileName($env:INSTALLER_PATH)
+          $version = [string]$manifest.version
+          $app = 'pc-assist'
+          $results = @()
+          foreach ($targetArchitecture in @('64bit','arm64')) {
+            $architecture = $targetArchitecture
+            $dir = Join-Path $root "manifest-preinstall-$architecture"
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            Copy-Item -LiteralPath $env:INSTALLER_PATH -Destination (Join-Path $dir $fname) -Force
+            $original_dir = $dir
+            $persist_dir = Join-Path $root "persist-$architecture"
+            $hook = [scriptblock]::Create(($manifest.pre_install -join "`r`n"))
+            & $hook
+            foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $dir $required) -PathType Leaf)) { throw "$architecture manifest extraction is missing $required." }
+            }
+            if (Test-Path -LiteralPath (Join-Path $dir $fname)) { throw "$architecture manifest script left the outer setup in the app directory." }
+            if (Test-Path -LiteralPath (Join-Path $dir 'dotnet-bundle')) { throw "$architecture manifest script left temporary .NET bundle files in the app directory." }
+            $results += "${architecture}: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app files extracted."
+          }
+          $results | Set-Content -LiteralPath (Join-Path $root 'manifest-preinstall-test-report.txt') -Encoding utf8
+          $results | ForEach-Object { Write-Host $_ }
+          $results | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Set up .NET Desktop Runtime for PC Assist test
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test PC Assist portable extraction and x64 startup without installation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleDir = Join-Path $root 'portable-wrapper-extraction'
+          $appDir = Join-Path $root 'portable-app'
+          $innounpZip = Join-Path $root 'innounp-2.zip'
+          $innounpDir = Join-Path $root 'innounp-portable-test'
+          New-Item -ItemType Directory -Path $bundleDir,$appDir,$innounpDir -Force | Out-Null
+
+          # Materialize the .NET single-file wrapper in the version directory only.
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $bundleDir
+          $wrapper = Start-Process -FilePath $env:INSTALLER_PATH -ArgumentList @('/?') -WindowStyle Hidden -PassThru
+          $nested = $null
+          $deadline = [DateTime]::UtcNow.AddSeconds(15)
+          do {
+            $nested = Get-ChildItem -LiteralPath $bundleDir -Filter 'PCAssistInstaller.exe' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '[\\/]Resources[\\/]PCAssistInstaller\.exe$' } | Select-Object -First 1
+            if ($nested) { break }
+            Start-Sleep -Milliseconds 300
+          } while ([DateTime]::UtcNow -lt $deadline)
+
+          if (-not $nested) {
+            if (-not $wrapper.HasExited) { Stop-Process -Id $wrapper.Id -Force -ErrorAction SilentlyContinue }
+            throw 'The outer Microsoft .NET wrapper did not materialize its nested Inno package within 15 seconds.'
+          }
+          if (-not $wrapper.HasExited) { Stop-Process -Id $wrapper.Id -Force -ErrorAction SilentlyContinue }
+          $nestedHash = (Get-FileHash -LiteralPath $nested.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedNestedHash = '6d1ac149dc27b0649f4de80e6b01cf536e80aa7b0d2a63425cb23c11fc175c9b'
+          if ($nestedHash -ne $expectedNestedHash) { throw "Nested Microsoft package hash mismatch: $nestedHash" }
+
+          # Use Scoop's supported Inno extraction helper and mirror its -c{app} behavior.
+          $toolUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/refs/heads/master/innounp-2/bin/innounp-2.zip'
+          $toolHashExpected = 'd987918fa192bd05c775492be3f49b73cba526d74102c6bf7d81839c6ca445fa'
+          Invoke-WebRequest -Uri $toolUrl -OutFile $innounpZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($toolHash -ne $toolHashExpected) { throw "innounp SHA-256 mismatch: $toolHash" }
+          Expand-Archive -LiteralPath $innounpZip -DestinationPath $innounpDir -Force
+          $innounp = Get-ChildItem -LiteralPath $innounpDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'Verified innounp.exe was not found.' }
+
+          $extractOutput = @(& $innounp.FullName -x "-d$appDir" $nested.FullName -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
+          $extractExit = $LASTEXITCODE
+          $extractOutput | Set-Content -LiteralPath (Join-Path $root 'portable-innounp-extraction.txt') -Encoding utf8
+          if ($extractExit -ne 0) { throw "Portable app payload extraction failed: $extractExit." }
+
+          # Inno's script explicitly selects the ,2 files on x64 and renames them to the normal names.
+          $arm64Files = @(Get-ChildItem -LiteralPath $appDir -File -Recurse | Where-Object { $_.Name -match ',1\.' })
+          foreach ($file in $arm64Files) { Remove-Item -LiteralPath $file.FullName -Force }
+          $x64Files = @(Get-ChildItem -LiteralPath $appDir -File -Recurse | Where-Object { $_.Name -match ',2\.' })
+          foreach ($file in $x64Files) {
+            $newName = $file.Name -replace ',2(?=\.)',''
+            Rename-Item -LiteralPath $file.FullName -NewName $newName -Force
+          }
+
+          foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $appDir $required) -PathType Leaf)) {
+              throw "x64 portable payload is missing required file: $required"
+            }
+          }
+          # Bundle the official .NET Desktop Runtime beside the app, then force apphost to use it.
+          $runtimeVersion = '10.0.16'
+          $runtimeZip = Join-Path $root "windowsdesktop-runtime-$runtimeVersion-win-x64.zip"
+          $runtimeUrl = "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$runtimeVersion/windowsdesktop-runtime-$runtimeVersion-win-x64.zip"
+          $expectedRuntimeHash = '081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76'
+          Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimeZip -MaximumRedirection 10 -TimeoutSec 600
+          $runtimeHash = (Get-FileHash -LiteralPath $runtimeZip -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($runtimeHash -ne $expectedRuntimeHash) {
+            throw "Microsoft Desktop Runtime ZIP SHA-512 mismatch. Expected $expectedRuntimeHash, received $runtimeHash."
+          }
+          Expand-Archive -LiteralPath $runtimeZip -DestinationPath $appDir -Force
+
+          # The Desktop Runtime ZIP contains the WPF framework only; add the base .NET Runtime ZIP for hostfxr and Microsoft.NETCore.App.
+          $coreRuntimeZip = Join-Path $root "dotnet-runtime-$runtimeVersion-win-x64.zip"
+          $coreRuntimeUrl = "https://builds.dotnet.microsoft.com/dotnet/Runtime/$runtimeVersion/dotnet-runtime-$runtimeVersion-win-x64.zip"
+          $expectedCoreRuntimeHash = '49d59abed15d08c1369a9b8b4441dc472ef95a915d38c0c1090d0b2d6b5fa9e430cf4e6a410629afeab54dac4b3b0d102ebcdc07ae3930f5954dcf8fe0c30858'
+          Invoke-WebRequest -Uri $coreRuntimeUrl -OutFile $coreRuntimeZip -MaximumRedirection 10 -TimeoutSec 600
+          $coreRuntimeHash = (Get-FileHash -LiteralPath $coreRuntimeZip -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($coreRuntimeHash -ne $expectedCoreRuntimeHash) {
+            throw "Microsoft .NET Runtime ZIP SHA-512 mismatch. Expected $expectedCoreRuntimeHash, received $coreRuntimeHash."
+          }
+          Expand-Archive -LiteralPath $coreRuntimeZip -DestinationPath $appDir -Force
+          # Desktop Runtime ZIP carries hostfxr/shared frameworks, but not necessarily the dotnet CLI.
+          $hostfxr = Get-ChildItem -LiteralPath $appDir -Filter 'hostfxr.dll' -File -Recurse | Where-Object {
+            $_.FullName -match '[\\/]host[\\/]fxr[\\/][^\\/]+[\\/]hostfxr\.dll$'
+          } | Select-Object -First 1
+          if (-not $hostfxr) { throw 'The bundled Desktop Runtime ZIP did not contain host/fxr/<version>/hostfxr.dll.' }
+          $runtimeRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $hostfxr.FullName)))
+          $desktopRuntimeDir = Join-Path $runtimeRoot "shared\Microsoft.WindowsDesktop.App\$runtimeVersion"
+          $coreRuntimeDir = Join-Path $runtimeRoot "shared\Microsoft.NETCore.App\$runtimeVersion"
+          if (-not (Test-Path -LiteralPath (Join-Path $desktopRuntimeDir 'PresentationFramework.dll'))) {
+            throw "The bundled Desktop Runtime is missing PresentationFramework.dll: $desktopRuntimeDir"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $coreRuntimeDir 'System.Private.CoreLib.dll'))) {
+            throw "The bundled .NET Core runtime is missing System.Private.CoreLib.dll: $coreRuntimeDir"
+          }
+
+          $env:DOTNET_ROOT = $runtimeRoot
+          $env:DOTNET_ROOT_X64 = $runtimeRoot
+          $env:DOTNET_MULTILEVEL_LOOKUP = '0'
+          $env:PATH = "$runtimeRoot;$env:PATH"
+          $localRuntimeFiles = @(
+            "hostfxr: $($hostfxr.FullName)"
+            "desktop runtime: $desktopRuntimeDir"
+            "core runtime: $coreRuntimeDir"
+          )
+          $localRuntimeFiles | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
+
+          $isolatedLocalAppData = Join-Path $root 'isolated-localappdata'
+          New-Item -ItemType Directory -Path $isolatedLocalAppData -Force | Out-Null
+          $env:LOCALAPPDATA = $isolatedLocalAppData
+          $stdout = Join-Path $root 'portable-app-stdout.txt'
+          $stderr = Join-Path $root 'portable-app-stderr.txt'
+          $ui = Join-Path $appDir 'PCAssist.UI.exe'
+          $appProcess = Start-Process -FilePath $ui -ArgumentList @('--page','network-health') -WorkingDirectory $appDir -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Start-Sleep -Seconds 12
+          $appProcess.Refresh()
+          $running = -not $appProcess.HasExited
+          $appExit = if ($appProcess.HasExited) { $appProcess.ExitCode } else { $null }
+          if ($running) {
+            Stop-Process -Id $appProcess.Id -Force -ErrorAction SilentlyContinue
+          } else {
+            $stdoutText = if (Test-Path $stdout) { Get-Content -LiteralPath $stdout -Raw } else { '' }
+            $stderrText = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Raw } else { '' }
+            throw "Unpacked PCAssist.UI.exe exited during startup with code $appExit. stdout=$stdoutText stderr=$stderrText"
+          }
+
+          $report = @(
+            "Official version: $env:PC_ASSIST_VERSION"
+            "Outer wrapper SHA-256: $env:INSTALLER_SHA256"
+            "Nested Inno SHA-256: $nestedHash"
+            "innounp archive SHA-256: $toolHash"
+            "Inno extraction exit code: $extractExit"
+            "Extracted files: $(@(Get-ChildItem -LiteralPath $appDir -File -Recurse).Count)"
+            "Removed ARM64 variants: $($arm64Files.Count)"
+            "Renamed x64 variants: $($x64Files.Count)"
+            "Bundled .NET Desktop Runtime: $runtimeVersion"
+            "Bundled .NET Desktop Runtime ZIP SHA-512: $runtimeHash"
+            "Bundled .NET Runtime ZIP SHA-512: $coreRuntimeHash"
+            "Local DOTNET_ROOT: $runtimeRoot"
+            "Local .NET runtime files: $($localRuntimeFiles -join '; ')"
+            "Microsoft.WindowsDesktop.App 10 installed: $($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')"
+            "PCAssist.UI.exe remained alive for 12 seconds: $running"
+            "Isolated LOCALAPPDATA: $isolatedLocalAppData"
+            ''
+            'The outer setup was used only to materialize its bundled .NET files, the inner Inno installer was unpacked without running it, and the resulting application was launched from the staged directory only.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'portable-startup-test-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload inspection evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pc-assist-package-inspection
+          path: ${{ runner.temp }}/pc-assist-package-inspection/*
+          if-no-files-found: warn
+          retention-days: 14
+) {
+              throw "Manifest first URL is not a versioned Microsoft PC Assist installer: $url"
             }
             if ($url -notmatch [regex]::Escape("PCAssistInstaller_en_v$version.exe")) {
-              throw "Manifest version $version does not match the URL filename."
+              throw "Manifest version $version does not match the outer URL filename."
             }
-            if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') {
-              throw 'The manifest must provide a valid SHA-256 digest.'
+            if ($expectedHash -notmatch '^[0-9a-fA-F]{64}
+          } else {
+            $pageUrl = 'https://pcassist.microsoft.com/pcassist/download'
+            $page = Invoke-WebRequest -Uri $pageUrl -MaximumRedirection 10 -TimeoutSec 120
+            $candidateUrls = @()
+            foreach ($link in @($page.Links)) {
+              $href = [string]$link.href
+              if ($href -match '(?i)^https://download\.microsoft\.com/download/[0-9a-f-]+/PCAssistInstaller_en_v[0-9.]+\.exe$') {
+                $candidateUrls += $href
+              }
             }
-            Write-Host "Testing manifest version $version."
-            $checkverPage = Invoke-WebRequest -Uri $manifest.checkver.url -MaximumRedirection 10 -TimeoutSec 120
-            $checkverMatch = [regex]::Match([string]$checkverPage.Content, [string]$manifest.checkver.regex)
-            if (-not $checkverMatch.Success) { throw 'The manifest checkver regex did not match the official download page.' }
+            if ($candidateUrls.Count -eq 0) {
+              $matches = [regex]::Matches([string]$page.Content, '(?i)https://download\.microsoft\.com/download/[0-9a-f-]+/PCAssistInstaller_en_v[0-9.]+\.exe')
+              $candidateUrls = @($matches | ForEach-Object { $_.Value } | Select-Object -Unique)
+            }
+            if ($candidateUrls.Count -eq 0) {
+              throw 'The official Microsoft PC Assist download page did not expose a versioned installer URL.'
+            }
+            $url = [string]$candidateUrls[0]
+            $filename = [System.IO.Path]::GetFileName(([uri]$url).AbsolutePath)
+            $versionMatch = [regex]::Match($filename, 'PCAssistInstaller_en_v(?<version>[0-9.]+)\.exe')
+            if (-not $versionMatch.Success) { throw "Could not parse version from the official filename: $filename" }
+            $version = $versionMatch.Groups['version'].Value
+            Write-Host "Resolved current official page version: $version"
+            Write-Host "Official URL: $url"
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $filename = [System.IO.Path]::GetFileName(([uri]$url).AbsolutePath)
+          $installer = Join-Path $root $filename
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 900
+
+          $item = Get-Item -LiteralPath $installer
+          if ($item.Length -lt 1000000) { throw "Downloaded installer is unexpectedly small: $($item.Length) bytes." }
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expectedHash -and $actualHash -ne $expectedHash.ToLowerInvariant()) {
+            throw "SHA-256 mismatch. Expected $expectedHash, received $actualHash."
+          }
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Authenticode validation failed: status=$($signature.Status); signer=$($signature.SignerCertificate.Subject)"
+          }
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer)
+          $report = @(
+            "Official product: Microsoft PC Assist"
+            "Release version from filename: $version"
+            "Filename: $filename"
+            "URL: $url"
+            "Size: $($item.Length) bytes"
+            "SHA-256: $actualHash"
+            "Authenticode: $($signature.Status)"
+            "Signer: $($signature.SignerCertificate.Subject)"
+            "PE ProductName: $($versionInfo.ProductName)"
+            "PE FileDescription: $($versionInfo.FileDescription)"
+            "PE FileVersion: $($versionInfo.FileVersion)"
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'download-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Host $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          "INSTALLER_PATH=$installer" >> $env:GITHUB_ENV
+          "INSTALLER_SHA256=$actualHash" >> $env:GITHUB_ENV
+          "PC_ASSIST_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Extract official 7-Zip utility from its signed MSI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $msi = Join-Path $root '7zip.msi'
+          $toolDir = Join-Path $root '7zip-tool'
+          New-Item -ItemType Directory -Path $root,$toolDir -Force | Out-Null
+
+          $url = 'https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi'
+          $expectedHash = '6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f'
+          Invoke-WebRequest -Uri $url -OutFile $msi -MaximumRedirection 10 -TimeoutSec 300
+          $actualHash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "7-Zip MSI SHA-256 mismatch: $actualHash" }
+
+          $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/a', $msi, '/qn', "TARGETDIR=$toolDir") -Wait -PassThru
+          if ($process.ExitCode -notin @(0,3010)) { throw "7-Zip administrative extraction failed with exit code $($process.ExitCode)." }
+
+          $sevenZip = Get-ChildItem -LiteralPath $toolDir -Filter '7z.exe' -File -Recurse | Select-Object -First 1
+          if (-not $sevenZip) { throw 'Administrative extraction did not produce 7z.exe.' }
+          "SEVENZIP_PATH=$($sevenZip.FullName)" >> $env:GITHUB_ENV
+          Write-Host "7-Zip SHA-256: $actualHash"
+          Write-Host "7-Zip file version: $((Get-Item $sevenZip.FullName).VersionInfo.FileVersion)"
+
+      - name: Inspect the official PC Assist executable with 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $extractDir = Join-Path $root '7zip-extracted'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          $actualHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) { throw 'Installer hash changed before inspection.' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $env:INSTALLER_PATH
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Microsoft Authenticode validation failed: $($signature.Status)"
+          }
+
+          $list = @(& $env:SEVENZIP_PATH l -slt $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $list | Set-Content -LiteralPath (Join-Path $root '7zip-list.txt') -Encoding utf8
+
+          $test = @()
+          $testExit = -1
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0) {
+            $test = @(& $env:SEVENZIP_PATH t $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            $test | Set-Content -LiteralPath (Join-Path $root '7zip-test.txt') -Encoding utf8
+            if ($testExit -eq 0) {
+              $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+              $extractExit = $LASTEXITCODE
+              $extract | Set-Content -LiteralPath (Join-Path $root '7zip-extraction.txt') -Encoding utf8
+              if ($extractExit -eq 0) {
+                $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+              }
+            }
+          }
+
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) {
+              [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+            } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "PC Assist version: $env:PC_ASSIST_VERSION"
+            "Installer SHA-256: $actualHash"
+            "Authenticode: $($signature.Status)"
+            "Signer: $($signature.SignerCertificate.Subject)"
+            "7-Zip list exit code: $listExit"
+            "7-Zip archive test exit code: $testExit"
+            "7-Zip extraction exit code: $extractExit"
+            "Files extracted: $($files.Count)"
+            ''
+            '7-Zip listing:'
+            $list
+            ''
+            'Extracted file inventory:'
+            $inventory
+            ''
+            'The installer was not executed. Extraction was attempted only if 7-Zip recognized and passed the embedded archive test.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root '7zip-inspection-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Carve and inspect the large embedded PE stream without executing it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $rawPayload = Join-Path $root 'embedded-stream.bin'
+          $extractDir = Join-Path $root 'embedded-stream-extracted'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          $listText = Get-Content -LiteralPath (Join-Path $root '7zip-list.txt') -Raw
+          $streamMatch = [regex]::Match($listText, '(?s)Path = \[0\]\s+Size = (?<size>\d+).*?Offset = (?<offset>\d+)')
+          if (-not $streamMatch.Success) { throw 'Could not parse the first PE stream offset and size from the 7-Zip report.' }
+          $offset = [Int64]$streamMatch.Groups['offset'].Value
+          $length = [Int64]$streamMatch.Groups['size'].Value
+          $source = [IO.File]::OpenRead($env:INSTALLER_PATH)
+          try {
+            if ($offset -lt 0 -or $length -lt 1MB -or ($offset + $length) -gt $source.Length) {
+              throw "Embedded stream range is outside the installer: offset=$offset length=$length file=$($source.Length)"
+            }
+            $null = $source.Seek($offset,[IO.SeekOrigin]::Begin)
+            $destination = [IO.File]::Create($rawPayload)
+            try {
+              $buffer = New-Object byte[] (1024 * 1024)
+              $remaining = $length
+              while ($remaining -gt 0) {
+                $toRead = [int][Math]::Min($buffer.Length,$remaining)
+                $read = $source.Read($buffer,0,$toRead)
+                if ($read -le 0) { throw 'Unexpected end of installer while carving the embedded stream.' }
+                $destination.Write($buffer,0,$read)
+                $remaining -= $read
+              }
+            } finally { $destination.Dispose() }
+          } finally { $source.Dispose() }
+
+          $item = Get-Item -LiteralPath $rawPayload
+          $hash = (Get-FileHash -LiteralPath $rawPayload -Algorithm SHA256).Hash.ToLowerInvariant()
+          $signature = [IO.File]::OpenRead($rawPayload)
+          try {
+            $header = New-Object byte[] 32
+            $null = $signature.Read($header,0,$header.Length)
+          } finally { $signature.Dispose() }
+          $hex = [BitConverter]::ToString($header)
+          $asciiHead = [Text.Encoding]::ASCII.GetString($header)
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($rawPayload)
+          $authenticode = Get-AuthenticodeSignature -LiteralPath $rawPayload
+
+          $list = @(& $env:SEVENZIP_PATH l -slt $rawPayload 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $list | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-7zip-list.txt') -Encoding utf8
+          $testExit = -1
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0) {
+            $test = @(& $env:SEVENZIP_PATH t $rawPayload 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            $test | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-7zip-test.txt') -Encoding utf8
+            if ($testExit -eq 0) {
+              $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $rawPayload 2>&1 | ForEach-Object { "$_" })
+              $extractExit = $LASTEXITCODE
+              $extract | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-extraction.txt') -Encoding utf8
+              if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
+            }
+          }
+
+          $bytes = [IO.File]::ReadAllBytes($rawPayload)
+          $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [Text.Encoding]::Unicode.GetString($bytes)
+          $markers = @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.runtimeconfig.json','Microsoft.WindowsDesktop.App','PCAssist','ChromeEnableWatcher','DotNet')
+          $markerResults = foreach ($marker in $markers) {
+            "$marker | ASCII=$($ascii.Contains($marker)) | UTF16=$($unicode.Contains($marker))"
+          }
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "Embedded PE stream offset: $offset"
+            "Embedded PE stream size: $($item.Length) bytes"
+            "Embedded PE stream SHA-256: $hash"
+            "First 32 bytes: $hex"
+            "First 32 bytes ASCII: $asciiHead"
+            "File version: $($versionInfo.FileVersion)"
+            "Product: $($versionInfo.ProductName)"
+            "Description: $($versionInfo.FileDescription)"
+            "Authenticode: $($authenticode.Status)"
+            "7-Zip list exit code: $listExit"
+            "7-Zip test exit code: $testExit"
+            "7-Zip extraction exit code: $extractExit"
+            "Nested files extracted: $($files.Count)"
+            ''
+            'Application marker scan:'
+            $markerResults
+            ''
+            'Nested extracted files:'
+            $inventory
+            ''
+            'No executable content was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Materialize the signed .NET single-file bundle without installing PC Assist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleDir = Join-Path $root 'dotnet-host-extraction'
+          New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
+
+          $hash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) { throw 'Installer hash changed before host extraction.' }
+
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $bundleDir
+          $process = Start-Process -FilePath $env:INSTALLER_PATH -ArgumentList @('/?') -PassThru
+          $exited = $process.WaitForExit(12000)
+          if (-not $exited) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+          Start-Sleep -Seconds 2
+
+          $files = @(Get-ChildItem -LiteralPath $bundleDir -File -Recurse -Force -ErrorAction SilentlyContinue)
+          $important = @($files | Where-Object {
+            $_.Name -in @('PCAssistInstaller.dll','PCAssistInstaller.runtimeconfig.json','PCAssistInstaller.deps.json','UniversalInstaller.installer-distributions.json','appsettings.json','PCAssist.UI.exe','PCAssist.UI.runtimeconfig.json')
+          })
+          $jsonReport = [System.Collections.Generic.List[string]]::new()
+          foreach ($file in $important | Where-Object { $_.Extension -ieq '.json' }) {
+            $jsonReport.Add("### $($file.Name)")
+            try {
+              $jsonReport.Add((Get-Content -LiteralPath $file.FullName -Raw))
+            } catch {
+              $jsonReport.Add("Could not read JSON file: $($_.Exception.Message)")
+            }
+          }
+          $exeReport = foreach ($file in $files | Where-Object { $_.Extension -in @('.exe','.dll') } | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($bundleDir,$file.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+          $report = @(
+            "Installer SHA-256: $hash"
+            "Installer process exited on its own: $exited"
+            "Extracted .NET host files: $($files.Count)"
+            "Key assembly/config files found: $($important.Count)"
+            ''
+            'Executable and assembly inventory:'
+            $exeReport
+            ''
+            'Embedded configuration/catalog files:'
+            $jsonReport
+            ''
+            'The installer was started only with the help switch in an ephemeral GitHub runner; no install button or package deployment action was invoked.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'dotnet-host-extraction-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Inspect installer assembly resources and nested PC Assist package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $resourceDir = Join-Path $root 'assembly-resources'
+          $innerDir = Join-Path $root 'nested-pc-assist-installer'
+          New-Item -ItemType Directory -Path $resourceDir,$innerDir -Force | Out-Null
+
+          $dll = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.dll' -File -Recurse | Select-Object -First 1
+          if (-not $dll) { throw 'The .NET host extraction did not contain PCAssistInstaller.dll.' }
+          $assembly = [Reflection.Assembly]::LoadFrom($dll.FullName)
+          $resourceNames = @($assembly.GetManifestResourceNames())
+          $resourceNames | Set-Content -LiteralPath (Join-Path $root 'assembly-resource-names.txt') -Encoding utf8
+          $resourceReport = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($resourceName in $resourceNames) {
+            $stream = $assembly.GetManifestResourceStream($resourceName)
+            if ($null -eq $stream) { continue }
+            try {
+              $safeName = [Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($resourceName))
+              $resourcePath = Join-Path $resourceDir "$safeName.bin"
+              $output = [IO.File]::Create($resourcePath)
+              try { $stream.CopyTo($output) } finally { $output.Dispose() }
+              $resourceReport.Add("$resourceName | $((Get-Item $resourcePath).Length) bytes | $safeName.bin")
+            } finally { $stream.Dispose() }
+          }
+
+          $resourceStrings = [System.Collections.Generic.List[string]]::new()
+          foreach ($resource in Get-ChildItem -LiteralPath $resourceDir -Filter '*.bin' -File) {
+            try {
+              $reader = [System.Resources.ResourceReader]::new($resource.FullName)
+              try {
+                $enumerator = $reader.GetEnumerator()
+                while ($enumerator.MoveNext()) {
+                  $key = [string]$enumerator.Key
+                  $value = $enumerator.Value
+                  if ($value -is [string] -and $value -match 'UniversalInstaller|downloadCenter|storage-downloads|PackageUrl|PackageName|\.msix|\.exe|https?://') {
+                    $resourceStrings.Add("$($resource.Name) :: $key = $value")
+                  }
+                }
+              } finally { $reader.Dispose() }
+            } catch {
+              # Non-.resources resource streams are intentionally left as binary dumps.
+            }
+          }
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          $innerReport = [System.Collections.Generic.List[string]]::new()
+          if ($inner) {
+            $innerInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($inner.FullName)
+            $innerSignature = Get-AuthenticodeSignature -LiteralPath $inner.FullName
+            $innerReport.Add("Inner installer: $($inner.FullName)")
+            $innerReport.Add("Size: $($inner.Length)")
+            $innerReport.Add("SHA-256: $((Get-FileHash -LiteralPath $inner.FullName -Algorithm SHA256).Hash.ToLowerInvariant())")
+            $innerReport.Add("Product: $($innerInfo.ProductName)")
+            $innerReport.Add("File description: $($innerInfo.FileDescription)")
+            $innerReport.Add("File version: $($innerInfo.FileVersion)")
+            $innerReport.Add("Authenticode: $($innerSignature.Status)")
+            $innerReport.Add("Signer: $($innerSignature.SignerCertificate.Subject)")
+
+            $innerList = @(& $env:SEVENZIP_PATH l -slt $inner.FullName 2>&1 | ForEach-Object { "$_" })
+            $innerListExit = $LASTEXITCODE
+            $innerList | Set-Content -LiteralPath (Join-Path $root 'nested-installer-7zip-list.txt') -Encoding utf8
+            $innerReport.Add("7-Zip list exit code: $innerListExit")
+            if ($innerListExit -eq 0) {
+              $innerTest = @(& $env:SEVENZIP_PATH t $inner.FullName 2>&1 | ForEach-Object { "$_" })
+              $innerTestExit = $LASTEXITCODE
+              $innerTest | Set-Content -LiteralPath (Join-Path $root 'nested-installer-7zip-test.txt') -Encoding utf8
+              $innerReport.Add("7-Zip test exit code: $innerTestExit")
+              if ($innerTestExit -eq 0) {
+                $innerExtract = @(& $env:SEVENZIP_PATH x -y "-o$innerDir" $inner.FullName 2>&1 | ForEach-Object { "$_" })
+                $innerExtractExit = $LASTEXITCODE
+                $innerExtract | Set-Content -LiteralPath (Join-Path $root 'nested-installer-extraction.txt') -Encoding utf8
+                $innerReport.Add("7-Zip extraction exit code: $innerExtractExit")
+                if ($innerExtractExit -eq 0) {
+                  foreach ($file in Get-ChildItem -LiteralPath $innerDir -File -Recurse) {
+                    $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+                    $innerReport.Add("$([IO.Path]::GetRelativePath($innerDir,$file.FullName)) | $($file.Length) bytes | $($info.ProductName) | $($info.FileVersion)")
+                  }
+                }
+              }
+            }
+          } else { $innerReport.Add('Resources/PCAssistInstaller.exe was not found in the extracted bundle.') }
+
+          $report = @(
+            "Installer assembly: $($dll.FullName)"
+            ''
+            'Manifest resource names and sizes:'
+            $resourceReport
+            ''
+            'Embedded string resources:'
+            $resourceStrings
+            ''
+            'Nested app installer inspection:'
+            $innerReport
+            ''
+            'No embedded resource executable was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'assembly-resource-inspection-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Extract the nested PC Assist Inno Setup package with Scoop-compatible innounp
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $innounpZip = Join-Path $root 'innounp-2.zip'
+          $toolDir = Join-Path $root 'innounp-tool'
+          $extractDir = Join-Path $root 'innounp-app-extracted'
+          New-Item -ItemType Directory -Path $toolDir,$extractDir -Force | Out-Null
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          if (-not $inner) { throw 'Could not find nested Resources/PCAssistInstaller.exe.' }
+          $innerHash = (Get-FileHash -LiteralPath $inner.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedInnerHash = '6d1ac149dc27b0649f4de80e6b01cf536e80aa7b0d2a63425cb23c11fc175c9b'
+          if ($innerHash -ne $expectedInnerHash) { throw "Nested Microsoft setup hash mismatch: $innerHash" }
+          $innerSignature = Get-AuthenticodeSignature -LiteralPath $inner.FullName
+          if ($innerSignature.Status -ne 'Valid' -or -not $innerSignature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Nested PC Assist setup Authenticode validation failed: $($innerSignature.Status)"
+          }
+
+          $innounpUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/refs/heads/master/innounp-2/bin/innounp-2.zip'
+          $expectedToolHash = 'd987918fa192bd05c775492be3f49b73cba526d74102c6bf7d81839c6ca445fa'
+          Invoke-WebRequest -Uri $innounpUrl -OutFile $innounpZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($toolHash -ne $expectedToolHash) { throw "innounp archive SHA-256 mismatch: $toolHash" }
+          Expand-Archive -LiteralPath $innounpZip -DestinationPath $toolDir -Force
+          $innounp = Get-ChildItem -LiteralPath $toolDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe not found in the checksum-verified Scoop tool archive.' }
+
+          $version = @(& $innounp.FullName -i 2>&1 | ForEach-Object { "$_" })
+          if ($LASTEXITCODE -ne 0 -or -not ($version -match '7\.2\.0')) {
+            throw 'The innounp build does not report support for Inno Setup 7.2.0-preview-1.'
+          }
+
+          $listing = @(& $innounp.FullName -v $inner.FullName 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-list.txt') -Encoding utf8
+
+          $test = @(& $innounp.FullName -t $inner.FullName 2>&1 | ForEach-Object { "$_" })
+          $testExit = $LASTEXITCODE
+          $test | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-test.txt') -Encoding utf8
+
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0 -and $testExit -eq 0) {
+            $output = @(& $innounp.FullName -x "-d$extractDir" $inner.FullName -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
+            $extractExit = $LASTEXITCODE
+            $output | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-extraction.txt') -Encoding utf8
+            if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
+          }
+
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "Nested setup: $($inner.FullName)"
+            "Nested setup SHA-256: $innerHash"
+            "Nested setup Authenticode: $($innerSignature.Status)"
+            "Nested setup signer: $($innerSignature.SignerCertificate.Subject)"
+            "innounp SHA-256: $toolHash"
+            "innounp list exit code: $listExit"
+            "innounp integrity-test exit code: $testExit"
+            "innounp extraction exit code: $extractExit"
+            "Files extracted: $($files.Count)"
+            ''
+            'Inno Setup file listing:'
+            $listing
+            ''
+            'Extracted {app} file inventory:'
+            $inventory
+            ''
+            'No extracted executable was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Recover the nested Inno Setup install script and inspect installation behavior
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $fullDir = Join-Path $root 'innounp-full-package'
+          $toolDir = Join-Path $root 'innounp-tool'
+          New-Item -ItemType Directory -Path $fullDir -Force | Out-Null
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          $innounp = Get-ChildItem -LiteralPath $toolDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $inner -or -not $innounp) { throw 'Missing nested installer or checksum-verified innounp binary.' }
+
+          Push-Location $root
+          try {
+            $output = @(& $innounp.FullName -x -m "-d$fullDir" $inner.FullName -y 2>&1 | ForEach-Object { "$_" })
+            $exitCode = $LASTEXITCODE
+            $output | Set-Content -LiteralPath (Join-Path $root 'innounp-full-extraction.txt') -Encoding utf8
+          } finally { Pop-Location }
+          if ($exitCode -ne 0) { throw "Full innounp extraction failed: $exitCode." }
+
+          $files = @(Get-ChildItem -LiteralPath $fullDir -File -Recurse -Force)
+          $script = Get-ChildItem -LiteralPath $root -Filter 'install_script.iss' -File -Recurse | Select-Object -First 1
+          if ($script) { Copy-Item -LiteralPath $script.FullName -Destination (Join-Path $root 'install_script.iss') -Force }
+
+          $behaviorReport = [System.Collections.Generic.List[string]]::new()
+          if ($script) {
+            $iss = Get-Content -LiteralPath $script.FullName -Raw
+            foreach ($section in @('Setup','Files','Dirs','Icons','Registry','Run','UninstallRun','Tasks','Components','InstallDelete','UninstallDelete')) {
+              $match = [regex]::Match($iss,"(?ms)^\[$section\]\s*(.*?)(?=^\[|\z)")
+              if ($match.Success) {
+                $behaviorReport.Add("### [$section]")
+                $behaviorReport.Add($match.Groups[1].Value.Trim())
+                $behaviorReport.Add('')
+              }
+            }
+          } else {
+            $behaviorReport.Add('innounp did not produce install_script.iss in the current directory.')
+          }
+
+          $mainFiles = @($files | Where-Object { $_.Name -match '^PCAssist\.(UI|Core).*\.(exe|dll|deps.*|runtimeconfig.*)$' })
+          $hashReport = foreach ($file in $mainFiles | Sort-Object Name) {
+            "$($file.Name) | $($file.Length) bytes | $((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+          }
+
+          $registryMatches = @($behaviorReport | Where-Object { $_ -match '(?i)HKCU|HKLM|Software\\Microsoft|App Paths|Uninstall|RunOnce|Shell\s*:' })
+          $externalPathMatches = @($behaviorReport | Where-Object { $_ -match '(?i)AppData|LocalAppData|ProgramData|Program Files|Start Menu|CommonAppData|{user|{localappdata|{autopf|{userappdata' })
+          $report = @(
+            "Files from full Inno extraction: $($files.Count)"
+            "Install script recovered: $([bool]$script)"
+            "Install script bytes: $(if ($script) { $script.Length } else { 0 })"
+            ''
+            'Primary application file hashes:'
+            $hashReport
+            ''
+            'Registry and external path references from install sections:'
+            ($registryMatches + $externalPathMatches)
+            ''
+            'Relevant Inno Setup sections:'
+            $behaviorReport
+            ''
+            'No setup action or extracted executable was run.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'innounp-install-behavior-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Execute manifest pre_install for x64 and ARM64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pc-assist.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          $innounp = Get-ChildItem -LiteralPath (Join-Path $root 'innounp-tool') -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'The checksum-verified innounp executable was not found.' }
+          $env:PATH = "$(Split-Path -Parent $innounp.FullName);$env:PATH"
+          $fname = [IO.Path]::GetFileName($env:INSTALLER_PATH)
+          $version = [string]$manifest.version
+          $app = 'pc-assist'
+          $results = @()
+          foreach ($targetArchitecture in @('64bit','arm64')) {
+            $architecture = $targetArchitecture
+            $dir = Join-Path $root "manifest-preinstall-$architecture"
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            Copy-Item -LiteralPath $env:INSTALLER_PATH -Destination (Join-Path $dir $fname) -Force
+            $original_dir = $dir
+            $persist_dir = Join-Path $root "persist-$architecture"
+            $hook = [scriptblock]::Create(($manifest.pre_install -join "`r`n"))
+            & $hook
+            foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $dir $required) -PathType Leaf)) { throw "$architecture manifest extraction is missing $required." }
+            }
+            if (Test-Path -LiteralPath (Join-Path $dir $fname)) { throw "$architecture manifest script left the outer setup in the app directory." }
+            if (Test-Path -LiteralPath (Join-Path $dir 'dotnet-bundle')) { throw "$architecture manifest script left temporary .NET bundle files in the app directory." }
+            $results += "${architecture}: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app files extracted."
+          }
+          $results | Set-Content -LiteralPath (Join-Path $root 'manifest-preinstall-test-report.txt') -Encoding utf8
+          $results | ForEach-Object { Write-Host $_ }
+          $results | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Set up .NET Desktop Runtime for PC Assist test
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test PC Assist portable extraction and x64 startup without installation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleDir = Join-Path $root 'portable-wrapper-extraction'
+          $appDir = Join-Path $root 'portable-app'
+          $innounpZip = Join-Path $root 'innounp-2.zip'
+          $innounpDir = Join-Path $root 'innounp-portable-test'
+          New-Item -ItemType Directory -Path $bundleDir,$appDir,$innounpDir -Force | Out-Null
+
+          # Materialize the .NET single-file wrapper in the version directory only.
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $bundleDir
+          $wrapper = Start-Process -FilePath $env:INSTALLER_PATH -ArgumentList @('/?') -WindowStyle Hidden -PassThru
+          $nested = $null
+          $deadline = [DateTime]::UtcNow.AddSeconds(15)
+          do {
+            $nested = Get-ChildItem -LiteralPath $bundleDir -Filter 'PCAssistInstaller.exe' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '[\\/]Resources[\\/]PCAssistInstaller\.exe$' } | Select-Object -First 1
+            if ($nested) { break }
+            Start-Sleep -Milliseconds 300
+          } while ([DateTime]::UtcNow -lt $deadline)
+
+          if (-not $nested) {
+            if (-not $wrapper.HasExited) { Stop-Process -Id $wrapper.Id -Force -ErrorAction SilentlyContinue }
+            throw 'The outer Microsoft .NET wrapper did not materialize its nested Inno package within 15 seconds.'
+          }
+          if (-not $wrapper.HasExited) { Stop-Process -Id $wrapper.Id -Force -ErrorAction SilentlyContinue }
+          $nestedHash = (Get-FileHash -LiteralPath $nested.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedNestedHash = '6d1ac149dc27b0649f4de80e6b01cf536e80aa7b0d2a63425cb23c11fc175c9b'
+          if ($nestedHash -ne $expectedNestedHash) { throw "Nested Microsoft package hash mismatch: $nestedHash" }
+
+          # Use Scoop's supported Inno extraction helper and mirror its -c{app} behavior.
+          $toolUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/refs/heads/master/innounp-2/bin/innounp-2.zip'
+          $toolHashExpected = 'd987918fa192bd05c775492be3f49b73cba526d74102c6bf7d81839c6ca445fa'
+          Invoke-WebRequest -Uri $toolUrl -OutFile $innounpZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($toolHash -ne $toolHashExpected) { throw "innounp SHA-256 mismatch: $toolHash" }
+          Expand-Archive -LiteralPath $innounpZip -DestinationPath $innounpDir -Force
+          $innounp = Get-ChildItem -LiteralPath $innounpDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'Verified innounp.exe was not found.' }
+
+          $extractOutput = @(& $innounp.FullName -x "-d$appDir" $nested.FullName -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
+          $extractExit = $LASTEXITCODE
+          $extractOutput | Set-Content -LiteralPath (Join-Path $root 'portable-innounp-extraction.txt') -Encoding utf8
+          if ($extractExit -ne 0) { throw "Portable app payload extraction failed: $extractExit." }
+
+          # Inno's script explicitly selects the ,2 files on x64 and renames them to the normal names.
+          $arm64Files = @(Get-ChildItem -LiteralPath $appDir -File -Recurse | Where-Object { $_.Name -match ',1\.' })
+          foreach ($file in $arm64Files) { Remove-Item -LiteralPath $file.FullName -Force }
+          $x64Files = @(Get-ChildItem -LiteralPath $appDir -File -Recurse | Where-Object { $_.Name -match ',2\.' })
+          foreach ($file in $x64Files) {
+            $newName = $file.Name -replace ',2(?=\.)',''
+            Rename-Item -LiteralPath $file.FullName -NewName $newName -Force
+          }
+
+          foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $appDir $required) -PathType Leaf)) {
+              throw "x64 portable payload is missing required file: $required"
+            }
+          }
+          # Bundle the official .NET Desktop Runtime beside the app, then force apphost to use it.
+          $runtimeVersion = '10.0.16'
+          $runtimeZip = Join-Path $root "windowsdesktop-runtime-$runtimeVersion-win-x64.zip"
+          $runtimeUrl = "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$runtimeVersion/windowsdesktop-runtime-$runtimeVersion-win-x64.zip"
+          $expectedRuntimeHash = '081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76'
+          Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimeZip -MaximumRedirection 10 -TimeoutSec 600
+          $runtimeHash = (Get-FileHash -LiteralPath $runtimeZip -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($runtimeHash -ne $expectedRuntimeHash) {
+            throw "Microsoft Desktop Runtime ZIP SHA-512 mismatch. Expected $expectedRuntimeHash, received $runtimeHash."
+          }
+          Expand-Archive -LiteralPath $runtimeZip -DestinationPath $appDir -Force
+
+          # The Desktop Runtime ZIP contains the WPF framework only; add the base .NET Runtime ZIP for hostfxr and Microsoft.NETCore.App.
+          $coreRuntimeZip = Join-Path $root "dotnet-runtime-$runtimeVersion-win-x64.zip"
+          $coreRuntimeUrl = "https://builds.dotnet.microsoft.com/dotnet/Runtime/$runtimeVersion/dotnet-runtime-$runtimeVersion-win-x64.zip"
+          $expectedCoreRuntimeHash = '49d59abed15d08c1369a9b8b4441dc472ef95a915d38c0c1090d0b2d6b5fa9e430cf4e6a410629afeab54dac4b3b0d102ebcdc07ae3930f5954dcf8fe0c30858'
+          Invoke-WebRequest -Uri $coreRuntimeUrl -OutFile $coreRuntimeZip -MaximumRedirection 10 -TimeoutSec 600
+          $coreRuntimeHash = (Get-FileHash -LiteralPath $coreRuntimeZip -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($coreRuntimeHash -ne $expectedCoreRuntimeHash) {
+            throw "Microsoft .NET Runtime ZIP SHA-512 mismatch. Expected $expectedCoreRuntimeHash, received $coreRuntimeHash."
+          }
+          Expand-Archive -LiteralPath $coreRuntimeZip -DestinationPath $appDir -Force
+          # Desktop Runtime ZIP carries hostfxr/shared frameworks, but not necessarily the dotnet CLI.
+          $hostfxr = Get-ChildItem -LiteralPath $appDir -Filter 'hostfxr.dll' -File -Recurse | Where-Object {
+            $_.FullName -match '[\\/]host[\\/]fxr[\\/][^\\/]+[\\/]hostfxr\.dll$'
+          } | Select-Object -First 1
+          if (-not $hostfxr) { throw 'The bundled Desktop Runtime ZIP did not contain host/fxr/<version>/hostfxr.dll.' }
+          $runtimeRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $hostfxr.FullName)))
+          $desktopRuntimeDir = Join-Path $runtimeRoot "shared\Microsoft.WindowsDesktop.App\$runtimeVersion"
+          $coreRuntimeDir = Join-Path $runtimeRoot "shared\Microsoft.NETCore.App\$runtimeVersion"
+          if (-not (Test-Path -LiteralPath (Join-Path $desktopRuntimeDir 'PresentationFramework.dll'))) {
+            throw "The bundled Desktop Runtime is missing PresentationFramework.dll: $desktopRuntimeDir"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $coreRuntimeDir 'System.Private.CoreLib.dll'))) {
+            throw "The bundled .NET Core runtime is missing System.Private.CoreLib.dll: $coreRuntimeDir"
+          }
+
+          $env:DOTNET_ROOT = $runtimeRoot
+          $env:DOTNET_ROOT_X64 = $runtimeRoot
+          $env:DOTNET_MULTILEVEL_LOOKUP = '0'
+          $env:PATH = "$runtimeRoot;$env:PATH"
+          $localRuntimeFiles = @(
+            "hostfxr: $($hostfxr.FullName)"
+            "desktop runtime: $desktopRuntimeDir"
+            "core runtime: $coreRuntimeDir"
+          )
+          $localRuntimeFiles | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
+
+          $isolatedLocalAppData = Join-Path $root 'isolated-localappdata'
+          New-Item -ItemType Directory -Path $isolatedLocalAppData -Force | Out-Null
+          $env:LOCALAPPDATA = $isolatedLocalAppData
+          $stdout = Join-Path $root 'portable-app-stdout.txt'
+          $stderr = Join-Path $root 'portable-app-stderr.txt'
+          $ui = Join-Path $appDir 'PCAssist.UI.exe'
+          $appProcess = Start-Process -FilePath $ui -ArgumentList @('--page','network-health') -WorkingDirectory $appDir -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Start-Sleep -Seconds 12
+          $appProcess.Refresh()
+          $running = -not $appProcess.HasExited
+          $appExit = if ($appProcess.HasExited) { $appProcess.ExitCode } else { $null }
+          if ($running) {
+            Stop-Process -Id $appProcess.Id -Force -ErrorAction SilentlyContinue
+          } else {
+            $stdoutText = if (Test-Path $stdout) { Get-Content -LiteralPath $stdout -Raw } else { '' }
+            $stderrText = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Raw } else { '' }
+            throw "Unpacked PCAssist.UI.exe exited during startup with code $appExit. stdout=$stdoutText stderr=$stderrText"
+          }
+
+          $report = @(
+            "Official version: $env:PC_ASSIST_VERSION"
+            "Outer wrapper SHA-256: $env:INSTALLER_SHA256"
+            "Nested Inno SHA-256: $nestedHash"
+            "innounp archive SHA-256: $toolHash"
+            "Inno extraction exit code: $extractExit"
+            "Extracted files: $(@(Get-ChildItem -LiteralPath $appDir -File -Recurse).Count)"
+            "Removed ARM64 variants: $($arm64Files.Count)"
+            "Renamed x64 variants: $($x64Files.Count)"
+            "Bundled .NET Desktop Runtime: $runtimeVersion"
+            "Bundled .NET Desktop Runtime ZIP SHA-512: $runtimeHash"
+            "Bundled .NET Runtime ZIP SHA-512: $coreRuntimeHash"
+            "Local DOTNET_ROOT: $runtimeRoot"
+            "Local .NET runtime files: $($localRuntimeFiles -join '; ')"
+            "Microsoft.WindowsDesktop.App 10 installed: $($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')"
+            "PCAssist.UI.exe remained alive for 12 seconds: $running"
+            "Isolated LOCALAPPDATA: $isolatedLocalAppData"
+            ''
+            'The outer setup was used only to materialize its bundled .NET files, the inner Inno installer was unpacked without running it, and the resulting application was launched from the staged directory only.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'portable-startup-test-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload inspection evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pc-assist-package-inspection
+          path: ${{ runner.temp }}/pc-assist-package-inspection/*
+          if-no-files-found: warn
+          retention-days: 14
+) { throw 'Outer Microsoft installer SHA-256 must be valid.' }
+            $checkverScript = [scriptblock]::Create(($manifest.checkver.script -join [Environment]::NewLine))
+            $checkverOutput = @(& $checkverScript) -join [Environment]::NewLine
+            $checkverMatch = [regex]::Match($checkverOutput, [string]$manifest.checkver.regex)
+            if (-not $checkverMatch.Success) { throw "The manifest checkver script did not match its declared output: $checkverOutput" }
             $matchId = $checkverMatch.Groups['id'].Value
             $matchVersion = $checkverMatch.Groups['version'].Value
+            $matchRuntimeVersion = $checkverMatch.Groups['runtimeVersion'].Value
             if ($matchVersion -ne $version) { throw "checkver found $matchVersion but the manifest pins $version." }
-            $autoupdateUrl = ([string]$manifest.autoupdate.url).Replace('$matchId', $matchId).Replace('$version', $matchVersion)
-            if ($autoupdateUrl -ne $url) { throw "Autoupdate URL mismatch. Expected $url, generated $autoupdateUrl." }
-            Write-Host "checkver and autoupdate resolve correctly: $autoupdateUrl"
+
+            $autoAssetProperty = $manifest.autoupdate.architecture.PSObject.Properties[$targetArchitecture]
+            if (-not $autoAssetProperty) { throw "Autoupdate is missing $targetArchitecture." }
+            $autoUrls = @($autoAssetProperty.Value.url)
+            $autoHashes = @($autoAssetProperty.Value.hash)
+            if ($autoUrls.Count -ne $urls.Count -or $autoHashes.Count -ne $hashes.Count) { throw 'Autoupdate URL/hash arrays do not match the install arrays.' }
+            $tokens = @{
+              '$matchId' = $matchId
+              '$version' = $matchVersion
+              '$matchRuntimeVersion' = $matchRuntimeVersion
+              '$matchInstallerHash' = $checkverMatch.Groups['installerHash'].Value
+              '$matchCoreX64Hash' = $checkverMatch.Groups['coreX64Hash'].Value
+              '$matchDesktopX64Hash' = $checkverMatch.Groups['desktopX64Hash'].Value
+              '$matchCoreArm64Hash' = $checkverMatch.Groups['coreArm64Hash'].Value
+              '$matchDesktopArm64Hash' = $checkverMatch.Groups['desktopArm64Hash'].Value
+            }
+            for ($i = 0; $i -lt $urls.Count; $i++) {
+              $generatedUrl = [string]$autoUrls[$i]
+              foreach ($token in $tokens.Keys) { $generatedUrl = $generatedUrl.Replace([string]$token, [string]$tokens[$token]) }
+              if ($generatedUrl -ne [string]$urls[$i]) { throw "Autoupdate URL mismatch at index $i. Expected $($urls[$i]), generated $generatedUrl." }
+            }
+            if ([string]$autoHashes[0] -ne [string]$hashes[0]) { throw 'Autoupdate does not reproduce the outer installer hash.' }
+            if ([string]$autoHashes[1] -ne [string]$hashes[1] -or [string]$autoHashes[2] -ne [string]$hashes[2]) {
+              throw 'Autoupdate does not reproduce the official runtime ZIP hashes.'
+            }
+            Write-Host "checkver resolved PC Assist $matchVersion and local .NET Runtime $matchRuntimeVersion."
+            Write-Host "Autoupdate URLs and checksums match all three current $targetArchitecture assets."
           } else {
             $pageUrl = 'https://pcassist.microsoft.com/pcassist/download'
             $page = Invoke-WebRequest -Uri $pageUrl -MaximumRedirection 10 -TimeoutSec 120
