@@ -621,6 +621,117 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Set up .NET Desktop Runtime for PC Assist test
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test PC Assist portable extraction and x64 startup without installation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleDir = Join-Path $root 'portable-wrapper-extraction'
+          $appDir = Join-Path $root 'portable-app'
+          $innounpZip = Join-Path $root 'innounp-2.zip'
+          $innounpDir = Join-Path $root 'innounp-portable-test'
+          New-Item -ItemType Directory -Path $bundleDir,$appDir,$innounpDir -Force | Out-Null
+
+          # Materialize the .NET single-file wrapper in the version directory only.
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $bundleDir
+          $wrapper = Start-Process -FilePath $env:INSTALLER_PATH -ArgumentList @('/?') -WindowStyle Hidden -PassThru
+          $nested = $null
+          $deadline = [DateTime]::UtcNow.AddSeconds(15)
+          do {
+            $nested = Get-ChildItem -LiteralPath $bundleDir -Filter 'PCAssistInstaller.exe' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '[\\/]Resources[\\/]PCAssistInstaller\.exe$' } | Select-Object -First 1
+            if ($nested) { break }
+            Start-Sleep -Milliseconds 300
+          } while ([DateTime]::UtcNow -lt $deadline)
+
+          if (-not $nested) {
+            if (-not $wrapper.HasExited) { Stop-Process -Id $wrapper.Id -Force -ErrorAction SilentlyContinue }
+            throw 'The outer Microsoft .NET wrapper did not materialize its nested Inno package within 15 seconds.'
+          }
+          if (-not $wrapper.HasExited) { Stop-Process -Id $wrapper.Id -Force -ErrorAction SilentlyContinue }
+          $nestedHash = (Get-FileHash -LiteralPath $nested.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedNestedHash = '6d1ac149dc27b0649f4de80e6b01cf536e80aa7b0d2a63425cb23c11fc175c9b'
+          if ($nestedHash -ne $expectedNestedHash) { throw "Nested Microsoft package hash mismatch: $nestedHash" }
+
+          # Use Scoop's supported Inno extraction helper and mirror its -c{app} behavior.
+          $toolUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/refs/heads/master/innounp-2/bin/innounp-2.zip'
+          $toolHashExpected = 'd987918fa192bd05c775492be3f49b73cba526d74102c6bf7d81839c6ca445fa'
+          Invoke-WebRequest -Uri $toolUrl -OutFile $innounpZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($toolHash -ne $toolHashExpected) { throw "innounp SHA-256 mismatch: $toolHash" }
+          Expand-Archive -LiteralPath $innounpZip -DestinationPath $innounpDir -Force
+          $innounp = Get-ChildItem -LiteralPath $innounpDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'Verified innounp.exe was not found.' }
+
+          $extractOutput = @(& $innounp.FullName -x "-d$appDir" $nested.FullName -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
+          $extractExit = $LASTEXITCODE
+          $extractOutput | Set-Content -LiteralPath (Join-Path $root 'portable-innounp-extraction.txt') -Encoding utf8
+          if ($extractExit -ne 0) { throw "Portable app payload extraction failed: $extractExit." }
+
+          # Inno's script explicitly selects the ,2 files on x64 and renames them to the normal names.
+          $arm64Files = @(Get-ChildItem -LiteralPath $appDir -File -Recurse | Where-Object { $_.Name -match ',1\.' })
+          foreach ($file in $arm64Files) { Remove-Item -LiteralPath $file.FullName -Force }
+          $x64Files = @(Get-ChildItem -LiteralPath $appDir -File -Recurse | Where-Object { $_.Name -match ',2\.' })
+          foreach ($file in $x64Files) {
+            $newName = $file.Name -replace ',2(?=\.)',''
+            Rename-Item -LiteralPath $file.FullName -NewName $newName -Force
+          }
+
+          foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $appDir $required) -PathType Leaf)) {
+              throw "x64 portable payload is missing required file: $required"
+            }
+          }
+          $runtimes = @(dotnet --list-runtimes)
+          $runtimes | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
+          if (-not ($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')) {
+            throw 'The test runner does not have Microsoft.WindowsDesktop.App 10.0 installed.'
+          }
+
+          # Isolate per-user app data in the ephemeral runner, then check that the unpacked app starts.
+          $isolatedLocalAppData = Join-Path $root 'isolated-localappdata'
+          New-Item -ItemType Directory -Path $isolatedLocalAppData -Force | Out-Null
+          $env:LOCALAPPDATA = $isolatedLocalAppData
+          $stdout = Join-Path $root 'portable-app-stdout.txt'
+          $stderr = Join-Path $root 'portable-app-stderr.txt'
+          $ui = Join-Path $appDir 'PCAssist.UI.exe'
+          $appProcess = Start-Process -FilePath $ui -ArgumentList @('--page','network-health') -WorkingDirectory $appDir -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Start-Sleep -Seconds 12
+          $appProcess.Refresh()
+          $running = -not $appProcess.HasExited
+          $appExit = if ($appProcess.HasExited) { $appProcess.ExitCode } else { $null }
+          if ($running) {
+            Stop-Process -Id $appProcess.Id -Force -ErrorAction SilentlyContinue
+          } else {
+            $stdoutText = if (Test-Path $stdout) { Get-Content -LiteralPath $stdout -Raw } else { '' }
+            $stderrText = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Raw } else { '' }
+            throw "Unpacked PCAssist.UI.exe exited during startup with code $appExit. stdout=$stdoutText stderr=$stderrText"
+          }
+
+          $report = @(
+            "Official version: $env:PC_ASSIST_VERSION"
+            "Outer wrapper SHA-256: $env:INSTALLER_SHA256"
+            "Nested Inno SHA-256: $nestedHash"
+            "innounp archive SHA-256: $toolHash"
+            "Inno extraction exit code: $extractExit"
+            "Extracted files: $(@(Get-ChildItem -LiteralPath $appDir -File -Recurse).Count)"
+            "Removed ARM64 variants: $($arm64Files.Count)"
+            "Renamed x64 variants: $($x64Files.Count)"
+            "Microsoft.WindowsDesktop.App 10 installed: $($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')"
+            "PCAssist.UI.exe remained alive for 12 seconds: $running"
+            "Isolated LOCALAPPDATA: $isolatedLocalAppData"
+            ''
+            'The outer setup was used only to materialize its bundled .NET files, the inner Inno installer was unpacked without running it, and the resulting application was launched from the staged directory only.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'portable-startup-test-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
       - name: Upload inspection evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
