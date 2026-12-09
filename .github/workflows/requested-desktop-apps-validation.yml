@@ -16,7 +16,7 @@ on:
       - "bucket/flectar-mail.json"
       - "bucket/renotepad.json"
       - "bucket/lume-hloongdev.json"
-      - "bucket/innounp-unicode.json"
+      - "bucket/innoextract.json"
       - ".github/workflows/requested-desktop-apps-validation.yml"
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
           $names = @(
             'iconger', 'autohotkey-map', 'fastsh', 'pith', 'zcmd',
             'wisp-sumir', 'box', 'glazewm', 'flectar-mail', 'renotepad',
-            'innounp-unicode', 'lume-hloongdev'
+            'innoextract', 'lume-hloongdev'
           )
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
@@ -117,7 +117,7 @@ jobs:
           $names = @(
             'iconger', 'autohotkey-map', 'fastsh', 'pith', 'zcmd',
             'wisp-sumir', 'box', 'glazewm', 'flectar-mail', 'renotepad',
-            'innounp-unicode', 'lume-hloongdev'
+            'innoextract', 'lume-hloongdev'
           )
           foreach ($name in $names) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -213,7 +213,7 @@ jobs:
         run: |
           $names = @(
             'lume-hloongdev', 'renotepad', 'flectar-mail', 'glazewm', 'box',
-            'innounp-unicode',
+            'innoextract',
             'wisp-sumir', 'zcmd', 'pith', 'fastsh', 'autohotkey-map', 'iconger'
           )
           foreach ($name in $names) {
