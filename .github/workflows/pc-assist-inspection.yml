@@ -472,6 +472,87 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Extract the nested PC Assist Inno Setup package with Scoop-compatible innounp
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $innounpZip = Join-Path $root 'innounp-2.zip'
+          $toolDir = Join-Path $root 'innounp-tool'
+          $extractDir = Join-Path $root 'innounp-app-extracted'
+          New-Item -ItemType Directory -Path $toolDir,$extractDir -Force | Out-Null
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          if (-not $inner) { throw 'Could not find nested Resources/PCAssistInstaller.exe.' }
+          $innerHash = (Get-FileHash -LiteralPath $inner.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedInnerHash = '6d1ac149dc27b0649f4de80e6b01cf536e80aa7b0d2a63425cb23c11fc175c9b'
+          if ($innerHash -ne $expectedInnerHash) { throw "Nested Microsoft setup hash mismatch: $innerHash" }
+          $innerSignature = Get-AuthenticodeSignature -LiteralPath $inner.FullName
+          if ($innerSignature.Status -ne 'Valid' -or -not $innerSignature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Nested PC Assist setup Authenticode validation failed: $($innerSignature.Status)"
+          }
+
+          $innounpUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/refs/heads/master/innounp-2/bin/innounp-2.zip'
+          $expectedToolHash = 'd987918fa192bd05c775492be3f49b73cba526d74102c6bf7d81839c6ca445fa'
+          Invoke-WebRequest -Uri $innounpUrl -OutFile $innounpZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($toolHash -ne $expectedToolHash) { throw "innounp archive SHA-256 mismatch: $toolHash" }
+          Expand-Archive -LiteralPath $innounpZip -DestinationPath $toolDir -Force
+          $innounp = Get-ChildItem -LiteralPath $toolDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe not found in the checksum-verified Scoop tool archive.' }
+
+          $version = @(& $innounp.FullName -i 2>&1 | ForEach-Object { "$_" })
+          if ($LASTEXITCODE -ne 0 -or -not ($version -match '7\.2\.0')) {
+            throw 'The innounp build does not report support for Inno Setup 7.2.0-preview-1.'
+          }
+
+          $listing = @(& $innounp.FullName -v $inner.FullName 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-list.txt') -Encoding utf8
+
+          $test = @(& $innounp.FullName -t $inner.FullName 2>&1 | ForEach-Object { "$_" })
+          $testExit = $LASTEXITCODE
+          $test | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-test.txt') -Encoding utf8
+
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0 -and $testExit -eq 0) {
+            $output = @(& $innounp.FullName -x "-d$extractDir" $inner.FullName -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
+            $extractExit = $LASTEXITCODE
+            $output | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-extraction.txt') -Encoding utf8
+            if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
+          }
+
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "Nested setup: $($inner.FullName)"
+            "Nested setup SHA-256: $innerHash"
+            "Nested setup Authenticode: $($innerSignature.Status)"
+            "Nested setup signer: $($innerSignature.SignerCertificate.Subject)"
+            "innounp SHA-256: $toolHash"
+            "innounp list exit code: $listExit"
+            "innounp integrity-test exit code: $testExit"
+            "innounp extraction exit code: $extractExit"
+            "Files extracted: $($files.Count)"
+            ''
+            'Inno Setup file listing:'
+            $listing
+            ''
+            'Extracted {app} file inventory:'
+            $inventory
+            ''
+            'No extracted executable was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'innounp-inner-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
       - name: Upload inspection evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
