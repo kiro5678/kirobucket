@@ -713,7 +713,16 @@ jobs:
             & $preUninstall
             if (-not (Test-Path -LiteralPath $protocolKey)) { throw 'The uninstall hook removed a protocol registration owned by another application.' }
 
-            'pcassist handler registration, command, icon, URL Protocol marker, owned-key removal, and foreign-handler preservation passed.' |
+            Remove-Item -LiteralPath $protocolKey -Recurse -Force
+            $dir = $versionDir
+            & $postInstall
+            $versionCommand = [string](Get-Item -LiteralPath $commandKey).GetValue('')
+            $expectedVersionCommand = '"' + (Join-Path $versionDir 'PCAssist.UI.exe') + '" "%1"'
+            if ($versionCommand -ne $expectedVersionCommand) { throw "Unexpected version-path protocol command: $versionCommand" }
+            & $preUninstall
+            if (Test-Path -LiteralPath $protocolKey) { throw 'The uninstall hook did not clean a version-path registration when junctions are disabled.' }
+
+            'pcassist handler registration, command, icon, URL Protocol marker, owned-key removal, foreign-handler preservation, and no-junction cleanup passed.' |
               Set-Content -LiteralPath (Join-Path $root 'protocol-hook-test-report.txt') -Encoding utf8
             Get-Content -LiteralPath (Join-Path $root 'protocol-hook-test-report.txt') |
               Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
