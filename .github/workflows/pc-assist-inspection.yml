@@ -26,15 +26,6 @@ jobs:
       - name: Checkout candidate bucket
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python 3.14 for bundle extraction
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-
-      - name: Set up .NET 7 for bundle extractor
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
-        with:
-          dotnet-version: "7.0.x"
 
       - name: Resolve the official download and verify Microsoft signature
         id: package
@@ -127,61 +118,70 @@ jobs:
           "INSTALLER_SHA256=$actualHash" >> $env:GITHUB_ENV
           "PC_ASSIST_VERSION=$version" >> $env:GITHUB_ENV
 
-      - name: Download the .NET single-file extractor from its official release
+      - name: Extract official 7-Zip utility from its signed MSI
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
-          $toolZip = Join-Path $root 'SelfContainedExtractor-win-x64.zip'
-          $toolDir = Join-Path $root 'extractor'
+          $msi = Join-Path $root '7zip.msi'
+          $toolDir = Join-Path $root '7zip-tool'
           New-Item -ItemType Directory -Path $root,$toolDir -Force | Out-Null
-          $url = 'https://github.com/LukeFZ/SelfContainedExtractor/releases/download/initial-release/SelfContainedExtractor-win-x64.zip'
-          Invoke-WebRequest -Uri $url -OutFile $toolZip -MaximumRedirection 10 -TimeoutSec 300
-          $toolHash = (Get-FileHash -LiteralPath $toolZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          Expand-Archive -LiteralPath $toolZip -DestinationPath $toolDir -Force
-          $extractor = Get-ChildItem -LiteralPath $toolDir -Filter 'DotNetSelfContainedExtractor.exe' -File -Recurse | Select-Object -First 1
-          if (-not $extractor) { throw 'Official SelfContainedExtractor release archive does not contain the expected executable.' }
-          "EXTRACTOR_PATH=$($extractor.FullName)" >> $env:GITHUB_ENV
-          "EXTRACTOR_SHA256=$toolHash" >> $env:GITHUB_ENV
-          Write-Host "SelfContainedExtractor SHA-256: $toolHash"
-          dotnet --list-runtimes
 
-      - name: Extract and inventory the .NET installer bundle without executing it
+          $url = 'https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi'
+          $expectedHash = '6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f'
+          Invoke-WebRequest -Uri $url -OutFile $msi -MaximumRedirection 10 -TimeoutSec 300
+          $actualHash = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "7-Zip MSI SHA-256 mismatch: $actualHash" }
+
+          $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/a', $msi, '/qn', "TARGETDIR=$toolDir") -Wait -PassThru
+          if ($process.ExitCode -notin @(0,3010)) { throw "7-Zip administrative extraction failed with exit code $($process.ExitCode)." }
+
+          $sevenZip = Get-ChildItem -LiteralPath $toolDir -Filter '7z.exe' -File -Recurse | Select-Object -First 1
+          if (-not $sevenZip) { throw 'Administrative extraction did not produce 7z.exe.' }
+          "SEVENZIP_PATH=$($sevenZip.FullName)" >> $env:GITHUB_ENV
+          Write-Host "7-Zip SHA-256: $actualHash"
+          Write-Host "7-Zip file version: $((Get-Item $sevenZip.FullName).VersionInfo.FileVersion)"
+
+      - name: Inspect the official PC Assist executable with 7-Zip
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
-          $extractDir = Join-Path $root 'dotnet-bundle'
+          $extractDir = Join-Path $root '7zip-extracted'
           New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
 
           $actualHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actualHash -ne $env:INSTALLER_SHA256) { throw 'Installer hash changed before extraction.' }
+          if ($actualHash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) { throw 'Installer hash changed before inspection.' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $env:INSTALLER_PATH
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Microsoft Authenticode validation failed: $($signature.Status)"
+          }
 
-          & $env:EXTRACTOR_PATH $env:INSTALLER_PATH $extractDir 2>&1 | Tee-Object -FilePath (Join-Path $root 'self-contained-extractor.log')
-          if ($LASTEXITCODE -ne 0) { throw "SelfContainedExtractor failed with exit code $LASTEXITCODE." }
+          $list = @(& $env:SEVENZIP_PATH l -slt $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $list | Set-Content -LiteralPath (Join-Path $root '7zip-list.txt') -Encoding utf8
 
-          $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
-          if ($files.Count -eq 0) { throw 'Bundle extraction produced no files.' }
-          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
-          $managedAssemblies = @($files | Where-Object { $_.Extension -ieq '.dll' })
-          $installers = @($files | Where-Object { $_.Extension -ieq '.msi' })
-          $archives = @($files | Where-Object { $_.Extension -in @('.zip','.7z','.cab','.nupkg') })
-          $runtimeConfigs = @($files | Where-Object { $_.Name -like '*.runtimeconfig.json' })
-          $runtimeRequirements = [System.Collections.Generic.List[string]]::new()
-
-          foreach ($config in $runtimeConfigs) {
-            $runtime = Get-Content -LiteralPath $config.FullName -Raw | ConvertFrom-Json -ErrorAction Stop
-            $frameworks = @()
-            if ($runtime.runtimeOptions.framework) { $frameworks += $runtime.runtimeOptions.framework }
-            if ($runtime.runtimeOptions.frameworks) { $frameworks += $runtime.runtimeOptions.frameworks }
-            foreach ($framework in $frameworks) {
-              $runtimeRequirements.Add("$($config.Name): $($framework.name) $($framework.version)")
+          $test = @()
+          $testExit = -1
+          $extractExit = -1
+          $files = @()
+          if ($listExit -eq 0) {
+            $test = @(& $env:SEVENZIP_PATH t $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+            $testExit = $LASTEXITCODE
+            $test | Set-Content -LiteralPath (Join-Path $root '7zip-test.txt') -Encoding utf8
+            if ($testExit -eq 0) {
+              $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+              $extractExit = $LASTEXITCODE
+              $extract | Set-Content -LiteralPath (Join-Path $root '7zip-extraction.txt') -Encoding utf8
+              if ($extractExit -eq 0) {
+                $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+              }
             }
           }
 
           $inventory = foreach ($file in $files | Sort-Object FullName) {
             $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
-            $info = if ($file.Extension -ieq '.exe' -or $file.Extension -ieq '.dll') {
+            $info = if ($file.Extension -in @('.exe','.dll')) {
               [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
             } else { $null }
             "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
@@ -190,28 +190,22 @@ jobs:
           $report = @(
             "PC Assist version: $env:PC_ASSIST_VERSION"
             "Installer SHA-256: $actualHash"
-            "Extractor SHA-256: $env:EXTRACTOR_SHA256"
-            "Extracted files: $($files.Count)"
-            "Executables: $($executables.Count)"
-            "Managed DLLs: $($managedAssemblies.Count)"
-            "MSI packages: $($installers.Count)"
-            "Nested archives: $($archives.Count)"
+            "Authenticode: $($signature.Status)"
+            "Signer: $($signature.SignerCertificate.Subject)"
+            "7-Zip list exit code: $listExit"
+            "7-Zip archive test exit code: $testExit"
+            "7-Zip extraction exit code: $extractExit"
+            "Files extracted: $($files.Count)"
             ''
-            'Detected .NET framework requirements:'
-            $runtimeRequirements
+            '7-Zip listing:'
+            $list
             ''
-            'Executable paths:'
-            ($executables | ForEach-Object { [IO.Path]::GetRelativePath($extractDir,$_.FullName).Replace('\','/') })
-            ''
-            'MSI/nested archive paths:'
-            (($installers + $archives) | ForEach-Object { [IO.Path]::GetRelativePath($extractDir,$_.FullName).Replace('\','/') })
-            ''
-            'Complete bundle inventory:'
+            'Extracted file inventory:'
             $inventory
             ''
-            'Only the .NET bundle payload was extracted. The Microsoft installer and extracted executables were not run.'
+            'The installer was not executed. Extraction was attempted only if 7-Zip recognized and passed the embedded archive test.'
           )
-          $report | Set-Content -LiteralPath (Join-Path $root 'extraction-report.txt') -Encoding utf8
+          $report | Set-Content -LiteralPath (Join-Path $root '7zip-inspection-report.txt') -Encoding utf8
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
