@@ -13,5 +13,5 @@
             "Couch Launcher"
         ]
     ],
-    "notes": "The upstream setup is unsigned. Scoop extracts the Inno Setup payload without executing the vendor setup routine."
+    "notes": "The upstream setup is unsigned. Scoop extracts the Inno Setup payload without executing the vendor setup routine. The application was not launched during package validation."
 }
