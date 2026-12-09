@@ -104,25 +104,35 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $exe = Join-Path $env:GITHUB_WORKSPACE "publish\DiskMonitor.exe"
-          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $env:GITHUB_WORKSPACE "publish-bundle"
-          $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru -NoNewWindow
+          $isolatedTemp = Join-Path $env:RUNNER_TEMP "diskmonitor-smoke-temp"
+          New-Item -ItemType Directory -Path $isolatedTemp -Force | Out-Null
+          $oldTemp = $env:TEMP
+          $oldTmp = $env:TMP
+          Remove-Item Env:\DOTNET_BUNDLE_EXTRACT_BASE_DIR -ErrorAction SilentlyContinue
+          $process = $null
           try {
+            $env:TEMP = $isolatedTemp
+            $env:TMP = $isolatedTemp
+            $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru -NoNewWindow
             Start-Sleep -Seconds 4
             $process.Refresh()
             if ($process.HasExited) {
               throw "DiskMonitor exited during the launch smoke test (exit code $($process.ExitCode))."
             }
             Write-Host "DiskMonitor remained running for four seconds."
-            $bundleFiles = @(Get-ChildItem -LiteralPath $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR -File -Recurse -ErrorAction SilentlyContinue)
+            $bundleRoot = Join-Path $isolatedTemp ".net"
+            $bundleFiles = @(Get-ChildItem -LiteralPath $bundleRoot -File -Recurse -ErrorAction SilentlyContinue)
             if ($bundleFiles.Count -eq 0) {
-              throw "The self-extracting native bundle did not populate the Scoop-controlled extraction directory."
+              throw "The self-extracting native bundle did not use the default TEMP .net directory."
             }
-            "Launch smoke test: process remained running; native bundle extracted under publish-bundle." >> $env:GITHUB_STEP_SUMMARY
+            "Launch smoke test: process remained running; native bundle extracted under the default TEMP .net directory." >> $env:GITHUB_STEP_SUMMARY
           }
           finally {
-            if (-not $process.HasExited) {
+            if ($null -ne $process -and -not $process.HasExited) {
               Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
             }
+            $env:TEMP = $oldTemp
+            $env:TMP = $oldTmp
           }
 
       - name: Install, launch, and uninstall through Scoop
@@ -181,8 +191,8 @@ jobs:
           if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
             throw "The DiskMonitor runtime launcher was not created."
           }
-          if (-not (Select-String -LiteralPath $launcher -Pattern 'DOTNET_BUNDLE_EXTRACT_BASE_DIR=%~dp0bundle' -Quiet)) {
-            throw "The launcher does not direct native bundle extraction into the Scoop version directory."
+          if (Select-String -LiteralPath $launcher -Pattern 'DOTNET_BUNDLE_EXTRACT_BASE_DIR' -Quiet) {
+            throw "The launcher must leave .NET native bundle extraction at the runtime default."
           }
           if ($shimFiles.Count -eq 0) {
             throw "Scoop did not create a command shim for DiskMonitor."
@@ -191,24 +201,34 @@ jobs:
             throw "DiskMonitor's CSV log file was not linked into Scoop persist."
           }
 
-          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $prefix "bundle"
-          $process = Start-Process -FilePath $exe -WorkingDirectory $prefix -PassThru -NoNewWindow
+          $isolatedTemp = Join-Path $env:RUNNER_TEMP "diskmonitor-scoop-temp"
+          New-Item -ItemType Directory -Path $isolatedTemp -Force | Out-Null
+          $oldTemp = $env:TEMP
+          $oldTmp = $env:TMP
+          Remove-Item Env:\DOTNET_BUNDLE_EXTRACT_BASE_DIR -ErrorAction SilentlyContinue
+          $process = $null
           try {
+            $env:TEMP = $isolatedTemp
+            $env:TMP = $isolatedTemp
+            $process = Start-Process -FilePath $exe -WorkingDirectory $prefix -PassThru -NoNewWindow
             Start-Sleep -Seconds 4
             $process.Refresh()
             if ($process.HasExited) {
               throw "DiskMonitor exited during the Scoop launch test (exit code $($process.ExitCode))."
             }
             Write-Host "DiskMonitor remained running for four seconds after Scoop installation."
-            $bundleFiles = @(Get-ChildItem -LiteralPath $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR -File -Recurse -ErrorAction SilentlyContinue)
+            $bundleRoot = Join-Path $isolatedTemp ".net"
+            $bundleFiles = @(Get-ChildItem -LiteralPath $bundleRoot -File -Recurse -ErrorAction SilentlyContinue)
             if ($bundleFiles.Count -eq 0) {
-              throw "The native runtime bundle was not extracted into the Scoop version directory."
+              throw "The native runtime bundle was not extracted into the default TEMP .net directory."
             }
           }
           finally {
-            if (-not $process.HasExited) {
+            if ($null -ne $process -and -not $process.HasExited) {
               Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
             }
+            $env:TEMP = $oldTemp
+            $env:TMP = $oldTmp
           }
 
           scoop uninstall diskmonitor
@@ -234,7 +254,7 @@ jobs:
             "- Self-contained Windows x64 build: passed"
             "- Scoop dependency resolution and install: passed"
             "- Command shim and Start Menu shortcut source: verified"
-            "- Application launch smoke test: passed"
+            "- Application launch smoke test and default TEMP .net extraction: passed"
             "- Scoop uninstall and app/shim cleanup: passed"
             "- CSV log persisted after uninstall: passed"
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
