@@ -3,11 +3,8 @@
     "description": "Windows disk space analyzer and cleaner for temporary files, caches, large files, and unused data.",
     "homepage": "https://github.com/krezio/roomy",
     "license": "MIT",
-    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-Setup.exe",
+    "url": "https://api.github.com/repos/krezio/roomy/releases/assets/832295534",
     "hash": "b395fc6dde63e09b9772054a86478f936e062b394a9c5ab07a5e347adc9d4658",
-    "pre_install": [
-        "$env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $dir '.net'"
-    ],
     "installer": {
         "args": [
             "/VERYSILENT",
@@ -47,11 +44,10 @@
     ],
     "checkver": {
         "url": "https://api.github.com/repos/krezio/roomy/releases/latest",
-        "jsonpath": "$.tag_name",
-        "regex": "^v(?<version>[\\d.]+)$"
+        "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[\\d.]+)\".*?\"assets\"\\s*:\\s*\\[.*?\"id\"\\s*:\\s*(?<assetId>\\d+),\\s*\"node_id\"\\s*:\\s*\"[^\"]+\",\\s*\"name\"\\s*:\\s*\"Roomy-Setup\\.exe\""
     },
     "autoupdate": {
-        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-Setup.exe",
+        "url": "https://api.github.com/repos/krezio/roomy/releases/assets/$matchAssetId",
         "hash": {
             "mode": "json",
             "url": "https://api.github.com/repos/krezio/roomy/releases/tags/v$version",
