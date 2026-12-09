@@ -662,7 +662,7 @@ jobs:
             }
             if (Test-Path -LiteralPath (Join-Path $dir $fname)) { throw "$architecture manifest script left the outer setup in the app directory." }
             if (Test-Path -LiteralPath (Join-Path $dir 'dotnet-bundle')) { throw "$architecture manifest script left temporary .NET bundle files in the app directory." }
-            $results += "$architecture: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app files extracted."
+            $results += "${architecture}: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app files extracted."
           }
           $results | Set-Content -LiteralPath (Join-Path $root 'manifest-preinstall-test-report.txt') -Encoding utf8
           $results | ForEach-Object { Write-Host $_ }
