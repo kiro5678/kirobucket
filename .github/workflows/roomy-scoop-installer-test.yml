@@ -128,7 +128,11 @@ jobs:
             throw "Roomy extracted .NET bundle files into TEMP: $($newTempFiles -join '; ')"
           }
 
-          $running | Stop-Process -Force -ErrorAction SilentlyContinue
+          $roomyProcesses = Get-CimInstance Win32_Process -Filter "Name = 'Roomy.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $prefix 'Roomy.exe') }
+          foreach ($process in $roomyProcesses) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
+          if ($roomyProcesses) { Start-Sleep -Seconds 2 }
+          $remaining = Get-CimInstance Win32_Process -Filter "Name = 'Roomy.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $prefix 'Roomy.exe') }
+          if ($remaining) { throw 'Roomy.exe is still running after the test shutdown.' }
           $exitDeadline = (Get-Date).AddSeconds(15)
           do {
             Start-Sleep -Milliseconds 500
