@@ -313,6 +313,61 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Materialize the signed .NET single-file bundle without installing PC Assist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleDir = Join-Path $root 'dotnet-host-extraction'
+          New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
+
+          $hash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) { throw 'Installer hash changed before host extraction.' }
+
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $bundleDir
+          $process = Start-Process -FilePath $env:INSTALLER_PATH -ArgumentList @('/?') -PassThru
+          $exited = $process.WaitForExit(12000)
+          if (-not $exited) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+          Start-Sleep -Seconds 2
+
+          $files = @(Get-ChildItem -LiteralPath $bundleDir -File -Recurse -Force -ErrorAction SilentlyContinue)
+          $important = @($files | Where-Object {
+            $_.Name -in @('PCAssistInstaller.dll','PCAssistInstaller.runtimeconfig.json','PCAssistInstaller.deps.json','UniversalInstaller.installer-distributions.json','appsettings.json','PCAssist.UI.exe','PCAssist.UI.runtimeconfig.json')
+          })
+          $jsonReport = [System.Collections.Generic.List[string]]::new()
+          foreach ($file in $important | Where-Object { $_.Extension -ieq '.json' }) {
+            $jsonReport.Add("### $($file.Name)")
+            try {
+              $jsonReport.Add((Get-Content -LiteralPath $file.FullName -Raw))
+            } catch {
+              $jsonReport.Add("Could not read JSON file: $($_.Exception.Message)")
+            }
+          }
+          $exeReport = foreach ($file in $files | Where-Object { $_.Extension -in @('.exe','.dll') } | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($bundleDir,$file.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+          $report = @(
+            "Installer SHA-256: $hash"
+            "Installer process exited on its own: $exited"
+            "Extracted .NET host files: $($files.Count)"
+            "Key assembly/config files found: $($important.Count)"
+            ''
+            'Executable and assembly inventory:'
+            $exeReport
+            ''
+            'Embedded configuration/catalog files:'
+            $jsonReport
+            ''
+            'The installer was started only with the help switch in an ephemeral GitHub runner; no install button or package deployment action was invoked.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'dotnet-host-extraction-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
       - name: Upload inspection evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
