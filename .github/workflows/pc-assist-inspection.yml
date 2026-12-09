@@ -698,19 +698,31 @@ jobs:
             throw "Microsoft Desktop Runtime ZIP SHA-512 mismatch. Expected $expectedRuntimeHash, received $runtimeHash."
           }
           Expand-Archive -LiteralPath $runtimeZip -DestinationPath $appDir -Force
-          $localDotnet = Join-Path $appDir 'dotnet.exe'
-          if (-not (Test-Path -LiteralPath $localDotnet -PathType Leaf)) { throw 'The Desktop Runtime ZIP did not include dotnet.exe.' }
-
-          $env:DOTNET_ROOT = $appDir
-          $env:DOTNET_ROOT_X64 = $appDir
-          $env:DOTNET_MULTILEVEL_LOOKUP = '0'
-          $env:PATH = "$appDir;$env:PATH"
-          $localRuntimes = @(& $localDotnet --list-runtimes 2>&1 | ForEach-Object { "$_" })
-          $localRuntimeExit = $LASTEXITCODE
-          $localRuntimes | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
-          if ($localRuntimeExit -ne 0 -or -not ($localRuntimes -match 'Microsoft.WindowsDesktop.App 10\.0\.16 ')) {
-            throw "Local .NET Desktop Runtime 10.0.16 is unavailable under $appDir. Exit=$localRuntimeExit; runtimes=$($localRuntimes -join '; ')"
+          # Desktop Runtime ZIP carries hostfxr/shared frameworks, but not necessarily the dotnet CLI.
+          $hostfxr = Get-ChildItem -LiteralPath $appDir -Filter 'hostfxr.dll' -File -Recurse | Where-Object {
+            $_.FullName -match '[\\/]host[\\/]fxr[\\/][^\\/]+[\\/]hostfxr\.dll$'
+          } | Select-Object -First 1
+          if (-not $hostfxr) { throw 'The bundled Desktop Runtime ZIP did not contain host/fxr/<version>/hostfxr.dll.' }
+          $runtimeRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $hostfxr.FullName))
+          $desktopRuntimeDir = Join-Path $runtimeRoot "shared\Microsoft.WindowsDesktop.App\$runtimeVersion"
+          $coreRuntimeDir = Join-Path $runtimeRoot "shared\Microsoft.NETCore.App\$runtimeVersion"
+          if (-not (Test-Path -LiteralPath (Join-Path $desktopRuntimeDir 'PresentationFramework.dll'))) {
+            throw "The bundled Desktop Runtime is missing PresentationFramework.dll: $desktopRuntimeDir"
           }
+          if (-not (Test-Path -LiteralPath (Join-Path $coreRuntimeDir 'System.Private.CoreLib.dll'))) {
+            throw "The bundled .NET Core runtime is missing System.Private.CoreLib.dll: $coreRuntimeDir"
+          }
+
+          $env:DOTNET_ROOT = $runtimeRoot
+          $env:DOTNET_ROOT_X64 = $runtimeRoot
+          $env:DOTNET_MULTILEVEL_LOOKUP = '0'
+          $env:PATH = "$runtimeRoot;$env:PATH"
+          $localRuntimeFiles = @(
+            "hostfxr: $($hostfxr.FullName)"
+            "desktop runtime: $desktopRuntimeDir"
+            "core runtime: $coreRuntimeDir"
+          )
+          $localRuntimeFiles | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
 
           $isolatedLocalAppData = Join-Path $root 'isolated-localappdata'
           New-Item -ItemType Directory -Path $isolatedLocalAppData -Force | Out-Null
@@ -742,8 +754,8 @@ jobs:
             "Renamed x64 variants: $($x64Files.Count)"
             "Bundled .NET Desktop Runtime: $runtimeVersion"
             "Bundled .NET Desktop Runtime ZIP SHA-512: $runtimeHash"
-            "Local dotnet.exe: $localDotnet"
-            "Local .NET runtimes: $($localRuntimes -join '; ')"
+            "Local DOTNET_ROOT: $runtimeRoot"
+            "Local .NET runtime files: $($localRuntimeFiles -join '; ')"
             "Microsoft.WindowsDesktop.App 10 installed: $($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')"
             "PCAssist.UI.exe remained alive for 12 seconds: $running"
             "Isolated LOCALAPPDATA: $isolatedLocalAppData"
