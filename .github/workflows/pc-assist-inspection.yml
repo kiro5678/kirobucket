@@ -86,9 +86,10 @@ jobs:
               foreach ($token in $tokens.Keys) { $generatedUrl = $generatedUrl.Replace([string]$token, [string]$tokens[$token]) }
               if ($generatedUrl -ne [string]$urls[$i]) { throw "Autoupdate URL mismatch at index $i. Expected $($urls[$i]), generated $generatedUrl." }
             }
-            if ([string]$autoHashes[0] -ne [string]$hashes[0]) { throw 'Autoupdate does not reproduce the outer installer hash.' }
-            if ([string]$autoHashes[1] -ne [string]$hashes[1] -or [string]$autoHashes[2] -ne [string]$hashes[2]) {
-              throw 'Autoupdate does not reproduce the official runtime ZIP hashes.'
+            for ($i = 0; $i -lt $hashes.Count; $i++) {
+              $generatedHash = [string]$autoHashes[$i]
+              foreach ($token in $tokens.Keys) { $generatedHash = $generatedHash.Replace([string]$token, [string]$tokens[$token]) }
+              if ($generatedHash -ne [string]$hashes[$i]) { throw "Autoupdate hash mismatch at index $i. Expected $($hashes[$i]), generated $generatedHash." }
             }
             Write-Host "checkver resolved PC Assist $matchVersion and local .NET Runtime $matchRuntimeVersion."
             Write-Host "Autoupdate URLs and checksums match all three current $targetArchitecture assets."
