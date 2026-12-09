@@ -562,6 +562,7 @@ jobs:
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Download latest Detect It Easy release through GitHub API
+        if: steps.source.outputs.target_product != 'PC Assist'
         id: die
         shell: pwsh
         env:
@@ -655,6 +656,7 @@ jobs:
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Run static identification
+        if: steps.source.outputs.target_product != 'PC Assist'
         shell: pwsh
         env:
           INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
