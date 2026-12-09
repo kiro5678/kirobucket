@@ -42,8 +42,110 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
-          if ($manifest.url -notmatch '/Roomy-Setup\.exe$') {
-            throw 'Roomy manifest must use the publisher Inno Setup installer.'
+          if ($manifest.url -notmatch '/releases/assets/\d+          if (-not $manifest.installer.args -or -not $manifest.uninstaller.script) {
+            throw 'Roomy manifest must define its Scoop install and uninstall commands.'
+          }
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Roomy checkver failed.' }
+
+          $temporaryManifest = Join-Path $env:RUNNER_TEMP 'roomy-autoupdate-test.json'
+          $manifest.version = '0.1.7'
+          $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $temporaryManifest -Encoding utf8
+          & $checkver -App $temporaryManifest -Update -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Roomy autoupdate test failed.' }
+          $updatedManifest = Get-Content -LiteralPath $temporaryManifest -Raw | ConvertFrom-Json
+          $expectedAssetUrl = 'https://api.github.com/repos/krezio/roomy/releases/assets/832295534'
+          if ($updatedManifest.version -ne '0.1.8' -or $updatedManifest.url -ne $expectedAssetUrl) {
+            throw "Roomy autoupdate did not resolve the Setup asset ID. Version=$($updatedManifest.version); URL=$($updatedManifest.url)"
+          }
+
+      - name: Install Roomy with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json')
+          if (-not $?) { throw 'Scoop installation failed for Roomy.' }
+
+      - name: Verify install location and test redirected .NET extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix roomy | Out-String).Trim()
+          if (-not $prefix.StartsWith((Join-Path $env:SCOOP 'apps\roomy'), [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Roomy was installed outside Scoop: $prefix"
+          }
+
+          foreach ($file in @('Roomy.exe', 'unins000.exe', 'roomy.cmd')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $file) -PathType Leaf)) {
+              throw "Expected installed file is missing: $file"
+            }
+          }
+
+          $externalInstall = Join-Path $env:LOCALAPPDATA 'Programs\Roomy'
+          if (Test-Path -LiteralPath $externalInstall) {
+            throw "Roomy installed outside Scoop as well: $externalInstall"
+          }
+
+          $launcher = Join-Path $prefix 'roomy.cmd'
+          $tempNet = Join-Path $env:TEMP '.net'
+          $beforeTempFiles = @()
+          if (Test-Path -LiteralPath $tempNet) {
+            $beforeTempFiles = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+          }
+
+          Start-Process -FilePath $launcher -ArgumentList '--demo' -Wait
+          $deadline = (Get-Date).AddSeconds(30)
+          do {
+            Start-Sleep -Seconds 1
+            $bundleFiles = @()
+            $bundleRoot = Join-Path $prefix '.net'
+            if (Test-Path -LiteralPath $bundleRoot) {
+              $bundleFiles = @(Get-ChildItem -LiteralPath $bundleRoot -File -Recurse -ErrorAction SilentlyContinue)
+            }
+            $running = @(Get-Process -Name Roomy -ErrorAction SilentlyContinue)
+          } while ($bundleFiles.Count -eq 0 -and (Get-Date) -lt $deadline)
+
+          if ($bundleFiles.Count -eq 0) {
+            throw 'The Roomy launcher did not place .NET bundle files under the Scoop app directory.'
+          }
+          if ($running.Count -eq 0) {
+            throw 'Roomy did not remain running after launching in demo mode.'
+          }
+
+          $afterTempFiles = @()
+          if (Test-Path -LiteralPath $tempNet) {
+            $afterTempFiles = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+          }
+          $newTempFiles = @($afterTempFiles | Where-Object { $_ -notin $beforeTempFiles })
+          if ($newTempFiles.Count -gt 0) {
+            throw "Roomy extracted .NET bundle files into TEMP: $($newTempFiles -join '; ')"
+          }
+
+          $running | Stop-Process -Force -ErrorAction SilentlyContinue
+          Write-Host "PASS: Roomy installed under Scoop and extracted .NET files under $bundleRoot."
+          "Roomy install path: $prefix" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "Runtime extraction path: $bundleRoot" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Verify Scoop uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prefix = (& scoop prefix roomy | Out-String).Trim()
+          scoop uninstall roomy
+          if (-not $?) { throw 'Scoop uninstall failed for Roomy.' }
+          if (Test-Path -LiteralPath (Join-Path $prefix 'Roomy.exe')) {
+            throw 'Roomy.exe remains after Scoop uninstall.'
+          }
+          $appId = '{6B0F3B2E-6C1A-4C7E-9E3B-52A1F0D7C6A4}_is1'
+          $uninstallKey = Join-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' $appId
+          if (Test-Path -LiteralPath $uninstallKey) {
+            throw 'Roomy Inno Setup uninstall registry entry remains after Scoop uninstall.'
+          }
+          Write-Host 'PASS: Roomy was removed through its Inno Setup uninstaller and Scoop.'
+          'Roomy install/uninstall lifecycle passed.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+) {
+            throw 'Roomy manifest must use the publisher Setup release asset through the GitHub API.'
           }
           if (-not $manifest.installer.args -or -not $manifest.uninstaller.script) {
             throw 'Roomy manifest must define its Scoop install and uninstall commands.'
