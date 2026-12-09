@@ -1296,6 +1296,112 @@ jobs:
             Write-Output ("PAYLOAD {0} [{1} bytes]" -f [IO.Path]::GetRelativePath($outer,$file.FullName).Replace('\','/'),$file.Length)
           }
 
+      - name: Extract PC Assist Inno Setup payload without running setup
+        if: steps.source.outputs.target_product == 'PC Assist'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+          INSTALLER_SHA256: ${{ steps.target.outputs.sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-inno-extraction'
+          $toolZip = Join-Path $root 'innoextract670.zip'
+          $toolDir = Join-Path $root 'tool'
+          $extractDir = Join-Path $root 'extracted'
+          New-Item -ItemType Directory -Path $root,$toolDir,$extractDir -Force | Out-Null
+
+          $installerHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($installerHash -ne $env:INSTALLER_SHA256.ToLowerInvariant()) {
+            throw "PC Assist installer hash changed before extraction: $installerHash"
+          }
+
+          $toolUrl = 'https://github.com/UserUnknownFactor/innoextract_win/releases/download/670/innoextract670.zip'
+          Invoke-WebRequest -Uri $toolUrl -OutFile $toolZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $toolZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedToolHash = '79b69b9b1fcd98f42ccd4b245efdf6a03bcfb674ba6af482f5a46891c9ed4d14'
+          if ($toolHash -ne $expectedToolHash) {
+            throw "Innoextract tool SHA-256 mismatch. Expected $expectedToolHash, received $toolHash."
+          }
+
+          Expand-Archive -LiteralPath $toolZip -DestinationPath $toolDir -Force
+          $innoextract = Get-ChildItem -LiteralPath $toolDir -Filter 'innoextract.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innoextract) {
+            throw 'The verified Innoextract archive does not contain innoextract.exe.'
+          }
+
+          $help = @(& $innoextract.FullName --help 2>&1 | ForEach-Object { "$_" })
+          if ($LASTEXITCODE -ne 0 -or -not ($help -match '--output-dir|-d')) {
+            throw 'Innoextract did not expose the expected output-directory option.'
+          }
+
+          $listing = @(& $innoextract.FullName --list $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $root 'innoextract-list.txt') -Encoding utf8
+          if ($listExit -ne 0 -or $listing.Count -eq 0) {
+            throw "Innoextract could not list the PC Assist installer (exit code $listExit)."
+          }
+
+          $extractOutput = @(& $innoextract.FullName --output-dir $extractDir $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $extractExit = $LASTEXITCODE
+          $extractOutput | Set-Content -LiteralPath (Join-Path $root 'innoextract-extraction.log') -Encoding utf8
+          if ($extractExit -ne 0) {
+            throw "Innoextract extraction failed (exit code $extractExit)."
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'Innoextract reported success but produced no files.' }
+
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          $main = @($executables | Where-Object { $_.Name -ieq 'PCAssist.UI.exe' })
+          $runtimeConfigs = @($files | Where-Object { $_.Name -like '*.runtimeconfig.json' })
+          $runtimeRequirements = [System.Collections.Generic.List[string]]::new()
+          foreach ($config in $runtimeConfigs) {
+            try {
+              $runtime = Get-Content -LiteralPath $config.FullName -Raw | ConvertFrom-Json -ErrorAction Stop
+              $frameworks = @()
+              if ($runtime.runtimeOptions.framework) { $frameworks += $runtime.runtimeOptions.framework }
+              if ($runtime.runtimeOptions.frameworks) { $frameworks += $runtime.runtimeOptions.frameworks }
+              foreach ($framework in $frameworks) {
+                $runtimeRequirements.Add("$($config.Name): $($framework.name) $($framework.version)")
+              }
+            } catch {
+              $runtimeRequirements.Add("$($config.Name): parse failed")
+            }
+          }
+
+          $exeReport = foreach ($exe in $executables) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$exe.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            "$relative | $($exe.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+          $report = @(
+            'PC Assist Inno Setup extraction'
+            '=============================='
+            "Installer SHA-256: $installerHash"
+            "Innoextract SHA-256: $toolHash"
+            "Extracted files: $($files.Count)"
+            "Directories: $(@(Get-ChildItem -LiteralPath $extractDir -Directory -Recurse -Force).Count)"
+            "Executables: $($executables.Count)"
+            "PCAssist.UI.exe found: $($main.Count -gt 0)"
+            ''
+            'Executable inventory:'
+            $exeReport
+            ''
+            'Detected .NET runtime configuration:'
+            $runtimeRequirements
+            ''
+            'Top-level extracted entries:'
+            (Get-ChildItem -LiteralPath $extractDir -Force | Sort-Object Name | ForEach-Object { $_.Name })
+            ''
+            'Only static file extraction was performed. The setup and extracted application were not executed.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'extraction-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          "PCASSIST_EXTRACT_DIR=$extractDir" >> $env:GITHUB_ENV
+
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1305,4 +1411,5 @@ jobs:
             ${{ runner.temp }}/detect-it-easy-api/*.txt
             ${{ runner.temp }}/pake-desktop-verification/*
             ${{ runner.temp }}/talkbar-nsis-extraction/*
+            ${{ runner.temp }}/pc-assist-inno-extraction/*
           if-no-files-found: ignore
