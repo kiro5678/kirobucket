@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\\roomy.json'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
 
           if ($manifest.innosetup -ne $true) {
@@ -58,7 +58,7 @@ jobs:
             throw 'Roomy shortcut must target Roomy.exe directly.'
           }
 
-          $checkver = Join-Path $env:SCOOP 'apps\\scoop\\current\\bin\\checkver.ps1'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           & $checkver -App $manifestPath -ThrowError
           if (-not $?) { throw 'Roomy checkver failed.' }
 
@@ -81,7 +81,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\\roomy.json')
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json')
           if (-not $?) { throw 'Scoop installation failed for Roomy.' }
 
       - name: Verify direct launch and default .NET extraction
@@ -89,7 +89,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $prefix = (& scoop prefix roomy | Out-String).Trim()
-          $expectedRoot = Join-Path $env:SCOOP 'apps\\roomy'
+          $expectedRoot = Join-Path $env:SCOOP 'apps\roomy'
           if (-not $prefix.StartsWith($expectedRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
             throw "Roomy was extracted outside Scoop: $prefix"
           }
@@ -104,7 +104,7 @@ jobs:
           if (Test-Path -LiteralPath (Join-Path $prefix '.net')) {
             throw 'A private .NET bundle directory exists inside the Scoop app directory.'
           }
-          if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\\Roomy')) {
+          if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Roomy')) {
             throw 'Roomy installed outside Scoop.'
           }
 
