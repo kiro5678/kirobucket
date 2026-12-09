@@ -10,6 +10,10 @@ on:
       - 'bucket/breeze-shell.json'
       - 'bucket/snowair.json'
       - 'bucket/ogplay.json'
+      - 'bucket/mimvox.json'
+      - 'bucket/fast-workflows.json'
+      - 'bucket/melomaniac.json'
+      - 'bucket/bins.json'
       - '.github/workflows/portable-desktop-manifests.yml'
   push:
     branches: [master]
@@ -57,7 +61,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('localsr', 'dwmblurglass', 'breeze-shell', 'snowair', 'ogplay')
+          $names = @('localsr', 'dwmblurglass', 'breeze-shell', 'snowair', 'ogplay', 'mimvox', 'fast-workflows', 'melomaniac', 'bins')
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -88,7 +92,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('localsr', 'dwmblurglass', 'breeze-shell', 'snowair', 'ogplay')) {
+          foreach ($name in @('localsr', 'dwmblurglass', 'breeze-shell', 'snowair', 'ogplay', 'mimvox', 'fast-workflows', 'melomaniac', 'bins')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name"
             scoop install $manifest
@@ -104,7 +108,11 @@ jobs:
             @{ Name = 'dwmblurglass'; Exe = 'DWMBlurGlass.exe'; Shortcut = 'DWMBlurGlass.lnk' },
             @{ Name = 'breeze-shell'; Exe = 'breeze.exe'; Shortcut = 'Breeze Shell.lnk' },
             @{ Name = 'snowair'; Exe = 'SnowAir.exe'; Shortcut = 'SnowAir.lnk' },
-            @{ Name = 'ogplay'; Exe = 'ogplay.exe'; Shortcut = 'OGPlay.lnk' }
+            @{ Name = 'ogplay'; Exe = 'ogplay.exe'; Shortcut = 'OGPlay.lnk' },
+            @{ Name = 'mimvox'; Exe = 'mimvox.exe'; Shortcut = 'Mimvox.lnk' },
+            @{ Name = 'fast-workflows'; Exe = 'fast-workflows.exe'; Shortcut = 'Fast Workflows.lnk' },
+            @{ Name = 'melomaniac'; Exe = 'Melomaniac.exe'; Shortcut = 'Melomaniac.lnk' },
+            @{ Name = 'bins'; Exe = 'Bins.exe'; Shortcut = 'Bins.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shell = New-Object -ComObject WScript.Shell
@@ -156,7 +164,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          foreach ($name in @('ogplay', 'snowair', 'breeze-shell', 'dwmblurglass', 'localsr')) {
+          foreach ($name in @('bins', 'melomaniac', 'fast-workflows', 'mimvox', 'ogplay', 'snowair', 'breeze-shell', 'dwmblurglass', 'localsr')) {
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) { Write-Warning "Scoop uninstall returned $LASTEXITCODE for $name." }
           }
