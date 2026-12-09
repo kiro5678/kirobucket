@@ -619,36 +619,114 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Execute manifest pre_install for x64 and ARM64
+      - name: Execute manifest hooks and verify portable x64 and ARM64 layouts
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
           $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pc-assist.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
           $innounp = Get-ChildItem -LiteralPath (Join-Path $root 'innounp-tool') -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
           if (-not $innounp) { throw 'The checksum-verified innounp executable was not found.' }
           $env:PATH = "$(Split-Path -Parent $innounp.FullName);$env:PATH"
-          $fname = [IO.Path]::GetFileName($env:INSTALLER_PATH)
           $version = [string]$manifest.version
           $app = 'pc-assist'
-          $results = @()
+          $results = [System.Collections.Generic.List[string]]::new()
+
           foreach ($targetArchitecture in @('64bit','arm64')) {
             $architecture = $targetArchitecture
+            $assetProperty = $manifest.architecture.PSObject.Properties[$targetArchitecture]
+            if (-not $assetProperty) { throw "Manifest does not contain architecture $targetArchitecture." }
+            $asset = $assetProperty.Value
+            $urls = @($asset.url)
+            $hashes = @($asset.hash)
+            if ($urls.Count -ne 3 -or $hashes.Count -ne 3) { throw "$targetArchitecture must contain three URL/hash pairs." }
+
             $dir = Join-Path $root "manifest-preinstall-$architecture"
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
-            Copy-Item -LiteralPath $env:INSTALLER_PATH -Destination (Join-Path $dir $fname) -Force
+            for ($i = 0; $i -lt $urls.Count; $i++) {
+              $assetUrl = [string]$urls[$i]
+              $expectedHash = [string]$hashes[$i]
+              if ($assetUrl -notmatch '^https://builds\.dotnet\.microsoft\.com/|^https://download\.microsoft\.com/') {
+                throw "Asset URL is not served by Microsoft: $assetUrl"
+              }
+              $fileName = [IO.Path]::GetFileName(([uri]$assetUrl).AbsolutePath)
+              $destination = Join-Path $dir $fileName
+              if ($i -eq 0 -and (Get-Item -LiteralPath $env:INSTALLER_PATH).Name -eq $fileName) {
+                Copy-Item -LiteralPath $env:INSTALLER_PATH -Destination $destination -Force
+              } else {
+                Invoke-WebRequest -Uri $assetUrl -OutFile $destination -MaximumRedirection 10 -TimeoutSec 900
+              }
+
+              $algorithm = if ($expectedHash -match '^(?<algorithm>sha512):') { $matches.algorithm.ToUpperInvariant() } else { 'SHA256' }
+              $expectedValue = if ($expectedHash -match '^[^:]+:(?<value>[a-fA-F0-9]+)$') { $matches.value.ToLowerInvariant() } else { $expectedHash.ToLowerInvariant() }
+              $actualHash = (Get-FileHash -LiteralPath $destination -Algorithm $algorithm).Hash.ToLowerInvariant()
+              if ($actualHash -ne $expectedValue) { throw "$targetArchitecture asset $fileName hash mismatch: $actualHash" }
+
+              if ([IO.Path]::GetExtension($fileName) -ieq '.zip') {
+                Expand-Archive -LiteralPath $destination -DestinationPath $dir -Force
+                Remove-Item -LiteralPath $destination -Force
+              }
+            }
+
+            $fname = [IO.Path]::GetFileName(([uri]$urls[0]).AbsolutePath)
             $original_dir = $dir
             $persist_dir = Join-Path $root "persist-$architecture"
-            $hook = [scriptblock]::Create(($manifest.pre_install -join "`r`n"))
+            New-Item -ItemType Directory -Path (Join-Path $persist_dir 'userdata') -Force | Out-Null
+            $hook = [scriptblock]::Create(($manifest.pre_install -join [Environment]::NewLine))
             & $hook
-            foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json')) {
+
+            foreach ($required in @('PCAssist.UI.exe','PCAssist.Core.exe','PCAssist.UI.dll','PCAssist.UI.deps.json','PCAssist.UI.runtimeconfig.json','PCAssist.cmd')) {
               if (-not (Test-Path -LiteralPath (Join-Path $dir $required) -PathType Leaf)) { throw "$architecture manifest extraction is missing $required." }
+            }
+            foreach ($runtimeFile in @("host\fxr\10.0.16\hostfxr.dll","shared\Microsoft.NETCore.App\10.0.16\System.Private.CoreLib.dll","shared\Microsoft.WindowsDesktop.App\10.0.16\PresentationFramework.dll")) {
+              if (-not (Test-Path -LiteralPath (Join-Path $dir $runtimeFile) -PathType Leaf)) { throw "$architecture local runtime is missing $runtimeFile." }
             }
             if (Test-Path -LiteralPath (Join-Path $dir $fname)) { throw "$architecture manifest script left the outer setup in the app directory." }
             if (Test-Path -LiteralPath (Join-Path $dir 'dotnet-bundle')) { throw "$architecture manifest script left temporary .NET bundle files in the app directory." }
-            $results += "${architecture}: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app files extracted."
+
+            # Simulate Scoop's persist_data step before post_install.
+            $dirUserData = Join-Path $dir 'userdata'
+            if (Test-Path -LiteralPath $dirUserData) { Remove-Item -LiteralPath $dirUserData -Recurse -Force }
+            New-Item -ItemType Junction -Path $dirUserData -Target (Join-Path $persist_dir 'userdata') | Out-Null
+
+            $localAppData = Join-Path $root "isolated-localappdata-$architecture"
+            $profileData = Join-Path $localAppData 'PCAssist'
+            New-Item -ItemType Directory -Path $profileData -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $profileData 'existing-profile-data.txt') -Value 'preserve-me'
+            $previousLocalAppData = $env:LOCALAPPDATA
+            $env:LOCALAPPDATA = $localAppData
+            try {
+              $postHook = [scriptblock]::Create(($manifest.post_install -join [Environment]::NewLine))
+              & $postHook
+              $profileItem = Get-Item -LiteralPath $profileData -Force
+              if (($profileItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) { throw "$architecture post_install did not create a junction for LOCALAPPDATA\\PCAssist." }
+              if (-not (Test-Path -LiteralPath (Join-Path $persist_dir 'userdata\existing-profile-data.txt'))) { throw "$architecture post_install did not persist the existing profile data." }
+
+              if ($targetArchitecture -eq '64bit') {
+                $launcher = Join-Path $dir 'PCAssist.cmd'
+                $ui = Join-Path $dir 'PCAssist.UI.exe'
+                $cmdLine = '"' + $launcher + '" --page network-health'
+                $process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d','/c',$cmdLine) -WorkingDirectory $dir -PassThru
+                Start-Sleep -Seconds 12
+                $appProcess = Get-CimInstance Win32_Process -Filter "Name = 'PCAssist.UI.exe'" | Where-Object { $_.ExecutablePath -eq $ui } | Select-Object -First 1
+                if (-not $appProcess) { throw "The portable $architecture launcher did not keep PCAssist.UI.exe running." }
+                Stop-Process -Id $appProcess.ProcessId -Force -ErrorAction SilentlyContinue
+                if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+              }
+
+              $uninstallHook = [scriptblock]::Create(($manifest.pre_uninstall -join [Environment]::NewLine))
+              & $uninstallHook
+              if (Test-Path -LiteralPath $profileData) { throw "$architecture pre_uninstall did not remove the external LOCALAPPDATA junction." }
+              if (-not (Test-Path -LiteralPath (Join-Path $persist_dir 'userdata\existing-profile-data.txt'))) { throw "$architecture uninstall hook removed persisted user data." }
+            } finally {
+              $env:LOCALAPPDATA = $previousLocalAppData
+            }
+
+            $results.Add("$architecture: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) files; local .NET 10 runtimes and application launcher verified; user data persisted.")
           }
+
           $results | Set-Content -LiteralPath (Join-Path $root 'manifest-preinstall-test-report.txt') -Encoding utf8
           $results | ForEach-Object { Write-Host $_ }
           $results | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
