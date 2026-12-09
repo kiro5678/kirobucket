@@ -209,45 +209,66 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Extract and inspect the large embedded PE payload
+      - name: Carve and inspect the large embedded PE stream without executing it
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
-          $rawPayload = Join-Path $root 'embedded-payload.bin'
-          $extractDir = Join-Path $root 'embedded-payload-extracted'
+          $rawPayload = Join-Path $root 'embedded-stream.bin'
+          $extractDir = Join-Path $root 'embedded-stream-extracted'
           New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
 
-          $process = Start-Process -FilePath $env:SEVENZIP_PATH -ArgumentList @('e','-so',$env:INSTALLER_PATH,'[0]') -RedirectStandardOutput $rawPayload -NoNewWindow -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "Could not extract embedded PE stream [0] from the Microsoft installer. Exit code: $($process.ExitCode)." }
-          $item = Get-Item -LiteralPath $rawPayload
-          if ($item.Length -lt 1000000) { throw "Embedded payload is unexpectedly small: $($item.Length) bytes." }
-
-          $hash = (Get-FileHash -LiteralPath $rawPayload -Algorithm SHA256).Hash.ToLowerInvariant()
-          $stream = [IO.File]::OpenRead($rawPayload)
+          $listText = Get-Content -LiteralPath (Join-Path $root '7zip-list.txt') -Raw
+          $streamMatch = [regex]::Match($listText, '(?s)Path = \[0\]\s+Size = (?<size>\d+).*?Offset = (?<offset>\d+)')
+          if (-not $streamMatch.Success) { throw 'Could not parse the first PE stream offset and size from the 7-Zip report.' }
+          $offset = [Int64]$streamMatch.Groups['offset'].Value
+          $length = [Int64]$streamMatch.Groups['size'].Value
+          $source = [IO.File]::OpenRead($env:INSTALLER_PATH)
           try {
-            $header = New-Object byte[] 64
-            $null = $stream.Read($header,0,$header.Length)
-          } finally { $stream.Dispose() }
-          $signature = [Text.Encoding]::ASCII.GetString($header,0,2)
-          $peOffset = [BitConverter]::ToInt32($header,0x3c)
+            if ($offset -lt 0 -or $length -lt 1MB -or ($offset + $length) -gt $source.Length) {
+              throw "Embedded stream range is outside the installer: offset=$offset length=$length file=$($source.Length)"
+            }
+            $null = $source.Seek($offset,[IO.SeekOrigin]::Begin)
+            $destination = [IO.File]::Create($rawPayload)
+            try {
+              $buffer = New-Object byte[] (1024 * 1024)
+              $remaining = $length
+              while ($remaining -gt 0) {
+                $toRead = [int][Math]::Min($buffer.Length,$remaining)
+                $read = $source.Read($buffer,0,$toRead)
+                if ($read -le 0) { throw 'Unexpected end of installer while carving the embedded stream.' }
+                $destination.Write($buffer,0,$read)
+                $remaining -= $read
+              }
+            } finally { $destination.Dispose() }
+          } finally { $source.Dispose() }
+
+          $item = Get-Item -LiteralPath $rawPayload
+          $hash = (Get-FileHash -LiteralPath $rawPayload -Algorithm SHA256).Hash.ToLowerInvariant()
+          $signature = [IO.File]::OpenRead($rawPayload)
+          try {
+            $header = New-Object byte[] 32
+            $null = $signature.Read($header,0,$header.Length)
+          } finally { $signature.Dispose() }
+          $hex = [BitConverter]::ToString($header)
+          $asciiHead = [Text.Encoding]::ASCII.GetString($header)
           $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($rawPayload)
           $authenticode = Get-AuthenticodeSignature -LiteralPath $rawPayload
 
           $list = @(& $env:SEVENZIP_PATH l -slt $rawPayload 2>&1 | ForEach-Object { "$_" })
           $listExit = $LASTEXITCODE
-          $list | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-7zip-list.txt') -Encoding utf8
+          $list | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-7zip-list.txt') -Encoding utf8
           $testExit = -1
           $extractExit = -1
           $files = @()
           if ($listExit -eq 0) {
             $test = @(& $env:SEVENZIP_PATH t $rawPayload 2>&1 | ForEach-Object { "$_" })
             $testExit = $LASTEXITCODE
-            $test | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-7zip-test.txt') -Encoding utf8
+            $test | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-7zip-test.txt') -Encoding utf8
             if ($testExit -eq 0) {
               $extract = @(& $env:SEVENZIP_PATH x -y "-o$extractDir" $rawPayload 2>&1 | ForEach-Object { "$_" })
               $extractExit = $LASTEXITCODE
-              $extract | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-extraction.txt') -Encoding utf8
+              $extract | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-extraction.txt') -Encoding utf8
               if ($extractExit -eq 0) { $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force) }
             }
           }
@@ -266,15 +287,15 @@ jobs:
           }
 
           $report = @(
-            "Embedded stream [0] size: $($item.Length) bytes"
-            "Embedded stream SHA-256: $hash"
-            "First two bytes: $signature"
-            "PE header offset from first 64 bytes: 0x$('{0:X}' -f $peOffset)"
-            "PE ProductName: $($versionInfo.ProductName)"
-            "PE FileDescription: $($versionInfo.FileDescription)"
-            "PE FileVersion: $($versionInfo.FileVersion)"
-            "Embedded stream Authenticode: $($authenticode.Status)"
-            "Embedded stream signer: $($authenticode.SignerCertificate.Subject)"
+            "Embedded PE stream offset: $offset"
+            "Embedded PE stream size: $($item.Length) bytes"
+            "Embedded PE stream SHA-256: $hash"
+            "First 32 bytes: $hex"
+            "First 32 bytes ASCII: $asciiHead"
+            "File version: $($versionInfo.FileVersion)"
+            "Product: $($versionInfo.ProductName)"
+            "Description: $($versionInfo.FileDescription)"
+            "Authenticode: $($authenticode.Status)"
             "7-Zip list exit code: $listExit"
             "7-Zip test exit code: $testExit"
             "7-Zip extraction exit code: $extractExit"
@@ -288,7 +309,7 @@ jobs:
             ''
             'No executable content was launched.'
           )
-          $report | Set-Content -LiteralPath (Join-Path $root 'embedded-payload-report.txt') -Encoding utf8
+          $report | Set-Content -LiteralPath (Join-Path $root 'embedded-stream-report.txt') -Encoding utf8
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
