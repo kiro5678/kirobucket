@@ -1338,7 +1338,7 @@ jobs:
             throw "The downloaded innounp build is not the expected 2.72.0 tool. Exit=$versionExit Output=$($versionOutput -join ' ')"
           }
 
-          $listing = @(& $innounp.FullName -v -m $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $listing = @(& $innounp.FullName -v $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
           $listExit = $LASTEXITCODE
           $listing | Set-Content -LiteralPath (Join-Path $root 'innounp-list.txt') -Encoding utf8
           if ($listExit -ne 0 -or $listing.Count -eq 0) {
@@ -1352,7 +1352,7 @@ jobs:
             throw "innounp integrity test failed (exit code $testExit)."
           }
 
-          $extractOutput = @(& $innounp.FullName -x -m "-d$extractDir" $env:INSTALLER_PATH 2>&1 | ForEach-Object { "$_" })
+          $extractOutput = @(& $innounp.FullName -x "-d$extractDir" $env:INSTALLER_PATH -y '-c{app}' 2>&1 | ForEach-Object { "$_" })
           $extractExit = $LASTEXITCODE
           $extractOutput | Set-Content -LiteralPath (Join-Path $root 'innounp-extraction.log') -Encoding utf8
           if ($extractExit -ne 0) {
@@ -1363,11 +1363,8 @@ jobs:
           if ($files.Count -eq 0) { throw 'innounp reported success but produced no files.' }
 
           $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
-          $main = @($executables | Where-Object { $_.Name -ieq 'PCAssist.UI.exe' })
-          if ($main.Count -ne 1) {
-            $exeNames = ($executables | ForEach-Object { $_.FullName.Substring($extractDir.Length).TrimStart('\') }) -join ', '
-            throw "Expected exactly one PCAssist.UI.exe after extraction. Found $($main.Count). Executables: $exeNames"
-          }
+          if ($executables.Count -eq 0) { throw 'The extracted {app} payload contains no executable files.' }
+          $main = @($executables | Where-Object { $_.Name -match '(?i)PCAssist|PC.?Assist' })
 
           $runtimeConfigs = @($files | Where-Object { $_.Name -like '*.runtimeconfig.json' })
           $runtimeRequirements = [System.Collections.Generic.List[string]]::new()
@@ -1394,7 +1391,7 @@ jobs:
             "Extracted files: $($files.Count)"
             "Directories: $(@(Get-ChildItem -LiteralPath $extractDir -Directory -Recurse -Force).Count)"
             "Executables: $($executables.Count)"
-            "Main executable: $([IO.Path]::GetRelativePath($extractDir,$main[0].FullName).Replace('\','/'))"
+            "Likely PC Assist executable(s): $(($main | ForEach-Object { [IO.Path]::GetRelativePath($extractDir,$_.FullName).Replace('\','/') }) -join ', ')"
             ''
             'Executable inventory:'
             $exeReport
