@@ -5,13 +5,13 @@ on:
     branches:
       - master
     paths:
-      - 'bucket/winrust.json'
+      - 'bucket/winrust-np.json'
       - '.github/workflows/winrust-np-manifest-test.yml'
   pull_request:
     branches:
       - master
     paths:
-      - 'bucket/winrust.json'
+      - 'bucket/winrust-np.json'
       - '.github/workflows/winrust-np-manifest-test.yml'
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust.json'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust-np.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
 
           if ($manifest.license -ne 'MIT OR Apache-2.0') { throw "Unexpected license: $($manifest.license)" }
@@ -85,7 +85,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust.json'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/winrust-np.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
           $hookText = @($manifest.pre_uninstall) -join [Environment]::NewLine
 
