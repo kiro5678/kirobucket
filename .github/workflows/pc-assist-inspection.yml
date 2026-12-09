@@ -553,6 +553,74 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Recover the nested Inno Setup install script and inspect installation behavior
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $fullDir = Join-Path $root 'innounp-full-package'
+          $toolDir = Join-Path $root 'innounp-tool'
+          New-Item -ItemType Directory -Path $fullDir -Force | Out-Null
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          $innounp = Get-ChildItem -LiteralPath $toolDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $inner -or -not $innounp) { throw 'Missing nested installer or checksum-verified innounp binary.' }
+
+          Push-Location $root
+          try {
+            $output = @(& $innounp.FullName -x -m "-d$fullDir" $inner.FullName -y 2>&1 | ForEach-Object { "$_" })
+            $exitCode = $LASTEXITCODE
+            $output | Set-Content -LiteralPath (Join-Path $root 'innounp-full-extraction.txt') -Encoding utf8
+          } finally { Pop-Location }
+          if ($exitCode -ne 0) { throw "Full innounp extraction failed: $exitCode." }
+
+          $files = @(Get-ChildItem -LiteralPath $fullDir -File -Recurse -Force)
+          $script = Get-ChildItem -LiteralPath $root -Filter 'install_script.iss' -File -Recurse | Select-Object -First 1
+          if ($script) { Copy-Item -LiteralPath $script.FullName -Destination (Join-Path $root 'install_script.iss') -Force }
+
+          $behaviorReport = [System.Collections.Generic.List[string]]::new()
+          if ($script) {
+            $iss = Get-Content -LiteralPath $script.FullName -Raw
+            foreach ($section in @('Setup','Files','Dirs','Icons','Registry','Run','UninstallRun','Tasks','Components','InstallDelete','UninstallDelete')) {
+              $match = [regex]::Match($iss,"(?ms)^\[$section\]\s*(.*?)(?=^\[|\z)")
+              if ($match.Success) {
+                $behaviorReport.Add("### [$section]")
+                $behaviorReport.Add($match.Groups[1].Value.Trim())
+                $behaviorReport.Add('')
+              }
+            }
+          } else {
+            $behaviorReport.Add('innounp did not produce install_script.iss in the current directory.')
+          }
+
+          $mainFiles = @($files | Where-Object { $_.Name -match '^PCAssist\.(UI|Core).*\.(exe|dll|deps.*|runtimeconfig.*)$' })
+          $hashReport = foreach ($file in $mainFiles | Sort-Object Name) {
+            "$($file.Name) | $($file.Length) bytes | $((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+          }
+
+          $registryMatches = @($behaviorReport | Where-Object { $_ -match '(?i)HKCU|HKLM|Software\\Microsoft|App Paths|Uninstall|RunOnce|Shell\s*:' })
+          $externalPathMatches = @($behaviorReport | Where-Object { $_ -match '(?i)AppData|LocalAppData|ProgramData|Program Files|Start Menu|CommonAppData|{user|{localappdata|{autopf|{userappdata' })
+          $report = @(
+            "Files from full Inno extraction: $($files.Count)"
+            "Install script recovered: $([bool]$script)"
+            "Install script bytes: $(if ($script) { $script.Length } else { 0 })"
+            ''
+            'Primary application file hashes:'
+            $hashReport
+            ''
+            'Registry and external path references from install sections:'
+            ($registryMatches + $externalPathMatches)
+            ''
+            'Relevant Inno Setup sections:'
+            $behaviorReport
+            ''
+            'No setup action or extracted executable was run.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'innounp-install-behavior-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
       - name: Upload inspection evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
