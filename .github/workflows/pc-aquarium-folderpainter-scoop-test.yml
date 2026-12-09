@@ -93,7 +93,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ Name='pc-aquarium'; Exe='pc-aquarium.exe'; Shortcut='PC Aquarium'; Arguments='--wallpaper' },
-            @{ Name='folderpainter-sizwinz'; Exe='FolderPainter.exe'; Shortcut='FolderPainter - sizwinz'; Arguments='' }
+            @{ Name='folderpainter-sizwinz'; Exe='folderpainter.exe'; Shortcut='FolderPainter - sizwinz'; Arguments='' }
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           foreach ($check in $checks) {
