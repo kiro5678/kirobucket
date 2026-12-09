@@ -1,0 +1,218 @@
+name: Inspect Microsoft PC Assist package
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - ".github/workflows/pc-assist-inspection.yml"
+      - "bucket/pc-assist.json"
+  push:
+    branches: [pc-assist-inspection]
+    paths:
+      - ".github/workflows/pc-assist-inspection.yml"
+      - "bucket/pc-assist.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Download and inspect the official Microsoft package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout candidate bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.14 for bundle extraction
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Resolve the official download and verify Microsoft signature
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pc-assist.json'
+          $url = ''
+          $expectedHash = ''
+          $version = ''
+
+          if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            $version = [string]$manifest.version
+            $url = [string]$manifest.url
+            $expectedHash = [string]$manifest.hash
+            if ($url -notmatch '^https://download\.microsoft\.com/download/[0-9a-fA-F-]+/PCAssistInstaller_en_v[0-9.]+\.exe$') {
+              throw "Manifest URL is not a versioned Microsoft PC Assist installer: $url"
+            }
+            if ($url -notmatch [regex]::Escape("PCAssistInstaller_en_v$version.exe")) {
+              throw "Manifest version $version does not match the URL filename."
+            }
+            if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') {
+              throw 'The manifest must provide a valid SHA-256 digest.'
+            }
+            Write-Host "Testing manifest version $version."
+          } else {
+            $pageUrl = 'https://pcassist.microsoft.com/pcassist/download'
+            $page = Invoke-WebRequest -Uri $pageUrl -MaximumRedirection 10 -TimeoutSec 120
+            $candidateUrls = @()
+            foreach ($link in @($page.Links)) {
+              $href = [string]$link.href
+              if ($href -match '(?i)^https://download\.microsoft\.com/download/[0-9a-f-]+/PCAssistInstaller_en_v[0-9.]+\.exe$') {
+                $candidateUrls += $href
+              }
+            }
+            if ($candidateUrls.Count -eq 0) {
+              $matches = [regex]::Matches([string]$page.Content, '(?i)https://download\.microsoft\.com/download/[0-9a-f-]+/PCAssistInstaller_en_v[0-9.]+\.exe')
+              $candidateUrls = @($matches | ForEach-Object { $_.Value } | Select-Object -Unique)
+            }
+            if ($candidateUrls.Count -eq 0) {
+              throw 'The official Microsoft PC Assist download page did not expose a versioned installer URL.'
+            }
+            $url = [string]$candidateUrls[0]
+            $filename = [System.IO.Path]::GetFileName(([uri]$url).AbsolutePath)
+            $versionMatch = [regex]::Match($filename, 'PCAssistInstaller_en_v(?<version>[0-9.]+)\.exe')
+            if (-not $versionMatch.Success) { throw "Could not parse version from the official filename: $filename" }
+            $version = $versionMatch.Groups['version'].Value
+            Write-Host "Resolved current official page version: $version"
+            Write-Host "Official URL: $url"
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $filename = [System.IO.Path]::GetFileName(([uri]$url).AbsolutePath)
+          $installer = Join-Path $root $filename
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 900
+
+          $item = Get-Item -LiteralPath $installer
+          if ($item.Length -lt 1000000) { throw "Downloaded installer is unexpectedly small: $($item.Length) bytes." }
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expectedHash -and $actualHash -ne $expectedHash.ToLowerInvariant()) {
+            throw "SHA-256 mismatch. Expected $expectedHash, received $actualHash."
+          }
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate.Subject.Contains('Microsoft Corporation')) {
+            throw "Authenticode validation failed: status=$($signature.Status); signer=$($signature.SignerCertificate.Subject)"
+          }
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer)
+          $report = @(
+            "Official product: Microsoft PC Assist"
+            "Release version from filename: $version"
+            "Filename: $filename"
+            "URL: $url"
+            "Size: $($item.Length) bytes"
+            "SHA-256: $actualHash"
+            "Authenticode: $($signature.Status)"
+            "Signer: $($signature.SignerCertificate.Subject)"
+            "PE ProductName: $($versionInfo.ProductName)"
+            "PE FileDescription: $($versionInfo.FileDescription)"
+            "PE FileVersion: $($versionInfo.FileVersion)"
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'download-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Host $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          "INSTALLER_PATH=$installer" >> $env:GITHUB_ENV
+          "INSTALLER_SHA256=$actualHash" >> $env:GITHUB_ENV
+          "PC_ASSIST_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Download and install checksum-verified .NET bundle extractor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $wheel = Join-Path $root 'dotnet_sce-0.1.0-py3-none-any.whl'
+          $wheelUrl = 'https://files.pythonhosted.org/packages/98/94/113b65fd4a612df5c12143cd764c059d0f22334e7bc343d503a60db35865/dotnet_sce-0.1.0-py3-none-any.whl'
+          $expectedWheelHash = '9046806c5ffb3d7f063269b98d4809241a8575ef1707cded382857f3db94cbde'
+          Invoke-WebRequest -Uri $wheelUrl -OutFile $wheel -MaximumRedirection 10 -TimeoutSec 180
+          $actualWheelHash = (Get-FileHash -LiteralPath $wheel -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualWheelHash -ne $expectedWheelHash) {
+            throw "dotnet-sce wheel SHA-256 mismatch. Expected $expectedWheelHash, received $actualWheelHash."
+          }
+          python -m pip install --no-index --no-deps $wheel
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the verified dotnet-sce wheel.' }
+          dotnet-sce --help
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet-sce CLI did not start.' }
+
+      - name: Extract and inventory the .NET installer bundle without executing it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $extractDir = Join-Path $root 'dotnet-bundle'
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+
+          $actualHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $env:INSTALLER_SHA256) { throw 'Installer hash changed before extraction.' }
+
+          dotnet-sce $env:INSTALLER_PATH $extractDir 2>&1 | Tee-Object -FilePath (Join-Path $root 'dotnet-sce-extraction.log')
+          if ($LASTEXITCODE -ne 0) { throw "dotnet-sce extraction failed with exit code $LASTEXITCODE." }
+
+          $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'Bundle extraction produced no files.' }
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          $managedAssemblies = @($files | Where-Object { $_.Extension -ieq '.dll' })
+          $installers = @($files | Where-Object { $_.Extension -ieq '.msi' })
+          $archives = @($files | Where-Object { $_.Extension -in @('.zip','.7z','.cab','.nupkg') })
+          $runtimeConfigs = @($files | Where-Object { $_.Name -like '*.runtimeconfig.json' })
+          $runtimeRequirements = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($config in $runtimeConfigs) {
+            $runtime = Get-Content -LiteralPath $config.FullName -Raw | ConvertFrom-Json -ErrorAction Stop
+            $frameworks = @()
+            if ($runtime.runtimeOptions.framework) { $frameworks += $runtime.runtimeOptions.framework }
+            if ($runtime.runtimeOptions.frameworks) { $frameworks += $runtime.runtimeOptions.frameworks }
+            foreach ($framework in $frameworks) {
+              $runtimeRequirements.Add("$($config.Name): $($framework.name) $($framework.version)")
+            }
+          }
+
+          $inventory = foreach ($file in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($extractDir,$file.FullName).Replace('\','/')
+            $info = if ($file.Extension -ieq '.exe' -or $file.Extension -ieq '.dll') {
+              [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName)
+            } else { $null }
+            "$relative | $($file.Length) bytes | Product=$($info.ProductName) | Version=$($info.FileVersion)"
+          }
+
+          $report = @(
+            "PC Assist version: $env:PC_ASSIST_VERSION"
+            "Installer SHA-256: $actualHash"
+            "Extracted files: $($files.Count)"
+            "Executables: $($executables.Count)"
+            "Managed DLLs: $($managedAssemblies.Count)"
+            "MSI packages: $($installers.Count)"
+            "Nested archives: $($archives.Count)"
+            ''
+            'Detected .NET framework requirements:'
+            $runtimeRequirements
+            ''
+            'Executable paths:'
+            ($executables | ForEach-Object { [IO.Path]::GetRelativePath($extractDir,$_.FullName).Replace('\','/') })
+            ''
+            'MSI/nested archive paths:'
+            (($installers + $archives) | ForEach-Object { [IO.Path]::GetRelativePath($extractDir,$_.FullName).Replace('\','/') })
+            ''
+            'Complete bundle inventory:'
+            $inventory
+            ''
+            'Only the .NET bundle payload was extracted. The Microsoft installer and extracted executables were not run.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'extraction-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload inspection evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pc-assist-package-inspection
+          path: ${{ runner.temp }}/pc-assist-package-inspection/*
+          if-no-files-found: warn
+          retention-days: 14
