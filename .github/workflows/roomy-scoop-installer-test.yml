@@ -101,6 +101,9 @@ jobs:
           if ($bundleFiles.Count -eq 0) {
             throw 'The Roomy launcher did not place .NET bundle files under the Scoop app directory.'
           }
+          if ($running.Count -eq 0) {
+            throw 'Roomy did not remain running after launching in demo mode.'
+          }
 
           $afterTempFiles = @()
           if (Test-Path -LiteralPath $tempNet) {
