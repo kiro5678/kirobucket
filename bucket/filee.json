@@ -1,10 +1,10 @@
 {
-    "version": "2.5.0",
+    "version": "2.6.0",
     "description": "Portable file converter and viewer for images, documents, archives, fonts, CAD, 3D models, and geospatial formats.",
     "homepage": "https://github.com/KnifeLemon/Filee",
     "license": "MIT",
-    "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.5.0/Filee-2.5.0-win-Portable.zip",
-    "hash": "a0e6c5f6b623f100c6ed6d4afae96f6efbee6c6e1ad790fe3e789fa4a9bfdf4f",
+    "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.6.0/Filee-2.6.0-win-Portable.zip",
+    "hash": "2ef292df94144f5951c81c5f8c1f8bb801a23f6b1ca04d5ec5c74f82c11d6d5f",
     "bin": [
         "Filee.exe",
         [
