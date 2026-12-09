@@ -44,5 +44,6 @@
                 }
             }
         }
-    }
+    },
+    "notes": "Flectar Mail is not portable; the application data is not stored alongside the Scoop package."
 }
