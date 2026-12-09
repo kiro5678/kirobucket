@@ -3,7 +3,7 @@
     "description": "Windows disk space analyzer and cleaner for temporary files, caches, large files, and unused data.",
     "homepage": "https://github.com/krezio/roomy",
     "license": "MIT",
-    "url": "https://api.github.com/repos/krezio/roomy/releases/assets/832295534",
+    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-Setup.exe",
     "hash": "b395fc6dde63e09b9772054a86478f936e062b394a9c5ab07a5e347adc9d4658",
     "installer": {
         "args": [
@@ -44,10 +44,11 @@
     ],
     "checkver": {
         "url": "https://api.github.com/repos/krezio/roomy/releases/latest",
-        "regex": "(?s)\"tag_name\"\\s*:\\s*\"v(?<version>[\\d.]+)\".*?\"assets\"\\s*:\\s*\\[.*?\"id\"\\s*:\\s*(?<assetid>\\d+),\\s*\"node_id\"\\s*:\\s*\"[^\"]+\",\\s*\"name\"\\s*:\\s*\"Roomy-Setup\\.exe\""
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "url": "https://api.github.com/repos/krezio/roomy/releases/assets/$matchAssetid"
+        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-Setup.exe"
     },
-    "notes": "Uses the publisher's Inno Setup build installed inside Scoop. Downloads through the GitHub release asset API; the launcher keeps .NET bundle extraction in the app directory. Preferences remain in %LOCALAPPDATA%\\Roomy."
+    "notes": "Installs the publisher's Inno Setup build inside Scoop. The launcher keeps .NET bundle extraction in the app directory. Preferences remain in %LOCALAPPDATA%\\Roomy."
 }
