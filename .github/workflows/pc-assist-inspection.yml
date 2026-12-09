@@ -31,6 +31,11 @@ jobs:
         with:
           python-version: "3.14"
 
+      - name: Set up .NET 7 for bundle extractor
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "7.0.x"
+
       - name: Resolve the official download and verify Microsoft signature
         id: package
         shell: pwsh
@@ -122,23 +127,24 @@ jobs:
           "INSTALLER_SHA256=$actualHash" >> $env:GITHUB_ENV
           "PC_ASSIST_VERSION=$version" >> $env:GITHUB_ENV
 
-      - name: Download and install checksum-verified .NET bundle extractor
+      - name: Download the .NET single-file extractor from its official release
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
-          $wheel = Join-Path $root 'dotnet_sce-0.1.0-py3-none-any.whl'
-          $wheelUrl = 'https://files.pythonhosted.org/packages/98/94/113b65fd4a612df5c12143cd764c059d0f22334e7bc343d503a60db35865/dotnet_sce-0.1.0-py3-none-any.whl'
-          $expectedWheelHash = '9046806c5ffb3d7f063269b98d4809241a8575ef1707cded382857f3db94cbde'
-          Invoke-WebRequest -Uri $wheelUrl -OutFile $wheel -MaximumRedirection 10 -TimeoutSec 180
-          $actualWheelHash = (Get-FileHash -LiteralPath $wheel -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actualWheelHash -ne $expectedWheelHash) {
-            throw "dotnet-sce wheel SHA-256 mismatch. Expected $expectedWheelHash, received $actualWheelHash."
-          }
-          python -m pip install --no-index --no-deps $wheel
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install the verified dotnet-sce wheel.' }
-          python -c "from dotnet_sce.bundle import Bundle; print('dotnet-sce Bundle API loaded.')"
-          if ($LASTEXITCODE -ne 0) { throw 'dotnet-sce extraction library did not import.' }
+          $toolZip = Join-Path $root 'SelfContainedExtractor-win-x64.zip'
+          $toolDir = Join-Path $root 'extractor'
+          New-Item -ItemType Directory -Path $root,$toolDir -Force | Out-Null
+          $url = 'https://github.com/LukeFZ/SelfContainedExtractor/releases/download/initial-release/SelfContainedExtractor-win-x64.zip'
+          Invoke-WebRequest -Uri $url -OutFile $toolZip -MaximumRedirection 10 -TimeoutSec 300
+          $toolHash = (Get-FileHash -LiteralPath $toolZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Expand-Archive -LiteralPath $toolZip -DestinationPath $toolDir -Force
+          $extractor = Get-ChildItem -LiteralPath $toolDir -Filter 'DotNetSelfContainedExtractor.exe' -File -Recurse | Select-Object -First 1
+          if (-not $extractor) { throw 'Official SelfContainedExtractor release archive does not contain the expected executable.' }
+          "EXTRACTOR_PATH=$($extractor.FullName)" >> $env:GITHUB_ENV
+          "EXTRACTOR_SHA256=$toolHash" >> $env:GITHUB_ENV
+          Write-Host "SelfContainedExtractor SHA-256: $toolHash"
+          dotnet --list-runtimes
 
       - name: Extract and inventory the .NET installer bundle without executing it
         shell: pwsh
@@ -151,25 +157,8 @@ jobs:
           $actualHash = (Get-FileHash -LiteralPath $env:INSTALLER_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actualHash -ne $env:INSTALLER_SHA256) { throw 'Installer hash changed before extraction.' }
 
-          $extractScript = Join-Path $root 'extract_bundle.py'
-          @'
-          import sys
-          from dotnet_sce.bundle import Bundle
-
-          bundle_path, output_dir = sys.argv[1], sys.argv[2]
-          offset = Bundle.find_bundle_offset(bundle_path)
-          if offset is None:
-              print("Could not locate the .NET single-file bundle signature.")
-              raise SystemExit(2)
-
-          print(f"Bundle offset: 0x{offset:X}")
-          bundle = Bundle(bundle_path, offset)
-          if not bundle.read_bundle():
-              raise SystemExit(1)
-          bundle.extract_files(output_dir)
-          '@ | Set-Content -LiteralPath $extractScript -Encoding utf8
-          python $extractScript $env:INSTALLER_PATH $extractDir 2>&1 | Tee-Object -FilePath (Join-Path $root 'dotnet-sce-extraction.log')
-          if ($LASTEXITCODE -ne 0) { throw "dotnet-sce bundle extraction failed with exit code $LASTEXITCODE." }
+          & $env:EXTRACTOR_PATH $env:INSTALLER_PATH $extractDir 2>&1 | Tee-Object -FilePath (Join-Path $root 'self-contained-extractor.log')
+          if ($LASTEXITCODE -ne 0) { throw "SelfContainedExtractor failed with exit code $LASTEXITCODE." }
 
           $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
           if ($files.Count -eq 0) { throw 'Bundle extraction produced no files.' }
@@ -201,6 +190,7 @@ jobs:
           $report = @(
             "PC Assist version: $env:PC_ASSIST_VERSION"
             "Installer SHA-256: $actualHash"
+            "Extractor SHA-256: $env:EXTRACTOR_SHA256"
             "Extracted files: $($files.Count)"
             "Executables: $($executables.Count)"
             "Managed DLLs: $($managedAssemblies.Count)"
