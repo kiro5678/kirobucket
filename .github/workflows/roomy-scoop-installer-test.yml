@@ -39,7 +39,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
-          if ($manifest.url -notmatch '^https://github\.com/krezio/roomy/releases/download/v[\d.]+/Roomy-Setup\.exe
+          if ($manifest.url -notmatch '^https://github\.com/krezio/roomy/releases/download/v[\d.]+/Roomy-Setup\.exe$') {
+            throw 'Roomy manifest must use the publisher Inno Setup release asset.'
+          }
           if (-not $manifest.installer.args -or -not $manifest.uninstaller.script) {
             throw 'Roomy manifest must define its Scoop install and uninstall commands.'
           }
