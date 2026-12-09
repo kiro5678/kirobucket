@@ -33,8 +33,6 @@ on:
       - "bucket/taskbarx.json"
       - "bucket/linkbar.json"
       - "bucket/opentaskbar.json"
-      - "bucket/folderpainter-sizwinz.json"
-      - "bucket/pc-aquarium.json"
 
 permissions:
   contents: read
@@ -72,8 +70,7 @@ jobs:
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
             'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar', 'opentaskbar',
-            'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock',
-            'folderpainter-sizwinz', 'pc-aquarium'
+            'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-checkver'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
@@ -120,8 +117,7 @@ jobs:
             'desktop-organizer', 'desktopmagic', 'transparentbar', 'glintbar', 'qidock',
             'crystal-folders', 'spanwyse', 'lucent', 'retrobar',
             'secureuxtheme', 'windynamicdesktop', 'taskbarx', 'linkbar', 'opentaskbar',
-            'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock',
-            'folderpainter-sizwinz', 'pc-aquarium'
+            'floating-clock', 'tui-clock', 'win-widget-time', 'windotra', 'desktop-clock'
           )
           foreach ($name in $names) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -145,8 +141,6 @@ jobs:
             @{ Name='windotra'; Exe='WinDotra.exe'; Shortcut='WinDotra' },
             @{ Name='desktop-clock'; Exe='DesktopClock.exe'; Shortcut='DesktopClock' },
             @{ Name='glassdesk'; Exe='GlassDesk.exe'; Shortcut='GlassDesk' },
-            @{ Name='folderpainter-sizwinz'; Exe='FolderPainter.exe'; Shortcut='FolderPainter - sizwinz' },
-            @{ Name='pc-aquarium'; Exe='pc-aquarium.exe'; Shortcut='PC Aquarium' },
             @{ Name='maktaby'; Exe='Maktaby.exe'; Shortcut='Maktaby' },
             @{ Name='openanima'; Exe='OpenAnima.exe'; Shortcut='OpenAnima' },
             @{ Name='now-playing-desktops'; Exe='now-playing-windows.exe'; Shortcut='Now Playing Desktops' },
@@ -207,7 +201,7 @@ jobs:
           @(
             '# Desktop customization Scoop install test'
             ''
-            '- checkver and forced autoupdate were run for all 29 manifests.'
+            '- checkver and forced autoupdate were run for all 28 manifests.'
             '- Scoop downloaded and verified each SHA-256 hash.'
             '- Scoop extracted ZIP, MSI, and Inno Setup packages without executing installers.'
             '- Executable files and Start Menu shortcuts were verified.'
@@ -274,7 +268,7 @@ jobs:
             'spanwyse', 'crystal-folders', 'qidock', 'glintbar', 'transparentbar',
             'desktopmagic', 'desktop-organizer', 'tilewall', 'bevel95',
             'now-playing-desktops', 'openanima', 'maktaby', 'glassdesk',
-            'desk-widgets', 'autumndeck', 'folderpainter-sizwinz', 'pc-aquarium'
+            'desk-widgets', 'autumndeck'
           )
           foreach ($name in $names) {
             try {
