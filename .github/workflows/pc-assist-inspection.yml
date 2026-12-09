@@ -368,6 +368,110 @@ jobs:
           $report | ForEach-Object { Write-Output $_ }
           $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
+      - name: Inspect installer assembly resources and nested PC Assist package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pc-assist-package-inspection'
+          $bundleRoot = Join-Path $root 'dotnet-host-extraction'
+          $resourceDir = Join-Path $root 'assembly-resources'
+          $innerDir = Join-Path $root 'nested-pc-assist-installer'
+          New-Item -ItemType Directory -Path $resourceDir,$innerDir -Force | Out-Null
+
+          $dll = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.dll' -File -Recurse | Select-Object -First 1
+          if (-not $dll) { throw 'The .NET host extraction did not contain PCAssistInstaller.dll.' }
+          $assembly = [Reflection.Assembly]::LoadFrom($dll.FullName)
+          $resourceNames = @($assembly.GetManifestResourceNames())
+          $resourceNames | Set-Content -LiteralPath (Join-Path $root 'assembly-resource-names.txt') -Encoding utf8
+          $resourceReport = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($resourceName in $resourceNames) {
+            $stream = $assembly.GetManifestResourceStream($resourceName)
+            if ($null -eq $stream) { continue }
+            try {
+              $safeName = [Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($resourceName))
+              $resourcePath = Join-Path $resourceDir "$safeName.bin"
+              $output = [IO.File]::Create($resourcePath)
+              try { $stream.CopyTo($output) } finally { $output.Dispose() }
+              $resourceReport.Add("$resourceName | $((Get-Item $resourcePath).Length) bytes | $safeName.bin")
+            } finally { $stream.Dispose() }
+          }
+
+          $resourceStrings = [System.Collections.Generic.List[string]]::new()
+          foreach ($resource in Get-ChildItem -LiteralPath $resourceDir -Filter '*.bin' -File) {
+            try {
+              $reader = [System.Resources.ResourceReader]::new($resource.FullName)
+              try {
+                $enumerator = $reader.GetEnumerator()
+                while ($enumerator.MoveNext()) {
+                  $key = [string]$enumerator.Key
+                  $value = $enumerator.Value
+                  if ($value -is [string] -and $value -match 'UniversalInstaller|downloadCenter|storage-downloads|PackageUrl|PackageName|\.msix|\.exe|https?://') {
+                    $resourceStrings.Add("$($resource.Name) :: $key = $value")
+                  }
+                }
+              } finally { $reader.Dispose() }
+            } catch {
+              # Non-.resources resource streams are intentionally left as binary dumps.
+            }
+          }
+
+          $inner = Get-ChildItem -LiteralPath $bundleRoot -Filter 'PCAssistInstaller.exe' -File -Recurse | Select-Object -First 1
+          $innerReport = [System.Collections.Generic.List[string]]::new()
+          if ($inner) {
+            $innerInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($inner.FullName)
+            $innerSignature = Get-AuthenticodeSignature -LiteralPath $inner.FullName
+            $innerReport.Add("Inner installer: $($inner.FullName)")
+            $innerReport.Add("Size: $($inner.Length)")
+            $innerReport.Add("SHA-256: $((Get-FileHash -LiteralPath $inner.FullName -Algorithm SHA256).Hash.ToLowerInvariant())")
+            $innerReport.Add("Product: $($innerInfo.ProductName)")
+            $innerReport.Add("File description: $($innerInfo.FileDescription)")
+            $innerReport.Add("File version: $($innerInfo.FileVersion)")
+            $innerReport.Add("Authenticode: $($innerSignature.Status)")
+            $innerReport.Add("Signer: $($innerSignature.SignerCertificate.Subject)")
+
+            $innerList = @(& $env:SEVENZIP_PATH l -slt $inner.FullName 2>&1 | ForEach-Object { "$_" })
+            $innerListExit = $LASTEXITCODE
+            $innerList | Set-Content -LiteralPath (Join-Path $root 'nested-installer-7zip-list.txt') -Encoding utf8
+            $innerReport.Add("7-Zip list exit code: $innerListExit")
+            if ($innerListExit -eq 0) {
+              $innerTest = @(& $env:SEVENZIP_PATH t $inner.FullName 2>&1 | ForEach-Object { "$_" })
+              $innerTestExit = $LASTEXITCODE
+              $innerTest | Set-Content -LiteralPath (Join-Path $root 'nested-installer-7zip-test.txt') -Encoding utf8
+              $innerReport.Add("7-Zip test exit code: $innerTestExit")
+              if ($innerTestExit -eq 0) {
+                $innerExtract = @(& $env:SEVENZIP_PATH x -y "-o$innerDir" $inner.FullName 2>&1 | ForEach-Object { "$_" })
+                $innerExtractExit = $LASTEXITCODE
+                $innerExtract | Set-Content -LiteralPath (Join-Path $root 'nested-installer-extraction.txt') -Encoding utf8
+                $innerReport.Add("7-Zip extraction exit code: $innerExtractExit")
+                if ($innerExtractExit -eq 0) {
+                  foreach ($file in Get-ChildItem -LiteralPath $innerDir -File -Recurse) {
+                    $info = if ($file.Extension -in @('.exe','.dll')) { [Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName) } else { $null }
+                    $innerReport.Add("$([IO.Path]::GetRelativePath($innerDir,$file.FullName)) | $($file.Length) bytes | $($info.ProductName) | $($info.FileVersion)")
+                  }
+                }
+              }
+            }
+          } else { $innerReport.Add('Resources/PCAssistInstaller.exe was not found in the extracted bundle.') }
+
+          $report = @(
+            "Installer assembly: $($dll.FullName)"
+            ''
+            'Manifest resource names and sizes:'
+            $resourceReport
+            ''
+            'Embedded string resources:'
+            $resourceStrings
+            ''
+            'Nested app installer inspection:'
+            $innerReport
+            ''
+            'No embedded resource executable was launched.'
+          )
+          $report | Set-Content -LiteralPath (Join-Path $root 'assembly-resource-inspection-report.txt') -Encoding utf8
+          $report | ForEach-Object { Write-Output $_ }
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
       - name: Upload inspection evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
