@@ -167,13 +167,6 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Latest release checked:** [v0.2.0](https://github.com/Drew-Chase/mush/releases/tag/v0.2.0), published 2026-04-14. The GitHub release API currently lists no attached release assets; GitHub's automatically generated source archives are not ready-to-install Windows packages.
 - **Decision:** no versioned Windows binary URL or checksum can currently be pinned. Do not create a Scoop manifest from the source archive or invent the promised installer/ZIP URLs. Revisit when the publisher attaches the Windows x64 installer or portable archive with a verifiable SHA-256.
 
-### Couch Launcher — Cloud Gaming Couch
-
-- **Source:** [Cloud Gaming Couch — Couch Launcher](https://cloudgamingcouch.com/couch-launcher/)
-- **Additional upstream reference:** [Cloud Gaming Couch's Windows launchers video](https://www.youtube.com/watch?v=fryDjkPQ314), published 2026-10-01; it introduces new software from the channel and labels a segment “Couch Launcher” at 09:29.
-- **Current blocker:** the supplied product page could not be retrieved during this check, and no official versioned Windows installer/portable download URL or SHA-256 could be verified from the available publisher references.
-- **Decision:** this is recorded as **unverified for Scoop**, not as proof that the product does not support Windows. Do not create a manifest until the publisher's download page provides a stable Windows artifact, version, and verifiable checksum.
-
 ### Corvo — Ayushxxy
 
 - **Source:** [Ayushxxy/Corvo](https://github.com/Ayushxxy/Corvo)
@@ -197,3 +190,8 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Latest GitHub release checked:** [v0.18.3](https://github.com/Turtlecute33/Debloat.net/releases/tag/v0.18.3), published 2026-11-18. The release has no attached assets, and no versioned Windows EXE, MSI or portable archive with a checksum is published.
 - **Related existing manifest:** [Scoop Extras `privacy.sexy.json`](https://github.com/ScoopInstaller/Extras/blob/master/bucket/privacy.sexy.json) packages the older Electron desktop application from [undergroundwires/privacy.sexy](https://github.com/undergroundwires/privacy.sexy) at v0.13.8. It is not a manifest for the current `Turtlecute33/Debloat.net` web application and must not be copied or renamed as one.
 - **Decision:** the website is usable on Windows in a browser, but it does not publish a Scoop-installable Windows desktop package. Do not create a manifest. Revisit only if upstream publishes a versioned Windows desktop artifact with a stable download URL and verifiable SHA-256.
+
+
+## Reclassified candidates
+
+- **Couch Launcher** was removed from this unavailable list after the publisher's direct Windows Setup 1.0.0 URL and SHA-256 were verified, and the payload was extracted with Scoop's Inno Setup helper. It is now represented by [`bucket/couch-launcher.json`](../bucket/couch-launcher.json). See the [installer probe log](../logs/manifests/couch-launcher-1.0.0-installer-probe.md) and portability inventory.
