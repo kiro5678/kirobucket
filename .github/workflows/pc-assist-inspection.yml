@@ -687,13 +687,31 @@ jobs:
               throw "x64 portable payload is missing required file: $required"
             }
           }
-          $runtimes = @(dotnet --list-runtimes)
-          $runtimes | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
-          if (-not ($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')) {
-            throw 'The test runner does not have Microsoft.WindowsDesktop.App 10.0 installed.'
+          # Bundle the official .NET Desktop Runtime beside the app, then force apphost to use it.
+          $runtimeVersion = '10.0.16'
+          $runtimeZip = Join-Path $root "windowsdesktop-runtime-$runtimeVersion-win-x64.zip"
+          $runtimeUrl = "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$runtimeVersion/windowsdesktop-runtime-$runtimeVersion-win-x64.zip"
+          $expectedRuntimeHash = '081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76'
+          Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimeZip -MaximumRedirection 10 -TimeoutSec 600
+          $runtimeHash = (Get-FileHash -LiteralPath $runtimeZip -Algorithm SHA512).Hash.ToLowerInvariant()
+          if ($runtimeHash -ne $expectedRuntimeHash) {
+            throw "Microsoft Desktop Runtime ZIP SHA-512 mismatch. Expected $expectedRuntimeHash, received $runtimeHash."
+          }
+          Expand-Archive -LiteralPath $runtimeZip -DestinationPath $appDir -Force
+          $localDotnet = Join-Path $appDir 'dotnet.exe'
+          if (-not (Test-Path -LiteralPath $localDotnet -PathType Leaf)) { throw 'The Desktop Runtime ZIP did not include dotnet.exe.' }
+
+          $env:DOTNET_ROOT = $appDir
+          $env:DOTNET_ROOT_X64 = $appDir
+          $env:DOTNET_MULTILEVEL_LOOKUP = '0'
+          $env:PATH = "$appDir;$env:PATH"
+          $localRuntimes = @(& $localDotnet --list-runtimes 2>&1 | ForEach-Object { "$_" })
+          $localRuntimeExit = $LASTEXITCODE
+          $localRuntimes | Set-Content -LiteralPath (Join-Path $root 'portable-test-dotnet-runtimes.txt') -Encoding utf8
+          if ($localRuntimeExit -ne 0 -or -not ($localRuntimes -match 'Microsoft.WindowsDesktop.App 10\.0\.16 ')) {
+            throw "Local .NET Desktop Runtime 10.0.16 is unavailable under $appDir. Exit=$localRuntimeExit; runtimes=$($localRuntimes -join '; ')"
           }
 
-          # Isolate per-user app data in the ephemeral runner, then check that the unpacked app starts.
           $isolatedLocalAppData = Join-Path $root 'isolated-localappdata'
           New-Item -ItemType Directory -Path $isolatedLocalAppData -Force | Out-Null
           $env:LOCALAPPDATA = $isolatedLocalAppData
@@ -722,6 +740,10 @@ jobs:
             "Extracted files: $(@(Get-ChildItem -LiteralPath $appDir -File -Recurse).Count)"
             "Removed ARM64 variants: $($arm64Files.Count)"
             "Renamed x64 variants: $($x64Files.Count)"
+            "Bundled .NET Desktop Runtime: $runtimeVersion"
+            "Bundled .NET Desktop Runtime ZIP SHA-512: $runtimeHash"
+            "Local dotnet.exe: $localDotnet"
+            "Local .NET runtimes: $($localRuntimes -join '; ')"
             "Microsoft.WindowsDesktop.App 10 installed: $($runtimes -match 'Microsoft.WindowsDesktop.App 10\.0\.')"
             "PCAssist.UI.exe remained alive for 12 seconds: $running"
             "Isolated LOCALAPPDATA: $isolatedLocalAppData"
