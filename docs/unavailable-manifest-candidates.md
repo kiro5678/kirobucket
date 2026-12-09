@@ -187,3 +187,13 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Platform:** the GitLab project describes Tessera as an Android home-screen launcher, built with Kotlin/Jetpack Compose. Its project topics identify Android and launcher/home-screen development.
 - **Windows package:** no Windows application target or versioned Windows installer/archive is published.
 - **Decision:** Android-only; not a Windows Scoop candidate. Do not create a manifest for the Android project.
+
+
+### Debloat.net — Turtlecute33
+
+- **Source:** [Turtlecute33/Debloat.net](https://github.com/Turtlecute33/Debloat.net); [official website](https://debloat.net/).
+- **Category:** System / privacy and operating-system debloating.
+- **Distribution:** the upstream README describes a browser-based application and explicitly says there is no installation. It generates the selected Windows, macOS or Linux scripts in the browser; users download and run those scripts themselves. The current project uses a Vue/Vite web build, not a Windows desktop packaging target.
+- **Latest GitHub release checked:** [v0.18.3](https://github.com/Turtlecute33/Debloat.net/releases/tag/v0.18.3), published 2026-11-18. The release has no attached assets, and no versioned Windows EXE, MSI or portable archive with a checksum is published.
+- **Related existing manifest:** [Scoop Extras `privacy.sexy.json`](https://github.com/ScoopInstaller/Extras/blob/master/bucket/privacy.sexy.json) packages the older Electron desktop application from [undergroundwires/privacy.sexy](https://github.com/undergroundwires/privacy.sexy) at v0.13.8. It is not a manifest for the current `Turtlecute33/Debloat.net` web application and must not be copied or renamed as one.
+- **Decision:** the website is usable on Windows in a browser, but it does not publish a Scoop-installable Windows desktop package. Do not create a manifest. Revisit only if upstream publishes a versioned Windows desktop artifact with a stable download URL and verifiable SHA-256.
