@@ -8,6 +8,8 @@ Installer Type is inferred from manifest metadata and the declared download form
 
 | Name | Category | Version | Size | Installer Type | MANIFEST ADDED [↓](manifests-added-newest.md) [↑](manifests-added-oldest.md) | PROGRAM UPDATE [↓](manifests-newest.md) [↑](manifests-oldest.md) | Homepage | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [folderpainter-sizwinz](../bucket/folderpainter-sizwinz.json) | Windows Customization | 0.2.5 | 5.3 MiB | MSI installer/package | 2026-12-10 | 2026-12-08 | [Homepage](https://github.com/sizwinz/FolderPainter) | Modern Windows folder icon customization studio. |
+| [pc-aquarium](../bucket/pc-aquarium.json) | Windows Customization | 0.1.0 | 4.1 MiB | ZIP archive | 2026-12-10 | 2026-12-09 | [Homepage](https://github.com/ahmtsahin/pc-aquarium) | Live wallpaper that visualizes running programs as fish. |
 | [autohotkey-map](../bucket/autohotkey-map.json) | Other Utilities | 1.0.0-rc.4 | 13.6 MiB | ZIP archive | 2026-12-09 | 2026-12-09 | [Homepage](https://github.com/Trial4life/AutoHotkey-Map) | Visual keyboard and mouse shortcut manager for AutoHotkey v1.1 and v2.0. |
 | [bins](../bucket/bins.json) | Other Utilities | 1.9.2 | 64bit: 576.9 KiB | ZIP archive | 2026-12-09 | 2026-12-09 | [Homepage](https://github.com/piyushagade/Bins) | Windows 11 grouped taskbar launcher for apps, folders, snippets, and utilities. |
 | [box](../bucket/box.json) | Other Utilities | 0.4.0 | 154.8 MiB | ZIP archive | 2026-12-09 | 2026-12-09 | [Homepage](https://github.com/pixeler/Box) | Offline-first workspace for notes, tasks, calendar, and focused work. |

@@ -1773,4 +1773,6 @@ Installer Type is inferred from manifest metadata and the declared download form
 | [texplorer](../bucket/texplorer.json) | Other Utilities | 1.2.0 | 53.4 MiB | EXE | 2026-12-09 | 2026-12-09 | [Homepage](https://github.com/Textic/TExplorer) | GPU-accelerated Windows file explorer with disk analysis and encrypted file transfers. |
 | [tutortop](../bucket/tutortop.json) | Other Utilities | 0.2.15 | 12.4 MiB | ZIP archive | 2026-12-09 | 2026-12-09 | [Homepage](https://github.com/LukasKH/tutortop) | Structured coding practice for any topic, powered by your own coding agent. |
 | [zcmd](../bucket/zcmd.json) | Other Utilities | 0.0.606 | 6.3 MiB | EXE | 2026-12-09 | 2026-04-02 | [Homepage](https://github.com/hazardland/zcmd) | Portable single-executable Windows shell replacement for cmd.exe. |
+| [folderpainter-sizwinz](../bucket/folderpainter-sizwinz.json) | Windows Customization | 0.2.5 | 5.3 MiB | MSI installer/package | 2026-12-10 | 2026-12-08 | [Homepage](https://github.com/sizwinz/FolderPainter) | Modern Windows folder icon customization studio. |
+| [pc-aquarium](../bucket/pc-aquarium.json) | Windows Customization | 0.1.0 | 4.1 MiB | ZIP archive | 2026-12-10 | 2026-12-09 | [Homepage](https://github.com/ahmtsahin/pc-aquarium) | Live wallpaper that visualizes running programs as fish. |
 
