@@ -773,7 +773,7 @@ jobs:
               $env:LOCALAPPDATA = $previousLocalAppData
             }
 
-            $results.Add("$targetArchitecture: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app/runtime files extracted; launcher startup and persisted data lifecycle passed.")
+            $results.Add("${targetArchitecture}: $(@(Get-ChildItem -LiteralPath $dir -File -Recurse).Count) app/runtime files extracted; launcher startup and persisted data lifecycle passed.")
           }
 
           $results | Set-Content -LiteralPath (Join-Path $root 'manifest-preinstall-test-report.txt') -Encoding utf8
