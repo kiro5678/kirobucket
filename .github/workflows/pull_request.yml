@@ -47,6 +47,7 @@ jobs:
             "bucket/opencdi.json"
             "bucket/anything.json"
             "bucket/rbu-rust-bulk-uninstaller.json"
+            "bucket/orbit.json"
             "bucket/luma-circle.json"
             "bucket/cometsnap.json"
             "bucket/shelf.json"
@@ -128,7 +129,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -152,7 +153,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
@@ -195,7 +196,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -225,7 +226,8 @@ jobs:
             @{ Name = 'ram-control-center'; Executable = 'RamControlCenter.exe'; Shortcut = 'Ram Control Center.lnk' },
             @{ Name = 'opencdi'; Executable = 'opencdi.exe'; Shortcut = 'OpenCDi.lnk' },
             @{ Name = 'anything'; Executable = 'anything.exe'; Shortcut = 'Anything.lnk' },
-            @{ Name = 'rbu-rust-bulk-uninstaller'; Executable = 'rbu-gui.exe'; Shortcut = 'RBU - Rust Bulk Uninstaller.lnk' }
+            @{ Name = 'rbu-rust-bulk-uninstaller'; Executable = 'rbu-gui.exe'; Shortcut = 'RBU - Rust Bulk Uninstaller.lnk' },
+            @{ Name = 'orbit'; Executable = 'Orbit.exe'; Shortcut = 'Orbit.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
