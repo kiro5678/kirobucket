@@ -31,11 +31,24 @@
     ],
     "pre_uninstall": [
         "$statePath = Join-Path $dir '.zerotrack-state.json'",
-        "if (Test-Path -LiteralPath $statePath -PathType Leaf) {",
-        "    $stateItem = Get-Item -LiteralPath $statePath -Force",
-        "    if (($stateItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {",
-        "        Copy-Item -LiteralPath $statePath -Destination (Join-Path $persist_dir '.zerotrack-state.json') -Force",
+        "$persistStatePath = Join-Path $persist_dir '.zerotrack-state.json'",
+        "if ((Test-Path -LiteralPath $statePath -PathType Leaf) -and (Test-Path -LiteralPath $persistStatePath -PathType Leaf)) {",
+        "    $sourceHash = (Get-FileHash -LiteralPath $statePath -Algorithm SHA256).Hash",
+        "    $persistHash = (Get-FileHash -LiteralPath $persistStatePath -Algorithm SHA256).Hash",
+        "    if ($sourceHash -ne $persistHash) {",
+        "        Copy-Item -LiteralPath $statePath -Destination $persistStatePath -Force",
         "    }",
+        "} elseif (Test-Path -LiteralPath $statePath -PathType Leaf) {",
+        "    Copy-Item -LiteralPath $statePath -Destination $persistStatePath -Force",
+        "}"
+    ],
+    "pre_install": [
+        "$persistStatePath = Join-Path $persist_dir '.zerotrack-state.json'",
+        "if (Test-Path -LiteralPath $persistStatePath -PathType Container) {",
+        "    throw 'ZeroTrack persistent state path is a directory; refusing to install over it.'",
+        "}",
+        "if (-not (Test-Path -LiteralPath $persistStatePath -PathType Leaf)) {",
+        "    New-Item -Path (Join-Path $dir '.zerotrack-state.json') -ItemType File -Force | Out-Null",
         "}"
     ]
 }
