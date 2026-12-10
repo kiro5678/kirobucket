@@ -1,0 +1,209 @@
+name: Inspect Anker Launcher Windows Setup
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - ".github/workflows/anker-launcher-installer-inspection.yml"
+      - "bucket/anker-launcher.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect the exact official Windows Setup payload
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Download, hash, identify and inspect without executing Setup.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $url = 'https://ankergames.net/api/v1/launcher-files/v0.1.39/AnkerLauncher-win-Setup.exe'
+          $expectedVersion = '0.1.39'
+          $expectedHash = '7f374db141499ad8f1afb395e78eb45e6557cf7618bf4e5ce25a914444f10c8d'
+          $root = Join-Path $env:RUNNER_TEMP 'anker-launcher-inspection'
+          $downloadDir = Join-Path $root 'download'
+          $outerDir = Join-Path $root 'outer'
+          $nestedDir = Join-Path $root 'nested'
+          New-Item -ItemType Directory -Path $downloadDir, $outerDir, $nestedDir -Force | Out-Null
+
+          $setup = Join-Path $downloadDir 'AnkerLauncher-win-Setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $setup -MaximumRedirection 10 -TimeoutSec 900
+
+          $file = Get-Item -LiteralPath $setup
+          if ($file.Length -le 0) { throw 'The official Windows Setup download is empty.' }
+
+          $actualHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "Official SHA-256 mismatch. Expected $expectedHash; received $actualHash."
+          }
+
+          $stream = [IO.File]::OpenRead($setup)
+          try {
+            $header = [byte[]]::new(2)
+            if ($stream.Read($header, 0, 2) -ne 2 -or $header[0] -ne 0x4D -or $header[1] -ne 0x5A) {
+              throw 'The exact Windows download is not a PE executable.'
+            }
+          } finally {
+            $stream.Dispose()
+          }
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $setup
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($setup)
+
+          Write-Host "URL: $url"
+          Write-Host "Size: $($file.Length) bytes"
+          Write-Host "SHA-256: $actualHash"
+          Write-Host "Authenticode: $($signature.Status)"
+          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
+          Write-Host "File version: $($versionInfo.FileVersion)"
+          Write-Host "Product version: $($versionInfo.ProductVersion)"
+          Write-Host "Product name: $($versionInfo.ProductName)"
+          Write-Host "File description: $($versionInfo.FileDescription)"
+
+          $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            $command = Get-Command '7z.exe' -ErrorAction Stop
+            $sevenZip = $command.Source
+          }
+
+          $listing = @(& $sevenZip l -slt $setup 2>&1)
+          $listExit = $LASTEXITCODE
+          $listingText = $listing -join [Environment]::NewLine
+          $listingText | Set-Content -LiteralPath (Join-Path $root '7zip-listing.txt') -Encoding utf8
+
+          Write-Host "7-Zip list exit code: $listExit"
+          Write-Host '7-Zip archive listing:'
+          Write-Host $listingText
+
+          if ($listExit -ne 0) {
+            throw "7-Zip could not list/extract the Setup PE. The installer type needs another extraction probe."
+          }
+
+          & $sevenZip t $setup
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip integrity test failed for the Windows Setup (exit $LASTEXITCODE)." }
+
+          $outerLog = Join-Path $root 'outer-extraction.log'
+          $outerOutput = @(& $sevenZip x -y "-o$outerDir" $setup 2>&1)
+          $outerExit = $LASTEXITCODE
+          ($outerOutput -join [Environment]::NewLine) | Set-Content -LiteralPath $outerLog -Encoding utf8
+          if ($outerExit -ne 0) { throw "7-Zip outer extraction failed (exit $outerExit)." }
+
+          $outerFiles = @(Get-ChildItem -LiteralPath $outerDir -File -Recurse -Force)
+          Write-Host "Outer extracted files: $($outerFiles.Count)"
+          foreach ($item in $outerFiles) {
+            $relative = [IO.Path]::GetRelativePath($outerDir, $item.FullName).Replace('\','/')
+            Write-Host "OUTER $relative | $($item.Length) bytes"
+          }
+
+          $archiveFiles = @($outerFiles | Where-Object { $_.Extension -in @('.nupkg','.zip','.7z') })
+          foreach ($archive in $archiveFiles) {
+            $target = Join-Path $nestedDir ([IO.Path]::GetFileNameWithoutExtension($archive.Name))
+            New-Item -ItemType Directory -Path $target -Force | Out-Null
+            Write-Host "Testing nested payload: $($archive.FullName)"
+            & $sevenZip t $archive.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Nested archive integrity test failed: $($archive.Name)" }
+            & $sevenZip x -y "-o$target" $archive.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Nested archive extraction failed: $($archive.Name)" }
+          }
+
+          $allRoots = @($outerDir, $nestedDir)
+          $allFiles = @(
+            foreach ($path in $allRoots) {
+              Get-ChildItem -LiteralPath $path -File -Recurse -Force
+            }
+          )
+          $allExecutables = @($allFiles | Where-Object { $_.Extension -ieq '.exe' })
+          $nuspecs = @($allFiles | Where-Object { $_.Extension -ieq '.nuspec' })
+
+          Write-Host "Total extracted files: $($allFiles.Count)"
+          Write-Host "Executables found: $($allExecutables.Count)"
+          foreach ($exe in $allExecutables) {
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            $relative = $exe.FullName.Substring($root.Length).TrimStart('\')
+            Write-Host "EXE $relative | $($exe.Length) bytes | FileVersion=$($info.FileVersion) | Product=$($info.ProductName) | Description=$($info.FileDescription)"
+          }
+
+          foreach ($nuspecPath in $nuspecs) {
+            try {
+              [xml]$nuspec = Get-Content -LiteralPath $nuspecPath.FullName -Raw
+              $metadata = $nuspec.package.metadata
+              Write-Host "NUSPEC $($nuspecPath.FullName)"
+              Write-Host "  Id: $($metadata.id)"
+              Write-Host "  Version: $($metadata.version)"
+              Write-Host "  MainExe: $($metadata.mainExe)"
+              Write-Host "  Channel: $($metadata.channel)"
+            } catch {
+              Write-Warning "Could not parse nuspec $($nuspecPath.FullName): $($_.Exception.Message)"
+            }
+          }
+
+          $portableMarkers = @($allFiles | Where-Object { $_.Name -match '^(?i)\.portable$|portable\.dat$' })
+          Write-Host "Portable marker files found: $($portableMarkers.Count)"
+
+          $report = [System.Collections.Generic.List[string]]::new()
+          $report.Add('# Anker Launcher Windows Setup inspection')
+          $report.Add('')
+          $report.Add("- Official URL: $url")
+          $report.Add("- Expected version: $expectedVersion")
+          $report.Add("- Download size: $($file.Length) bytes")
+          $report.Add("- SHA-256: $actualHash")
+          $report.Add("- Authenticode status: $($signature.Status)")
+          $report.Add("- Product name: $($versionInfo.ProductName)")
+          $report.Add("- Product version: $($versionInfo.ProductVersion)")
+          $report.Add("- 7-Zip list/test/extraction: PASS")
+          $report.Add("- Outer extracted files: $($outerFiles.Count)")
+          $report.Add("- Total files including inspected nested archives: $($allFiles.Count)")
+          $report.Add("- Nested archives: $($archiveFiles.Count)")
+          $report.Add("- Velopack nuspec files: $($nuspecs.Count)")
+          $report.Add("- Portable markers: $($portableMarkers.Count)")
+          $report.Add('')
+          $report.Add('## Outer payload')
+          foreach ($item in $outerFiles) {
+            $relative = [IO.Path]::GetRelativePath($outerDir, $item.FullName).Replace('\','/')
+            $report.Add("- $relative | $($item.Length) bytes")
+          }
+          $report.Add('')
+          $report.Add('## Executables')
+          foreach ($exe in $allExecutables) {
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            $relative = $exe.FullName.Substring($root.Length).TrimStart('\')
+            $report.Add("- $relative | $($exe.Length) bytes | $($info.FileVersion) | $($info.ProductName)")
+          }
+          $report.Add('')
+          $report.Add('## NuSpec metadata')
+          foreach ($nuspecPath in $nuspecs) {
+            try {
+              [xml]$nuspec = Get-Content -LiteralPath $nuspecPath.FullName -Raw
+              $metadata = $nuspec.package.metadata
+              $report.Add("- $($nuspecPath.Name): id=$($metadata.id); version=$($metadata.version); mainExe=$($metadata.mainExe); channel=$($metadata.channel)")
+            } catch {
+              $report.Add("- $($nuspecPath.Name): parsing failed")
+            }
+          }
+          $report.Add('')
+          $report.Add('The setup executable was never launched. This inspection only downloads, verifies and extracts the exact official file.')
+          $report | Set-Content -LiteralPath (Join-Path $root 'inspection-report.md') -Encoding utf8
+          $report | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload installer inspection evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: anker-launcher-installer-inspection
+          path: \${{ runner.temp }}/anker-launcher-inspection/
+          if-no-files-found: warn
+          retention-days: 14
