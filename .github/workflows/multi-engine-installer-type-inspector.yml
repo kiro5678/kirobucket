@@ -798,6 +798,59 @@ jobs:
             Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
           }
 
+          if ($applicationAsar.Count -gt 0) {
+            $asarExtract = Join-Path $work 'asar-source'
+            if (Get-Command npm -ErrorAction SilentlyContinue) {
+              & npm exec --yes --package=@electron/asar -- asar extract $applicationAsar[0].FullName $asarExtract
+              if ($LASTEXITCODE -eq 0) {
+                $packageFile = Join-Path $asarExtract 'package.json'
+                if (Test-Path -LiteralPath $packageFile -PathType Leaf) {
+                  $package = Get-Content -LiteralPath $packageFile -Raw | ConvertFrom-Json
+                  Write-Host "Electron package name: $($package.name)"
+                  Write-Host "Electron productName: $($package.productName)"
+                  Write-Host "Electron main entry: $($package.main)"
+                }
+
+                $configPatterns = @(
+                  'setPath\s*\(\s*["'']userData',
+                  'getPath\s*\(\s*["'']userData',
+                  'userData',
+                  'appData',
+                  'history'
+                )
+                $sourceFiles = @(Get-ChildItem -LiteralPath $asarExtract -File -Recurse -Force |
+                  Where-Object { $_.Extension -in @('.js', '.cjs', '.mjs', '.json') })
+                $configMatches = @()
+                foreach ($sourceFile in $sourceFiles) {
+                  $sourceText = Get-Content -LiteralPath $sourceFile.FullName -Raw -ErrorAction SilentlyContinue
+                  if (-not $sourceText) { continue }
+                  foreach ($pattern in $configPatterns) {
+                    $match = [regex]::Match($sourceText, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                    if ($match.Success) {
+                      $relative = [IO.Path]::GetRelativePath($asarExtract, $sourceFile.FullName).Replace('\','/')
+                      $configMatches += "$relative -> $($match.Value)"
+                    }
+                  }
+                }
+                foreach ($match in ($configMatches | Select-Object -First 30)) {
+                  Write-Host "Config-path source match: $match"
+                }
+                if ($configMatches.Count -eq 0) { Write-Host 'No explicit Electron userData/appData path override was found in readable source files.' }
+              } else {
+                Write-Warning "Could not unpack app.asar with @electron/asar (exit $LASTEXITCODE)."
+              }
+            } else {
+              Write-Warning 'Node/npm is not available; app.asar source inspection was skipped.'
+            }
+          } else {
+            Write-Host 'No app.asar was present in the nested application payload.'
+          }
+          foreach ($exe in $applicationExecutables) {
+            $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+
           $applicationSummary = @(
             '## Orbit static extraction test'
             "- NSIS outer archive integrity: PASS"
