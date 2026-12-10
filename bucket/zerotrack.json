@@ -28,5 +28,14 @@
         "CLI only; Python 3.9+ is installed as a Scoop dependency. No third-party Python packages are required.",
         "gdid, audit, and plan are read-only. apply and restore require an elevated console and explicit --yes confirmation.",
         "State and hosts-file backups are persisted across Scoop updates and reinstalls. Review the plan before using strict or maximum profiles."
+    ],
+    "pre_uninstall": [
+        "$statePath = Join-Path $dir '.zerotrack-state.json'",
+        "if (Test-Path -LiteralPath $statePath -PathType Leaf) {",
+        "    $stateItem = Get-Item -LiteralPath $statePath -Force",
+        "    if (($stateItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {",
+        "        Copy-Item -LiteralPath $statePath -Destination (Join-Path $persist_dir '.zerotrack-state.json') -Force",
+        "    }",
+        "}"
     ]
 }
