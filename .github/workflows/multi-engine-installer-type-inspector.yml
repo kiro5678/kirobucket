@@ -762,16 +762,54 @@ jobs:
             $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
             Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
           }
-          if ($executables.Count -eq 0) { throw 'The setup archive extracted no application executables.' }
+          if ($executables.Count -eq 0) { throw 'The outer setup archive extracted no executable files.' }
 
-          @(
+          $nestedArchives = @($files | Where-Object { $_.Extension -in @('.7z', '.zip') })
+          if ($nestedArchives.Count -eq 0) {
+            Write-Host 'No nested application archive was found.'
+            'Nested application archive: none' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+
+          $applicationRoot = Join-Path $work 'application-payload'
+          New-Item -ItemType Directory -Path $applicationRoot -Force | Out-Null
+          foreach ($nestedArchive in $nestedArchives) {
+            $nestedName = [IO.Path]::GetFileNameWithoutExtension($nestedArchive.Name)
+            $nestedDestination = Join-Path $applicationRoot $nestedName
+            New-Item -ItemType Directory -Path $nestedDestination -Force | Out-Null
+
+            Write-Host "Testing nested payload: $($nestedArchive.FullName)"
+            & $sevenZip t $nestedArchive.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Nested archive integrity test failed: $($nestedArchive.Name)" }
+
+            & $sevenZip x -y "-o$nestedDestination" $nestedArchive.FullName
+            if ($LASTEXITCODE -gt 1) { throw "Nested archive extraction failed: $($nestedArchive.Name)" }
+          }
+
+          $applicationFiles = @(Get-ChildItem -LiteralPath $applicationRoot -File -Recurse -Force)
+          $applicationExecutables = @($applicationFiles | Where-Object { $_.Extension -ieq '.exe' })
+          $applicationAsar = @($applicationFiles | Where-Object { $_.Name -ieq 'app.asar' })
+          Write-Host "Outer setup files: $($files.Count)"
+          Write-Host "Nested archives: $($nestedArchives.Count)"
+          Write-Host "Application payload files: $($applicationFiles.Count)"
+          Write-Host "Application payload EXEs: $($applicationExecutables.Count)"
+          foreach ($exe in $applicationExecutables) {
+            $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+
+          $applicationSummary = @(
             '## Orbit static extraction test'
-            "- 7-Zip archive integrity: PASS"
-            "- Extracted files: $($files.Count)"
-            "- Extracted EXEs: $($executables.Count)"
-            "- Entry points: $((@($executables | ForEach-Object { [IO.Path]::GetRelativePath($extract, $_.FullName).Replace('\\','/') })) -join '; ')"
+            "- NSIS outer archive integrity: PASS"
+            "- Outer extracted files: $($files.Count)"
+            "- Nested payload archives: $($nestedArchives.Count)"
+            "- Application payload files: $($applicationFiles.Count)"
+            "- Application payload EXEs: $($applicationExecutables.Count)"
+            "- app.asar files: $($applicationAsar.Count)"
+            "- Application EXE paths: $((@($applicationExecutables | ForEach-Object { [IO.Path]::GetRelativePath($applicationRoot, $_.FullName).Replace('\','/') })) -join '; ')"
             '- The setup and extracted applications were not executed.'
-          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          )
+          $applicationSummary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Inspect Termilly PE stub and verify its appended custom ZIP payload
         if: steps.source.outputs.target_product == 'Termilly'
