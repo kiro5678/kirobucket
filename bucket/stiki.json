@@ -6,12 +6,13 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/frypan05/Stiki-Releases/releases/download/v0.1.34/STIKI_0.1.34_x64_en-US.msi",
-            "hash": "22f1e0b72871852276eae9ba276af6e838adf0fa20b8a1bf22df40137efb0cde"
+            "hash": "22f1e0b72871852276eae9ba276af6e838adf0fa20b8a1bf22df40137efb0cde",
+            "extract_dir": "PFiles/STIKI"
         }
     },
     "shortcuts": [
         [
-            "STIKI.exe",
+            "stiki.exe",
             "STIKI"
         ]
     ],
