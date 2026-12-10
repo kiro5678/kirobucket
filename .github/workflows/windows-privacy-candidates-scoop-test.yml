@@ -1,0 +1,235 @@
+name: Windows Privacy Candidate Scoop Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/windows-privacy-debloat.json"
+      - "bucket/Sincript.json"
+      - "bucket/Windows-Telemetry-Disabler.json"
+      - "bucket/WindowsTelemetryBlocker.json"
+      - "bucket/TelemetryGuard.json"
+      - "bucket/EmberDeck.json"
+      - "bucket/FIG-Light.json"
+      - ".github/workflows/windows-privacy-candidates-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Checkver, install, verify and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-windows-privacy-candidates'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate manifest JSON, fields, checkver, autoupdate and hashes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'windows-privacy-debloat',
+            'Sincript',
+            'Windows-Telemetry-Disabler',
+            'WindowsTelemetryBlocker',
+            'TelemetryGuard',
+            'FIG-Light',
+            'EmberDeck'
+          )
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-windows-privacy-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Expected manifest is missing: $source"
+            }
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
+              if ($null -eq $manifest.$field) { throw "Required manifest field '$field' is missing in $name." }
+            }
+            $download = $null
+            $hash = $null
+            if ($manifest.url) { $download = $manifest.url; $hash = $manifest.hash }
+            else {
+              $download = $manifest.architecture.'64bit'.url
+              $hash = $manifest.architecture.'64bit'.hash
+            }
+            if (-not $download) { throw "No x64 download URL is configured in $name." }
+            if ($hash -notmatch '^[0-9a-fA-F]{64}$') { throw "The pinned SHA-256 is invalid in $name." }
+            if (-not $manifest.autoupdate.url -and -not $manifest.autoupdate.architecture.'64bit'.url) {
+              throw "Autoupdate URL is missing in $name."
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Running forced checkver/autoupdate/hash verification for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install all seven manifests through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'windows-privacy-debloat',
+            'Sincript',
+            'Windows-Telemetry-Disabler',
+            'WindowsTelemetryBlocker',
+            'TelemetryGuard',
+            'FIG-Light',
+            'EmberDeck'
+          )
+          foreach ($name in $names) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit code $LASTEXITCODE)." }
+          }
+
+      - name: Verify installed files, command shim, shortcuts and portable data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='windows-privacy-debloat'; File='Run-All.cmd'; Shortcut='Windows Privacy Debloat' },
+            @{ Name='Sincript'; File='PerfTweaks.cmd'; Shortcut='Sincript' },
+            @{ Name='Windows-Telemetry-Disabler'; File='Launcher.bat'; Shortcut='Windows Telemetry Disabler' },
+            @{ Name='WindowsTelemetryBlocker'; File='run.bat'; Shortcut='Windows Telemetry Blocker' },
+            @{ Name='TelemetryGuard'; File='TelemetryGuard.ps1'; Shortcut=$null },
+            @{ Name='FIG-Light'; File='FIG-Light.exe'; Shortcut='FIG Light' },
+            @{ Name='EmberDeck'; File='EmberDeck.exe'; Shortcut='EmberDeck' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = (scoop prefix $check.Name | Select-Object -Last 1).Trim()
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop prefix directory was not resolved for $($check.Name): $appDir"
+            }
+            $target = Join-Path $appDir $check.File
+            $target = Join-Path $appDir $check.File
+            if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+              $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 40 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): $($check.File) was not found. Installed files: $files"
+            }
+            if ($check.Shortcut) {
+              $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.BaseName -eq $check.Shortcut } | Select-Object -First 1
+              if ($null -eq $shortcutFile) { throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created." }
+              $shell = New-Object -ComObject WScript.Shell
+              try {
+                $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+                if ($check.Name -eq 'EmberDeck') {
+                  $packageRoot = (Join-Path $env:SCOOP "apps\$($check.Name)") + '\'
+                  if (-not (Test-Path -LiteralPath $shortcut.TargetPath -PathType Leaf) -or
+                    -not $shortcut.TargetPath.StartsWith($packageRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "$($check.Name): shortcut does not target its Scoop-managed version directory: $($shortcut.TargetPath)"
+                  }
+                }
+                elseif ($shortcut.TargetPath -ne $target) {
+                  throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
+                }
+                Write-Host "PASS: $($check.Name) shortcut target verified."
+              }
+              finally {
+                if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+                if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+              }
+            }
+            Write-Host "PASS: $($check.Name) installed file verified."
+          }
+
+          $shimCandidates = @(
+            (Join-Path $env:SCOOP 'shims\TelemetryGuard.ps1'),
+            (Join-Path $env:SCOOP 'shims\telemetryguard.ps1'),
+            (Join-Path $env:SCOOP 'shims\TelemetryGuard.cmd'),
+            (Join-Path $env:SCOOP 'shims\telemetryguard.cmd')
+          )
+          if (-not ($shimCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })) {
+            throw 'TelemetryGuard PowerShell command shim was not generated.'
+          }
+
+          $emberDir = Join-Path $env:SCOOP 'apps\EmberDeck\current'
+          $marker = Join-Path $emberDir 'EmberDeck.portable'
+          $dataDir = Join-Path $emberDir 'data'
+          $persistData = Join-Path $env:SCOOP 'persist\EmberDeck\data'
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'EmberDeck.portable marker was not created.' }
+          if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'EmberDeck data directory is missing.' }
+          if (-not (Test-Path -LiteralPath $persistData -PathType Container)) { throw 'EmberDeck persist/data was not created.' }
+          $markerFile = Join-Path $persistData 'scoop-persistence-test.txt'
+          Set-Content -LiteralPath $markerFile -Value 'EmberDeck data persistence test' -Encoding utf8
+
+          @(
+            '# Windows privacy candidate Scoop test'
+            ''
+            '- Forced checkver/autoupdate validation passed for all seven manifests.'
+            '- Scoop installed all seven packages and validated their pinned SHA-256 values.'
+            '- Expected application launch files and Start Menu shortcuts were verified.'
+            '- TelemetryGuard generated a PowerShell command shim.'
+            '- EmberDeck per-user Inno Setup install succeeded; its portable marker and persist/data target were verified.'
+            '- Script-based privacy tools were not launched; system changes were not applied.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Verify EmberDeck persisted data across uninstall and reinstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $markerFile = Join-Path $env:SCOOP 'persist\EmberDeck\data\scoop-persistence-test.txt'
+          scoop uninstall EmberDeck
+          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for EmberDeck (exit code $LASTEXITCODE)." }
+          if (-not (Test-Path -LiteralPath $markerFile -PathType Leaf)) {
+            throw 'EmberDeck data marker was removed during uninstall.'
+          }
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\EmberDeck.json')
+          if ($LASTEXITCODE -ne 0) { throw 'EmberDeck reinstall failed.' }
+          $restored = Join-Path $env:SCOOP 'apps\EmberDeck\current\data\scoop-persistence-test.txt'
+          if (-not (Test-Path -LiteralPath $restored -PathType Leaf)) {
+            throw 'EmberDeck data marker was not reattached after reinstall.'
+          }
+          Write-Host 'PASS: EmberDeck data survived uninstall and reinstallation.'
+
+      - name: Uninstall test packages
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          foreach ($name in @(
+            'EmberDeck',
+            'FIG-Light',
+            'TelemetryGuard',
+            'WindowsTelemetryBlocker',
+            'Windows-Telemetry-Disabler',
+            'Sincript',
+            'windows-privacy-debloat'
+          )) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+            }
+            catch {
+              Write-Warning "Cleanup failed for $($name): $($_.Exception.Message); the runner is ephemeral."
+            }
+          }

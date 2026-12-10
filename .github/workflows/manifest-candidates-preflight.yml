@@ -1,0 +1,177 @@
+name: Manifest Candidates Preflight
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/manifest-candidates-preflight.yml"
+      - "bucket/windows-privacy-debloat.json"
+      - "bucket/Sincript.json"
+      - "bucket/Windows-Telemetry-Disabler.json"
+      - "bucket/WindowsTelemetryBlocker.json"
+      - "bucket/TelemetryGuard.json"
+      - "bucket/EmberDeck.json"
+      - "bucket/FIG-Light.json"
+      - "docs/categories.md"
+      - "docs/unavailable-manifest-candidates.md"
+      - "bucket/windows-privacy-debloat.json"
+      - "bucket/Sincript.json"
+      - "bucket/Windows-Telemetry-Disabler.json"
+      - "bucket/WindowsTelemetryBlocker.json"
+      - "bucket/TelemetryGuard.json"
+      - "bucket/EmberDeck.json"
+      - "bucket/FIG-Light.json"
+      - "docs/categories.md"
+      - "docs/unavailable-manifest-candidates.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download and inspect pinned official packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+          $root = Join-Path $env:RUNNER_TEMP 'kirobucket-manifest-preflight'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $packages = @(
+            @{
+              Name = 'windows-privacy-debloat'
+              Url = 'https://github.com/Thominho/windows-privacy-debloat/archive/2decf794ebb6449ab0cb512f67e043748c824e5d.zip'
+              Required = @('Run-All.cmd','Disable-Telemetry-Admin.ps1','Disable-Tracking-User.ps1')
+            },
+            @{
+              Name = 'Sincript'
+              Url = 'https://github.com/C1nderC0ated/Sincript/releases/download/v1.0-overhauled/Sincript-v1.0-overhauled.zip'
+              Required = @('PerfTweaks.cmd')
+            },
+            @{
+              Name = 'Windows-Telemetry-Disabler'
+              Url = 'https://github.com/EXLOUD/Windows-Telemetry-Disabler/archive/44ef2f4fc4f64d9829c31626aa5ce59c871c080c.zip'
+              Required = @('Launcher.bat','telemetry-win.ps1','superUser64.exe','superUserA64.exe')
+            },
+            @{
+              Name = 'Windows-Telemetry-Blocker'
+              Url = 'https://github.com/N0tHorizon/WindowsTelemetryBlocker/archive/refs/tags/1.0-prod.zip'
+              Required = @('run.bat','modules/telemetry.ps1','modules/common.ps1')
+            },
+            @{
+              Name = 'TelemetryGuard'
+              Url = 'https://github.com/WallabyDesigns/windows-telemetry-guard/archive/529107cf671b11a43ea15783cccc2caaaa3aadcd.zip'
+              Required = @('TelemetryGuard.ps1','lib/Catalog.ps1','lib/Operations.ps1','lib/Backup.ps1')
+            },
+            @{
+              Name = 'FIG-Light'
+              Url = 'https://github.com/larpgod-bonjour/fig-light/releases/download/v0.1.9/FIG-Light.exe'
+              Required = @()
+            },
+            @{
+              Name = 'EmberDeck-Inno-Setup'
+              Url = 'https://github.com/morty8170/EmberDeck/releases/download/v0.22.0/EmberDeck-Setup-0.22.0-silent.exe'
+              Required = @()
+            }
+          )
+
+          $summary = New-Object System.Collections.Generic.List[string]
+          foreach ($package in $packages) {
+            $extension = [IO.Path]::GetExtension(([uri]$package.Url).AbsolutePath)
+            $file = Join-Path $root ($package.Name + $extension)
+            Write-Host "Downloading $($package.Name)"
+            Invoke-WebRequest -Uri $package.Url -OutFile $file -MaximumRedirection 10
+            $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            $size = (Get-Item -LiteralPath $file).Length
+            $summary.Add("## $($package.Name)")
+            $summary.Add("- URL: $($package.Url)")
+            $summary.Add("- Size: $size bytes")
+            $summary.Add("- SHA256: $hash")
+
+            if ($extension -eq '.zip') {
+              $archive = [IO.Compression.ZipFile]::OpenRead($file)
+              try {
+                $entries = @($archive.Entries | ForEach-Object { $_.FullName })
+                foreach ($required in $package.Required) {
+                  $match = $entries | Where-Object { $_ -match ('/' + [regex]::Escape($required) + '$') } | Select-Object -First 1
+                  if (-not $match) { throw "$($package.Name): required archive file not found: $required" }
+                  $summary.Add("- Verified archive entry: $match")
+                }
+                $firstLevel = @($entries | Where-Object { $_ } | ForEach-Object { ($_ -split '/')[0] } | Sort-Object -Unique)
+                $summary.Add("- Top-level entries: $($firstLevel -join ', ')")
+                $extract = Join-Path $root ($package.Name + '-extracted')
+                New-Item -ItemType Directory -Path $extract -Force | Out-Null
+                [IO.Compression.ZipFile]::ExtractToDirectory($file, $extract)
+                foreach ($required in $package.Required) {
+                  $found = Get-ChildItem -LiteralPath $extract -File -Recurse | Where-Object { $_.FullName.Substring($extract.Length + 1).Replace('\','/').EndsWith($required, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+                  if (-not $found) { throw "$($package.Name): extracted file missing: $required" }
+                  $summary.Add("- Extracted and verified: $required")
+                }
+              }
+              finally {
+                $archive.Dispose()
+              }
+            }
+            elseif ($package.Name -eq 'FIG-Light') {
+              $signature = Get-AuthenticodeSignature -LiteralPath $file
+              $summary.Add("- Authenticode: $($signature.Status)")
+              if ((Get-Item -LiteralPath $file).Length -lt 100000) { throw 'FIG-Light executable is unexpectedly small.' }
+            }
+            elseif ($package.Name -eq 'EmberDeck-Inno-Setup') {
+              $sevenZip = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
+              if (-not $sevenZip) {
+                $candidates = @("$env:ProgramFiles\7-Zip\7z.exe", "Program Files\7-Zip\7z.exe")
+                $sevenZip = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+              }
+              if (-not $sevenZip) { throw '7-Zip was not found on the Windows runner; cannot test Inno extraction.' }
+              $list = & $sevenZip l $file 2>&1 | Out-String
+              $summary.Add("- 7-Zip listing exit code: $LASTEXITCODE")
+              $listingLines = $list -split "`r?`n" | Select-Object -Last 15
+              $summary.Add("- 7-Zip listing excerpt: $($listingLines -join ' | ')")
+
+              $innounpZip = Join-Path $root 'innounp-2.zip'
+              $innounpRoot = Join-Path $root 'innounp-helper'
+              Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip' -OutFile $innounpZip -MaximumRedirection 10
+              $helperHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($helperHash -ne '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd') {
+                throw "innounp helper SHA-256 mismatch: $helperHash"
+              }
+              New-Item -ItemType Directory -Path $innounpRoot -Force | Out-Null
+              & $sevenZip x $innounpZip "-o$innounpRoot" -y | Out-Host
+              if ($LASTEXITCODE -ne 0) { throw 'Could not extract the verified innounp helper archive.' }
+              $innounpExe = Get-ChildItem -LiteralPath $innounpRoot -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+              if (-not $innounpExe) { throw 'Verified innounp helper did not contain innounp.exe.' }
+
+              $extract = Join-Path $root 'emberdeck-innounp-extracted'
+              New-Item -ItemType Directory -Path $extract -Force | Out-Null
+              $innoOutput = & $innounpExe.FullName '-x' "-d$extract" $file '-y' '-c{app}' 2>&1
+              $innoExit = $LASTEXITCODE
+              $innoOutput | ForEach-Object { Write-Host $_ }
+              $summary.Add("- innounp 2.71.3 extraction exit code: $innoExit")
+              if ($innoExit -ne 0) {
+                $summary.Add('- Portable extraction unavailable: the pinned innounp helper could not read this Inno Setup payload.')
+                $summary.Add('- Scoop installation mode: nonportable Inno Setup per-user installation into the app directory.')
+              $global:LASTEXITCODE = 0
+              } else {
+                $appFiles = @(Get-ChildItem -LiteralPath $extract -File -Recurse)
+                $appExe = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.exe' } | Select-Object -First 1
+                if (-not $appExe) { throw 'innounp exited successfully but did not extract EmberDeck.exe.' }
+                $summary.Add("- innounp extracted $($appFiles.Count) app files.")
+                $summary.Add("- Extracted application executable: $($appExe.FullName.Substring($extract.Length + 1))")
+                $portableMarker = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.portable' } | Select-Object -First 1
+                if ($portableMarker) {
+                  $summary.Add('- Upstream portable marker found in extracted payload.')
+                } else {
+                  $summary.Add('- No upstream portable marker is bundled; Scoop extraction still keeps binaries in the app directory, but application data defaults to %LOCALAPPDATA%.')
+                }
+              }
+            }
+            Write-Host "SHA256 $($package.Name): $hash"
+          }
+
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          $summary | ForEach-Object { Write-Host $_ }
