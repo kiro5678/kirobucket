@@ -144,50 +144,9 @@ jobs:
             $relative = [System.IO.Path]::GetRelativePath($extract,$file.FullName).Replace('\','/')
             Write-Host "$relative [$($file.Length) bytes]"
           }
-          $main = @($files | Where-Object { $_.Name -match '(?i)^Fit.*Importer.*\.exe        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $apps = @(
-            @{ Name = 'zinc-zerebos'; Exe = 'zinc.exe'; Shortcut = 'Zinc.lnk' },
-            @{ Name = 'ntlite'; Exe = 'NTLite.exe'; Shortcut = 'NTLite.lnk' },
-            @{ Name = 'clicky-windows'; Exe = 'Clicky.exe'; Shortcut = 'Clicky.lnk' },
-            @{ Name = 'stiki'; Exe = 'stiki.exe'; Shortcut = 'STIKI.lnk' },
-            @{ Name = 'AltairAppStore'; Exe = 'altair.exe'; Shortcut = 'Altair App Store.lnk' },
-            @{ Name = 'MassDesk'; Exe = 'MassDesk.exe'; Shortcut = 'MassDesk.lnk' },
-            @{ Name = 'fit-steam-importer'; Exe = 'Fit Steam Importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
-            @{ Name = 'estudio-de-widgets'; Exe = 'EstudioWidgets.exe'; Shortcut = 'Estudio de Widgets.lnk' },
-            @{ Name = 'WallpaperEngineWorkshopDownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' }
-          )
-          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-          foreach ($app in $apps) {
-            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
-            Write-Host "Installing from manifest: $($app.Name)"
-            scoop install $manifest
-            if (-not $?) { throw "Scoop install or extraction failed for $($app.Name)." }
-
-            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
-            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
-              throw "Scoop version directory missing for $($app.Name): $prefix"
-            }
-            $exe = Get-ChildItem -LiteralPath $prefix -Filter $app.Exe -File -Recurse -ErrorAction SilentlyContinue |
-              Select-Object -First 1
-            if (-not $exe) {
-              $files = @(Get-ChildItem -LiteralPath $prefix -File -Recurse -ErrorAction SilentlyContinue |
-                ForEach-Object { [System.IO.Path]::GetRelativePath($prefix, $_.FullName) })
-              throw "Expected executable $($app.Exe) not found for $($app.Name). Extracted files: $($files -join '; ')"
-            }
-
-            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue |
-              Select-Object -First 1
-            if (-not $shortcut) {
-              throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)"
-            }
-            Write-Host "PASS: $($app.Name) -> $($exe.FullName); shortcut -> $($shortcut.FullName)"
-          }
- })
-          Write-Host "Main executable candidates: $($main.FullName -join '; ')"
+          $main = @($files | Where-Object { $_.Name -match '(?i)^Fit.*Importer.*\.exe$' })
+          $mainPaths = @($main | ForEach-Object { $_.FullName })
+          Write-Host ("Main executable candidates: " + ($mainPaths -join '; '))
           if (-not $files) { throw 'The Fit setup produced no extracted files.' }
 
       - name: Install packages and verify extracted executables and shortcuts
