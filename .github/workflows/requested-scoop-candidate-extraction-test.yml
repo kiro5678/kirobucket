@@ -128,7 +128,7 @@ jobs:
             @{ Name = 'zinc-zerebos'; Exe = 'zinc.exe'; Shortcut = 'Zinc.lnk' },
             @{ Name = 'ntlite'; Exe = 'NTLite.exe'; Shortcut = 'NTLite.lnk' },
             @{ Name = 'clicky-windows'; Exe = 'Clicky.exe'; Shortcut = 'Clicky.lnk' },
-            @{ Name = 'stiki'; Exe = 'STIKI.exe'; Shortcut = 'STIKI.lnk' },
+            @{ Name = 'stiki'; Exe = 'stiki.exe'; Shortcut = 'STIKI.lnk' },
             @{ Name = 'AltairAppStore'; Exe = 'altair.exe'; Shortcut = 'Altair App Store.lnk' },
             @{ Name = 'MassDesk'; Exe = 'MassDesk.exe'; Shortcut = 'MassDesk.lnk' },
             @{ Name = 'fit-steam-importer'; Exe = 'Fit Steam Importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
