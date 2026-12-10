@@ -235,3 +235,9 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Project type:** Windows unattended-setup answer files (including `autounattend.xml`) and configuration instructions for customizing Windows installation media.
 - **Distribution:** the answer file is copied to Windows installation media or included in a custom ISO; the repository does not provide a standalone Windows application to install and run.
 - **Decision:** do not create a Scoop manifest; this is a Windows setup configuration project, not an installable application.
+
+### OpenCut
+
+- **Source:** [OpenCut-app/OpenCut](https://github.com/OpenCut-app/OpenCut)
+- **Project type:** Browser-based, open-source video editor. The repository's desktop implementation is still an early development skeleton and the published releases do not provide a usable Windows desktop package.
+- **Decision:** do not create a Scoop manifest until a functional, versioned Windows release is published.
