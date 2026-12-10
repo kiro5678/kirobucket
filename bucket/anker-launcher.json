@@ -15,15 +15,12 @@
         ]
     ],
     "checkver": {
-        "url": "https://ankergames.net/launcher",
-        "regex": "Download Anker Launcher\\s+(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
+        "url": "https://ankergames.net/api/v1/client/update?version=0.0.0&platform=windows&arch=x86_64&channel=stable",
+        "jsonpath": "$.version",
+        "useragent": "Scoop/kirobucket"
     },
     "autoupdate": {
-        "url": "https://ankergames.net/api/v1/launcher-files/v$version/AnkerLauncher-win-Setup.exe#/dl.7z",
-        "hash": {
-            "url": "https://ankergames.net/launcher",
-            "find": "SHA-256[\\s\\S]{0,200}?([a-fA-F0-9]{64})"
-        }
+        "url": "https://ankergames.net/api/v1/launcher-files/v$version/AnkerLauncher-win-Setup.exe#/dl.7z"
     },
     "notes": "Account and settings data remain in %AppData%\\net.ankergames.launcher; downloaded games remain in the selected games folder."
 }
