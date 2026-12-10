@@ -162,7 +162,7 @@ jobs:
             @{ Name = 'stiki'; Exe = 'stiki.exe'; Shortcut = 'STIKI.lnk' },
             @{ Name = 'AltairAppStore'; Exe = 'altair.exe'; Shortcut = 'Altair App Store.lnk' },
             @{ Name = 'MassDesk'; Exe = 'MassDesk.exe'; Shortcut = 'MassDesk.lnk' },
-            @{ Name = 'fit-steam-importer'; Exe = 'Fit Steam Importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
+            @{ Name = 'fit-steam-importer'; Exe = 'fit-steam-importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
             @{ Name = 'estudio-de-widgets'; Exe = 'EstudioWidgets.exe'; Shortcut = 'Estudio de Widgets.lnk' },
             @{ Name = 'WallpaperEngineWorkshopDownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' }
           )
