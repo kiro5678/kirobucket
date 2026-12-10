@@ -12,7 +12,7 @@
 | Desktop Docks | 17 | [View](#desktop-docks) |
 | Desktop Organizers & Fences | 19 | [View](#desktop-organizers-fences) |
 | Paid Software | 1 | [View](#paid-software) |
-| Developer & Technical Tools | 59 | [View](#developer-technical-tools) |
+| Developer & Technical Tools | 60 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
 | Education & Learning | 10 | [View](#education-learning) |
@@ -23,7 +23,7 @@
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
 | Games & Game Utilities | 9 | [View](#games-game-utilities) |
-| Games Tools | 17 | [View](#games-tools) |
+| Games Tools | 19 | [View](#games-tools) |
 | Images & Photos | 65 | [View](#images-photos) |
 | Keyboard & Language | 19 | [View](#keyboard-language) |
 | Media & Audio/Video | 62 | [View](#media-audio-video) |
@@ -31,9 +31,9 @@
 | Network & DNS | 50 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
 | Notch | 55 | [View](#notch) |
-| Notes & Knowledge | 25 | [View](#notes-knowledge) |
-| Other Utilities | 137 | [View](#other-utilities) |
-| Package Management | 14 | [View](#package-management) |
+| Notes & Knowledge | 26 | [View](#notes-knowledge) |
+| Other Utilities | 138 | [View](#other-utilities) |
+| Package Management | 15 | [View](#package-management) |
 | PDF & Documents | 33 | [View](#pdf-documents) |
 | Productivity & Launchers | 35 | [View](#productivity-launchers) |
 | Security | 46 | [View](#security) |
@@ -47,11 +47,11 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 99 | [View](#windows-customization) |
+| Windows Customization | 101 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
-| Windows Update & Management | 7 | [View](#windows-update-management) |
+| Windows Update & Management | 8 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1376**
+**Total unique categorized manifests: 1385**
 
 ## Android & Device Tools
 
@@ -275,6 +275,7 @@ Windows desktop utilities for grouping, sorting, and arranging files, folders, s
 | [withdo](../bucket/withdo.json) | 0.15.0 | 16.5 MiB | 2026-11-05 | Local-first AI task manager and desktop assistant with agent integrations. | [Homepage](https://github.com/QingYunA/withdo) |
 | [xfetch](../bucket/xfetch.json) | 1.0.1 | 64bit: 8.3 MiB | 2026-10-25 | A customizable system information fetch tool. | [Homepage](https://xfetch-cli.github.io/web/) |
 | [zafuse](../bucket/zafuse.json) | 26.12 | 731.5 KiB | 2026-10-10 | INI file analysis tool for finding inconsistencies across configuration files. | [Homepage](https://github.com/turkaysoft/zafuse) |
+| [zinc-zerebos](../bucket/zinc-zerebos.json) | 0.1.0 | 52.6 MiB | 2026-12-08 | Native Windows terminal with workspaces, split panes, tabs, shell integration and command notifications. | [Homepage](https://github.com/zerebos/zinc) |
 
 ## Disk Monitor
 
@@ -572,6 +573,8 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [uesave](../bucket/uesave.json) | 0.7.1 | 839.1 KiB | 2026-03-23 | A library for reading and writing Unreal Engine save files | [Homepage](https://github.com/trumank/uesave-rs) |
 
 | [zerohook](../bucket/zerohook.json) | 1.3.5 | 2.4 MiB | 2026-12-08 | Windows utility for blocking game overlay hooks and background bloat, with live hook detection and PC diagnostics. | [Homepage](https://github.com/GS-ZeroHook/ZeroHook) |
+| [fit-steam-importer](../bucket/fit-steam-importer.json) | 1.0.0 | 3.7 MiB | 2026-12-09 | Imports games from a games folder into Steam and keeps PC, streaming and Steam Deck libraries in sync. | [Homepage](https://github.com/eduvhc/fit-steam-importer) |
+| [WallpaperEngineWorkshopDownloader](../bucket/WallpaperEngineWorkshopDownloader.json) | 1.0.4 | 22.1 MiB | 2025-07-19 | Downloads Wallpaper Engine projects from Steam Workshop without requiring the Steam client. | [Homepage](https://github.com/SteamAutoCracks/WallpaperEngineWorkshopDownloader) |
 ## Images & Photos
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -904,6 +907,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [vovsoft-vov-sticky-notes](../bucket/vovsoft-vov-sticky-notes.json) | 11.1 | 6.9 MiB | 2026-10-16 | Portable edition of Vovsoft Vov Sticky Notes. | [Homepage](https://vovsoft.com/software/vov-sticky-notes/) |
 | [zinc](../bucket/zinc.json) | 2.0.1 | 37.2 MiB | 2026-10-23 | Offline-first notes app with local Wi-Fi sync between desktop and mobile. | [Homepage](https://zincnotes.com/) |
 | [znote](../bucket/znote.json) | 4.9.3 | 64bit: 224.9 MiB | 2026-09-14 | Markdown-based note-taking app for developers. | [Homepage](https://github.com/alagrede/znote-app) |
+| [stiki](../bucket/stiki.json) | 0.1.34 | 1.9 MiB | 2026-12-08 | Local sticky notes that appear from the edges of the desktop and can be pinned while working. | [Homepage](https://github.com/frypan05/Stiki-Releases) |
 
 ## Other Utilities
 
@@ -1051,6 +1055,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [framecalm](../bucket/framecalm.json) | 0.5.3 | 64bit: 92.5 MiB | 2026-11-17 | Windows optimizer with reversible, documented tweaks, game profiles, startup management, and before/after benchmarks. | [Homepage](https://framecalm.krezio.xyz) |
 | [mole](../bucket/mole.json) | 1.46.0 | 64bit: 4.4 MiB | 2026-11-18 | Windows CLI for cleaning caches, uninstalling applications, optimizing the system, analyzing disk usage, and checking live status. | [Homepage](https://github.com/tw93/Mole/tree/windows) |
 | [tasketpp](../bucket/tasketpp.json) | 3.1 | 12.9 MiB | 2026-11-14 | Portable Windows automation for scheduled tasks, keystrokes, paste actions, cursor movements and system commands. | [Homepage](https://github.com/AmirHammouteneEI/ScheduledPasteAndKeys) |
+| [clicky-windows](../bucket/clicky-windows.json) | 1.6.0-preview | 191.2 MiB | 2026-10-26 | AI screen assistant for Windows with voice interaction, on-screen guidance and local-model support. | [Homepage](https://github.com/Bitshank-2338/clicky-windows) |
 ## Paid Software
 
 Software that requires a paid license or subscription for its intended use.
@@ -1077,6 +1082,7 @@ Software that requires a paid license or subscription for its intended use.
 | [unigetuiglobal](../bucket/unigetuiglobal.json) | 2026.3.2 | 64bit: 51.4 MiB / arm64: 48.9 MiB | 2026-10-29 | UniGetUI package-manager GUI configured to keep settings and application data in the user's LocalAppData profile, outside the Scoop installation directory. | [Homepage](https://devolutions.net/unigetui/) |
 | [vovsoft-software-manager](../bucket/vovsoft-software-manager.json) | 1.3 | 5.2 MiB | 2026-09-23 | Portable edition of Vovsoft Software Manager. | [Homepage](https://vovsoft.com/software/software-manager/) |
 | [wingetix](../bucket/wingetix.json) | 1.1.1 | 64bit: 72.8 MiB | 2026-11-09 | GUI for managing software updates and Windows utilities through WinGet. | [Homepage](https://github.com/joselyky/Wingetix) |
+| [AltairAppStore](../bucket/AltairAppStore.json) | 0.5.5 | 15.8 MiB | 2026-12-10 | Fast, GPU-accelerated, open-source Windows app store built in Rust with GPUI. | [Homepage](https://github.com/dcryptoniun/AltairAppStore) |
 
 ## PDF & Documents
 
@@ -1543,6 +1549,8 @@ Software that requires a paid license or subscription for its intended use.
 | [nightlight-flor](../bucket/nightlight-flor.json) | 2.0 | 64bit: 2.0 MiB | 2026-11-27 | Portable Windows tray utility for display color temperature, brightness, contrast, and monitor controls. | [Homepage](https://github.com/iamfromreallife/NightLightFlor) |
 | [pearui](../bucket/pearui.json) | 1.5.2 | 64bit: 59.5 MiB | 2026-11-27 | macOS-inspired Windows desktop shell with a menu bar, Dock, search, and Control Center. | [Homepage](https://github.com/guruswarupa/PearUI) |
 | [wacos](../bucket/wacos.json) | 2026-11-26 | 64bit: 178.6 MiB | 2026-11-26 | Native macOS-style desktop shell and built-in apps for Windows 11. | [Homepage](https://github.com/renzyxx/WacOS) |
+| [ntlite](../bucket/ntlite.json) | 2026.11.13137 | — | 2026-11-21 | Windows image and live-install customization tool for integrating updates, drivers, presets and component changes. | [Homepage](https://www.ntlite.com/) |
+| [estudio-de-widgets](../bucket/estudio-de-widgets.json) | 0.1.0 | 20.7 MiB | 2026-12-07 | Visual editor for building and modifying Rainmeter desktop skins and widgets. | [Homepage](https://github.com/yisus1002/estudio-widgets) |
 ## Windows Privacy & Tweaks
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -1621,6 +1629,7 @@ Software that requires a paid license or subscription for its intended use.
 | [sordum-fix-print-spooler](../bucket/sordum-fix-print-spooler.json) | 1.3 | 921.1 KiB | 2026-08-22 | A small tool for fixing or disabling the Print Spooler service in Windows. | [Homepage](https://www.sordum.org/fix-print-spooler) |
 | [sordum-safe-mode-launcher](../bucket/sordum-safe-mode-launcher.json) | 1.1 | 983.4 KiB | 2025-09-22 | Safe Mode Launcher is a freeware GUI app to restart your computer in Safe Mode. | [Homepage](https://www.sordum.org/12964/safe-mode-launcher-v1-1/) |
 | [sordum-windows-update-blocker](../bucket/sordum-windows-update-blocker.json) | 1.8 | 1.0 MiB | 2026-06-16 | Sordum's Windows Update Blocker. A freeware that helps you to completely disable or enable Automatic Updates on your Windows system | [Homepage](https://www.sordum.org/9470/windows-update-blocker-v1-8/) |
+| [MassDesk](../bucket/MassDesk.json) | 0.3.0 | 13.7 MiB | 2026-12-03 | Portable Windows frontend for downloading Microsoft products and managing activation through MAS. | [Homepage](https://github.com/jauzin23/MassDesk) |
 
 
 ## Workspace
