@@ -48,7 +48,7 @@
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
 | Windows Customization | 99 | [View](#windows-customization) |
-| Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
+| Windows Privacy & Tweaks | 57 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
 **Total unique categorized manifests: 1369**
@@ -1599,6 +1599,10 @@ Software that requires a paid license or subscription for its intended use.
 | [oo-regeditor](../bucket/oo-regeditor.json) | 16.1.6660 | 15.1 MiB | — | Portable advanced Windows Registry editor. | [Homepage](https://www.oo-software.com/en/ooregeditor) |
 
 | [win-optimizer](../bucket/win-optimizer.json) | 26.11.27 | 64bit: 61.8 MiB | 2026-11-27 | Windows cleanup, optimization, privacy, and maintenance utility. | [Homepage](https://github.com/sh1zen/win-optimizer) |
+| [telemetryslayer](../bucket/telemetryslayer.json) | 1.6.0 | 160.7 KiB | 2026-07-01 | WPF utility for configuring Windows telemetry, diagnostic services, and scheduled tasks. | [Homepage](https://github.com/SysAdminDoc/TelemetrySlayer) |
+| [winvelo](../bucket/winvelo.json) | 1.0.7 | 88.7 MiB | 2026-10-25 | Transparent Windows 10/11 tweaking utility with previewable changes, presets, and rollback. | [Homepage](https://github.com/Ziadtareks/WinVelo) |
+| [wintools](../bucket/wintools.json) | 0.1.0 | 64bit: 0.9 MiB / arm64: 0.9 MiB | 2026-08-20 | NativeAOT CLI for reviewing and managing Windows telemetry services, tasks, and registry settings with restore support. | [Homepage](https://github.com/QexleOSS/wintools) |
+| [zerotrack](../bucket/zerotrack.json) | c66d1764d87fb5606c4d858c4ed25b948537d76e | — | 2026-08-02 | CLI tool for auditing Windows diagnostic settings and applying reversible privacy profiles. | [Homepage](https://github.com/wcd6/ZeroTrack) |
 ## Windows Update & Management
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
