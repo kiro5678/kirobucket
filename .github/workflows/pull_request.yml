@@ -41,6 +41,7 @@ jobs:
           changed_files="$(gh api "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename')"
           printf 'Changed paths from GitHub:\\n%s\\n' "$changed_files"
           candidates=(
+            "bucket/anker-launcher.json"
             "bucket/luma-circle.json"
             "bucket/cometsnap.json"
             "bucket/shelf.json"
@@ -115,12 +116,14 @@ jobs:
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip for archive extraction tests.' }
 
       - name: Validate declared SHA-256 hashes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -144,11 +147,41 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
-            & $checkver -App $manifest -ThrowError
-            if (-not $?) { throw "checkver failed for $name." }
+            if ($name -eq 'anker-launcher') {
+              $failurePattern = "(?i)(couldn't\s+(retrieve|find|match)|could not\s+(retrieve|find|match)|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON|remote server returned an error|HTTP\s+403|403 Forbidden)"
+              $checkverOutput = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
+              $checkverText = $checkverOutput -join [Environment]::NewLine
+              if ($checkverText -match $failurePattern) {
+                throw ("Anker Launcher Checkver reported a source failure: " + $Matches[0] + [Environment]::NewLine + $checkverText)
+              }
+ 
+              $testManifest = Join-Path $env:RUNNER_TEMP 'anker-launcher-autoupdate-test.json'
+              Copy-Item -LiteralPath $manifest -Destination $testManifest -Force
+              Write-Host 'Testing Anker Launcher autoupdate URL and computed SHA-256 with Scoop -ForceUpdate.'
+              $autoupdateOutput = @(& $checkver -App $testManifest -ForceUpdate -ThrowError *>&1 | ForEach-Object { [string]$_ })
+              $autoupdateText = $autoupdateOutput -join [Environment]::NewLine
+              if ($autoupdateText -match $failurePattern) {
+                throw ("Anker Launcher autoupdate reported a source/hash failure: " + $Matches[0] + [Environment]::NewLine + $autoupdateText)
+              }
+ 
+              $updated = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -ErrorAction Stop
+              if ($updated.version -ne '0.1.39') {
+                throw "Anker Launcher autoupdate returned version $($updated.version), expected 0.1.39."
+              }
+              if ($updated.url -ne 'https://ankergames.net/api/v1/launcher-files/v0.1.39/AnkerLauncher-win-Setup.exe#/dl.7z') {
+                throw "Anker Launcher autoupdate URL is incorrect: $($updated.url)"
+              }
+              if ($updated.hash -ne '7f374db141499ad8f1afb395e78eb45e6557cf7618bf4e5ce25a914444f10c8d') {
+                throw "Anker Launcher autoupdate returned an unexpected SHA-256: $($updated.hash)"
+              }
+              Write-Host 'PASS: Anker Launcher API Checkver and autoupdate version, URL and downloaded SHA-256.'
+            } else {
+              & $checkver -App $manifest -ThrowError
+              if (-not $?) { throw "checkver failed for $name." }
+            }
           }
 
       - name: Install manifests without launching applications
@@ -157,7 +190,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -169,6 +202,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $applications = @(
+            @{ Name = 'anker-launcher'; Executable = 'anker-launcher.exe'; Shortcut = 'Anker Launcher.lnk' },
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
             @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
@@ -199,6 +233,9 @@ jobs:
             }
             $relativeExecutable = [System.IO.Path]::GetRelativePath($prefix, $executable.FullName)
             Write-Host "Executable path for $($app.Name): $relativeExecutable"
+            if ($app.Name -eq 'anker-launcher' -and $relativeExecutable -ne 'anker-launcher.exe') {
+              throw "Anker Launcher main executable must be at the Scoop app root, not $relativeExecutable."
+            }
             $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
               Select-Object -First 1
             if (-not $shortcut) {
@@ -225,6 +262,17 @@ jobs:
             }
             Write-Host "PASS: $($app.Name) -> $($executable.FullName)"
           }
+
+          $ankerPrefix = (& scoop prefix anker-launcher | Out-String).Trim()
+          scoop uninstall anker-launcher
+          if (-not $?) { throw 'Anker Launcher Scoop uninstall failed.' }
+          if (Test-Path -LiteralPath $ankerPrefix) {
+            throw "Anker Launcher version directory remains after uninstall: $ankerPrefix"
+          }
+          if (Get-ChildItem -LiteralPath $startMenu -Filter 'Anker Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
+            throw 'Anker Launcher Start Menu shortcut remains after uninstall.'
+          }
+          Write-Host 'PASS: Anker Launcher uninstalled; Scoop version directory and shortcut were removed.'
 
           $cometPrefix = (& scoop prefix cometsnap | Out-String).Trim()
           if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix 'portable.txt'))) {
