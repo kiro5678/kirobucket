@@ -1,6 +1,11 @@
 name: Inspect Anker Launcher Windows Setup
 
 on:
+  push:
+    branches: [add-anker-launcher-inspection]
+    paths:
+      - ".github/workflows/anker-launcher-installer-inspection.yml"
+      - "bucket/anker-launcher.json"
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [master]
@@ -22,7 +27,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Download, hash, identify and inspect without executing Setup.exe
@@ -204,6 +209,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: anker-launcher-installer-inspection
-          path: \${{ runner.temp }}/anker-launcher-inspection/
+          path: ${{ runner.temp }}/anker-launcher-inspection/
           if-no-files-found: warn
           retention-days: 14
