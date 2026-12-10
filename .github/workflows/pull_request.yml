@@ -152,6 +152,24 @@ jobs:
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
             if (-not $?) { throw "checkver failed for $name." }
+            if ($name -eq 'anker-launcher') {
+              $testManifest = Join-Path $env:RUNNER_TEMP 'anker-launcher-autoupdate-test.json'
+              Copy-Item -LiteralPath $manifest -Destination $testManifest -Force
+              Write-Host 'Testing Anker Launcher autoupdate URL and hash templates with Scoop -ForceUpdate.'
+              & $checkver -App $testManifest -ForceUpdate -ThrowError
+              if (-not $?) { throw 'Anker Launcher forced autoupdate validation failed.' }
+              $updated = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -ErrorAction Stop
+              if ($updated.version -ne '0.1.39') {
+                throw "Anker Launcher autoupdate returned version $($updated.version), expected 0.1.39."
+              }
+              if ($updated.url -ne 'https://ankergames.net/api/v1/launcher-files/v0.1.39/AnkerLauncher-win-Setup.exe#/dl.7z') {
+                throw "Anker Launcher autoupdate URL is incorrect: $($updated.url)"
+              }
+              if ($updated.hash -ne '7f374db141499ad8f1afb395e78eb45e6557cf7618bf4e5ce25a914444f10c8d') {
+                throw "Anker Launcher autoupdate returned an unexpected SHA-256: $($updated.hash)"
+              }
+              Write-Host 'PASS: Anker Launcher Checkver and autoupdate version, URL and SHA-256.'
+            }
           }
 
       - name: Install manifests without launching applications
@@ -232,6 +250,17 @@ jobs:
             }
             Write-Host "PASS: $($app.Name) -> $($executable.FullName)"
           }
+
+          $ankerPrefix = (& scoop prefix anker-launcher | Out-String).Trim()
+          scoop uninstall anker-launcher
+          if (-not $?) { throw 'Anker Launcher Scoop uninstall failed.' }
+          if (Test-Path -LiteralPath $ankerPrefix) {
+            throw "Anker Launcher version directory remains after uninstall: $ankerPrefix"
+          }
+          if (Get-ChildItem -LiteralPath $startMenu -Filter 'Anker Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
+            throw 'Anker Launcher Start Menu shortcut remains after uninstall.'
+          }
+          Write-Host 'PASS: Anker Launcher uninstalled; Scoop version directory and shortcut were removed.'
 
           $cometPrefix = (& scoop prefix cometsnap | Out-String).Trim()
           if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix 'portable.txt'))) {
