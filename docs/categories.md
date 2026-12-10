@@ -18,7 +18,7 @@
 | Education & Learning | 10 | [View](#education-learning) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
 | File Management | 79 | [View](#file-management) |
-| File Managers & Explorers | 17 | [View](#file-managers-explorers) |
+| File Managers & Explorers | 16 | [View](#file-managers-explorers) |
 | Local File Sharing | 2 | [View](#local-file-sharing) |
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
@@ -51,7 +51,7 @@
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 9 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1405**
+**Total unique categorized manifests: 1404**
 
 ## Android & Device Tools
 
@@ -462,7 +462,6 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [sumatrafilemanager](../bucket/sumatrafilemanager.json) | 26.11.05 | 64bit: 4.5 MiB | 2026-11-05 | Portable Windows file manager with tabs, split panes, archive browsing, previews, and a command palette. | [Homepage](https://sumatrafilemanager.com) |
 | [explorerbookmarks](../bucket/explorerbookmarks.json) | 1.0.0 | 64bit: 2.9 MiB | 2026-12-03 | Bookmark folders and files from Windows File Explorer. | [Homepage](https://github.com/vasylko668-wq/explorerbookmarks) |
 | [arke](../bucket/arke.json) | 0.7.3 | — | — | Fast Windows file explorer with tabs, split panes, indexed search, previews, and optional Explorer integration. | [Homepage](https://github.com/Koimsurai/Arke) |
 | [atlas-filemanager](../bucket/atlas-filemanager.json) | 0.1.6-beta.3 | 64bit: 38.4 MiB | 2026-11-14 | Native, GPU-accelerated, local-first file manager for Windows. | [Homepage](https://github.com/neondeex/atlas-filemanager) |
