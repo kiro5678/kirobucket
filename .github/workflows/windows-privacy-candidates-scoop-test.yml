@@ -125,10 +125,11 @@ jobs:
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           foreach ($check in $checks) {
-            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
-            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
-              throw "Scoop current directory was not created for $($check.Name): $appDir"
+            $appDir = (scoop prefix $check.Name | Select-Object -Last 1).Trim()
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop prefix directory was not resolved for $($check.Name): $appDir"
             }
+            $target = Join-Path $appDir $check.File
             $target = Join-Path $appDir $check.File
             if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
               $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
