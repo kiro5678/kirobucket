@@ -346,6 +346,7 @@ Software for structured learning, tutoring, study planning, language practice, c
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [opencdi](../bucket/opencdi.json) | 0.4.4 | 2.6 MiB | 2026-12-07 | Standalone Philips CD-i emulator. | [Homepage](https://github.com/sigsantilio/opencdi) |
 | [ctrtool](../bucket/ctrtool.json) | 1.3.0 | 32bit: 397.3 KiB / 64bit: 432.4 KiB | 2026-01-18 | General purpose reading/extraction tool for Nintendo 3DS file formats. | [Homepage](https://github.com/3DSGuy/Project_CTR) |
 | [dgvoodoo2](../bucket/dgvoodoo2.json) | 2.87.4 | 8.8 MiB | 2026-09-02 | Glide/DirectX implementation on D3D11/12 for running old games on modern Windows. | [Homepage](https://github.com/dege-diosg/dgVoodoo2) |
 | [die-engine](../bucket/die-engine.json) | 3.21 | 24.0 MiB | 2026-04-21 | Detect It Easy - file type, compiler, packer, protector, and binary analysis tool | [Homepage](https://github.com/horsicq/DIE-engine) |
@@ -367,6 +368,8 @@ Software for structured learning, tutoring, study planning, language practice, c
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [anything](../bucket/anything.json) | 0.4.2 | 25.8 MiB | 2026-12-09 | Desktop search for file names and file contents. | [Homepage](https://github.com/prash-p/anything) |
+| [rbu-rust-bulk-uninstaller](../bucket/rbu-rust-bulk-uninstaller.json) | 0.3.0 | 5.3 MiB | 2026-12-09 | Native bulk software uninstaller with a GUI and CLI. | [Homepage](https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller) |
 | [aifilesorter](../bucket/aifilesorter.json) | 1.9.2 | — | — | Local AI file organization with categorization and rename suggestions. | [Homepage](https://github.com/hyperfield/ai-file-sorter) |
 | [archive-rclick](../bucket/archive-rclick.json) | 1.3.2 | 15.7 MiB | 2026-10-24 | Portable Windows archive manager with GUI/CLI, split archives, and hardened extraction. | [Homepage](https://github.com/kirinonakar/ArchiveRclick) |
 | [archivemount](../bucket/archivemount.json) | 1.2.0 | 64bit: 1.5 MiB / arm64: 3.7 MiB / 32bit: 1.5 MiB | 2026-09-17 | Mounts supported archive files as virtual file systems on Windows. | [Homepage](https://github.com/FirTech/ArchiveMount) |
@@ -734,6 +737,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [netwatch](../bucket/netwatch.json) | 1.0.2 | 6.1 MiB | 2026-12-05 | Real-time terminal network diagnostics, connection inspection, and traffic monitoring. | [Homepage](https://github.com/matthart1983/netwatch) |
 | [amule](../bucket/amule.json) | 3.0.0 | 64bit: 31.3 MiB / arm64: 29.9 MiB | 2026-10-28 | A free and open-source peer-to-peer file sharing client. | [Homepage](https://www.amule-project.net/) |
 | [babyshark](../bucket/babyshark.json) | 0.3.0 | 811.2 KiB | 2026-02-25 | Wireshark made easy in your terminal. | [Homepage](https://github.com/vignesh07/babyshark) |
 | [bargozin](../bucket/bargozin.json) | 0.2.0 | 6.1 MiB | 2026-08-30 | DNS and network testing tool - Test URL accessibility, download speeds, and Docker registries across multiple DNS servers | [Homepage](https://github.com/403unlocker/bargozin-desktop) |
@@ -1278,6 +1282,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [ram-control-center](../bucket/ram-control-center.json) | 1.0.1 | 11.7 MiB | 2026-12-09 | Windows memory and system utility with diagnostics, disk treemap, and reversible tweaks. | [Homepage](https://github.com/ecfc2015/Ram-Control-Center) |
 | [stellarhub](../bucket/stellarhub.json) | 1.1.1 | 21.9 MiB | 2026-11-19 | Windows control center for live hardware monitoring, drivers, apps, storage analysis, cleanup, and hardware tests. | [Homepage](https://github.com/estebanarosemena/StellarHub) |
 | [softwareok-3d-benchmark-ok](../bucket/softwareok-3d-benchmark-ok.json) | 2.55 | 64bit: 1.5 MiB | 2026-05-15 | Benchmark 3D graphics performance. | [Homepage](https://www.softwareok.com/?Download=3D.Benchmark.OK) |
 | [aurelitec-injuredpixels](../bucket/aurelitec-injuredpixels.json) | 4.0.0.127 | 40.2 KiB | 2017-02-06 | Portable display test utility for finding dead, stuck, hot, or defective pixels. | [Homepage](https://www.aurelitec.com/injuredpixels/) |
