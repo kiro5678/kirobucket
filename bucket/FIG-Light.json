@@ -16,8 +16,9 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/larpgod-bonjour/fig-light",
-        "regex": "v(?<version>[\\d.]+)"
+        "url": "https://api.github.com/repos/larpgod-bonjour/fig-light/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
         "architecture": {
