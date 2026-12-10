@@ -219,3 +219,19 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Windows package status:** no verifiable Windows-target build, versioned Windows installer, portable archive, or published Windows SHA-256 was found during this review.
 - **Platform:** not confirmed; this entry does not assume MRBURN is Android-only or otherwise non-Windows.
 - **Decision:** do not create a Scoop manifest until the publisher identifies a Windows build and provides a stable download with a verifiable checksum.
+
+
+## Additional candidates reviewed (checked 2026-12-10)
+
+### Winja 101
+
+- **Source:** [Twistx77/Winja101](https://github.com/Twistx77/Winja101)
+- **Project type:** ESP32 IoT learning hardware and embedded-programming platform. The upstream README describes a physical microcontroller board and its electronics features, not a Windows desktop application.
+- **Decision:** do not create a Scoop manifest; this is not Windows software.
+
+### UnattendedWinstall
+
+- **Source:** [memstechtips/UnattendedWinstall](https://github.com/memstechtips/UnattendedWinstall)
+- **Project type:** Windows unattended-setup answer files (including `autounattend.xml`) and configuration instructions for customizing Windows installation media.
+- **Distribution:** the answer file is copied to Windows installation media or included in a custom ISO; the repository does not provide a standalone Windows application to install and run.
+- **Decision:** do not create a Scoop manifest; this is a Windows setup configuration project, not an installable application.
