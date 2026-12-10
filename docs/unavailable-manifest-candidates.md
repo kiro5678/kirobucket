@@ -235,3 +235,35 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Project type:** Windows unattended-setup answer files (including `autounattend.xml`) and configuration instructions for customizing Windows installation media.
 - **Distribution:** the answer file is copied to Windows installation media or included in a custom ISO; the repository does not provide a standalone Windows application to install and run.
 - **Decision:** do not create a Scoop manifest; this is a Windows setup configuration project, not an installable application.
+
+### OpenCut
+
+- **Source:** [OpenCut-app/OpenCut](https://github.com/OpenCut-app/OpenCut)
+- **Project type:** Browser-based, open-source video editor. The repository's desktop implementation is still an early development skeleton and the published releases do not provide a usable Windows desktop package.
+- **Decision:** do not create a Scoop manifest until a functional, versioned Windows release is published.
+
+## Windows candidates pending packaging
+
+### PixelPerch
+
+- **Source:** [Rover1218/PixelPerch](https://github.com/Rover1218/PixelPerch)
+- **Windows package status:** the official setup is available, but it is an interactive installer; no documented silent-install switches or portable archive were found. Its optional notification integration also installs a package certificate into Trusted People with administrator approval.
+- **Decision:** defer a Scoop manifest until a supported unattended installation method is documented and tested.
+
+### ImmerShot
+
+- **Source:** [ImmerShot](https://immershot.com/)
+- **Windows package status:** the official site advertises Windows 10/11 support, but its Windows download link currently opens an “Almost there” page rather than a downloadable installer.
+- **Decision:** defer until the publisher exposes a versioned Windows download and checksum.
+
+### Mahou
+
+- **Source:** [iamkarlson/Mahou](https://github.com/iamkarlson/Mahou)
+- **Windows package status:** Windows utility, but no current versioned GitHub release asset or stable official Windows download with a verifiable checksum was found.
+- **Decision:** defer until a reproducible Windows package is published.
+
+### Sumatra File Manager
+
+- **Source:** [Sumatra File Manager](https://sumatrafilemanager.com/)
+- **Windows package status:** the official download page currently publishes version 26.10.18.1. The publisher's privacy policy states that versions through 26.10.30 sent the full settings file with crash reports; the settings file is plain text and may contain online-storage passwords, keys, and authenticator secrets.
+- **Decision:** defer packaging until a post-26.10.30 version is officially published as the stable Windows download and its update metadata can be tracked reliably.

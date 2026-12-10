@@ -1,0 +1,97 @@
+name: Kiku and ScrcpyViewer Installer Inspection
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/installer-deep-inspection.yml"
+      - "bucket/kiku.json"
+      - "bucket/scrcpyviewer.json"
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/installer-deep-inspection.yml"
+      - "bucket/kiku.json"
+      - "bucket/scrcpyviewer.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Identify Kiku installer and test portable extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip install failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          $root = Join-Path $env:RUNNER_TEMP 'installer-deep-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $helperZip = Join-Path $root 'innounp.zip'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip' -OutFile $helperZip -MaximumRedirection 10 -TimeoutSec 600
+          $helperHash = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperHash -ne '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd') { throw "innounp helper SHA-256 mismatch: $helperHash" }
+          $helperDir = Join-Path $root 'helper'
+          New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+          & $sevenZip x $helperZip "-o$helperDir" -y -bd | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract InnoUnpack helper.' }
+          $innounp = Get-ChildItem -LiteralPath $helperDir -Filter innounp.exe -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe not found.' }
+
+          $url = 'https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-windows-x64-setup.exe'
+          $expected = '65ec482efe37a7b0598966e2e066ec0f0da3808e5b37f92c3817c3186bd0c6ba'
+          $file = Join-Path $root 'kiku-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $expected) { throw "Kiku SHA-256 mismatch: $hash" }
+          $listing = & $sevenZip l -slt $file 2>&1 | Out-String
+          Write-Host "7-Zip listing exit: $LASTEXITCODE"
+          Write-Host (($listing -split "\r?\n" | Where-Object { $_ -match '^Type = ' }) -join '; ')
+          $payload = Join-Path $root 'kiku-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $innoInfo = & $innounp.FullName '-i' $file 2>&1 | Out-String
+          Write-Host "innounp info: $innoInfo"
+          $innoOutput = & $innounp.FullName '-x' "-d$payload" $file '-y' '-c{app}' 2>&1 | Out-String
+          Write-Host "innounp exit: $LASTEXITCODE"
+          Write-Host $innoOutput
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          Write-Host "Kiku extracted files: $($files.Count)"
+          $files | ForEach-Object { Write-Host ([IO.Path]::GetRelativePath($payload,$_.FullName).Replace('\','/')) }
+          $files | Where-Object { $_.Extension -ieq '.exe' } | ForEach-Object { Write-Host "Kiku EXE: $($_.Name)" }
+
+      - name: Test ScrcpyViewer NSIS silent installation into an isolated directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = 'https://github.com/jakepurple13/ScrcpyViewerV2/releases/download/v1.31.0/ScrcpyViewer-1.31.0-win-x64-nsis.exe'
+          $expected = 'ac5fb9ed8dc58c569c67abf101f4e207621c18d8eeb32757e17c63a717902266'
+          $root = Join-Path $env:RUNNER_TEMP 'scrcpyviewer-install-test'
+          $file = Join-Path $root 'setup.exe'
+          $installDir = Join-Path $root 'installed'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $expected) { throw "ScrcpyViewer SHA-256 mismatch: $hash" }
+          $process = Start-Process -FilePath $file -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          Write-Host "NSIS silent install exit: $($process.ExitCode)"
+          Start-Sleep -Seconds 3
+          if (-not (Test-Path -LiteralPath $installDir)) { throw 'NSIS installer did not create the requested install directory.' }
+          $files = @(Get-ChildItem -LiteralPath $installDir -File -Recurse -Force)
+          Write-Host "ScrcpyViewer installed files: $($files.Count)"
+          $files | ForEach-Object { Write-Host ([IO.Path]::GetRelativePath($installDir,$_.FullName).Replace('\','/')) }
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          $executables | ForEach-Object { Write-Host "ScrcpyViewer EXE: $($_.Name)" }
+          $uninstaller = $executables | Where-Object { $_.Name -match '(?i)uninstall' } | Select-Object -First 1
+          if ($uninstaller) {
+            $remove = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
+            Write-Host "NSIS silent uninstall exit: $($remove.ExitCode)"
+          }
