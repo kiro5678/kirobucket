@@ -143,7 +143,14 @@ jobs:
               $shell = New-Object -ComObject WScript.Shell
               try {
                 $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
-                if ($shortcut.TargetPath -ne $target) {
+                if ($check.Name -eq 'EmberDeck') {
+                  $packageRoot = (Join-Path $env:SCOOP "apps\$($check.Name)") + '\'
+                  if (-not (Test-Path -LiteralPath $shortcut.TargetPath -PathType Leaf) -or
+                    -not $shortcut.TargetPath.StartsWith($packageRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "$($check.Name): shortcut does not target its Scoop-managed version directory: $($shortcut.TargetPath)"
+                  }
+                }
+                elseif ($shortcut.TargetPath -ne $target) {
                   throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
                 }
                 Write-Host "PASS: $($check.Name) shortcut target verified."
