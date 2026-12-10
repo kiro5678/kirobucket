@@ -1,6 +1,6 @@
 # Software candidates without a current Scoop-ready Windows package
 
-**Last checked:** 2026-12-09
+**Last checked:** 2026-12-10
 
 This page records software from repository research that does not currently have a suitable, version-pinned Windows download for a maintainable Scoop manifest. These are documentation-only entries: they are not active manifests and are not kept as placeholder JSON files in `bucket/` or `under review scoop bucket/`.
 
@@ -212,3 +212,10 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Windows package status:** the repository currently has no GitHub Releases or versioned Windows installer/portable archive with a verifiable SHA-256.
 - **Decision:** documentation alone is not an installable package. Do not create a Scoop manifest until the publisher provides a versioned Windows asset and checksum.
 
+
+### MRBURN — Acolyte Labs
+
+- **Source:** [Acolyte Labs MRBURN](https://acolytelabs.com/mrburn/).
+- **Windows package status:** no verifiable Windows-target build, versioned Windows installer, portable archive, or published Windows SHA-256 was found during this review.
+- **Platform:** not confirmed; this entry does not assume MRBURN is Android-only or otherwise non-Windows.
+- **Decision:** do not create a Scoop manifest until the publisher identifies a Windows build and provides a stable download with a verifiable checksum.
