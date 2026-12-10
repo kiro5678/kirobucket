@@ -147,6 +147,76 @@ jobs:
           $report | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           exit 0
 
+      - name: Inspect ScrcpyViewer nested NSIS and Kiku Inno payloads
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-deep-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $helperZip = Join-Path $root 'innounp.zip'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip' -OutFile $helperZip -MaximumRedirection 10 -TimeoutSec 600
+          $helperHash = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperHash -ne '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd') { throw "innounp helper SHA-256 mismatch: $helperHash" }
+          $helperDir = Join-Path $root 'helper'
+          New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+          & $sevenZip x $helperZip "-o$helperDir" -y -bd | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the verified InnoUnpack helper.' }
+          $innounp = Get-ChildItem -LiteralPath $helperDir -Filter innounp.exe -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'Verified InnoUnpack helper does not contain innounp.exe.' }
+
+          $targets = @(
+            @{ Name='ScrcpyViewer'; Url='https://github.com/jakepurple13/ScrcpyViewerV2/releases/download/v1.31.0/ScrcpyViewer-1.31.0-win-x64-nsis.exe'; Sha='ac5fb9ed8dc58c569c67abf101f4e207621c18d8eeb32757e17c63a717902266'; Type='NSIS' },
+            @{ Name='Kiku'; Url='https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-windows-x64-setup.exe'; Sha='65ec482efe37a7b0598966e2e066ec0f0da3808e5b37f92c3817c3186bd0c6ba'; Type='Inno' }
+          )
+          foreach ($target in $targets) {
+            $folder = Join-Path $root $target.Name
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            $installer = Join-Path $folder ([IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath))
+            Invoke-WebRequest -Uri $target.Url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 1200
+            $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($hash -ne $target.Sha) { throw "$($target.Name) SHA-256 mismatch: $hash" }
+            $payload = Join-Path $folder 'payload'
+            New-Item -ItemType Directory -Path $payload -Force | Out-Null
+            if ($target.Type -eq 'Inno') {
+              $output = & $innounp.FullName '-x' "-d$payload" $installer '-y' '-c{app}' 2>&1 | Out-String
+              if ($LASTEXITCODE -ne 0) { throw "Kiku Inno extraction failed: $output" }
+              Write-Host "Kiku Inno extraction: PASS"
+            } else {
+              $listing = & $sevenZip l -slt $installer 2>&1 | Out-String
+              if ($LASTEXITCODE -ne 0) { throw 'ScrcpyViewer NSIS listing failed.' }
+              Write-Host (($listing -split "\r?\n" | Where-Object { $_ -match '^Type = ' }) -join '; ')
+              & $sevenZip x $installer "-o$payload" -y -bd | Out-Host
+              if ($LASTEXITCODE -ne 0) { throw 'ScrcpyViewer NSIS extraction failed.' }
+              $processed = @{}
+              for ($pass=0; $pass -lt 5; $pass++) {
+                $archives = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force | Where-Object { $_.Extension -match '(?i)^\.(7z|zip|cab)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: requested-batch-package-inspection
+          path: ${{ runner.temp }}/requested-batch-inspection/inspection-report.txt
+          if-no-files-found: warn
+          retention-days: 14
+ -and -not $processed.ContainsKey($_.FullName) })
+                if ($archives.Count -eq 0) { break }
+                foreach ($archive in $archives) {
+                  $processed[$archive.FullName] = $true
+                  $destination = Join-Path $archive.DirectoryName ($archive.BaseName + '-payload')
+                  New-Item -ItemType Directory -Path $destination -Force | Out-Null
+                  & $sevenZip x $archive.FullName "-o$destination" -y -bd | Out-Host
+                  if ($LASTEXITCODE -ne 0) { throw "ScrcpyViewer nested extraction failed: $($archive.Name)" }
+                }
+              }
+            }
+            $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+            Write-Host "$($target.Name) extracted files: $($files.Count)"
+            $files | ForEach-Object { Write-Host ([IO.Path]::GetRelativePath($payload,$_.FullName).Replace('\','/')) }
+            $files | Where-Object { $_.Extension -ieq '.exe' } | ForEach-Object { Write-Host "EXE: $($_.Name)" }
+          }
+
       - name: Upload inspection report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
