@@ -1,0 +1,128 @@
+name: Windows privacy tools portable validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - 'bucket/winvelo.json'
+      - 'bucket/wintools.json'
+      - '.github/workflows/test-windows-privacy-tools.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'bucket/winvelo.json'
+      - 'bucket/wintools.json'
+      - '.github/workflows/test-windows-privacy-tools.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-install:
+    name: Validate hashes, checkver, extraction and shortcuts
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-windows-privacy-tools'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest JSON, SHA-256 values and upstream versions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('winvelo', 'wintools')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.homepage -or -not $manifest.checkver -or -not $manifest.autoupdate) {
+              throw "$name is missing required manifest metadata."
+            }
+            foreach ($arch in $manifest.architecture.Keys) {
+              $entry = $manifest.architecture[$arch]
+              if (-not $entry.url -or -not $entry.hash -or $entry.hash -notmatch '^[a-fA-F0-9]{64}$') {
+                throw "$name/$arch must declare a download URL and valid SHA-256."
+              }
+            }
+            Write-Host "Running Scoop checkver for $name"
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $name." }
+          }
+
+      - name: Verify ARM64 Wintools archive and checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\wintools.json') -Raw | ConvertFrom-Json -AsHashtable
+          $asset = $manifest.architecture['arm64']
+          $archive = Join-Path $env:RUNNER_TEMP 'wintools-win-arm64.zip'
+          Invoke-WebRequest -Uri $asset.url -OutFile $archive
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($actual -ne $asset.hash) { throw "ARM64 SHA-256 mismatch: $actual" }
+          7z t $archive
+          if ($LASTEXITCODE -ne 0) { throw 'ARM64 Wintools ZIP integrity test failed.' }
+
+      - name: Install the x64 Scoop manifests without launching the tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('winvelo', 'wintools')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name"
+            scoop install $path
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify extracted files and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @(
+            @{ Name = 'winvelo'; Files = @('WinVelo.exe', 'winvelo-cli.exe'); Shortcut = 'WinVelo.lnk' },
+            @{ Name = 'wintools'; Files = @('wintools.exe'); Shortcut = 'wintools.lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $apps) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw "Missing Scoop directory for $($app.Name)." }
+            foreach ($file in $app.Files) {
+              if (-not (Test-Path -LiteralPath (Join-Path $prefix $file) -PathType Leaf)) {
+                throw "Missing $file under $prefix."
+              }
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $shortcut) { throw "Missing Start Menu shortcut $($app.Shortcut)." }
+            $target = $shell.CreateShortcut($shortcut.FullName).TargetPath
+            if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "Broken shortcut for $($app.Name): $target" }
+            Write-Host "PASS: $($app.Name) files and shortcut."
+          }
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($name in @('wintools', 'winvelo')) {
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Scoop uninstall returned $LASTEXITCODE for $name." }
+          }

@@ -1,0 +1,35 @@
+{
+    "version": "0.1.0",
+    "description": "NativeAOT command-line utility for reviewing and managing Windows telemetry services, scheduled tasks, and registry settings.",
+    "homepage": "https://github.com/QexleOSS/wintools",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/QexleOSS/wintools/releases/download/v0.1.0/wintools-win-x64.zip",
+            "hash": "09366ba8f0e01cb23c01dec442c103e3ceed595f82008bc1a909e21c8315e3fd"
+        },
+        "arm64": {
+            "url": "https://github.com/QexleOSS/wintools/releases/download/v0.1.0/wintools-win-arm64.zip",
+            "hash": "5e713779c635032300c0394e26584286d50c30a97c6eb2103b4e526eabc2e148"
+        }
+    },
+    "bin": "wintools.exe",
+    "shortcuts": [
+        [
+            "wintools.exe",
+            "wintools"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/QexleOSS/wintools/releases/download/v$version/wintools-win-x64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/QexleOSS/wintools/releases/download/v$version/wintools-win-arm64.zip"
+            }
+        }
+    },
+    "notes": "Avoid Aggressive mode unless you intend to disable security and update services; review changes and create a restore point first."
+}
