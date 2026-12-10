@@ -227,7 +227,7 @@ jobs:
             @{ Name = 'opencdi'; Executable = 'opencdi.exe'; Shortcut = 'OpenCDi.lnk' },
             @{ Name = 'anything'; Executable = 'anything.exe'; Shortcut = 'Anything.lnk' },
             @{ Name = 'rbu-rust-bulk-uninstaller'; Executable = 'rbu-gui.exe'; Shortcut = 'RBU - Rust Bulk Uninstaller.lnk' },
-            @{ Name = 'orbit'; Executable = 'app-64\Orbit.exe'; Shortcut = 'Orbit.lnk' }
+            @{ Name = 'orbit'; Executable = 'Orbit.exe'; Shortcut = 'Orbit.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
