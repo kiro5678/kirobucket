@@ -34,7 +34,7 @@
 | Notes & Knowledge | 27 | [View](#notes-knowledge) |
 | Other Utilities | 139 | [View](#other-utilities) |
 | Package Management | 15 | [View](#package-management) |
-| PDF & Documents | 34 | [View](#pdf-documents) |
+| PDF & Documents | 35 | [View](#pdf-documents) |
 | Productivity & Launchers | 35 | [View](#productivity-launchers) |
 | Security | 47 | [View](#security) |
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
@@ -51,7 +51,7 @@
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 8 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1400**
+**Total unique categorized manifests: 1401**
 
 ## Android & Device Tools
 
@@ -1099,6 +1099,7 @@ Software that requires a paid license or subscription for its intended use.
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [cotapdf](../bucket/cotapdf.json) | 0.1.6 | 64bit: 4.9 MiB | 2026-12-09 | Portable PDF viewer and editor for Windows. | [Homepage](https://github.com/robexe7/cotapdf) |
+| [episteme](../bucket/episteme.json) | 1.0.1 | 64bit: 95.0 MiB | 2026-06-14 | Open-source offline desktop reader for PDF and ebooks. | [Homepage](https://github.com/Aryan-Raj3112/episteme) |
 | [paperlight](../bucket/paperlight.json) | 1.2.3 | 5.3 MiB | 2026-11-15 | Local Windows desktop search and indexing for PDF, Word, Excel, and PowerPoint documents. | [Homepage](https://github.com/webKing021/paperlight) |
 | [file-converter-pro](../bucket/file-converter-pro.json) | 1.0.7 | 154.7 MiB | 2026-08-19 | Free offline all-in-one file converter for Windows. Converts documents, images, audio and video locally. | [Homepage](https://github.com/Hyacinthe-primus/File_Converter_Pro) |
 | [jopdf](../bucket/jopdf.json) | 2.4.2.1 | 64bit: 30.0 MiB | 2026-10-13 | Free Windows PDF editor and reader for editing, annotating, converting, merging, splitting, compressing, and protecting PDF files. | [Homepage](https://www.jopdf.com/) |
