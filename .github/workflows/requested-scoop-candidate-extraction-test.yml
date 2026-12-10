@@ -1,0 +1,154 @@
+name: Requested Scoop Candidate Extraction Test
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/zinc-zerebos.json"
+      - "bucket/ntlite.json"
+      - "bucket/clicky-windows.json"
+      - "bucket/stiki.json"
+      - "bucket/AltairAppStore.json"
+      - "bucket/MassDesk.json"
+      - "bucket/fit-steam-importer.json"
+      - "bucket/estudio-de-widgets.json"
+      - "bucket/WallpaperEngineWorkshopDownloader.json"
+      - "docs/categories.md"
+      - ".github/workflows/requested-scoop-candidate-extraction-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-extract:
+    name: Validate hashes, checkver and portable extraction
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and extraction helpers
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-candidates'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop bucket add extras
+          scoop install 7zip innounp
+          if (-not $?) { throw 'Could not install the 7-Zip and Inno Setup extraction helpers.' }
+
+      - name: Validate manifest JSON and SHA-256 declarations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'zinc-zerebos',
+            'ntlite',
+            'clicky-windows',
+            'stiki',
+            'AltairAppStore',
+            'MassDesk',
+            'fit-steam-importer',
+            'estudio-de-widgets',
+            'WallpaperEngineWorkshopDownloader'
+          )
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.url -or (-not $manifest.hash -and -not $manifest.architecture)) {
+              throw "Manifest is missing version, URL or SHA-256: $name"
+            }
+            $hashes = @()
+            if ($manifest.hash -is [string]) { $hashes += [string]$manifest.hash }
+            if ($manifest.architecture) {
+              foreach ($arch in $manifest.architecture.Values) {
+                if ($arch.hash -is [string]) { $hashes += [string]$arch.hash }
+              }
+            }
+            if (-not $hashes -or @($hashes | Where-Object { $_ -notmatch '^[a-fA-F0-9]{64}$' }).Count -gt 0) {
+              throw "Manifest $name must contain valid 64-character SHA-256 hashes."
+            }
+            if (-not $manifest.checkver -or -not $manifest.autoupdate -or -not $manifest.shortcuts) {
+              throw "Manifest $name must declare checkver, autoupdate and shortcuts."
+            }
+            Write-Host "PASS: $name — $($manifest.version) — SHA-256 present."
+          }
+
+      - name: Validate upstream version detection
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $names = @(
+            'zinc-zerebos',
+            'ntlite',
+            'clicky-windows',
+            'stiki',
+            'AltairAppStore',
+            'MassDesk',
+            'fit-steam-importer',
+            'estudio-de-widgets',
+            'WallpaperEngineWorkshopDownloader'
+          )
+          foreach ($name in $names) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Checking upstream version: $name"
+            & $checkver -App $manifest -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $name." }
+          }
+
+      - name: Install packages and verify extracted executables and shortcuts
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @(
+            @{ Name = 'zinc-zerebos'; Exe = 'zinc.exe'; Shortcut = 'Zinc.lnk' },
+            @{ Name = 'ntlite'; Exe = 'NTLite.exe'; Shortcut = 'NTLite.lnk' },
+            @{ Name = 'clicky-windows'; Exe = 'Clicky.exe'; Shortcut = 'Clicky.lnk' },
+            @{ Name = 'stiki'; Exe = 'STIKI.exe'; Shortcut = 'STIKI.lnk' },
+            @{ Name = 'AltairAppStore'; Exe = 'altair.exe'; Shortcut = 'Altair App Store.lnk' },
+            @{ Name = 'MassDesk'; Exe = 'MassDesk.exe'; Shortcut = 'MassDesk.lnk' },
+            @{ Name = 'fit-steam-importer'; Exe = 'Fit Steam Importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
+            @{ Name = 'estudio-de-widgets'; Exe = 'EstudioWidgets.exe'; Shortcut = 'Estudio de Widgets.lnk' },
+            @{ Name = 'WallpaperEngineWorkshopDownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($app in $apps) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
+            Write-Host "Installing from manifest: $($app.Name)"
+            scoop install $manifest
+            if (-not $?) { throw "Scoop install or extraction failed for $($app.Name)." }
+
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop version directory missing for $($app.Name): $prefix"
+            }
+            $exe = Get-ChildItem -LiteralPath $prefix -Filter $app.Exe -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if (-not $exe) {
+              $files = @(Get-ChildItem -LiteralPath $prefix -File -Recurse -ErrorAction SilentlyContinue |
+                ForEach-Object { [System.IO.Path]::GetRelativePath($prefix, $_.FullName) })
+              throw "Expected executable $($app.Exe) not found for $($app.Name). Extracted files: $($files -join '; ')"
+            }
+
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if (-not $shortcut) {
+              throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)"
+            }
+            Write-Host "PASS: $($app.Name) -> $($exe.FullName); shortcut -> $($shortcut.FullName)"
+          }
