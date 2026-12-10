@@ -8,7 +8,7 @@
 - Extraction: the NSIS setup contains `$PLUGINSDIR/app-64.7z`; both the outer setup and nested 7-Zip payload passed integrity tests and extracted without running the installer.
 - Application: `app-64/Orbit.exe`, version `0.0.18.0`; nested payload contains 74 files and two executables.
 - Electron metadata: package name `orbit`, main entry `dist/main.js`; application code reads Electron `userData` and no custom `setPath('userData', ...)` override was found.
-- User data: Electron's default Windows userData path is `%APPDATA%\orbit`; these settings remain outside the Scoop app directory.
-- Scoop packaging: use `Expand-7zipArchive` with `-ExtractDir 'app-64'`, matching the official Scoop Extras NSIS/Electron extraction pattern.
+- User data: Electron's default Windows userData path is `%APPDATA%\orbit`; settings remain outside the Scoop app directory.
+- Scoop packaging: use the official Scoop `Expand-7zipArchive` helper to extract the nested payload while preserving the `app-64` directory. The shortcut targets `app-64\Orbit.exe`.
 
 The resulting manifest is portable at the application-file level. User settings remain in the normal Windows profile location.
