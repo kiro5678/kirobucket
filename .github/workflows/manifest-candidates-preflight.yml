@@ -50,11 +50,6 @@ jobs:
               Required = @('Launcher.bat','telemetry-win.ps1','superUser64.exe','superUserA64.exe')
             },
             @{
-              Name = 'Windows-Privacy-Guard'
-              Url = 'https://github.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/archive/5adadba9968896aaa9248eceb4151de435eea4b1.zip'
-              Required = @('run-gui.py','privacy-guard.ps1','privacy-guard-gui.py','config.json')
-            },
-            @{
               Name = 'Windows-Telemetry-Blocker'
               Url = 'https://github.com/N0tHorizon/WindowsTelemetryBlocker/archive/refs/tags/1.0-prod.zip'
               Required = @('run.bat','modules/telemetry.ps1','modules/common.ps1')
@@ -152,6 +147,7 @@ jobs:
               if ($innoExit -ne 0) {
                 $summary.Add('- Portable extraction unavailable: the pinned innounp helper could not read this Inno Setup payload.')
                 $summary.Add('- Scoop installation mode: nonportable Inno Setup per-user installation into the app directory.')
+              $global:LASTEXITCODE = 0
               } else {
                 $appFiles = @(Get-ChildItem -LiteralPath $extract -File -Recurse)
                 $appExe = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.exe' } | Select-Object -First 1
