@@ -109,7 +109,8 @@ jobs:
               if (-not $sevenZip) { throw '7-Zip was not found on the Windows runner; cannot test Inno extraction.' }
               $list = & $sevenZip l $file 2>&1 | Out-String
               $summary.Add("- 7-Zip listing exit code: $LASTEXITCODE")
-              $summary.Add("- Inno listing excerpt: $($list -split '\r?\n' | Select-Object -Last 15 -join ' | ')")
+              $listingLines = $list -split '\\r?\\n' | Select-Object -Last 15
+              $summary.Add("- Inno listing excerpt: $($listingLines -join ' | ')")
               $extract = Join-Path $root 'emberdeck-extracted'
               New-Item -ItemType Directory -Path $extract -Force | Out-Null
               & $sevenZip x $file "-o$extract" -y | Out-Host
