@@ -58,6 +58,13 @@ jobs:
                   if ($heading -eq "Auslogics Suite") {
                       break
                   }
+                  # Paid Software is a cross-cutting list; its entries may also appear
+                  # in their functional category (for example, a paid desktop organizer).
+                  # It is not an exclusive functional category for the generated index.
+                  if ($heading -eq "Paid Software") {
+                      $currentCategory = $null
+                      continue
+                  }
                   $currentCategory = if ($readingFunctionalCategories) { $heading } else { $null }
                   continue
               }
