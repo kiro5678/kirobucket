@@ -1117,6 +1117,7 @@ Software that requires a paid license or subscription for its intended use.
 ## Productivity & Launchers
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
+| [orbit](../bucket/orbit.json) | 0.0.18 | 116 MiB | 2026-11-03 | AI text assistant with cursor-based actions and follow-up chat. | [Homepage](https://orbit-sandy-two-36.vercel.app) |
 | --- | --- | --- | --- | --- | --- |
 | [appgroup](../bucket/appgroup.json) | 1.6.0 | 64bit: 31.1 MiB | 2026-10-26 | Organize, customize, and launch app groups from the Windows taskbar. | [Homepage](https://github.com/iandiv/AppGroup) |
 | [aurelitec-cinemadrape](../bucket/aurelitec-cinemadrape.json) | 2.2.0 | 53.7 KiB | 2017-09-08 | Portable screen-dimming overlay that blacks out areas outside the active work region to reduce visual distractions. | [Homepage](https://www.aurelitec.com/cinemadrape/) |

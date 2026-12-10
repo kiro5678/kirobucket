@@ -28,6 +28,8 @@ on:
       - 'bucket/termilly.json'
       - 'logs/manifests/couch-launcher-1.0.0-installer-probe.md'
       - 'bucket/couch-launcher.json'
+      - 'logs/manifests/orbit-0.0.18-installer-probe.md'
+      - 'logs/manifests/orbit-0.0.18-installer-probe.md'
       - '.github/workflows/multi-engine-installer-type-inspector.yml'
   pull_request:
     types: [opened, synchronize, reopened]
@@ -89,9 +91,16 @@ jobs:
             $runForKeptInFlow = ($pushEvent.head_commit.message -eq 'Run installer inspector for KeptInFlow') -or ($changedPaths -contains 'bucket/keptinflow.json')
             $runForWinToUSB = ($pushEvent.head_commit.message -match '(?i)WinToUSB') -or ($changedPaths -contains 'bucket/wintousb.json')
             $runForCouchLauncher = ($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')
+            $runForOrbit = $changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md'
             $directDownloadProbe = $false
 
-            if ($runForCouchLauncher) {
+            if ($runForOrbit) {
+              $directDownloadProbe = $true
+              $url = 'https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe'
+              $name = 'Orbit-Setup-0.0.18.exe'
+              $expectedHash = '54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a'
+              $targetProduct = 'Orbit'
+            } elseif ($runForCouchLauncher) {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
               $officialReleasePrefix = 'https://downloads.couchlauncher.com/'
               $targetProduct = 'Couch Launcher'
@@ -153,7 +162,12 @@ jobs:
             }
             Write-Output "Pull request changed paths: $($changedPaths -join ', ')"
 
-            if (($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')) {
+            if ($changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md') {
+              $targetProduct = 'Orbit'
+              $url = 'https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe'
+              $name = 'Orbit-Setup-0.0.18.exe'
+              $expectedHash = '54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a'
+            } elseif (($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')) {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
               $targetProduct = 'Couch Launcher'
               if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest not found: $manifestPath" }
@@ -706,6 +720,149 @@ jobs:
             ""
             $scanOutput
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Test Orbit setup archive extraction without executing it
+        if: steps.source.outputs.target_product == 'Orbit'
+        shell: pwsh
+        env:
+          INSTALLER_PATH: ${{ steps.target.outputs.installer_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw "7-Zip was not found: $sevenZip" }
+
+          $work = Join-Path $env:RUNNER_TEMP 'orbit-installer-extraction'
+          $extract = Join-Path $work 'payload'
+          New-Item -ItemType Directory -Path $extract -Force | Out-Null
+
+          $listing = & $sevenZip l -slt $env:INSTALLER_PATH 2>&1
+          $listExit = $LASTEXITCODE
+          $listing | ForEach-Object { Write-Host $_ }
+          if ($listExit -ne 0) {
+            Write-Host '7-Zip did not recognize the setup as an extractable archive.'
+            '7-Zip extraction: unsupported; installer retained as an opaque PE setup.' | Add-Content $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+
+          & $sevenZip t $env:INSTALLER_PATH
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip archive integrity test failed: $LASTEXITCODE" }
+
+          & $sevenZip x -y "-o$extract" $env:INSTALLER_PATH
+          if ($LASTEXITCODE -gt 1) { throw "7-Zip extraction failed: $LASTEXITCODE" }
+
+          $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          Write-Host "Extracted files: $($files.Count)"
+          Write-Host "Extracted executables: $($executables.Count)"
+          foreach ($exe in $executables) {
+            $relative = [IO.Path]::GetRelativePath($extract, $exe.FullName).Replace('\\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+          if ($executables.Count -eq 0) { throw 'The outer setup archive extracted no executable files.' }
+
+          $nestedArchives = @($files | Where-Object { $_.Extension -in @('.7z', '.zip') })
+          if ($nestedArchives.Count -eq 0) {
+            Write-Host 'No nested application archive was found.'
+            'Nested application archive: none' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+
+          $applicationRoot = Join-Path $work 'application-payload'
+          New-Item -ItemType Directory -Path $applicationRoot -Force | Out-Null
+          foreach ($nestedArchive in $nestedArchives) {
+            $nestedName = [IO.Path]::GetFileNameWithoutExtension($nestedArchive.Name)
+            $nestedDestination = Join-Path $applicationRoot $nestedName
+            New-Item -ItemType Directory -Path $nestedDestination -Force | Out-Null
+
+            Write-Host "Testing nested payload: $($nestedArchive.FullName)"
+            & $sevenZip t $nestedArchive.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Nested archive integrity test failed: $($nestedArchive.Name)" }
+
+            & $sevenZip x -y "-o$nestedDestination" $nestedArchive.FullName
+            if ($LASTEXITCODE -gt 1) { throw "Nested archive extraction failed: $($nestedArchive.Name)" }
+          }
+
+          $applicationFiles = @(Get-ChildItem -LiteralPath $applicationRoot -File -Recurse -Force)
+          $applicationExecutables = @($applicationFiles | Where-Object { $_.Extension -ieq '.exe' })
+          $applicationAsar = @($applicationFiles | Where-Object { $_.Name -ieq 'app.asar' })
+          Write-Host "Outer setup files: $($files.Count)"
+          Write-Host "Nested archives: $($nestedArchives.Count)"
+          Write-Host "Application payload files: $($applicationFiles.Count)"
+          Write-Host "Application payload EXEs: $($applicationExecutables.Count)"
+          foreach ($exe in $applicationExecutables) {
+            $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+
+          if ($applicationAsar.Count -gt 0) {
+            $asarExtract = Join-Path $work 'asar-source'
+            if (Get-Command npm -ErrorAction SilentlyContinue) {
+              & npm exec --yes --package=@electron/asar -- asar extract $applicationAsar[0].FullName $asarExtract
+              if ($LASTEXITCODE -eq 0) {
+                $packageFile = Join-Path $asarExtract 'package.json'
+                if (Test-Path -LiteralPath $packageFile -PathType Leaf) {
+                  $package = Get-Content -LiteralPath $packageFile -Raw | ConvertFrom-Json
+                  Write-Host "Electron package name: $($package.name)"
+                  Write-Host "Electron productName: $($package.productName)"
+                  Write-Host "Electron main entry: $($package.main)"
+                }
+
+                $configPatterns = @(
+                  'setPath\s*\(\s*["'']userData',
+                  'getPath\s*\(\s*["'']userData',
+                  'userData',
+                  'appData',
+                  'history'
+                )
+                $sourceFiles = @(Get-ChildItem -LiteralPath $asarExtract -File -Recurse -Force |
+                  Where-Object { $_.Extension -in @('.js', '.cjs', '.mjs', '.json') })
+                $configMatches = @()
+                foreach ($sourceFile in $sourceFiles) {
+                  $sourceText = Get-Content -LiteralPath $sourceFile.FullName -Raw -ErrorAction SilentlyContinue
+                  if (-not $sourceText) { continue }
+                  foreach ($pattern in $configPatterns) {
+                    $match = [regex]::Match($sourceText, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                    if ($match.Success) {
+                      $relative = [IO.Path]::GetRelativePath($asarExtract, $sourceFile.FullName).Replace('\','/')
+                      $configMatches += "$relative -> $($match.Value)"
+                    }
+                  }
+                }
+                foreach ($match in ($configMatches | Select-Object -First 30)) {
+                  Write-Host "Config-path source match: $match"
+                }
+                if ($configMatches.Count -eq 0) { Write-Host 'No explicit Electron userData/appData path override was found in readable source files.' }
+              } else {
+                Write-Warning "Could not unpack app.asar with @electron/asar (exit $LASTEXITCODE)."
+              }
+            } else {
+              Write-Warning 'Node/npm is not available; app.asar source inspection was skipped.'
+            }
+          } else {
+            Write-Host 'No app.asar was present in the nested application payload.'
+          }
+          foreach ($exe in $applicationExecutables) {
+            $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "$relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+
+          $applicationSummary = @(
+            '## Orbit static extraction test'
+            "- NSIS outer archive integrity: PASS"
+            "- Outer extracted files: $($files.Count)"
+            "- Nested payload archives: $($nestedArchives.Count)"
+            "- Application payload files: $($applicationFiles.Count)"
+            "- Application payload EXEs: $($applicationExecutables.Count)"
+            "- app.asar files: $($applicationAsar.Count)"
+            "- Application EXE paths: $((@($applicationExecutables | ForEach-Object { [IO.Path]::GetRelativePath($applicationRoot, $_.FullName).Replace('\','/') })) -join '; ')"
+            '- The setup and extracted applications were not executed.'
+          )
+          $applicationSummary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Inspect Termilly PE stub and verify its appended custom ZIP payload
         if: steps.source.outputs.target_product == 'Termilly'
