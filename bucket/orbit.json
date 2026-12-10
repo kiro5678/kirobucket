@@ -9,12 +9,12 @@
             "url": "https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe#/dl.7z",
             "hash": "54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a",
             "pre_install": [
-                "Expand-7zipArchive \"$dir\\`$PLUGINSDIR\\app-64.7z\" \"$dir\" -ExtractDir 'app-64'",
+                "Expand-7zipArchive \"$dir\\`$PLUGINSDIR\\app-64.7z\" \"$dir\"",
                 "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\Uninstall*\" -Recurse -Force -ErrorAction SilentlyContinue"
             ],
             "shortcuts": [
                 [
-                    "Orbit.exe",
+                    "app-64\\Orbit.exe",
                     "Orbit"
                 ]
             ]
