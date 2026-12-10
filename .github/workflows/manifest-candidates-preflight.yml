@@ -104,7 +104,7 @@ jobs:
                 New-Item -ItemType Directory -Path $extract -Force | Out-Null
                 [IO.Compression.ZipFile]::ExtractToDirectory($file, $extract)
                 foreach ($required in $package.Required) {
-                  $found = Get-ChildItem -LiteralPath $extract -File -Recurse | Where-Object { $_.FullName.Replace('\\','/').EndsWith('/' + $required, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+                  $found = Get-ChildItem -LiteralPath $extract -File -Recurse | Where-Object { $_.FullName.Substring($extract.Length + 1).Replace('\','/').EndsWith($required, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
                   if (-not $found) { throw "$($package.Name): extracted file missing: $required" }
                   $summary.Add("- Extracted and verified: $required")
                 }
