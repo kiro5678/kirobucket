@@ -127,23 +127,43 @@ jobs:
               if (-not $sevenZip) { throw '7-Zip was not found on the Windows runner; cannot test Inno extraction.' }
               $list = & $sevenZip l $file 2>&1 | Out-String
               $summary.Add("- 7-Zip listing exit code: $LASTEXITCODE")
-              $listingLines = $list -split '\\r?\\n' | Select-Object -Last 15
-              $summary.Add("- Inno listing excerpt: $($listingLines -join ' | ')")
-              $extract = Join-Path $root 'emberdeck-extracted'
+              $listingLines = $list -split "`r?`n" | Select-Object -Last 15
+              $summary.Add("- 7-Zip listing excerpt: $($listingLines -join ' | ')")
+
+              $innounpZip = Join-Path $root 'innounp-2.zip'
+              $innounpRoot = Join-Path $root 'innounp-helper'
+              Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip' -OutFile $innounpZip -MaximumRedirection 10
+              $helperHash = (Get-FileHash -LiteralPath $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($helperHash -ne '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd') {
+                throw "innounp helper SHA-256 mismatch: $helperHash"
+              }
+              New-Item -ItemType Directory -Path $innounpRoot -Force | Out-Null
+              & $sevenZip x $innounpZip "-o$innounpRoot" -y | Out-Host
+              if ($LASTEXITCODE -ne 0) { throw 'Could not extract the verified innounp helper archive.' }
+              $innounpExe = Get-ChildItem -LiteralPath $innounpRoot -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+              if (-not $innounpExe) { throw 'Verified innounp helper did not contain innounp.exe.' }
+
+              $extract = Join-Path $root 'emberdeck-innounp-extracted'
               New-Item -ItemType Directory -Path $extract -Force | Out-Null
-              & $sevenZip x $file "-o$extract" -y | Out-Host
-              $innoExtractExit = $LASTEXITCODE
-              $summary.Add("- 7-Zip extraction exit code: $innoExtractExit")
-              if ($innoExtractExit -eq 0) {
-                $exe = Get-ChildItem -LiteralPath $extract -Filter 'EmberDeck.exe' -File -Recurse | Select-Object -First 1
-                if ($exe) {
-                  $summary.Add("- Extracted application executable: $($exe.FullName.Substring($extract.Length + 1))")
-                } else {
-                  throw '7-Zip extracted the Inno package but EmberDeck.exe was not found.'
-                }
-                $summary.Add("- Extracted file count: $(@(Get-ChildItem -LiteralPath $extract -File -Recurse).Count)")
+              $innoOutput = & $innounpExe.FullName '-x' "-d$extract" $file '-y' '-c{app}' 2>&1
+              $innoExit = $LASTEXITCODE
+              $innoOutput | ForEach-Object { Write-Host $_ }
+              $summary.Add("- innounp 2.71.3 extraction exit code: $innoExit")
+              if ($innoExit -ne 0) {
+                $summary.Add('- Portable extraction unavailable: the pinned innounp helper could not read this Inno Setup payload.')
+                $summary.Add('- Scoop installation mode: nonportable Inno Setup per-user installation into the app directory.')
               } else {
-                $summary.Add('- Portable extraction unsupported by the installed 7-Zip version; manifest uses Scoop Inno Setup per-user installation into the Scoop app directory.')
+                $appFiles = @(Get-ChildItem -LiteralPath $extract -File -Recurse)
+                $appExe = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.exe' } | Select-Object -First 1
+                if (-not $appExe) { throw 'innounp exited successfully but did not extract EmberDeck.exe.' }
+                $summary.Add("- innounp extracted $($appFiles.Count) app files.")
+                $summary.Add("- Extracted application executable: $($appExe.FullName.Substring($extract.Length + 1))")
+                $portableMarker = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.portable' } | Select-Object -First 1
+                if ($portableMarker) {
+                  $summary.Add('- Upstream portable marker found in extracted payload.')
+                } else {
+                  $summary.Add('- No upstream portable marker is bundled; Scoop extraction still keeps binaries in the app directory, but application data defaults to %LOCALAPPDATA%.')
+                }
               }
             }
             Write-Host "SHA256 $($package.Name): $hash"
