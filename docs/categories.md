@@ -2,7 +2,7 @@
 
 | Category | Manifests | Link |
 | --- | ---: | --- |
-| Android & Device Tools | 10 | [View](#android-device-tools) |
+| Android & Device Tools | 11 | [View](#android-device-tools) |
 | Associations | 13 | [View](#associations) |
 | Browser Launchers | 6 | [View](#browser-launchers) |
 | Browsers & Communication | 17 | [View](#browsers-communication) |
@@ -31,7 +31,7 @@
 | Network & DNS | 50 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
 | Notch | 56 | [View](#notch) |
-| Notes & Knowledge | 27 | [View](#notes-knowledge) |
+| Notes & Knowledge | 28 | [View](#notes-knowledge) |
 | Other Utilities | 139 | [View](#other-utilities) |
 | Package Management | 15 | [View](#package-management) |
 | PDF & Documents | 35 | [View](#pdf-documents) |
@@ -51,12 +51,13 @@
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 8 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1401**
+**Total unique categorized manifests: 1403**
 
 ## Android & Device Tools
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [scrcpyviewer](../bucket/scrcpyviewer.json) | 1.31.0 | 64bit: 182.2 MiB | 2026-12-07 | Windows desktop app for mirroring and controlling Android devices with logcat, file tools, screenshots, and network capture. | [Homepage](https://github.com/jakepurple13/ScrcpyViewerV2) |
 | [air-server-np](../bucket/air-server-np.json) | 5.7.2 | 64bit: 19.8 MiB / 32bit: 20.4 MiB | 2025-07-28 | AirServer is the most advanced screen mirroring receiver for Mac and PC. | [Homepage](https://www.airserver.com) |
 | [android-dex](../bucket/android-dex.json) | 1.4 | 64bit: 220.4 MiB | 2026-10-31 | Android desktop experience for controlling and mirroring Android devices. | [Homepage](https://github.com/Shrey113/Android-Dex) |
 | [another](../bucket/another.json) | 0.4.4 | 64bit: 13.1 MiB | 2026-10-06 | A desktop app for mirroring and controlling Android devices over USB. | [Homepage](https://github.com/Zfinix/another) |
@@ -886,6 +887,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [notes](../bucket/notes.json) | 2.3.1 | 64bit: 39.1 MiB | 2024-10-01 | Fast, open-source note-taking application for Windows. | [Homepage](https://github.com/nuttyartist/notes) |
+| [kiku](../bucket/kiku.json) | 1.0.2 | 64bit: 29.1 MiB | 2026-12-09 | Local-first notes app with Markdown, Excalidraw whiteboards, SQLite databases, and AI agent CLI. | [Homepage](https://github.com/iad1tya/Kiku) |
 | [agaric](../bucket/agaric.json) | 0.21.0 | 16.0 MiB | 2026-10-31 | A local-first, block-based note-taking app for Windows, macOS, Linux, and Android. | [Homepage](https://github.com/jfolcini/agaric) |
 | [antalogy](../bucket/antalogy.json) | 0.97.2 | 64bit: 5.4 MiB | 2026-10-21 | AI-ready desktop word processor for Markdown with a Word-like interface, local-first architecture, and an optional OpenAI-compatible AI assistant. | [Homepage](https://antalogy.com/) |
 | [beaver-notes](../bucket/beaver-notes.json) | 5.0.0-beta.2 | 171.9 MiB | 2026-03-29 | A privacy-focused note-taking app for Windows, macOS and Linux. | [Homepage](https://github.com/Beaver-Notes/Beaver-Notes) |
