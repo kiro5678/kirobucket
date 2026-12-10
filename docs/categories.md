@@ -369,6 +369,7 @@ Software for structured learning, tutoring, study planning, language practice, c
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [anything](../bucket/anything.json) | 0.4.2 | 25.8 MiB | 2026-12-09 | Desktop search for file names and file contents. | [Homepage](https://github.com/prash-p/anything) |
+| [winshun](../bucket/winshun.json) | 0.81.0 | 64bit: 60.2 MiB | 2026-12-10 | File, folder, and content search launcher with clipboard history. | [Homepage](https://github.com/LingCore/WinShun) |
 | [rbu-rust-bulk-uninstaller](../bucket/rbu-rust-bulk-uninstaller.json) | 0.3.0 | 5.3 MiB | 2026-12-09 | Native bulk software uninstaller with a GUI and CLI. | [Homepage](https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller) |
 | [aifilesorter](../bucket/aifilesorter.json) | 1.9.2 | — | — | Local AI file organization with categorization and rename suggestions. | [Homepage](https://github.com/hyperfield/ai-file-sorter) |
 | [archive-rclick](../bucket/archive-rclick.json) | 1.3.2 | 15.7 MiB | 2026-10-24 | Portable Windows archive manager with GUI/CLI, split archives, and hardened extraction. | [Homepage](https://github.com/kirinonakar/ArchiveRclick) |
