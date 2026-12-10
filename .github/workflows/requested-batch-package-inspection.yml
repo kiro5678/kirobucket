@@ -73,6 +73,8 @@ jobs:
             @{ Name='Synkopa setup'; Kind='EXE'; Url='https://github.com/miskibin/synkopa/releases/download/v0.9.53/Synkopa_0.9.53_x64-setup.exe'; Sha='1fafec3eef7ba45b7469c7adc9ca1ac3cb1d5ee02218c3bb605e03c28486621d'; Expected='(?i)Synkopa\.exe$' },
             @{ Name='Kiku setup'; Kind='EXE'; Url='https://github.com/iad1tya/Kiku/releases/download/v1.0.2/kiku-1.0.2-windows-x64-setup.exe'; Sha='65ec482efe37a7b0598966e2e066ec0f0da3808e5b37f92c3817c3186bd0c6ba'; Expected='(?i)kiku.*\.exe$' },
             @{ Name='Episteme OSS Windows MSI'; Kind='MSI'; Url='https://github.com/Aryan-Raj3112/episteme/releases/download/desktop-v1.0.1/episteme-oss-1.0.1-windows-x64.msi'; Sha='7b8c7d24282e86272a60bfe4efbf2702f23fbc11deb769426876c2c566a7c461'; Expected='(?i)episteme.*\.exe$' },
+            @{ Name='Sumatra File Manager'; Kind='PE'; Url='https://files.arslexis.io/software/sumatrafilemanager/rel/x64/26.11.05/SumatraFileManager.exe'; Sha=''; Expected='(?i)^SumatraFileManager\.exe$' },
+            @{ Name='WinRE Manager source ZIP'; Kind='ZIP'; Url='https://github.com/ArthurJDurand/WinRE-Manager/archive/refs/tags/v50.5.zip'; Sha=''; Expected='(?i)^WinRE-Manager\.cmd$' },
             @{ Name='InstallerClean portable'; Kind='PE'; Url='https://github.com/no-faff/InstallerClean/releases/download/v3.8.0/InstallerClean-portable.exe'; Sha='022bfc42550de9be4ebbe3251c4c3b98f9d6bc914b767e1577ab50e79bb1c5f4'; Expected='(?i)^InstallerClean-portable\.exe$' }
           )
 
@@ -135,9 +137,9 @@ jobs:
                 $relative = [IO.Path]::GetRelativePath($extract,$exe.FullName).Replace('\','/')
                 $report.Add("  EXE: $relative [$($exe.Length) bytes]")
               }
-              $main = $executables | Where-Object { $_.Name -match $target.Expected } | Select-Object -First 1
-              if ($null -eq $main) { $report.Add("  Expected main EXE not found: $($target.Expected)") }
-              else { $report.Add("  MAIN EXE: $([IO.Path]::GetRelativePath($extract,$main.FullName).Replace('\','/'))") }
+              $main = $files | Where-Object { $_.Name -match $target.Expected } | Select-Object -First 1
+              if ($null -eq $main) { $report.Add("  Expected main file not found: $($target.Expected)") }
+              else { $report.Add("  MAIN FILE: $([IO.Path]::GetRelativePath($extract,$main.FullName).Replace('\','/'))") }
             } catch {
               $report.Add("  INSPECTION FAILED: $($_.Exception.Message)")
               Write-Warning "$($target.Name): $($_.Exception.Message)"
