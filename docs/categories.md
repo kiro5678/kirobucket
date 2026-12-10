@@ -9,8 +9,9 @@
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 7 | [View](#cross-device-integration) |
-| Desktop Docks | 18 | [View](#desktop-docks) |
-| Desktop Organizers & Fences | 18 | [View](#desktop-organizers-fences) |
+| Desktop Docks | 17 | [View](#desktop-docks) |
+| Desktop Organizers & Fences | 19 | [View](#desktop-organizers-fences) |
+| Paid Software | 1 | [View](#paid-software) |
 | Developer & Technical Tools | 59 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
@@ -167,7 +168,6 @@
 | [aero-dock](../bucket/aero-dock.json) | 1.4.1 | 3.8 MiB | 2026-12-04 | A lightweight Windows dock with a portable mode. | [Homepage](https://github.com/TheAgencyMGE/aero-dock) |
 | [autumndeck](../bucket/autumndeck.json) | 2.1.9 | 64bit: 5.3 MiB | 2026-12-05 | Native Windows taskbar styler, docks, desktop widgets and live wallpapers. | [Homepage](https://github.com/Shreyas123g/AutumnDeck) |
 | [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.9 MiB | 2026-11-19 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
-| [deskripple](../bucket/deskripple.json) | 1.1.3 | 64bit: 74.5 MiB | 2026-11-21 | Folder docks for the Windows desktop that expand into grids of shortcuts. | [Homepage](https://deskripple.com) |
 | [flex-taskbar](../bucket/flex-taskbar.json) | 2.4.4 | 2.4 MiB | 2026-10-14 | Portable native Windows app launcher with nested categories, a dock, flyouts, search, and hotkeys. | [Homepage](https://github.com/mzaki-raup/flex-taskbar) |
 | [glintbar](../bucket/glintbar.json) | 0.1.6 | 64bit: 4.8 MiB | 2026-11-19 | A dock for Windows 10 and 11 that shows live widgets next to your apps. | [Homepage](https://github.com/candiesdoodle/glintbar) |
 | [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | 2026-11-18 | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
@@ -197,6 +197,7 @@ Windows desktop utilities for grouping, sorting, and arranging files, folders, s
 | [deskboard](../bucket/deskboard.json) | 0.13.0 | 7.9 MiB | 2026-10-30 | Turns local folders into customizable visual workspaces with widgets, annotations, and notes. | [Homepage](https://deskboard.geeke.app) |
 | [deskbox](../bucket/deskbox.json) | 1.5.9 | 64bit: 32.2 MiB / arm64: 31.6 MiB | 2026-10-23 | Local-first Windows desktop organizer with file and folder widgets, groups, tasks, notes, and desktop search. | [Homepage](https://github.com/Tianyu199509/DeskBox) |
 | [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
+| [deskripple](../bucket/deskripple.json) | 1.1.3 | 64bit: 74.5 MiB | 2026-11-21 | Paid desktop organizer with expandable folder panels for grouping shortcuts. | [Homepage](https://deskripple.com) |
 | [desktop-organizer](../bucket/desktop-organizer.json) | 0.6.0 | — | — | Open-source desktop icon organizer with collapsible groups, auto-sorting rules, and native Explorer icons. | [Homepage](https://github.com/saintose1/DesktopOrganizer) |
 | [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
 | [foldra](../bucket/foldra.json) | 1.0 | 64bit: 2.1 MiB | 2025-12-25 | Lightweight desktop folder widgets and file organization utility for Windows. | [Homepage](https://github.com/YusufEren97/FoldRa) |
@@ -1043,6 +1044,14 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [framecalm](../bucket/framecalm.json) | 0.5.3 | 64bit: 92.5 MiB | 2026-11-17 | Windows optimizer with reversible, documented tweaks, game profiles, startup management, and before/after benchmarks. | [Homepage](https://framecalm.krezio.xyz) |
 | [mole](../bucket/mole.json) | 1.46.0 | 64bit: 4.4 MiB | 2026-11-18 | Windows CLI for cleaning caches, uninstalling applications, optimizing the system, analyzing disk usage, and checking live status. | [Homepage](https://github.com/tw93/Mole/tree/windows) |
 | [tasketpp](../bucket/tasketpp.json) | 3.1 | 12.9 MiB | 2026-11-14 | Portable Windows automation for scheduled tasks, keystrokes, paste actions, cursor movements and system commands. | [Homepage](https://github.com/AmirHammouteneEI/ScheduledPasteAndKeys) |
+## Paid Software
+
+Software that requires a paid license or subscription for its intended use.
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [deskripple](../bucket/deskripple.json) | 1.1.3 | 74.5 MiB | 2026-11-21 | Paid desktop organizer for grouping shortcuts into expandable folder panels. | [Homepage](https://deskripple.com) |
+
 ## Package Management
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
