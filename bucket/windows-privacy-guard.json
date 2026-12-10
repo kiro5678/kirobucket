@@ -5,10 +5,10 @@
     "license": "MIT",
     "depends": "python",
     "url": [
-        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/$version/privacy-guard-gui.py",
-        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/$version/privacy-guard.ps1",
-        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/$version/run-gui.py",
-        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/$version/config.json"
+        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/5adadba9968896aaa9248eceb4151de435eea4b1/privacy-guard-gui.py",
+        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/5adadba9968896aaa9248eceb4151de435eea4b1/privacy-guard.ps1",
+        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/5adadba9968896aaa9248eceb4151de435eea4b1/run-gui.py",
+        "https://raw.githubusercontent.com/Vassbrekke/Windows-11-Privacy-Enhancing-tool-GUI-and-CLI/5adadba9968896aaa9248eceb4151de435eea4b1/config.json"
     ],
     "hash": [
         "aacb5e11605bd8d1a5de268d9b121c49941d362fb30fe3ea2f62fd547423f5fa",
