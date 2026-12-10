@@ -5,49 +5,49 @@
 | Android & Device Tools | 10 | [View](#android-device-tools) |
 | Associations | 13 | [View](#associations) |
 | Browser Launchers | 6 | [View](#browser-launchers) |
-| Browsers & Communication | 16 | [View](#browsers-communication) |
+| Browsers & Communication | 17 | [View](#browsers-communication) |
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 7 | [View](#cross-device-integration) |
 | Desktop Docks | 17 | [View](#desktop-docks) |
 | Desktop Organizers & Fences | 19 | [View](#desktop-organizers-fences) |
 | Paid Software | 1 | [View](#paid-software) |
-| Developer & Technical Tools | 60 | [View](#developer-technical-tools) |
+| Developer & Technical Tools | 61 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
 | Education & Learning | 10 | [View](#education-learning) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
-| File Management | 78 | [View](#file-management) |
-| File Managers & Explorers | 15 | [View](#file-managers-explorers) |
+| File Management | 79 | [View](#file-management) |
+| File Managers & Explorers | 16 | [View](#file-managers-explorers) |
 | Local File Sharing | 2 | [View](#local-file-sharing) |
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
 | Games & Game Utilities | 9 | [View](#games-game-utilities) |
 | Games Tools | 19 | [View](#games-tools) |
-| Images & Photos | 65 | [View](#images-photos) |
-| Keyboard & Language | 19 | [View](#keyboard-language) |
-| Media & Audio/Video | 62 | [View](#media-audio-video) |
+| Images & Photos | 66 | [View](#images-photos) |
+| Keyboard & Language | 20 | [View](#keyboard-language) |
+| Media & Audio/Video | 63 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 50 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
-| Notch | 55 | [View](#notch) |
-| Notes & Knowledge | 26 | [View](#notes-knowledge) |
-| Other Utilities | 138 | [View](#other-utilities) |
+| Notch | 56 | [View](#notch) |
+| Notes & Knowledge | 27 | [View](#notes-knowledge) |
+| Other Utilities | 139 | [View](#other-utilities) |
 | Package Management | 15 | [View](#package-management) |
-| PDF & Documents | 33 | [View](#pdf-documents) |
+| PDF & Documents | 34 | [View](#pdf-documents) |
 | Productivity & Launchers | 35 | [View](#productivity-launchers) |
-| Security | 46 | [View](#security) |
+| Security | 47 | [View](#security) |
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
-| Storage & Disk Tools | 34 | [View](#storage-disk-tools) |
+| Storage & Disk Tools | 35 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
 | System Monitoring & Hardware | 81 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
-| Translation & OCR | 9 | [View](#translation-ocr) |
+| Translation & OCR | 10 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 101 | [View](#windows-customization) |
+| Windows Customization | 102 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 8 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
@@ -101,7 +101,7 @@
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [duskbox](../bucket/duskbox.json) | 0.6.0 | 64bit: 4.5 MiB | 2026-12-10 | Lightweight Windows desktop messenger for Facebook Messenger. | [Homepage](https://github.com/Kage-forge/DuskBox) |
+| [duskbox](../bucket/duskbox.json) | 0.6.0 | 64bit: 1.8 MiB | 2026-12-10 | Lightweight Windows desktop messenger for Facebook Messenger. | [Homepage](https://github.com/Kage-forge/DuskBox) |
 | [litechat](../bucket/litechat.json) | 0.2.0 | 342.3 KiB | 2026-11-19 | Lightweight Windows WhatsApp Web client with a system tray, notifications, and persistent sessions. | [Homepage](https://github.com/Casellus/LiteChat) |
 | [aurelitec-portmarks](../bucket/aurelitec-portmarks.json) | 2.5.0.30 | 15.2 KiB | 2015-11-07 | Creates small portable HTML files for storing and opening individual bookmarks. | [Homepage](https://www.aurelitec.com/portmarks/) |
 | [belarc-advisor](../bucket/belarc-advisor.json) | 13.1 | 3.1 MiB | 2025-11-12 | Generate a local browser-based report of Windows hardware, installed software, network inventory, and security status. | [Homepage](https://www.belarc.com/products/belarc-advisor) |
@@ -215,7 +215,7 @@ Windows desktop utilities for grouping, sorting, and arranging files, folders, s
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [geetree](../bucket/geetree.json) | 0.9.2 | 64bit: 139.2 MiB | 2026-12-10 | GPU-rendered Git client optimized for very large repositories. | [Homepage](https://github.com/cmzy/geetree) |
+| [geetree](../bucket/geetree.json) | 0.9.2 | 64bit: 26.2 MiB | 2026-12-07 | GPU-rendered Git client optimized for very large repositories. | [Homepage](https://github.com/cmzy/geetree) |
 | [aio-proxy-cli](../bucket/aio-proxy-cli.json) | 0.42.5 | 64bit: 45.6 MiB | 2026-10-12 | Standalone CLI for a local AI gateway with protocol conversion, provider routing, and a web dashboard. | [Homepage](https://aioproxy.dev) |
 | [atlas-terminal](../bucket/atlas-terminal.json) | 0.2.47 | 64bit: 10.9 MiB | 2026-11-14 | GPU-accelerated native terminal for Windows with tabs, split panes, themes, and CLI tools. | [Homepage](https://github.com/akrram0/atlas-terminal) |
 | [axonhub](../bucket/axonhub.json) | 1.0.0-rc.4 | 64bit: 35.6 MiB / arm64: 30.5 MiB | 2026-11-12 | Native desktop control panel for the AxonHub AI gateway. | [Homepage](https://github.com/looplj/axonhub) |
@@ -372,7 +372,7 @@ Software for structured learning, tutoring, study planning, language practice, c
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [mesa](../bucket/mesa.json) | 0.1.3 | 64bit: — | 2026-12-10 | Local semantic search across documents, images, audio, video, and code. | [Homepage](https://github.com/biantsh/mesa) |
+| [mesa](../bucket/mesa.json) | 0.1.3 | 64bit: 74.2 MiB | 2026-11-29 | Local semantic search across documents, images, audio, video, and code. | [Homepage](https://github.com/biantsh/mesa) |
 | [anything](../bucket/anything.json) | 0.4.2 | 25.8 MiB | 2026-12-09 | Desktop search for file names and file contents. | [Homepage](https://github.com/prash-p/anything) |
 | [winshun](../bucket/winshun.json) | 0.81.0 | 64bit: 60.2 MiB | 2026-12-10 | File, folder, and content search launcher with clipboard history. | [Homepage](https://github.com/LingCore/WinShun) |
 | [rbu-rust-bulk-uninstaller](../bucket/rbu-rust-bulk-uninstaller.json) | 0.3.0 | 5.3 MiB | 2026-12-09 | Native bulk software uninstaller with a GUI and CLI. | [Homepage](https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller) |
@@ -461,7 +461,7 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [explorerbookmarks](../bucket/explorerbookmarks.json) | 1.0.0 | 64bit: — | 2026-12-10 | Bookmark folders and files from Windows File Explorer. | [Homepage](https://github.com/vasylko668-wq/explorerbookmarks) |
+| [explorerbookmarks](../bucket/explorerbookmarks.json) | 1.0.0 | 64bit: 2.9 MiB | 2026-12-03 | Bookmark folders and files from Windows File Explorer. | [Homepage](https://github.com/vasylko668-wq/explorerbookmarks) |
 | [arke](../bucket/arke.json) | 0.7.3 | — | — | Fast Windows file explorer with tabs, split panes, indexed search, previews, and optional Explorer integration. | [Homepage](https://github.com/Koimsurai/Arke) |
 | [atlas-filemanager](../bucket/atlas-filemanager.json) | 0.1.6-beta.3 | 64bit: 38.4 MiB | 2026-11-14 | Native, GPU-accelerated, local-first file manager for Windows. | [Homepage](https://github.com/neondeex/atlas-filemanager) |
 | [doublecmd](../bucket/doublecmd.json) | 1.2.9 | 64bit: — / 32bit: — | — | A cross-platform open-source file manager with two panels side by side. | [Homepage](https://doublecmd.sourceforge.io/) |
@@ -583,7 +583,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [imagestash](../bucket/imagestash.json) | 0.4.0 | 64bit: — | 2026-12-10 | Local collection for organizing reaction images and GIFs with tags and hotkeys. | [Homepage](https://github.com/BrianWeiHaoMa/ImageStash) |
+| [imagestash](../bucket/imagestash.json) | 0.4.0 | 64bit: 72.8 MiB | 2026-12-08 | Local collection for organizing reaction images and GIFs with tags and hotkeys. | [Homepage](https://github.com/BrianWeiHaoMa/ImageStash) |
 | [odd-snap](../bucket/odd-snap.json) | 0.10.2 | 64bit: 82.8 MiB / 32bit: 77.1 MiB / arm64: 78.2 MiB | 2026-12-07 | Portable screenshot and screen-recording utility with annotation, OCR, stickers, and captions. | [Homepage](https://github.com/jasperdevs/odd-snap) |
 | [aurelitec-thumbico](../bucket/aurelitec-thumbico.json) | 2.0.0 | 11.9 MiB | 2026-09-21 | View Windows-generated thumbnails and icons at selectable sizes, and export them to image formats. | [Homepage](https://www.aurelitec.com/thumbico/) |
 | [basic-stability-api-gui-thiojoe](../bucket/basic-stability-api-gui-thiojoe.json) | 1.0.0 | 360.4 KiB | 2024-04-20 | GUI client for generating and upscaling images through the Stability AI API. | [Homepage](https://github.com/ThioJoe/BasicStabilityAPI-GUI) |
@@ -654,7 +654,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [rswitcher](../bucket/rswitcher.json) | 0.1.59 | 64bit: 21.5 MiB | 2026-12-10 | Lightweight automatic keyboard-layout switcher for Windows. | [Homepage](https://github.com/andrewchuev/rswitcher) |
+| [rswitcher](../bucket/rswitcher.json) | 0.1.59 | 64bit: 5.8 MiB | 2026-11-26 | Lightweight automatic keyboard-layout switcher for Windows. | [Homepage](https://github.com/andrewchuev/rswitcher) |
 | [cwitcher](../bucket/cwitcher.json) | 0.6.2 | 119.8 KiB | 2026-04-28 | Lightweight Windows tray utility for keyboard layout switching and text transformation. | [Homepage](https://github.com/Astrent-bear/Cwitcher) |
 | [double-keypress-monitor-thiojoe](../bucket/double-keypress-monitor-thiojoe.json) | 1.0.1 | 548.3 KiB | 2026-05-02 | Detect and log unintended rapid repeated keystrokes to measure keyboard chatter. | [Homepage](https://github.com/ThioJoe/Double-KeyPress-Monitor) |
 | [f-key-sender-thiojoe](../bucket/f-key-sender-thiojoe.json) | 1.1.2 | 251.9 KiB | 2024-09-26 | Send F13–F24 and custom keyboard input with modifier keys. | [Homepage](https://github.com/ThioJoe/F-Key-Sender) |
@@ -679,7 +679,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [synkopa](../bucket/synkopa.json) | 0.9.53 | 64bit: 105 MiB | 2026-12-10 | Open-source DAW with pattern-based editing, recording, and VST3 support. | [Homepage](https://github.com/miskibin/synkopa) |
+| [synkopa](../bucket/synkopa.json) | 0.9.53 | 64bit: 109.8 MiB | 2026-12-10 | Open-source DAW with pattern-based editing, recording, and VST3 support. | [Homepage](https://github.com/miskibin/synkopa) |
 | [1by1-martin-pesch](../bucket/1by1-martin-pesch.json) | 2.17 | 355.3 KiB | 2026-08-21 | Lightweight directory-based audio player with gapless playback, resume, audio enhancing, and file management. | [Homepage](https://mpesch3.de/1by1.html) |
 | [allplayer](../bucket/allplayer.json) | 9.6 | 88.4 MiB | 2026-02-24 | Free multimedia player with built-in codecs and automatic subtitles. | [Homepage](https://allplayer.com/) |
 | [blur](../bucket/blur.json) | 2.45 | 64bit: 7.3 MiB | 2026-05-12 | Native desktop application for adding motion blur to videos through frame blending and frame interpolation. | [Homepage](https://github.com/f0e/blur) |
@@ -824,7 +824,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [wizzly](../bucket/wizzly.json) | 0.1.7 | 64bit: 13.1 MiB | 2026-12-10 | Windows dock, Dynamic Island notch, and Spotlight-style launcher. | [Homepage](https://github.com/loganmaxx/wizzly) |
+| [wizzly](../bucket/wizzly.json) | 0.1.7 | 64bit: 7.2 MiB | 2026-12-10 | Windows dock, Dynamic Island notch, and Spotlight-style launcher. | [Homepage](https://github.com/loganmaxx/wizzly) |
 | [astraeus](../bucket/astraeus.json) | 2.9.2 | 5.4 MiB | 2026-11-29 | Native Windows edge dashboard with music controls, synced lyrics, system stats, and quick controls. | [Homepage](https://github.com/Icetist/Astraeus) |
 | [bloom](../bucket/bloom.json) | 3.10.2 | 64bit: 14.1 MiB | 2026-11-11 | Windows notch and dock with media controls, quick settings, system status, and desktop productivity features. | [Homepage](https://github.com/SehajveerSingh2005/bloom) |
 | [brimdeck](../bucket/brimdeck.json) | 1.4.0 | 151.3 MiB | 2026-12-06 | Windows 11 Dynamic Island for AI coding tool quotas, agent sessions, music controls, and system monitoring. | [Homepage](https://github.com/MoFeng2223/BrimDeck) |
@@ -885,7 +885,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [notes](../bucket/notes.json) | 2.3.1 | 64bit: 39.1 MiB | 2026-12-10 | Fast, open-source note-taking application for Windows. | [Homepage](https://github.com/nuttyartist/notes) |
+| [notes](../bucket/notes.json) | 2.3.1 | 64bit: 39.1 MiB | 2024-10-01 | Fast, open-source note-taking application for Windows. | [Homepage](https://github.com/nuttyartist/notes) |
 | [agaric](../bucket/agaric.json) | 0.21.0 | 16.0 MiB | 2026-10-31 | A local-first, block-based note-taking app for Windows, macOS, Linux, and Android. | [Homepage](https://github.com/jfolcini/agaric) |
 | [antalogy](../bucket/antalogy.json) | 0.97.2 | 64bit: 5.4 MiB | 2026-10-21 | AI-ready desktop word processor for Markdown with a Word-like interface, local-first architecture, and an optional OpenAI-compatible AI assistant. | [Homepage](https://antalogy.com/) |
 | [beaver-notes](../bucket/beaver-notes.json) | 5.0.0-beta.2 | 171.9 MiB | 2026-03-29 | A privacy-focused note-taking app for Windows, macOS and Linux. | [Homepage](https://github.com/Beaver-Notes/Beaver-Notes) |
@@ -922,7 +922,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [zeroconverter](../bucket/zeroconverter.json) | 0.2.3 | 64bit: 7.1 MiB | 2026-12-10 | Command-line file converter for Windows. | [Homepage](https://github.com/zerofoundry/ZeroConverter) |
+| [zeroconverter](../bucket/zeroconverter.json) | 0.2.3 | 64bit: 7.1 MiB | 2026-12-08 | Command-line file converter for Windows. | [Homepage](https://github.com/zerofoundry/ZeroConverter) |
 | [whatsapp-chat-exporter](../bucket/whatsapp-chat-exporter.json) | 0.14.0rc2 | — | 2026-11-14 | Command-line tool to parse Android and iOS WhatsApp backups and export chats to HTML and JSON. | [Homepage](https://github.com/KnugiHK/WhatsApp-Chat-Exporter) |
 | [ahk-tts](../bucket/ahk-tts.json) | 1.8 | — | — | AutoHotkey-based text-to-speech utility for Windows. | [Homepage](https://github.com/altbdoor/ahk-tts) |
 
@@ -1098,7 +1098,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [cotapdf](../bucket/cotapdf.json) | 0.1.6 | 64bit: 4.0 MiB | 2026-12-10 | Portable PDF viewer and editor for Windows. | [Homepage](https://github.com/robexe7/cotapdf) |
+| [cotapdf](../bucket/cotapdf.json) | 0.1.6 | 64bit: 4.9 MiB | 2026-12-09 | Portable PDF viewer and editor for Windows. | [Homepage](https://github.com/robexe7/cotapdf) |
 | [paperlight](../bucket/paperlight.json) | 1.2.3 | 5.3 MiB | 2026-11-15 | Local Windows desktop search and indexing for PDF, Word, Excel, and PowerPoint documents. | [Homepage](https://github.com/webKing021/paperlight) |
 | [file-converter-pro](../bucket/file-converter-pro.json) | 1.0.7 | 154.7 MiB | 2026-08-19 | Free offline all-in-one file converter for Windows. Converts documents, images, audio and video locally. | [Homepage](https://github.com/Hyacinthe-primus/File_Converter_Pro) |
 | [jopdf](../bucket/jopdf.json) | 2.4.2.1 | 64bit: 30.0 MiB | 2026-10-13 | Free Windows PDF editor and reader for editing, annotating, converting, merging, splitting, compressing, and protecting PDF files. | [Homepage](https://www.jopdf.com/) |
@@ -1180,7 +1180,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [malware-patch](../bucket/malware-patch.json) | 3.0.0 | 64bit: 3.3 MiB | 2026-12-10 | Windows utility that blocks malicious software from obtaining administrator authorization through UAC. | [Homepage](https://github.com/the1812/Malware-Patch) |
+| [malware-patch](../bucket/malware-patch.json) | 3.0.0 | 64bit: 264 KiB | 2026-05-27 | Windows utility that blocks malicious software from obtaining administrator authorization through UAC. | [Homepage](https://github.com/the1812/Malware-Patch) |
 | [2faguard](../bucket/2faguard.json) | 1.8.4 | 64bit: 67.1 MiB | 2026-10-10 | A modern and secure Windows app for managing your 2FA authentication codes. | [Homepage](https://2faguard.app/) |
 | [astel](../bucket/astel.json) | 26.11 | 878.7 KiB | 2026-10-10 | Encrypted password manager for Windows. | [Homepage](https://github.com/turkaysoft/astel) |
 | [Auslogics-anti-malware](../bucket/Auslogics-anti-malware.json) | 1.23.0.4 | 16.0 MiB | 2026-05-19 | Malware scanning and protection utility | [Homepage](https://www.auslogics.com/en/software/anti-malware/) |
@@ -1246,7 +1246,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [installerclean](../bucket/installerclean.json) | 3.8.0 | 64bit: — | 2026-12-10 | Safely removes orphaned Windows Installer files to reclaim disk space. | [Homepage](https://github.com/no-faff/InstallerClean) |
+| [installerclean](../bucket/installerclean.json) | 3.8.0 | 64bit: 5.7 MiB | 2026-11-23 | Safely removes orphaned Windows Installer files to reclaim disk space. | [Homepage](https://github.com/no-faff/InstallerClean) |
 | [Auslogics-disk-defrag](../bucket/Auslogics-disk-defrag.json) | 12.3.0.1 | 25.6 MiB | 2026-08-03 | Auslogics Disk Defrag hard-drive defragmenter | [Homepage](https://www.auslogics.com/en/software/disk-defrag/) |
 | [Auslogics-disk-defrag-ultimate](../bucket/Auslogics-disk-defrag-ultimate.json) | 4.13.0.3 | 15.8 MiB | 2025-11-27 | Disk defragmentation and optimization utility | [Homepage](https://www.auslogics.com/en/software/disk-defrag-ultimate/) |
 | [carbon-cd](../bucket/carbon-cd.json) | 1.0.8 | 1.4 MiB | 2023-09-29 | Portable CD cloning and disc-image utility. | [Homepage](https://rizonesoft.com/downloads/carbon-cd/) |
@@ -1441,7 +1441,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [avorythm](../bucket/avorythm.json) | 1.1.21 | 64bit: 76.5 MiB | 2026-12-10 | Live AI translation, dubbing, captions, and synchronized media for desktop. | [Homepage](https://github.com/msmahdinejad/avorythm) |
+| [avorythm](../bucket/avorythm.json) | 1.1.21 | 64bit: 76.5 MiB | 2026-12-04 | Live AI translation, dubbing, captions, and synchronized media for desktop. | [Homepage](https://github.com/msmahdinejad/avorythm) |
 | [biniware-translation-tool](../bucket/biniware-translation-tool.json) | 1.6.0.0 | 242.4 KiB | 2026-10-19 | Portable utility for translating software localization files. | [Homepage](https://biniware.com/bttool) |
 | [crow-translate](../bucket/crow-translate.json) | 4.1.0 | 64bit: 34.6 MiB | 2024-10-24 | A simple and lightweight translator that allows you to translate and speak text using multiple translation engines. | [Homepage](https://apps.kde.org/crowtranslate) |
 | [dpscreenocr](../bucket/dpscreenocr.json) | 1.5.1 | 10.8 MiB | 2026-10-29 | A free and open-source program to recognize text on the screen. | [Homepage](https://danpla.github.io/dpscreenocr/) |
@@ -1462,7 +1462,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
-| [dynamic](../bucket/dynamic.json) | 0.11.8 | 64bit: 11.1 MiB | 2026-12-10 | Windows 11 desktop assistant with Companion, Control Deck, and StandBy. | [Homepage](https://github.com/JustKoal/Dynamic-releases) |
+| [dynamic](../bucket/dynamic.json) | 0.11.8 | 64bit: 412.3 MiB | 2026-12-07 | Windows 11 desktop assistant with Companion, Control Deck, and StandBy. | [Homepage](https://github.com/JustKoal/Dynamic-releases) |
 | [atrium-desktop](../bucket/atrium-desktop.json) | 3.2.0 | — | — | Native glass desktop shell for Windows 11 with a floating taskbar, Start menu, control center, notifications, and desktop widgets. | [Homepage](https://github.com/wynter-yaxley/atrium-desktop) |
 | [folderpainter-sizwinz](../bucket/folderpainter-sizwinz.json) | 0.2.5 | 5.3 MiB | 2026-12-08 | Modern Windows folder icon customization studio. | [Homepage](https://github.com/sizwinz/FolderPainter) |
 | [font-wizard](../bucket/font-wizard.json) | 6.0 | 42.6 MiB | 2026-11-20 | Windows 10 and 11 system UI font customization and restoration utility. | [Homepage](https://github.com/karnyadavdev/FontWizard) |
