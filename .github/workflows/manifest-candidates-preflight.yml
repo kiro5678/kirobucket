@@ -47,7 +47,7 @@ jobs:
             @{
               Name = 'Windows-Telemetry-Blocker'
               Url = 'https://github.com/N0tHorizon/WindowsTelemetryBlocker/archive/refs/tags/1.0-prod.zip'
-              Required = @('run.bat','windowstelemetryblocker.ps1','modules/telemetry.ps1')
+              Required = @('run.bat','modules/telemetry.ps1','modules/common.ps1')
             },
             @{
               Name = 'TelemetryGuard'
