@@ -41,6 +41,7 @@ jobs:
           changed_files="$(gh api "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename')"
           printf 'Changed paths from GitHub:\\n%s\\n' "$changed_files"
           candidates=(
+            "bucket/anker-launcher.json"
             "bucket/luma-circle.json"
             "bucket/cometsnap.json"
             "bucket/shelf.json"
@@ -115,12 +116,14 @@ jobs:
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip for archive extraction tests.' }
 
       - name: Validate declared SHA-256 hashes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -144,7 +147,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             & $checkver -App $manifest -ThrowError
@@ -157,7 +160,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -169,6 +172,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $applications = @(
+            @{ Name = 'anker-launcher'; Executable = 'anker-launcher.exe'; Shortcut = 'Anker Launcher.lnk' },
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
             @{ Name = 'cometsnap'; Executable = 'Cometsnap-x64.exe'; Shortcut = 'Cometsnap.lnk' },
             @{ Name = 'shelf'; Executable = 'Shelf.exe'; Shortcut = 'Shelf.lnk' },
@@ -199,6 +203,9 @@ jobs:
             }
             $relativeExecutable = [System.IO.Path]::GetRelativePath($prefix, $executable.FullName)
             Write-Host "Executable path for $($app.Name): $relativeExecutable"
+            if ($app.Name -eq 'anker-launcher' -and $relativeExecutable -ne 'anker-launcher.exe') {
+              throw "Anker Launcher main executable must be at the Scoop app root, not $relativeExecutable."
+            }
             $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse |
               Select-Object -First 1
             if (-not $shortcut) {
