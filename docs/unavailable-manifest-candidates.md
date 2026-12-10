@@ -241,3 +241,23 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Source:** [OpenCut-app/OpenCut](https://github.com/OpenCut-app/OpenCut)
 - **Project type:** Browser-based, open-source video editor. The repository's desktop implementation is still an early development skeleton and the published releases do not provide a usable Windows desktop package.
 - **Decision:** do not create a Scoop manifest until a functional, versioned Windows release is published.
+
+## Windows candidates pending packaging
+
+### PixelPerch
+
+- **Source:** [Rover1218/PixelPerch](https://github.com/Rover1218/PixelPerch)
+- **Windows package status:** the official setup is available, but it is an interactive installer; no documented silent-install switches or portable archive were found. Its optional notification integration also installs a package certificate into Trusted People with administrator approval.
+- **Decision:** defer a Scoop manifest until a supported unattended installation method is documented and tested.
+
+### ImmerShot
+
+- **Source:** [ImmerShot](https://immershot.com/)
+- **Windows package status:** the official site advertises Windows 10/11 support, but its Windows download link currently opens an “Almost there” page rather than a downloadable installer.
+- **Decision:** defer until the publisher exposes a versioned Windows download and checksum.
+
+### Mahou
+
+- **Source:** [iamkarlson/Mahou](https://github.com/iamkarlson/Mahou)
+- **Windows package status:** Windows utility, but no current versioned GitHub release asset or stable official Windows download with a verifiable checksum was found.
+- **Decision:** defer until a reproducible Windows package is published.
