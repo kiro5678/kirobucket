@@ -5,14 +5,15 @@
 | Android & Device Tools | 10 | [View](#android-device-tools) |
 | Associations | 13 | [View](#associations) |
 | Browser Launchers | 6 | [View](#browser-launchers) |
-| Browsers & Communication | 16 | [View](#browsers-communication) |
+| Browsers & Communication | 15 | [View](#browsers-communication) |
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
-| Cross-Device Integration | 8 | [View](#cross-device-integration) |
+| Cross-Device Integration | 7 | [View](#cross-device-integration) |
 | Desktop Docks | 18 | [View](#desktop-docks) |
-| Developer & Technical Tools | 61 | [View](#developer-technical-tools) |
+| Developer & Technical Tools | 59 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
+| Education & Learning | 10 | [View](#education-learning) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
 | File Management | 81 | [View](#file-management) |
 | File Managers & Explorers | 15 | [View](#file-managers-explorers) |
@@ -23,16 +24,16 @@
 | Games Tools | 17 | [View](#games-tools) |
 | Images & Photos | 65 | [View](#images-photos) |
 | Keyboard & Language | 19 | [View](#keyboard-language) |
-| Media & Audio/Video | 64 | [View](#media-audio-video) |
+| Media & Audio/Video | 62 | [View](#media-audio-video) |
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 50 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
 | Notch | 55 | [View](#notch) |
-| Notes & Knowledge | 30 | [View](#notes-knowledge) |
-| Other Utilities | 141 | [View](#other-utilities) |
+| Notes & Knowledge | 25 | [View](#notes-knowledge) |
+| Other Utilities | 137 | [View](#other-utilities) |
 | Package Management | 14 | [View](#package-management) |
 | PDF & Documents | 33 | [View](#pdf-documents) |
-| Productivity & Launchers | 37 | [View](#productivity-launchers) |
+| Productivity & Launchers | 35 | [View](#productivity-launchers) |
 | Security | 46 | [View](#security) |
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 34 | [View](#storage-disk-tools) |
@@ -44,11 +45,11 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 109 | [View](#windows-customization) |
+| Windows Customization | 107 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
+| Workspace | 10 | [View](#workspace) |
 **Total unique categorized manifests: 1366**
-
 
 ## Android & Device Tools
 
@@ -101,7 +102,7 @@
 | [litechat](../bucket/litechat.json) | 0.2.0 | 342.3 KiB | 2026-11-19 | Lightweight Windows WhatsApp Web client with a system tray, notifications, and persistent sessions. | [Homepage](https://github.com/Casellus/LiteChat) |
 | [aurelitec-portmarks](../bucket/aurelitec-portmarks.json) | 2.5.0.30 | 15.2 KiB | 2015-11-07 | Creates small portable HTML files for storing and opening individual bookmarks. | [Homepage](https://www.aurelitec.com/portmarks/) |
 | [belarc-advisor](../bucket/belarc-advisor.json) | 13.1 | 3.1 MiB | 2025-11-12 | Generate a local browser-based report of Windows hardware, installed software, network inventory, and security status. | [Homepage](https://www.belarc.com/products/belarc-advisor) |
-| [biscuit](../bucket/biscuit.json) | 2.2.1 | 64bit: 212.8 MiB | 2026-10-31 | Electron-based workspace browser for organizing web apps and tabs. | [Homepage](https://eatbiscuit.com/) |
+
 | [ef-mailbox-manager](../bucket/ef-mailbox-manager.json) | 26.10 | 64bit: 2.5 MiB | 2026-08-24 | Manages POP3 email accounts, checks servers on configurable schedules, and can download or delete messages. | [Homepage](https://efsoftware.com/mm/e.htm) |
 | [imyemail-cloud-mygo](../bucket/imyemail-cloud-mygo.json) | 0.3.4 | 64bit: 8.1 MiB / arm64: 7.4 MiB | 2026-10-10 | Portable native IMAP/SMTP email client with a bundled Rust mail engine. | [Homepage](https://github.com/logdns/imyemail-cloud) |
 | [mitec-mail-viewer](../bucket/mitec-mail-viewer.json) | 2.5.1 | 1.9 MiB | 2025-07-25 | Viewer for Outlook Express, Windows Mail/Live Mail, Thunderbird message databases and EML files. | [Homepage](https://www.mitec.cz/wp/mmv/) |
@@ -155,7 +156,7 @@
 | [launcher-kevin](../bucket/launcher-kevin.json) | 1.2.0 | — | — | Windows companion for the Launcher Android app with local-network notes and shared-file access. | [Homepage](https://kevlog.co.za/projects/launcher/) |
 | [motionduo](../bucket/motionduo.json) | 0.17.20 | 64bit: 44.8 MiB | 2026-10-27 | Software KVM for sharing one keyboard and mouse across Windows and Mac computers on the LAN. | [Homepage](https://github.com/alvin-7/motionduo) |
 | [nectarlink](../bucket/nectarlink.json) | 0.1.4 | — | 2026-10-17 | Local-first Android and Windows companion for notifications, calls, messages, clipboard, file transfer, screen mirroring, and phone apps. | [Homepage](https://github.com/thtbee/nectarlink) |
-| [twindesk](../bucket/twindesk.json) | 2.5.3 | 64bit: 121.5 MiB / arm64: 122.2 MiB | 2026-11-05 | Cross-device workspace for sharing screens, apps, files, clipboard, input, calls, and notifications across Windows, macOS, Linux, and Android. | [Homepage](https://github.com/InukaAsith/TwinDesk) |
+
 | [bytedrop](../bucket/bytedrop.json) | 1.0.0 | 64bit: 27.7 MiB | 2026-11-14 | Browser-based file and clipboard transfer between a PC and phones or other devices over LAN, Mobile Hotspot, or a Cloudflare tunnel. | [Homepage](https://github.com/HusseinWalid48/ByteDrop) |
 
 ## Desktop Docks
@@ -217,10 +218,10 @@
 | [pyinstxtractor-ng](../bucket/pyinstxtractor-ng.json) | 2026.07.03 | 7.6 MiB | 2026-07-03 | pyinstxtractor-ng is a tool to extract the contents of a Pyinstaller generated executable file. | [Homepage](https://github.com/pyinstxtractor/pyinstxtractor-ng) |
 | [rnaxray](../bucket/rnaxray.json) | 0.1.7 | 117.3 MiB | 2026-10-17 | Native desktop workbench for chimeric RNA read analysis and structure prediction. | [Homepage](https://github.com/Vicky-0256/RNAxRAY) |
 | [sculta](../bucket/sculta.json) | 0.4.6 | 0.6 MiB | 2026-12-07 | Cross-platform CLI and MCP server for 3D model generation using WebAssembly. | [Homepage](https://github.com/wrong-nebula/sculta) |
-| [sessionary](../bucket/sessionary.json) | 0.1.0 | 27.8 MiB | 2026-10-17 | Desktop workspace for managing AI coding-agent sessions, projects, and terminals. | [Homepage](https://github.com/onlynor/Sessionary-Desktop) |
+
 | [sordum-reg-converter](../bucket/sordum-reg-converter.json) | 1.2 | 439.0 KiB | 2021-03-27 | Reg Converter is a portable freeware utility to convert .reg data to .bat, .vbs, or .au3. (RegConverter可以将.reg文件转换为.bat，.vbs或.au3。这对于需要管理员权限才能合并到注册表中的文件或无人参与的自动化安装时特别有用。) | [Homepage](https://www.sordum.org/8478/reg-converter-v1-2/) |
 | [sordum-registry-key-jumper](../bucket/sordum-registry-key-jumper.json) | 1.3 | 964.8 KiB | 2025-12-01 | A tool that helps the user navigate to a user-defined registry key with minimal effort. | [Homepage](https://www.sordum.org/registry-key-jumper) |
-| [termemo](../bucket/termemo.json) | 0.3.1 | 3.4 MiB | 2026-11-20 | Local desktop library for reusable shell commands and workspaces. | [Homepage](https://github.com/Renato1478/termemo) |
+
 | [vcredist](../bucket/vcredist.json) | 14.51.36247.0 | 24.5 MiB | 2026-05-29 | Microsoft Visual C++ Redistributables bundle for all major versions. | [Homepage](https://docs.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) |
 | [vovsoft-ai-automator](../bucket/vovsoft-ai-automator.json) | 1.5 | 30.9 MiB | 2026-08-13 | Portable edition of Vovsoft AI Automator. | [Homepage](https://vovsoft.com/software/ai-automator/) |
 | [vovsoft-ai-requester](../bucket/vovsoft-ai-requester.json) | 5.4 | 2.5 MiB | 2026-09-29 | Portable edition of Vovsoft AI Requester. | [Homepage](https://vovsoft.com/software/ai-requester/) |
@@ -295,6 +296,24 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [vovsoft-download-mailbox-emails](../bucket/vovsoft-download-mailbox-emails.json) | 2.1 | 2.9 MiB | 2026-08-13 | Portable edition of Vovsoft Download Mailbox Emails. | [Homepage](https://vovsoft.com/software/download-mailbox-emails/) |
 | [yt-dlp-gui](../bucket/yt-dlp-gui.json) | 1.0.0 | 9.4 MiB | 2026-09-20 | Desktop GUI for yt-dlp with video downloads, playlists, subtitles, thumbnails, and live-chat archiving. | [Homepage](https://github.com/imsyy/yt-dlp-gui) |
 | [xdman](../bucket/xdman.json) | 9.0.11 | 64bit: 63.2 MiB / arm64: 60.9 MiB | 2026-11-15 | Fast, resumable download accelerator and streaming video downloader. | [Homepage](https://xtremedownloadmanager.com/) |
+
+
+## Education & Learning
+
+Software for structured learning, tutoring, study planning, language practice, classroom work, reference dictionaries, and subject practice.
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [aula](../bucket/aula.json) | 0.1.3 | — | — | Study companion that turns notes, slides, and past exams into interactive courses. | [Homepage](https://github.com/luumlabs/aula) |
+| [deeptutor](../bucket/deeptutor.json) | 1.7.2 | 499.9 MiB | 2026-11-06 | Personalized AI tutoring desktop app with a bundled local runtime and learning workspace. | [Homepage](https://github.com/HKUDS/DeepTutor) |
+| [goldendict-ng](../bucket/goldendict-ng.json) | v26.11.0 | 64bit: 129.6 MiB | 2026-10-23 | A feature-rich dictionary lookup program, supporting multiple dictionary formats (StarDict/Babylon/Lingvo/Dictd/AARD/MDict/SDict) and online dictionaries, featuring perfect article rendering with the complete markup, illustrations and other content retained, and allowing you to type in words without any accents or correct case. | [Homepage](https://github.com/xiaoyifang/goldendict) |
+| [inpace](../bucket/inpace.json) | 1.28.2 | 21.7 MiB | 2026-11-16 | Offline-first learning manager for courses, study progress, milestones, quizzes, and reminders. | [Homepage](https://mahmoudyosrimahmoud13.github.io/inPace/) |
+| [kando](../bucket/kando.json) | 0.12.0 | 64bit: 12.2 MiB / arm64: 10.9 MiB | 2026-11-11 | Learn languages from videos with local speech transcription and bilingual subtitles. | [Homepage](https://github.com/yldm-tech/Kando) |
+| [llplayer](../bucket/llplayer.json) | 0.3.0 | 64bit: 202.9 MiB | 2026-04-19 | Media player for language learning with dual subtitles, AI-generated subtitles, and real-time translation. | [Homepage](https://llplayer.com) |
+| [notegraph](../bucket/notegraph.json) | 2.0.0 | 64bit: 77.2 MiB | 2026-11-14 | Offline classroom whiteboard with infinite canvas, PDF markup, notes, and cross-device sync. | [Homepage](https://github.com/MDYOUSUF20007-oss/notegraph) |
+| [orfeo](../bucket/orfeo.json) | 1.7.3 | 137.1 MiB | 2026-11-13 | Piano-learning and MIDI visualization desktop app with interactive chord tools, note editing, and audio export. | [Homepage](https://orfeo.cc) |
+| [selfsemester](../bucket/selfsemester.json) | 0.8.0 | 64bit: 3.8 MiB | 2026-11-19 | Scheduled course builder and study manager powered by Claude Code. | [Homepage](https://github.com/munitkala/selfsemester) |
+| [vovsoft-math-practice](../bucket/vovsoft-math-practice.json) | 3.3 | 2.4 MiB | 2026-08-13 | Portable edition of Vovsoft Math Practice. | [Homepage](https://vovsoft.com/software/math-practice/) |
 
 ## Emulators & Compatibility
 
@@ -402,7 +421,6 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [vovsoft-vcf-merger](../bucket/vovsoft-vcf-merger.json) | 1.0 | 2.7 MiB | 2026-08-13 | Portable edition of Vovsoft VCF Merger. | [Homepage](https://vovsoft.com/software/vcf-merger/) |
 | [vovsoft-vcf-splitter](../bucket/vovsoft-vcf-splitter.json) | 1.0 | 2.8 MiB | 2026-08-13 | Portable edition of Vovsoft VCF Splitter. | [Homepage](https://vovsoft.com/software/vcf-splitter/) |
 | [softwareok-winbin2iso](../bucket/softwareok-winbin2iso.json) | 6.79 | 64bit: 157.6 KiB | 2026-10-19 | Convert BIN CD images to ISO images. | [Homepage](https://www.softwareok.com/?Download=WinBin2Iso) |
-
 
 ## File Managers & Explorers
 
@@ -637,8 +655,6 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [haruna](../bucket/haruna.json) | 1944 | 64bit: 108.1 MiB | 2026-05-19 | An open source media player built with Qt/QML and libmpv | [Homepage](https://haruna.kde.org/) |
 | [kairos](../bucket/kairos.json) | 1.1.2 | 64bit: 103.8 MiB | 2026-10-24 | Instant replay, game recording and clip editing for Windows games. | [Homepage](https://github.com/BasilForge/Kairos) |
 
-| [kando](../bucket/kando.json) | 0.12.0 | 64bit: 12.2 MiB / arm64: 10.9 MiB | 2026-11-11 | Learn languages from videos with local speech transcription and bilingual subtitles. | [Homepage](https://github.com/yldm-tech/Kando) |
-| [llplayer](../bucket/llplayer.json) | 0.3.0 | 64bit: 202.9 MiB | 2026-04-19 | Media player for language learning with dual subtitles, AI-generated subtitles, and real-time translation. | [Homepage](https://llplayer.com) |
 | [softwareok-lauschangriff](../bucket/softwareok-lauschangriff.json) | 2.51 | 64bit: 141.0 KiB | 2021-05-15 | Portable utility from SoftwareOK. | [Homepage](https://www.softwareok.com/?Download=LauschAngriff) |
 | [pake-lizhi](../bucket/pake-lizhi.json) | 3.18.0 | 64bit: 3.9 MiB | 2026-11-04 | Pake-generated desktop wrapper for LiZhi. | [Homepage](https://lizhi.dengdengju.com/?from=pake) |
 | [softwareok-mediaplayerok](../bucket/softwareok-mediaplayerok.json) | 1.01 | 64bit: 229.0 KiB | 2026-06-11 | Portable media player with playlists and automatic resume playback. | [Homepage](https://www.softwareok.com/?Download=MediaPlayerOK) |
@@ -688,15 +704,6 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | [audify](../bucket/audify.json) | 1.0.3 | 64bit: 26.0 MiB | 2026-11-26 | Offline audio sample and music library manager with waveform editing and local AI tagging. | [Homepage](https://github.com/saimdeniz/audify) |
 | [ytm-rs](../bucket/ytm-rs.json) | 0.4.0 | 16.2 MiB | 2026-11-25 | Native YouTube Music desktop player with synchronized lyrics, downloads, and system media controls. | [Homepage](https://github.com/grapedjuice/ytm-rs) |
-
-
-## Music Education & Piano Learning
-
-Desktop software focused on piano learning, music reading, music theory, and instrumental practice.
-
-| Manifest | Version | Size | Program Update | Description | Homepage |
-| --- | --- | --- | --- | --- | --- |
-| [orfeo](../bucket/orfeo.json) | 1.7.3 | 137.1 MiB | 2026-11-13 | Piano-learning and MIDI visualization desktop app with interactive chord tools, note editing, and audio export. | [Homepage](https://orfeo.cc) |
 
 ## Network & DNS
 
@@ -845,16 +852,16 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [talkbar](../bucket/talkbar.json) | 0.3.7 | 64bit: 117.1 MiB | 2026-11-27 | Private AI meeting note taker with local recording, transcription, summaries, and searchable notes. | [Homepage](https://www.talkbar.app/) |
 | [softwareok-desktop-note-ok](../bucket/softwareok-desktop-note-ok.json) | 4.66 | 64bit: 292.3 KiB | 2026-06-13 | Create and manage notes on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopNoteOK) |
 | [deepown](../bucket/deepown.json) | 1.1.4 | 11.8 MiB | 2026-11-10 | Local-first encrypted data vaults with direct device-to-device LAN sync and revision history. | [Homepage](https://deepown.app/) |
-| [notegraph](../bucket/notegraph.json) | 2.0.0 | 64bit: 77.2 MiB | 2026-11-14 | Offline classroom whiteboard with infinite canvas, PDF markup, notes, and cross-device sync. | [Homepage](https://github.com/MDYOUSUF20007-oss/notegraph) |
+
 | [openote](../bucket/openote.json) | 0.8.126 | 64bit: 34.9 MiB | 2026-11-27 | Handwriting-first OneNote alternative for Windows with pen and touch support, PDF annotation, and local notebooks. | [Homepage](https://kingdaniel4747.github.io/openote/) |
 | [pake-flomo](../bucket/pake-flomo.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for Flomo. | [Homepage](https://v.flomoapp.com/mine) |
 | [softwareok-flyout-notepad](../bucket/softwareok-flyout-notepad.json) | 1.05 | 64bit: 234.8 KiB | 2026-08-17 | Dockable text and image workspace that opens from screen edges. | [Homepage](https://www.softwareok.com/?seite=Microsoft/FlyOutNotePad) |
-| [goldendict-ng](../bucket/goldendict-ng.json) | v26.11.0 | 64bit: 129.6 MiB | 2026-10-23 | A feature-rich dictionary lookup program, supporting multiple dictionary formats (StarDict/Babylon/Lingvo/Dictd/AARD/MDict/SDict) and online dictionaries, featuring perfect article rendering with the complete markup, illustrations and other content retained, and allowing you to type in words without any accents or correct case. | [Homepage](https://github.com/xiaoyifang/goldendict) |
+
 | [helixnotes](../bucket/helixnotes.json) | 1.3.6 | 9.0 MiB | 2026-09-30 | Local Markdown note-taking app with rich editing, tasks, graph view, and version history. | [Homepage](https://helixnotes.com/) |
 | [jotilla](../bucket/jotilla.json) | 1.10.0 | 182.5 KiB | 2026-11-10 | Native sticky notes with autosave, an archive, calendar and text formatting. | [Homepage](https://garaugarau.github.io/Jotilla/) |
-| [khaoyu-note](../bucket/khaoyu-note.json) | — | — | — | Local-first visual workspace for notes, boards, tables, kanban and drawings. | [Homepage](https://dezuhan.github.io/khaoyu-note/) |
+
 | [lapis](../bucket/lapis.json) | 3.0.1 | 10.4 MiB | 2026-09-16 | Local-first note-taking app with AI assistant and peer-to-peer sync. | [Homepage](https://github.com/zexadev/lapisnote) |
-| [markra](../bucket/markra.json) | 2.14.1 | 13.5 MiB | 2026-10-30 | Cross-platform Markdown editor and workspace for local-first notes. | [Homepage](https://github.com/markrahq/markra) |
+
 | [mdnote](../bucket/mdnote.json) | 2.0.1 | — | — | Lightweight Markdown and plain-text editor with formatted editing, live preview, tables, tabs, and multi-encoding support. | [Homepage](https://github.com/Lahai-Roi/MDNote) |
 | [meshnotes](../bucket/meshnotes.json) | 0.4.1 | 14.2 MiB | 2025-12-20 | Open-source local-first note-taking application with LAN synchronization. | [Homepage](https://github.com/meshnotes/meshnotes) |
 | [pake-notion](../bucket/pake-notion.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for Notion. | [Homepage](https://app.notion.com) |
@@ -862,7 +869,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [softwareok-short-door-note](../bucket/softwareok-short-door-note.json) | 4.18 | 64bit: 338.4 KiB | 2026-03-08 | Create short notes on the desktop. | [Homepage](https://www.softwareok.com/?Download=ShortDoorNote) |
 | [siyuan](../bucket/siyuan.json) | 3.8.8 | 64bit: 227.3 MiB / arm64: 192.6 MiB | 2026-10-29 | Personal knowledge management and note-taking software. | [Homepage](https://github.com/siyuan-note/siyuan) |
 | [tiro-notes](../bucket/tiro-notes.json) | 0.30.3 | 87.6 MiB | 2022-06-05 | Open-source, cross-platform Markdown note-taking app. | [Homepage](https://github.com/dotgreg/tiro-notes) |
-| [textfold](../bucket/textfold.json) | — | — | — | Local document reader and research workspace with bundled Python runtime. | [Homepage](https://github.com/chenxiachan/textfold) |
+
 | [vovsoft-vov-sticky-notes](../bucket/vovsoft-vov-sticky-notes.json) | 11.1 | 6.9 MiB | 2026-10-16 | Portable edition of Vovsoft Vov Sticky Notes. | [Homepage](https://vovsoft.com/software/vov-sticky-notes/) |
 | [zinc](../bucket/zinc.json) | 2.0.1 | 37.2 MiB | 2026-10-23 | Offline-first notes app with local Wi-Fi sync between desktop and mobile. | [Homepage](https://zincnotes.com/) |
 | [znote](../bucket/znote.json) | 4.9.3 | 64bit: 224.9 MiB | 2026-09-14 | Markdown-based note-taking app for developers. | [Homepage](https://github.com/alagrede/znote-app) |
@@ -873,7 +880,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | --- | --- | --- | --- | --- | --- |
 | [whatsapp-chat-exporter](../bucket/whatsapp-chat-exporter.json) | 0.14.0rc2 | — | 2026-11-14 | Command-line tool to parse Android and iOS WhatsApp backups and export chats to HTML and JSON. | [Homepage](https://github.com/KnugiHK/WhatsApp-Chat-Exporter) |
 | [ahk-tts](../bucket/ahk-tts.json) | 1.8 | — | — | AutoHotkey-based text-to-speech utility for Windows. | [Homepage](https://github.com/altbdoor/ahk-tts) |
-| [aula](../bucket/aula.json) | 0.1.3 | — | — | Study companion that turns notes, slides, and past exams into interactive courses. | [Homepage](https://github.com/luumlabs/aula) |
+
 | [bootease](../bucket/bootease.json) | 3.0.0 | 64bit: 5.0 MiB | 2026-10-31 | Windows utility for BIOS/UEFI, recovery, restart options, and system information. | [Homepage](https://github.com/voidksa/BootEase) |
 | [codex-monitor](../bucket/codex-monitor.json) | 0.7.67 | — | — | Desktop application for monitoring Codex agent sessions. | [Homepage](https://github.com/Dimillian/CodexMonitor) |
 | [codex-plus-plus](../bucket/codex-plus-plus.json) | 2.6.0 | — | — | Enhanced Windows desktop client for Codex and other AI agents. | [Homepage](https://github.com/BigPizzaV3/CodexPlusPlus) |
@@ -882,14 +889,14 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [eyeguard](../bucket/eyeguard.json) | 3.0.0 | — | — | Windows eye-care suite with screen color and brightness controls, reading aids, and break reminders. | [Homepage](https://github.com/hocinechero/EyeGuard) |
 | [escape-key-process-killer](../bucket/escape-key-process-killer.json) | 2.1 | 54.2 KiB | 2026-11-10 | Command-line utility that terminates a specified Windows process when you press ESC. | [Homepage](https://github.com/ElektroStudios/Escape-Key-Process-Killer) |
 | [hob](../bucket/hob.json) | 0.2.6 | — | — | Local AI desktop assistant for working with documents, files, and everyday tasks using models that run on your computer. | [Homepage](https://www.hob.chat/) |
-| [inpace](../bucket/inpace.json) | 1.28.2 | 21.7 MiB | 2026-11-16 | Offline-first learning manager for courses, study progress, milestones, quizzes, and reminders. | [Homepage](https://mahmoudyosrimahmoud13.github.io/inPace/) |
+
 | [monitorsnap](../bucket/monitorsnap.json) | 2.6.2 | — | — | Save and restore Windows display layouts, resolutions, refresh rates, and hotkey presets. | [Homepage](https://github.com/GTRows/MonitorSnap) |
 | [msstore-downloader](../bucket/msstore-downloader.json) | 1.0.2 | — | — | Windows desktop utility for retrieving and downloading Microsoft Store app packages. | [Homepage](https://github.com/inteliboy/MSStoreDownloader) |
 | [nirlauncher](../bucket/nirlauncher.json) | 1.30.27 | 40.0 MiB | 2026-11-02 | Official portable launcher bundle containing 200+ NirSoft utilities in one application folder. | [Homepage](https://launcher.nirsoft.net/) |
 | [nirlauncher.schinese](../bucket/nirlauncher.schinese.json) | 1.30.27 | — | — | Most of NirSoft utilities are translated to other languages by volunteers from around the world. In the following section, you can download all translations of the desired language in one zip file, and extract them into NirSoft folder with all other utilities. After you do that, you'll be able to use the utilities of NirSoft in your preferred language, as long as there is a translation file for the utility that you use. | [Homepage](https://launcher.nirsoft.net/) |
 | [rainmeter-webhook-monitor-thiojoe](../bucket/rainmeter-webhook-monitor-thiojoe.json) | 1.1.1 | 59.6 MiB | 2025-04-19 | Receive webhook messages and send configured commands to Rainmeter skins. | [Homepage](https://github.com/ThioJoe/Rainmeter-Webhook-Monitor) |
 | [skim](../bucket/skim.json) | 1.0.34 | — | — | A fast, minimalist, AI-native email client for Windows. | [Homepage](https://skim-tech.com) |
-| [selfsemester](../bucket/selfsemester.json) | 0.8.0 | 64bit: 3.8 MiB | 2026-11-19 | Scheduled course builder and study manager powered by Claude Code. | [Homepage](https://github.com/munitkala/selfsemester) |
+
 | [systemtraymenu-v1](../bucket/systemtraymenu-v1.json) | 1.3.5.0 | — | — | Open-source desktop toolbar and Start Menu alternative for browsing and opening files, folders, and links. | [Homepage](https://github.com/Hofknecht/SystemTrayMenu) |
 | [systemtraymenu-v3](../bucket/systemtraymenu-v3.json) | 3.1.256 | — | — | Portable folder-based launcher and menu for files, programs and links. | [Homepage](https://hofknecht.eu/systemtraymenu/en.html) |
 | [takeoff-launcher](../bucket/takeoff-launcher.json) | 1.0.4 | — | — | Focused, lightweight native Windows application launcher. | [Homepage](https://github.com/akiraeng/takeoff-launcher) |
@@ -900,7 +907,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [pake-chatgpt](../bucket/pake-chatgpt.json) | 3.18.0 | 64bit: 3.6 MiB | 2026-11-04 | Pake-generated desktop wrapper for ChatGPT. | [Homepage](https://chatgpt.com/) |
 | [crowdsec-windows-firewall-bouncer](../bucket/crowdsec-windows-firewall-bouncer.json) | 0.0.6 | 2.1 MiB | 2026-06-01 | CrowdSec Windows Firewall remediation component that applies CrowdSec ban decisions to Windows Firewall. | [Homepage](https://github.com/crowdsecurity/cs-windows-firewall-bouncer) |
 | [pake-deepseek](../bucket/pake-deepseek.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for DeepSeek. | [Homepage](https://chat.deepseek.com/) |
-| [deeptutor](../bucket/deeptutor.json) | 1.7.2 | 499.9 MiB | 2026-11-06 | Personalized AI tutoring desktop app with a bundled local runtime and learning workspace. | [Homepage](https://github.com/HKUDS/DeepTutor) |
+
 | [pake-gemini](../bucket/pake-gemini.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for Gemini. | [Homepage](https://gemini.google.com/) |
 | [go-away-edge-installer](../bucket/go-away-edge-installer.json) | 2.0.3 | 46.1 MiB | 2026-04-04 | GoAwayEdge is designed for those who, like me, aren’t fans of Microsoft Edge or Windows Copilot. | [Homepage](https://github.com/valnoxy/GoAwayEdge) |
 | [pake-grok](../bucket/pake-grok.json) | 3.18.0 | 64bit: 3.6 MiB | 2026-11-04 | Pake-generated desktop wrapper for Grok. | [Homepage](https://grok.com/) |
@@ -1077,7 +1084,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [appgroup](../bucket/appgroup.json) | 1.6.0 | 64bit: 31.1 MiB | 2026-10-26 | Organize, customize, and launch app groups from the Windows taskbar. | [Homepage](https://github.com/iandiv/AppGroup) |
 | [aurelitec-cinemadrape](../bucket/aurelitec-cinemadrape.json) | 2.2.0 | 53.7 KiB | 2017-09-08 | Portable screen-dimming overlay that blacks out areas outside the active work region to reduce visual distractions. | [Homepage](https://www.aurelitec.com/cinemadrape/) |
 | [biniware-run](../bucket/biniware-run.json) | 7.9.0.0 | 398.9 KiB | 2026-10-20 | Portable Windows productivity tool for quickly accessing favorite website links, files and folders. | [Homepage](https://biniware.com/brun) |
-| [deskboard](../bucket/deskboard.json) | 0.13.0 | 7.9 MiB | 2026-10-30 | Turns local folders into customizable visual workspaces with widgets, annotations, and notes. | [Homepage](https://deskboard.geeke.app) |
+
 | [desktoptools](../bucket/desktoptools.json) | 1.2.9 | 64bit: 251.1 MiB | 2026-10-23 | Windows toolkit for screenshots, screen recording, presentations, OCR, notes, image editing, and everyday desktop work. | [Homepage](https://github.com/vg2222/DesktopTools) |
 | [groundwork-habits](../bucket/groundwork-habits.json) | 1.7.11 | 5.4 MiB | 2026-11-17 | Habit tracker for weekly planning, tasks, goals, and reminders. | [Homepage](https://github.com/English-Muffin/GroundworkHabits) |
 | [pake-excalidraw](../bucket/pake-excalidraw.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for Excalidraw. | [Homepage](https://excalidraw.com/) |
@@ -1102,7 +1109,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [vovsoft-keep-software-alive](../bucket/vovsoft-keep-software-alive.json) | 3.4 | 2.5 MiB | 2026-08-13 | Portable edition of Vovsoft Keep Software Alive. | [Homepage](https://vovsoft.com/software/keep-software-alive/) |
 | [vovsoft-map-chart-creator](../bucket/vovsoft-map-chart-creator.json) | 1.1 | 1.9 MiB | 2026-08-13 | Portable edition of Vovsoft Map Chart Creator. | [Homepage](https://vovsoft.com/software/map-chart-creator/) |
 | [vovsoft-match-pairs](../bucket/vovsoft-match-pairs.json) | 2.0 | 1.9 MiB | 2026-08-13 | Portable edition of Vovsoft Match Pairs. | [Homepage](https://vovsoft.com/software/match-pairs/) |
-| [vovsoft-math-practice](../bucket/vovsoft-math-practice.json) | 3.3 | 2.4 MiB | 2026-08-13 | Portable edition of Vovsoft Math Practice. | [Homepage](https://vovsoft.com/software/math-practice/) |
+
 | [vovsoft-placebo-cleaner](../bucket/vovsoft-placebo-cleaner.json) | 1.2 | 12.4 MiB | 2026-08-13 | Portable edition of Vovsoft Placebo Cleaner. | [Homepage](https://vovsoft.com/software/placebo-cleaner/) |
 | [vovsoft-prime-number-counter](../bucket/vovsoft-prime-number-counter.json) | 2.2 | 2.1 MiB | 2026-08-13 | Portable edition of Vovsoft Prime Number Counter. | [Homepage](https://vovsoft.com/software/prime-number-counter/) |
 | [vovsoft-tree-notes](../bucket/vovsoft-tree-notes.json) | 3.6 | 4.9 MiB | 2026-10-08 | Portable edition of Vovsoft Tree Notes. | [Homepage](https://vovsoft.com/software/tree-notes/) |
@@ -1111,7 +1118,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [winpinmenu](../bucket/winpinmenu.json) | 0.1.1 | 64bit: 334.2 KiB / 32bit: 282.0 KiB / arm64: 313.3 KiB | 2024-12-12 | Portable menu for pinning folders and Quick Launch-style menus to the Windows taskbar. | [Homepage](https://github.com/hatelamers/WinPinMenu) |
 | [wox](../bucket/wox.json) | 2.4.8 | 64bit: 61.8 MiB | 2026-10-31 | A fully native, open-source launcher for Windows, macOS, and Linux. | [Homepage](https://github.com/Wox-launcher/Wox) |
 | [kostricani-orbit](../bucket/kostricani-orbit.json) | 0.3.0 | 96.0 MiB | — | Windows launcher for organizing application shortcuts and launching desktop programs. | [Homepage](https://kostricani.com/orbit/) |
-
 
 ## Security
 
@@ -1217,7 +1223,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [oo-defrag](../bucket/oo-defrag.json) | 32.1.26138 | — | — | Defragment and optimize Windows storage drives. | [Homepage](https://www.oo-software.com/en/products/oodefrag) |
 | [kostricani-hdd-rescue](../bucket/kostricani-hdd-rescue.json) | 0.14.0 | 175.3 MiB | — | Windows file-recovery application with read-only source scanning and recovery to another drive. | [Homepage](https://kostricani.com/hdd-rescue/) |
 
-
 ## Sync & Backup
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -1235,7 +1240,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [stimesync](../bucket/stimesync.json) | 1.0.1 | 937.3 KiB | 2023-09-14 | Simple SNTP atomic clock time sync GUI app for Windows. | [Homepage](https://github.com/setsumi/stimesync) |
 | [syncthing](../bucket/syncthing.json) | 2.1.7 | 64bit: 13.6 MiB / 32bit: 13.3 MiB / arm64: 12.3 MiB | 2026-10-21 | Open Source Continuous File Synchronization. | [Homepage](https://syncthing.net/) |
 | [oo-autobackup](../bucket/oo-autobackup.json) | 8.2.1014 | 64bit: 87.6 MiB | — | Automatically back up and synchronize files and folders. | [Homepage](https://www.oo-software.com/en/autobackup-sync-files) |
-
 
 ## System Monitoring & Hardware
 
@@ -1416,8 +1420,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [contextmenumgrplus](../bucket/contextmenumgrplus.json) | 1.7.10 | 64bit: 78.0 MiB / arm64: 75.5 MiB | 2026-10-24 | Windows right-click context menu manager and protection utility | [Homepage](https://github.com/PLFJY/ContextMenuMgr) |
 | [coodesker](../bucket/coodesker.json) | 2.2.2.2 | 4.3 MiB | 2026-08-04 | Desktop organization tool for automatically organizing desktop icons and running tasks. | [Homepage](https://www.coodesker.com/) |
 | [coodesker-github](../bucket/coodesker-github.json) | 1.1.1.1 | 4.2 MiB | 2026-10-14 | Desktop organization tool for automatically organizing desktop icons into resizable boxes. | [Homepage](https://github.com/coodesker/coodesker-desktop) |
-| [cooldesk](../bucket/cooldesk.json) | 2.0.22 | 11.4 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
-| [cooldesk-msi](../bucket/cooldesk-msi.json) | 2.0.22 | 14.9 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
+
 | [desk-engine](../bucket/desk-engine.json) | 5.1.1 | 64bit: 70.9 MiB | 2026-09-25 | Lightweight Windows desktop overlay utility for displaying GIFs, images, and videos directly on the desktop. | [Homepage](https://github.com/RAF-02/Desk-Engine) |
 | [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
 | [desk-widgets](../bucket/desk-widgets.json) | 1.8.9 | 289.5 KiB | 2026-11-12 | Lightweight desktop widgets for Windows with a community widget gallery. | [Homepage](https://github.com/whoissaaif/desk-widgets) |
@@ -1564,7 +1567,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [winzenith](../bucket/winzenith.json) | 1.3.5 | 63.2 MiB | 2026-10-01 | Portable Windows system optimizer and cleaner with startup manager, scheduled tasks, software updater, uninstaller, and system tools. | [Homepage](https://winzenith.github.io/) |
 | [oo-regeditor](../bucket/oo-regeditor.json) | 16.1.6660 | 15.1 MiB | — | Portable advanced Windows Registry editor. | [Homepage](https://www.oo-software.com/en/ooregeditor) |
 
-
 | [win-optimizer](../bucket/win-optimizer.json) | 26.11.27 | 64bit: 61.8 MiB | 2026-11-27 | Windows cleanup, optimization, privacy, and maintenance utility. | [Homepage](https://github.com/sh1zen/win-optimizer) |
 ## Windows Update & Management
 
@@ -1577,6 +1579,24 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [sordum-fix-print-spooler](../bucket/sordum-fix-print-spooler.json) | 1.3 | 921.1 KiB | 2026-08-22 | A small tool for fixing or disabling the Print Spooler service in Windows. | [Homepage](https://www.sordum.org/fix-print-spooler) |
 | [sordum-safe-mode-launcher](../bucket/sordum-safe-mode-launcher.json) | 1.1 | 983.4 KiB | 2025-09-22 | Safe Mode Launcher is a freeware GUI app to restart your computer in Safe Mode. | [Homepage](https://www.sordum.org/12964/safe-mode-launcher-v1-1/) |
 | [sordum-windows-update-blocker](../bucket/sordum-windows-update-blocker.json) | 1.8 | 1.0 MiB | 2026-06-16 | Sordum's Windows Update Blocker. A freeware that helps you to completely disable or enable Automatic Updates on your Windows system | [Homepage](https://www.sordum.org/9470/windows-update-blocker-v1-8/) |
+
+
+## Workspace
+
+Applications that organize dedicated workspaces for web apps, desktop projects, notes, commands, documents, or cross-device work.
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [biscuit](../bucket/biscuit.json) | 2.2.1 | 64bit: 212.8 MiB | 2026-10-31 | Electron-based workspace browser for organizing web apps and tabs. | [Homepage](https://eatbiscuit.com/) |
+| [cooldesk](../bucket/cooldesk.json) | 2.0.22 | 11.4 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
+| [cooldesk-msi](../bucket/cooldesk-msi.json) | 2.0.22 | 14.9 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
+| [deskboard](../bucket/deskboard.json) | 0.13.0 | 7.9 MiB | 2026-10-30 | Turns local folders into customizable visual workspaces with widgets, annotations, and notes. | [Homepage](https://deskboard.geeke.app) |
+| [khaoyu-note](../bucket/khaoyu-note.json) | — | — | — | Local-first visual workspace for notes, boards, tables, kanban and drawings. | [Homepage](https://dezuhan.github.io/khaoyu-note/) |
+| [markra](../bucket/markra.json) | 2.14.1 | 13.5 MiB | 2026-10-30 | Cross-platform Markdown editor and workspace for local-first notes. | [Homepage](https://github.com/markrahq/markra) |
+| [sessionary](../bucket/sessionary.json) | 0.1.0 | 27.8 MiB | 2026-10-17 | Desktop workspace for managing AI coding-agent sessions, projects, and terminals. | [Homepage](https://github.com/onlynor/Sessionary-Desktop) |
+| [termemo](../bucket/termemo.json) | 0.3.1 | 3.4 MiB | 2026-11-20 | Local desktop library for reusable shell commands and workspaces. | [Homepage](https://github.com/Renato1478/termemo) |
+| [textfold](../bucket/textfold.json) | — | — | — | Local document reader and research workspace with bundled Python runtime. | [Homepage](https://github.com/chenxiachan/textfold) |
+| [twindesk](../bucket/twindesk.json) | 2.5.3 | 64bit: 121.5 MiB / arm64: 122.2 MiB | 2026-11-05 | Cross-device workspace for sharing screens, apps, files, clipboard, input, calls, and notifications across Windows, macOS, Linux, and Android. | [Homepage](https://github.com/InukaAsith/TwinDesk) |
 
 ## Sysinternals Utilities
 
