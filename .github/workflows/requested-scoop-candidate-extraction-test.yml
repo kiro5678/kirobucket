@@ -65,8 +65,17 @@ jobs:
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
-            if (-not $manifest.version -or -not $manifest.url -or (-not $manifest.hash -and -not $manifest.architecture)) {
-              throw "Manifest is missing version, URL or SHA-256: $name"
+            $sourceUrls = @()
+            if ($manifest.url -is [string]) { $sourceUrls += [string]$manifest.url }
+            elseif ($manifest.url -is [array]) { $sourceUrls += @($manifest.url | ForEach-Object { [string]$_ }) }
+            if ($manifest.architecture) {
+              foreach ($arch in $manifest.architecture.Values) {
+                if ($arch.url -is [string]) { $sourceUrls += [string]$arch.url }
+                elseif ($arch.url -is [array]) { $sourceUrls += @($arch.url | ForEach-Object { [string]$_ }) }
+              }
+            }
+            if (-not $manifest.version -or -not $sourceUrls -or (-not $manifest.hash -and -not $manifest.architecture)) {
+              throw "Manifest is missing version, a downloadable URL or SHA-256: $name"
             }
             $hashes = @()
             if ($manifest.hash -is [string]) { $hashes += [string]$manifest.hash }
