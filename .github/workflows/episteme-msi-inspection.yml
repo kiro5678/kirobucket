@@ -1,0 +1,49 @@
+name: Episteme MSI Extraction Test
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/episteme-msi-inspection.yml"
+      - "bucket/episteme.json"
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/episteme-msi-inspection.yml"
+      - "bucket/episteme.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download and verify the official Episteme OSS MSI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/Aryan-Raj3112/episteme/releases/download/desktop-v1.0.1/episteme-oss-1.0.1-windows-x64.msi'
+          $expected = '7b8c7d24282e86272a60bfe4efbf2702f23fbc11deb769426876c2c566a7c461'
+          $root = Join-Path $env:RUNNER_TEMP 'episteme-msi'
+          $msi = Join-Path $root 'episteme-oss-1.0.1-windows-x64.msi'
+          $target = Join-Path $root 'admin-extracted'
+          New-Item -ItemType Directory -Path $root,$target -Force | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile $msi -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual" }
+          $arguments = "/a `"$msi`" /qn TARGETDIR=`"$target`" REBOOT=ReallySuppress"
+          $process = Start-Process -FilePath msiexec.exe -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Administrative MSI extraction failed: $($process.ExitCode)" }
+          $files = @(Get-ChildItem -LiteralPath $target -File -Recurse -Force)
+          $files | ForEach-Object { Write-Host ([IO.Path]::GetRelativePath($target,$_.FullName).Replace('\','/')) }
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          Write-Host "Extracted files: $($files.Count); EXEs: $($executables.Count)"
+          $executables | ForEach-Object { Write-Host "EXE: $([IO.Path]::GetRelativePath($target,$_.FullName).Replace('\','/'))" }
+          $links = @(Get-ChildItem -LiteralPath $target -Filter *.lnk -File -Recurse -Force)
+          $links | ForEach-Object { Write-Host "SHORTCUT: $([IO.Path]::GetRelativePath($target,$_.FullName).Replace('\','/'))" }
+          $files | Where-Object { $_.Name -match '(?i)appxmanifest|package\.json|\.jar$' } | ForEach-Object { Write-Host "PACKAGE FILE: $([IO.Path]::GetRelativePath($target,$_.FullName).Replace('\','/'))" }
