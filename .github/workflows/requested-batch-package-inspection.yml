@@ -144,7 +144,8 @@ jobs:
           }
           $report | Set-Content -LiteralPath (Join-Path $root 'inspection-report.txt') -Encoding utf8
           $report | ForEach-Object { Write-Host $_ }
-          $report | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8`n          exit 0
+          $report | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          exit 0
 
       - name: Upload inspection report
         if: always()
