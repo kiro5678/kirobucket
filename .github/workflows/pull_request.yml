@@ -163,7 +163,7 @@ jobs:
               if ($checkverText -match $failurePattern) {
                 throw ("Anker Launcher Checkver reported a source failure: " + $Matches[0] + [Environment]::NewLine + $checkverText)
               }
- 
+
               $testManifest = Join-Path $env:RUNNER_TEMP 'anker-launcher-autoupdate-test.json'
               Copy-Item -LiteralPath $manifest -Destination $testManifest -Force
               Write-Host 'Testing Anker Launcher autoupdate URL and computed SHA-256 with Scoop -ForceUpdate.'
@@ -172,7 +172,7 @@ jobs:
               if ($autoupdateText -match $failurePattern) {
                 throw ("Anker Launcher autoupdate reported a source/hash failure: " + $Matches[0] + [Environment]::NewLine + $autoupdateText)
               }
- 
+
               $updated = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -ErrorAction Stop
               if ($updated.version -ne '0.1.39') {
                 throw "Anker Launcher autoupdate returned version $($updated.version), expected 0.1.39."
