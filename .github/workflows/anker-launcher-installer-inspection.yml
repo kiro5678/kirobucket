@@ -114,6 +114,45 @@ jobs:
             Write-Host "OUTER $relative | $($item.Length) bytes"
           }
 
+          # Reproduce Scoop's 7-Zip archive filtering and extract_dir move.
+          $extractDir = 'lib\app'
+          $scoopProbeDir = Join-Path $root 'scoop-style-extraction'
+          New-Item -ItemType Directory -Path $scoopProbeDir -Force | Out-Null
+          $includePattern = "-ir!$extractDir\*"
+          $scoopOutput = @(& $sevenZip x $setup "-o$scoopProbeDir" '-xr!*.nsis' '-y' $includePattern 2>&1)
+          $scoopExit = $LASTEXITCODE
+          ($scoopOutput -join [Environment]::NewLine) | Set-Content -LiteralPath (Join-Path $root 'scoop-style-extraction.log') -Encoding utf8
+          if ($scoopExit -ne 0) { throw "Scoop-style 7-Zip extraction failed (exit $scoopExit)." }
+
+          $scoopPayloadDir = Join-Path $scoopProbeDir $extractDir
+          $requiredPayload = @('anker-launcher.exe','anker-launcher_ExecutionStub.exe','aria2c.exe','ludusavi.exe','Squirrel.exe')
+          foreach ($required in $requiredPayload) {
+            if (-not (Test-Path -LiteralPath (Join-Path $scoopPayloadDir $required) -PathType Leaf)) {
+              throw "Required file is missing from the Scoop-style lib/app extraction: $required"
+            }
+          }
+          $payloadItems = @(Get-ChildItem -LiteralPath $scoopPayloadDir -Force)
+          if ($payloadItems.Count -eq 0) { throw 'Scoop-style lib/app extraction returned an empty directory.' }
+          foreach ($item in $payloadItems) {
+            Move-Item -LiteralPath $item.FullName -Destination $scoopProbeDir -Force
+          }
+          $libRoot = Join-Path $scoopProbeDir 'lib'
+          if (Test-Path -LiteralPath $libRoot -PathType Container) {
+            Remove-Item -LiteralPath $libRoot -Recurse -Force
+          }
+          $scoopMainExe = Join-Path $scoopProbeDir 'anker-launcher.exe'
+          if (-not (Test-Path -LiteralPath $scoopMainExe -PathType Leaf)) {
+            throw 'Scoop-style extract_dir handling did not place anker-launcher.exe at the application root.'
+          }
+          if (Test-Path -LiteralPath (Join-Path $scoopProbeDir 'lib\app')) {
+            throw 'Scoop-style extract_dir handling left the nested lib/app tree behind.'
+          }
+          $scoopMainVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($scoopMainExe)
+          if ($scoopMainVersion.ProductVersion -ne '0.1.39') {
+            throw "Unexpected extracted main executable version: $($scoopMainVersion.ProductVersion)"
+          }
+          Write-Host "Scoop-style extraction: PASS; main executable version $($scoopMainVersion.ProductVersion)."
+
           $archiveFiles = @($outerFiles | Where-Object { $_.Extension -in @('.nupkg','.zip','.7z') })
           foreach ($archive in $archiveFiles) {
             $target = Join-Path $nestedDir ([IO.Path]::GetFileNameWithoutExtension($archive.Name))
@@ -174,6 +213,8 @@ jobs:
           $report.Add("- Total files including inspected nested archives: $($allFiles.Count)")
           $report.Add("- Nested archives: $($archiveFiles.Count)")
           $report.Add("- Velopack nuspec files: $($nuspecs.Count)")
+          $report.Add("- Scoop-style lib/app extraction and extract_dir flattening: PASS")
+          $report.Add("- Scoop root executable: anker-launcher.exe (version $($scoopMainVersion.ProductVersion))")
           $report.Add("- Portable markers: $($portableMarkers.Count)")
           $report.Add('')
           $report.Add('## Outer payload')
