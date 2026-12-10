@@ -18,7 +18,7 @@
 | Education & Learning | 10 | [View](#education-learning) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
 | File Management | 79 | [View](#file-management) |
-| File Managers & Explorers | 16 | [View](#file-managers-explorers) |
+| File Managers & Explorers | 17 | [View](#file-managers-explorers) |
 | Local File Sharing | 2 | [View](#local-file-sharing) |
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
 | Game-Specific Tools | 6 | [View](#game-specific-tools) |
@@ -49,9 +49,9 @@
 | Weather & Information | 1 | [View](#weather-information) |
 | Windows Customization | 102 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
-| Windows Update & Management | 8 | [View](#windows-update-management) |
+| Windows Update & Management | 9 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1403**
+**Total unique categorized manifests: 1405**
 
 ## Android & Device Tools
 
@@ -462,6 +462,7 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [sumatrafilemanager](../bucket/sumatrafilemanager.json) | 26.11.05 | 64bit: 4.5 MiB | 2026-11-05 | Portable Windows file manager with tabs, split panes, archive browsing, previews, and a command palette. | [Homepage](https://sumatrafilemanager.com) |
 | [explorerbookmarks](../bucket/explorerbookmarks.json) | 1.0.0 | 64bit: 2.9 MiB | 2026-12-03 | Bookmark folders and files from Windows File Explorer. | [Homepage](https://github.com/vasylko668-wq/explorerbookmarks) |
 | [arke](../bucket/arke.json) | 0.7.3 | — | — | Fast Windows file explorer with tabs, split panes, indexed search, previews, and optional Explorer integration. | [Homepage](https://github.com/Koimsurai/Arke) |
 | [atlas-filemanager](../bucket/atlas-filemanager.json) | 0.1.6-beta.3 | 64bit: 38.4 MiB | 2026-11-14 | Native, GPU-accelerated, local-first file manager for Windows. | [Homepage](https://github.com/neondeex/atlas-filemanager) |
@@ -1640,6 +1641,7 @@ Software that requires a paid license or subscription for its intended use.
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [winre-manager](../bucket/winre-manager.json) | 50.5 | 64bit: — | 2026-10-24 | PowerShell utility to diagnose, rebuild, and maintain Windows Recovery Environment (WinRE). | [Homepage](https://github.com/ArthurJDurand/WinRE-Manager) |
 | [better-windows-services](../bucket/better-windows-services.json) | 0.5.0 | 66.9 MiB | 2026-11-03 | GUI Windows service manager with searchable inventory, previewed changes, service history, and configuration-drift snapshots. | [Homepage](https://betterwindowsservices.donislawdev.com/) |
 | [dism-tools](../bucket/dism-tools.json) | v0.8.1_upd1 | 99.7 MiB | 2026-10-29 | DISMTools is a front-end for DISM that lets you manage your Windows Imaging (WIM) files and a whole lot more. | [Homepage](https://github.com/CodingWonders/DISMTools) |
 | [patchlight](../bucket/patchlight.json) | 0.5.2 | 64bit: 70.1 MiB | 2026-10-20 | Windows 11 update monitor that checks pending updates against Microsoft's known issues and pauses affected updates. | [Homepage](https://github.com/G4SBO/PatchLight) |
