@@ -1,0 +1,37 @@
+{
+    "version": "0.0.18",
+    "description": "AI text assistant for Windows with actions at the cursor.",
+    "homepage": "https://orbit-sandy-two-36.vercel.app",
+    "license": "Unknown",
+    "notes": "Settings are stored under %APPDATA%\\orbit, outside Scoop.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe#/dl.7z",
+            "hash": "54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a",
+            "pre_install": [
+                "Expand-7zipArchive \"$dir\\`$PLUGINSDIR\\app-64.7z\" \"$dir\" -ExtractDir 'app-64'",
+                "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\Uninstall*\" -Recurse -Force -ErrorAction SilentlyContinue"
+            ],
+            "shortcuts": [
+                [
+                    "Orbit.exe",
+                    "Orbit"
+                ]
+            ]
+        }
+    },
+    "checkver": {
+        "github": "https://github.com/Yasine8710/orbit-releases"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Yasine8710/orbit-releases/releases/download/v$version/Orbit-Setup-$version.exe#/dl.7z",
+                "hash": {
+                    "url": "$baseurl/latest.yml",
+                    "regex": "sha512:\\s+$base64"
+                }
+            }
+        }
+    }
+}
