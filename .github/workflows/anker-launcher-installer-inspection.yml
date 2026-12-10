@@ -30,26 +30,32 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - name: Probe official Anker Launcher update metadata endpoints
+      - name: Validate official Windows update metadata endpoint
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $urls = @(
-            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=windows&arch=x86_64&channel=stable',
-            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=win&arch=x86_64&channel=stable',
-            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=windows&arch=x64&channel=stable',
-            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=win&arch=x64&channel=stable'
-          )
-          foreach ($url in $urls) {
-            Write-Host "PROBE $url"
-            try {
-              $response = Invoke-WebRequest -Uri $url -SkipHttpErrorCheck -MaximumRedirection 10 -TimeoutSec 90 -Headers @{ 'User-Agent' = 'Scoop/kirobucket' }
-              Write-Host "HTTP $([int]$response.StatusCode)"
-              Write-Host ([string]$response.Content)
-            } catch {
-              Write-Host "REQUEST ERROR: $($_.Exception.Message)"
-            }
+          $manifest = Get-Content -LiteralPath 'bucket/anker-launcher.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $url = 'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=windows&arch=x86_64&channel=stable'
+          $response = Invoke-WebRequest -Uri $url -MaximumRedirection 10 -TimeoutSec 90 -Headers @{ 'User-Agent' = 'Scoop/kirobucket' }
+          if ([int]$response.StatusCode -ne 200) {
+            throw "Official Windows update API returned HTTP $([int]$response.StatusCode)."
           }
+          $metadata = $response.Content | ConvertFrom-Json -ErrorAction Stop
+          if ($metadata.platform -ne 'windows' -or $metadata.arch -ne 'x86_64') {
+            throw "Unexpected update API target: platform=$($metadata.platform); arch=$($metadata.arch)."
+          }
+          if ($metadata.version -ne [string]$manifest.version) {
+            throw "Official Windows update API version $($metadata.version) does not match manifest $($manifest.version)."
+          }
+          $expectedUrl = "https://ankergames.net/api/v1/launcher-files/v$($manifest.version)/AnkerLauncher-win-Setup.exe"
+          if ($metadata.url -ne $expectedUrl) {
+            throw "Official Windows update API download URL differs from the manifest template: $($metadata.url)"
+          }
+          if ($metadata.package_sha256 -notmatch '^[a-fA-F0-9]{64}$') {
+            throw 'Official Windows update API package_sha256 is not a valid SHA-256 digest.'
+          }
+          Write-Host "PASS: official Windows update API reports version $($metadata.version), architecture $($metadata.arch), and the exact Setup URL."
+          Write-Host "Velopack update-feed package SHA-256 (not the outer Setup SHA-256): $($metadata.package_sha256)"
 
       - name: Download, hash, identify and inspect without executing Setup.exe
         shell: pwsh
