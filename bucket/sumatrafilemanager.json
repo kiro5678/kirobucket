@@ -1,0 +1,24 @@
+{
+    "version": "26.11.05",
+    "description": "Portable Windows file manager with tabs, split panes, archive browsing, previews, and a command palette.",
+    "homepage": "https://sumatrafilemanager.com",
+    "url": "https://files.arslexis.io/software/sumatrafilemanager/rel/x64/26.11.05/SumatraFileManager.exe",
+    "hash": "a08cb9056a7a00a7f297f28364d5d2daa2f26c77f1135da4a78860ce5a10ef93",
+    "shortcuts": [
+        [
+            "SumatraFileManager.exe",
+            "Sumatra File Manager"
+        ]
+    ],
+    "checkver": {
+        "url": "https://sumatrafilemanager.com/download",
+        "regex": "Download Sumatra File Manager ([\\d.]+)"
+    },
+    "autoupdate": {
+        "url": "https://files.arslexis.io/software/sumatrafilemanager/rel/x64/$version/SumatraFileManager.exe",
+        "hash": {
+            "mode": "download"
+        }
+    },
+    "notes": "Settings under %LOCALAPPDATA%\\SumatraFileManager are plain text and can contain online-storage passwords, keys, and authenticator secrets; protect that folder."
+}
