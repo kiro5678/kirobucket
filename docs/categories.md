@@ -9,13 +9,15 @@
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 7 | [View](#cross-device-integration) |
-| Desktop Docks | 18 | [View](#desktop-docks) |
+| Desktop Docks | 17 | [View](#desktop-docks) |
+| Desktop Organizers & Fences | 19 | [View](#desktop-organizers-fences) |
+| Paid Software | 1 | [View](#paid-software) |
 | Developer & Technical Tools | 59 | [View](#developer-technical-tools) |
 | Disk Monitor | 10 | [View](#disk-monitor) |
 | Download Managers | 27 | [View](#download-managers) |
 | Education & Learning | 10 | [View](#education-learning) |
 | Emulators & Compatibility | 16 | [View](#emulators-compatibility) |
-| File Management | 81 | [View](#file-management) |
+| File Management | 78 | [View](#file-management) |
 | File Managers & Explorers | 15 | [View](#file-managers-explorers) |
 | Local File Sharing | 2 | [View](#local-file-sharing) |
 | Forensics & Diagnostics | 38 | [View](#forensics-diagnostics) |
@@ -45,11 +47,11 @@
 | Time Tracking & Focus | 15 | [View](#time-tracking-focus) |
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
-| Windows Customization | 107 | [View](#windows-customization) |
+| Windows Customization | 99 | [View](#windows-customization) |
 | Windows Privacy & Tweaks | 53 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
-| Workspace | 10 | [View](#workspace) |
-**Total unique categorized manifests: 1366**
+| Workspace | 7 | [View](#workspace) |
+**Total unique categorized manifests: 1369**
 
 ## Android & Device Tools
 
@@ -166,7 +168,6 @@
 | [aero-dock](../bucket/aero-dock.json) | 1.4.1 | 3.8 MiB | 2026-12-04 | A lightweight Windows dock with a portable mode. | [Homepage](https://github.com/TheAgencyMGE/aero-dock) |
 | [autumndeck](../bucket/autumndeck.json) | 2.1.9 | 64bit: 5.3 MiB | 2026-12-05 | Native Windows taskbar styler, docks, desktop widgets and live wallpapers. | [Homepage](https://github.com/Shreyas123g/AutumnDeck) |
 | [cedro-modern-dock](../bucket/cedro-modern-dock.json) | 1.3.0 | 46.9 MiB | 2026-11-19 | Modern application dock for Windows. | [Homepage](https://github.com/Cedro-Software/cedro-modern-dock) |
-| [deskripple](../bucket/deskripple.json) | 1.1.3 | 64bit: 74.5 MiB | 2026-11-21 | Folder docks for the Windows desktop that expand into grids of shortcuts. | [Homepage](https://deskripple.com) |
 | [flex-taskbar](../bucket/flex-taskbar.json) | 2.4.4 | 2.4 MiB | 2026-10-14 | Portable native Windows app launcher with nested categories, a dock, flyouts, search, and hotkeys. | [Homepage](https://github.com/mzaki-raup/flex-taskbar) |
 | [glintbar](../bucket/glintbar.json) | 0.1.6 | 64bit: 4.8 MiB | 2026-11-19 | A dock for Windows 10 and 11 that shows live widgets next to your apps. | [Homepage](https://github.com/candiesdoodle/glintbar) |
 | [gloof](../bucket/gloof.json) | 0.1.0-beta.10 | 35.6 MiB | 2026-11-18 | Desktop dock and status bar for Windows 11, with modular widgets and customizable themes. | [Homepage](https://gloof.app/) |
@@ -181,6 +182,32 @@
 | [stack-dock](../bucket/stack-dock.json) | 0.2.0-beta | 64bit: 2.3 MiB | 2026-11-18 | Customizable Windows dock for apps, games, files, folders, and links. | [Homepage](https://github.com/TNVR-HSN/stack-dock) |
 | [winmac-dock](../bucket/winmac-dock.json) | 1.1.0 | 64bit: 83.8 MiB / arm64: 79.9 MiB | 2026-12-06 | Standalone WinUI 3 dock for Windows 11 with macOS-style magnification and native Windows visuals. | [Homepage](https://github.com/Asteski/WinMac-Dock) |
 | [wisp-sumir](../bucket/wisp-sumir.json) | 0.9.1 | 64bit: 2.4 MiB | 2026-11-30 | Windows 11 dock and keyboard launcher that replaces the taskbar. | [Homepage](https://github.com/SumirSeth/wisp) |
+
+## Desktop Organizers & Fences
+
+Windows desktop utilities for grouping, sorting, and arranging files, folders, shortcuts, and apps in movable boxes, frames, or Fences-style panels.
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [coodesker](../bucket/coodesker.json) | 2.2.2.2 | 4.3 MiB | 2026-08-04 | Desktop organization tool for automatically organizing desktop icons and running tasks. | [Homepage](https://www.coodesker.com/) |
+| [coodesker-github](../bucket/coodesker-github.json) | 1.1.1.1 | 4.2 MiB | 2026-10-14 | Desktop organization tool for automatically organizing desktop icons into resizable boxes. | [Homepage](https://github.com/coodesker/coodesker-desktop) |
+| [cooldesk](../bucket/cooldesk.json) | 2.0.22 | 11.4 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
+| [cooldesk-msi](../bucket/cooldesk-msi.json) | 2.0.22 | 14.9 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
+| [deskbloom](../bucket/deskbloom.json) | 4.1.3 | 60.8 KiB | 2026-11-22 | Creates collapsible desktop file groups while keeping files in ordinary Windows folders. | [Homepage](https://github.com/treyer012-commits/DeskBloom) |
+| [deskboard](../bucket/deskboard.json) | 0.13.0 | 7.9 MiB | 2026-10-30 | Turns local folders into customizable visual workspaces with widgets, annotations, and notes. | [Homepage](https://deskboard.geeke.app) |
+| [deskbox](../bucket/deskbox.json) | 1.5.9 | 64bit: 32.2 MiB / arm64: 31.6 MiB | 2026-10-23 | Local-first Windows desktop organizer with file and folder widgets, groups, tasks, notes, and desktop search. | [Homepage](https://github.com/Tianyu199509/DeskBox) |
+| [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
+| [deskripple](../bucket/deskripple.json) | 1.1.3 | 64bit: 74.5 MiB | 2026-11-21 | Paid desktop organizer with expandable folder panels for grouping shortcuts. | [Homepage](https://deskripple.com) |
+| [desktop-organizer](../bucket/desktop-organizer.json) | 0.6.0 | — | — | Open-source desktop icon organizer with collapsible groups, auto-sorting rules, and native Explorer icons. | [Homepage](https://github.com/saintose1/DesktopOrganizer) |
+| [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
+| [foldra](../bucket/foldra.json) | 1.0 | 64bit: 2.1 MiB | 2025-12-25 | Lightweight desktop folder widgets and file organization utility for Windows. | [Homepage](https://github.com/YusufEren97/FoldRa) |
+| [ghostyak-boxes](../bucket/ghostyak-boxes.json) | 0.4.6 | — | — | Windows desktop organizer that groups files, folders, and shortcuts into movable desktop boxes. | [Homepage](https://www.ghostyak.com/en/product/boxes) |
+| [glassdesk](../bucket/glassdesk.json) | 1.8.0 | 435.5 KiB | 2026-11-13 | Glass-style Windows desktop organizer with auto-sorting fences and widgets. | [Homepage](https://github.com/Stapc-svg/GlassDesk) |
+| [iconic-windows](../bucket/iconic-windows.json) | 1.0.0 | 64bit: 56.9 MiB | 2026-11-25 | Windows desktop icon manager with a frosted-glass panel for grouping apps, files, and folders. | [Homepage](https://github.com/brette912/iconic_windows) |
+| [maktaby](../bucket/maktaby.json) | 1.0.39 | — | — | Desktop organizer with file boxes, live wallpapers, and widgets for Windows. | [Homepage](https://github.com/ezhassen/Maktaby) |
+| [nofences](../bucket/nofences.json) | 1.8 | 55.0 KiB | 2022-05-17 | Open-source alternative to Fences for organizing the Windows desktop. | [Homepage](https://github.com/Twometer/NoFences) |
+| [pecofence](../bucket/pecofence.json) | 0.4.0 | 4.7 MiB | 2026-11-13 | Open-source desktop organizer with glass fences, live folders, tabs, and Peek search. | [Homepage](https://github.com/DayuanJiang/PecoFence) |
+| [pickets](../bucket/pickets.json) | 1.0.2 | 72.0 MiB | 2026-10-03 | Lightweight desktop organizer for grouping Windows files, folders, and shortcuts into movable pickets. | [Homepage](https://github.com/Creeptones/Pickets) |
 
 ## Developer & Technical Tools
 
@@ -361,9 +388,7 @@ Software for structured learning, tutoring, study planning, language practice, c
 | [czkawka-krokiet-skia-vulkan](../bucket/czkawka-krokiet-skia-vulkan.json) | 12.0.2 | 65.0 MiB | 2026-09-09 | Czkawka Krokiet Windows build using the Skia Vulkan backend | [Homepage](https://github.com/qarmin/czkawka) |
 | [deckhand](../bucket/deckhand.json) | 0.9.28 | 24.0 MiB | 2026-11-11 | Portable Windows file organizer with automated rules, schedules, previews, and undo history. | [Homepage](https://github.com/AuZzii-Xssistant/Deckhand) |
 | [declutter](../bucket/declutter.json) | 1.13.7 | 37.4 MiB | 2026-02-12 | Desktop application for managing and organizing files with automated processing rules and tagging. | [Homepage](https://github.com/midnightdim/declutter) |
-| [deskbloom](../bucket/deskbloom.json) | 4.1.3 | 60.8 KiB | 2026-11-22 | Creates collapsible desktop file groups while keeping files in ordinary Windows folders. | [Homepage](https://github.com/treyer012-commits/DeskBloom) |
 | [digup](../bucket/digup.json) | 0.7.0-beta.3 | 38.7 MiB | 2026-10-22 | Windows file-content search tool for semantic discovery across documents, images, audio, video, and code. | [Homepage](https://github.com/ARahim3/DigUp) |
-| [deskbox](../bucket/deskbox.json) | 1.5.9 | 64bit: 32.2 MiB / arm64: 31.6 MiB | 2026-10-23 | Local-first Windows desktop organizer with file and folder widgets, groups, tasks, notes, and desktop search. | [Homepage](https://github.com/Tianyu199509/DeskBox) |
 | [softwareok-delete-on-reboot](../bucket/softwareok-delete-on-reboot.json) | 3.47 | 64bit: 226.3 KiB | 2026-03-13 | Schedule files for deletion during the next reboot. | [Homepage](https://www.softwareok.com/?Download=Delete.On.Reboot) |
 | [softwareok-dirprintok](../bucket/softwareok-dirprintok.json) | 7.69 | 64bit: 852.5 KiB | 2026-10-20 | Print directory listings and export them to XLS, HTML, CSV, and TXT. | [Homepage](https://www.softwareok.com/?Download=DirPrintOK) |
 | [easy-link-file-viewer](../bucket/easy-link-file-viewer.json) | 1.9.2 | 0.7 MiB | 2026-11-10 | Portable Windows utility to view, edit, and write shortcut files (.lnk), with a hex viewer and icon editor. | [Homepage](https://github.com/ElektroStudios/Easy-Link-File-Viewer) |
@@ -383,7 +408,6 @@ Software for structured learning, tutoring, study planning, language practice, c
 | [flect](../bucket/flect.json) | 1.2 | 90.7 MiB | 2026-11-20 | Nonportable Explorer extension for converting, compressing, resizing, previewing, and inspecting files from the context menu. | [Homepage](https://github.com/Ko7ayuki/Flect) |
 | [files-inspector](../bucket/files-inspector.json) | 4.55 | 18.3 MiB | 2026-06-16 | Disk space analyzer for finding large files, folders, and removable data | [Homepage](https://www.chemtable.com/files-inspector.htm) |
 | [findly](../bucket/findly.json) | 1.0.2 | 4.3 MiB | 2026-08-11 | Windows utility for finding installed programs and their executable paths | [Homepage](https://findly.devslim.com/) |
-| [foldra](../bucket/foldra.json) | 1.0 | 64bit: 2.1 MiB | 2025-12-25 | Lightweight desktop folder widgets and file organization utility for Windows. | [Homepage](https://github.com/YusufEren97/FoldRa) |
 | [hatchzip](../bucket/hatchzip.json) | 0.1.9 | 64bit: 10.3 MiB | 2026-11-05 | Extracts large archives in place, reusing archive space as files are extracted. | [Homepage](https://hatchzip.dev/) |
 | [funk-smf](../bucket/funk-smf.json) | 18 | 15.6 MiB | 2025-06-25 | Multi-purpose file search and duplicate finder with filters, hash calculation, reporting, copy/move, and deletion tools. | [Homepage](https://funk.eu/smf/) |
 | [softwareok-meinplatz](../bucket/softwareok-meinplatz.json) | 8.66 | 64bit: 846.7 KiB / 32bit: 707.8 KiB | 2026-05-22 | Scan disk usage and visualize space occupied by files and folders. | [Homepage](https://www.softwareok.com/?Download=MeinPlatz) |
@@ -1020,6 +1044,14 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [framecalm](../bucket/framecalm.json) | 0.5.3 | 64bit: 92.5 MiB | 2026-11-17 | Windows optimizer with reversible, documented tweaks, game profiles, startup management, and before/after benchmarks. | [Homepage](https://framecalm.krezio.xyz) |
 | [mole](../bucket/mole.json) | 1.46.0 | 64bit: 4.4 MiB | 2026-11-18 | Windows CLI for cleaning caches, uninstalling applications, optimizing the system, analyzing disk usage, and checking live status. | [Homepage](https://github.com/tw93/Mole/tree/windows) |
 | [tasketpp](../bucket/tasketpp.json) | 3.1 | 12.9 MiB | 2026-11-14 | Portable Windows automation for scheduled tasks, keystrokes, paste actions, cursor movements and system commands. | [Homepage](https://github.com/AmirHammouteneEI/ScheduledPasteAndKeys) |
+## Paid Software
+
+Software that requires a paid license or subscription for its intended use.
+
+| Manifest | Version | Size | Program Update | Description | Homepage |
+| --- | --- | --- | --- | --- | --- |
+| [deskripple](../bucket/deskripple.json) | 1.1.3 | 74.5 MiB | 2026-11-21 | Paid desktop organizer for grouping shortcuts into expandable folder panels. | [Homepage](https://deskripple.com) |
+
 ## Package Management
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -1418,17 +1450,13 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [overlook](../bucket/overlook.json) | 0.3.2 | 0.9 MiB | 2026-11-26 | Windows 11 desktop clock displayed behind desktop icons. | [Homepage](https://github.com/wallbangz/Overlook) |
 | [clockwork-orange](../bucket/clockwork-orange.json) | 4.7.1 | 64bit: 20.4 MiB | 2026-10-19 | Cross-platform wallpaper manager for Windows, Linux, and macOS. | [Homepage](https://github.com/ushineko/clockwork-orange) |
 | [contextmenumgrplus](../bucket/contextmenumgrplus.json) | 1.7.10 | 64bit: 78.0 MiB / arm64: 75.5 MiB | 2026-10-24 | Windows right-click context menu manager and protection utility | [Homepage](https://github.com/PLFJY/ContextMenuMgr) |
-| [coodesker](../bucket/coodesker.json) | 2.2.2.2 | 4.3 MiB | 2026-08-04 | Desktop organization tool for automatically organizing desktop icons and running tasks. | [Homepage](https://www.coodesker.com/) |
-| [coodesker-github](../bucket/coodesker-github.json) | 1.1.1.1 | 4.2 MiB | 2026-10-14 | Desktop organization tool for automatically organizing desktop icons into resizable boxes. | [Homepage](https://github.com/coodesker/coodesker-desktop) |
 
 | [desk-engine](../bucket/desk-engine.json) | 5.1.1 | 64bit: 70.9 MiB | 2026-09-25 | Lightweight Windows desktop overlay utility for displaying GIFs, images, and videos directly on the desktop. | [Homepage](https://github.com/RAF-02/Desk-Engine) |
-| [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
 | [desk-widgets](../bucket/desk-widgets.json) | 1.8.9 | 289.5 KiB | 2026-11-12 | Lightweight desktop widgets for Windows with a community widget gallery. | [Homepage](https://github.com/whoissaaif/desk-widgets) |
 | [softwareok-desktop-clock-3d](../bucket/softwareok-desktop-clock-3d.json) | 2.51 | 64bit: 353.6 KiB | 2026-04-18 | Display a 3D clock on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopClock3D) |
 | [softwareok-desktop-images-3d](../bucket/softwareok-desktop-images-3d.json) | 2.61 | 64bit: 448.0 KiB | 2026-04-18 | Display images with a 3D desktop effect. | [Homepage](https://www.softwareok.com/?Download=DesktopImages3D) |
 | [softwareok-desktop-schnee-free](../bucket/softwareok-desktop-schnee-free.json) | 2.01 | 64bit: 260.3 KiB | 2020-04-17 | Display snow effects on the desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopSchneeFree) |
 | [softwareok-desktop-snow-ok](../bucket/softwareok-desktop-snow-ok.json) | 7.11 | 64bit: 238.9 KiB | 2026-10-25 | Display snow effects on the Windows desktop. | [Homepage](https://www.softwareok.com/?Download=DesktopSnowOK) |
-| [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
 | [softwareok-desktopok](../bucket/softwareok-desktopok.json) | 12.81 | 64bit: 709.5 KiB | 2026-10-28 | Save and restore the positions of Windows desktop icons. | [Homepage](https://www.softwareok.com/?Download=DesktopOK) |
 | [dragwin](../bucket/dragwin.json) | 1.1.6 | 31.8 MiB | 2025-12-03 | Move and resize Windows without holding Alt or Control. | [Homepage](https://github.com/PinchToDebug/DragWin) |
 | [fancywm](../bucket/fancywm.json) | 2.19.0 | 8.4 MiB | 2026-03-14 | Windows tiling window manager designed for power users. | [Homepage](https://github.com/FancyWM/fancywm) |
@@ -1439,7 +1467,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [funk-icu](../bucket/funk-icu.json) | 6 | 1.7 MiB | 2025-06-25 | Saves and restores Windows desktop icon layouts after display changes or icons being rearranged. | [Homepage](https://funk.eu/icu-icon-configuration-utility/) |
 | [softwareok-get-pixel-color](../bucket/softwareok-get-pixel-color.json) | 3.55 | 64bit: 144.3 KiB | 2026-06-30 | Read the color of a pixel on screen. | [Homepage](https://www.softwareok.com/?Download=GetPixelColor) |
 | [ghost-saver](../bucket/ghost-saver.json) | 1.0.0 | 160.2 KiB | 2026-09-19 | Open-source Windows screensaver with a color-cycling display and animated fireworks. | [Homepage](https://github.com/dmongrel/ghost-saver) |
-| [glassdesk](../bucket/glassdesk.json) | 1.8.0 | 435.5 KiB | 2026-11-13 | Glass-style Windows desktop organizer with auto-sorting fences and widgets. | [Homepage](https://github.com/Stapc-svg/GlassDesk) |
 | [iconswappergui](../bucket/iconswappergui.json) | 2.1.2 | 3.3 MiB | 2026-05-31 | Portable GUI for swapping Windows file and folder icons. | [Homepage](https://github.com/aj-phillips/IconSwapperGui) |
 | [softwareok-keep-mouse-speed-ok](../bucket/softwareok-keep-mouse-speed-ok.json) | 3.55 | 64bit: 53.7 KiB | 2026-04-25 | Keep the mouse speed setting consistent. | [Homepage](https://www.softwareok.com/?Download=KeepMouseSpeedOK) |
 | [komorebi](../bucket/komorebi.json) | 0.1.41 | 64bit: 26.7 MiB / arm64: 25.0 MiB | 2026-05-03 | A tiling window manager for Windows | [Homepage](https://github.com/LGUG2Z/komorebi) |
@@ -1453,7 +1480,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [matrixcode](../bucket/matrixcode.json) | 1.1.0 | 64bit: 865.0 KiB / arm64: 789.6 KiB | 2026-10-14 | Open-source Matrix digital-rain application with a native Windows screensaver. | [Homepage](https://github.com/JamesBedford/MatrixCode) |
 | [matrixrain](../bucket/matrixrain.json) | 1.7.0 | 64bit: 1.2 MiB / arm64: 1.2 MiB | 2026-09-25 | Open-source Matrix digital-rain screensaver and desktop app with configurable density, colors, glow, and HDR support. | [Homepage](https://github.com/relmer/MatrixRain) |
 | [mousefx-generator](../bucket/mousefx-generator.json) | 1.1.0 | 64bit: 72.7 MiB | 2026-02-10 | Windows utility for customizable mouse cursor highlights, click animations, spotlight effects, and click sounds. | [Homepage](https://github.com/os4ma31/MouseFX-Generator) |
-| [nofences](../bucket/nofences.json) | 1.8 | 55.0 KiB | 2022-05-17 | Open-source alternative to Fences for organizing the Windows desktop. | [Homepage](https://github.com/Twometer/NoFences) |
 | [nomeiryoui](../bucket/nomeiryoui.json) | 3.5.1 | 389.3 KiB | 2026-09-06 | Windows utility for changing system UI fonts and font sizes. | [Homepage](https://github.com/Tatsu-syo/noMeiryoUI) |
 | [now-bar](../bucket/now-bar.json) | 0.4.1 | 64bit: 37.0 MiB | 2026-10-28 | Samsung One UI-inspired live activity bar for the Windows taskbar, with media controls, timers, sports scores, weather, and system status. | [Homepage](https://github.com/nixesty/now-bar) |
 | [softwareok-ok-its-raining-men](../bucket/softwareok-ok-its-raining-men.json) | 2.55 | 64bit: 258.5 KiB | 2026-03-21 | Display customizable raindrop effects on the Windows desktop. | [Homepage](https://www.softwareok.com/?seite=Microsoft/OK.Its.Raining.Men) |
@@ -1463,8 +1489,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [openglass](../bucket/openglass.json) | 3.0.2.3749 | 3.9 MiB | 2026-10-05 | A replacement for the Desktop Window Manager glass effect on Windows. | [Homepage](https://github.com/ALTaleX531/OpenGlass) |
 | [openrgb](../bucket/openrgb.json) | 1.1 | 64bit: 21.0 MiB / 32bit: 17.2 MiB | 2026-10-16 | RGB lighting control that does not depend on manufacturer software. | [Homepage](https://openrgb.org) |
 | [pc-aquarium](../bucket/pc-aquarium.json) | 0.1.0 | 4.1 MiB | 2026-12-09 | Live wallpaper that visualizes running programs as fish. | [Homepage](https://github.com/ahmtsahin/pc-aquarium) |
-| [pecofence](../bucket/pecofence.json) | 0.4.0 | 4.7 MiB | 2026-11-13 | Open-source desktop organizer with glass fences, live folders, tabs, and Peek search. | [Homepage](https://github.com/DayuanJiang/PecoFence) |
-| [pickets](../bucket/pickets.json) | 1.0.2 | 72.0 MiB | 2026-10-03 | Lightweight desktop organizer for grouping Windows files, folders, and shortcuts into movable pickets. | [Homepage](https://github.com/Creeptones/Pickets) |
 | [softwareok-pointerstick](../bucket/softwareok-pointerstick.json) | 7.22 | 64bit: 749.0 KiB | 2026-10-26 | Display a virtual pointer stick on the desktop for presentations. | [Homepage](https://www.softwareok.com/?Download=PointerStick) |
 | [rebuild-shell-icon-cache](../bucket/rebuild-shell-icon-cache.json) | 1.3 | 788.1 KiB | 2021-11-23 | It rebuilds the icon cache to reset and reload the icon images into the icon cache. | [Homepage](https://www.sordum.org/rebuild-shell-icon-cache) |
 | [rightclicktools](../bucket/rightclicktools.json) | 2.0.4 | 4.8 MiB | 2026-10-03 | A set of powerful tools and shortcuts for the Windows Explorer context menu. | [Homepage](https://github.com/LesFerch/RightClickTools) |
@@ -1506,7 +1530,6 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [softwareok-zigarettenschachtel-spruch](../bucket/softwareok-zigarettenschachtel-spruch.json) | 2.32 | 64bit: 64.7 KiB | 2021-05-31 | Display short sayings and quotes. | [Homepage](https://www.softwareok.com/?Download=Zigarettenschachtel-Spruch) |
 | [folder-icon-maker](../bucket/folder-icon-maker.json) | 1.3.0 | 64bit: 19.4 MiB | 2026-11-22 | Windows utility for changing folder colors and icons from the system tray. | [Homepage](https://github.com/garfiewlolz/folder-icon-maker) |
 
-| [iconic-windows](../bucket/iconic-windows.json) | 1.0.0 | 64bit: 56.9 MiB | 2026-11-25 | Windows desktop icon manager with a frosted-glass panel for grouping apps, files, and folders. | [Homepage](https://github.com/brette912/iconic_windows) |
 | [nightlight-flor](../bucket/nightlight-flor.json) | 2.0 | 64bit: 2.0 MiB | 2026-11-27 | Portable Windows tray utility for display color temperature, brightness, contrast, and monitor controls. | [Homepage](https://github.com/iamfromreallife/NightLightFlor) |
 | [pearui](../bucket/pearui.json) | 1.5.2 | 64bit: 59.5 MiB | 2026-11-27 | macOS-inspired Windows desktop shell with a menu bar, Dock, search, and Control Center. | [Homepage](https://github.com/guruswarupa/PearUI) |
 | [wacos](../bucket/wacos.json) | 2026-11-26 | 64bit: 178.6 MiB | 2026-11-26 | Native macOS-style desktop shell and built-in apps for Windows 11. | [Homepage](https://github.com/renzyxx/WacOS) |
@@ -1588,9 +1611,6 @@ Applications that organize dedicated workspaces for web apps, desktop projects, 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [biscuit](../bucket/biscuit.json) | 2.2.1 | 64bit: 212.8 MiB | 2026-10-31 | Electron-based workspace browser for organizing web apps and tabs. | [Homepage](https://eatbiscuit.com/) |
-| [cooldesk](../bucket/cooldesk.json) | 2.0.22 | 11.4 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
-| [cooldesk-msi](../bucket/cooldesk-msi.json) | 2.0.22 | 14.9 MiB | 2026-11-17 | Desktop organization tool with customizable boxes, dock, workspaces, and application management. | [Homepage](https://cool-desk.com/) |
-| [deskboard](../bucket/deskboard.json) | 0.13.0 | 7.9 MiB | 2026-10-30 | Turns local folders into customizable visual workspaces with widgets, annotations, and notes. | [Homepage](https://deskboard.geeke.app) |
 | [khaoyu-note](../bucket/khaoyu-note.json) | — | — | — | Local-first visual workspace for notes, boards, tables, kanban and drawings. | [Homepage](https://dezuhan.github.io/khaoyu-note/) |
 | [markra](../bucket/markra.json) | 2.14.1 | 13.5 MiB | 2026-10-30 | Cross-platform Markdown editor and workspace for local-first notes. | [Homepage](https://github.com/markrahq/markra) |
 | [sessionary](../bucket/sessionary.json) | 0.1.0 | 27.8 MiB | 2026-10-17 | Desktop workspace for managing AI coding-agent sessions, projects, and terminals. | [Homepage](https://github.com/onlynor/Sessionary-Desktop) |
