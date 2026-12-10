@@ -2,7 +2,6 @@
     "version": "46c258ff4e908c34d303c8cf87787cb892e3088c",
     "description": "Windows 11 privacy GUI for auditing and changing diagnostic data, telemetry, and tracking settings.",
     "homepage": "https://github.com/Sl0thzy/privacydesk",
-    "license": "Unknown",
     "architecture": {
         "64bit": {
             "url": "https://raw.githubusercontent.com/Sl0thzy/privacydesk/46c258ff4e908c34d303c8cf87787cb892e3088c/dist/PrivacyDesk.exe",
