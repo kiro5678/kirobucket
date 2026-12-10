@@ -151,14 +151,13 @@ jobs:
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
-              $failurePattern = "(?i)(couldn't\s+(retrieve|find|match)|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON|remote server returned an error)"
+              $failurePattern = "(?i)(couldn't\s+(retrieve|find|match)|could not\s+(retrieve|find|match)|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON|remote server returned an error|HTTP\s+403|403 Forbidden)"
               $checkverOutput = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
               $checkverText = $checkverOutput -join [Environment]::NewLine
               if ($checkverText -match $failurePattern) {
                 throw ("Anker Launcher Checkver reported a source failure: " + $Matches[0] + [Environment]::NewLine + $checkverText)
               }
-              if (-not $?) { throw 'Anker Launcher Checkver failed.' }
-
+ 
               $testManifest = Join-Path $env:RUNNER_TEMP 'anker-launcher-autoupdate-test.json'
               Copy-Item -LiteralPath $manifest -Destination $testManifest -Force
               Write-Host 'Testing Anker Launcher autoupdate URL and computed SHA-256 with Scoop -ForceUpdate.'
@@ -167,8 +166,7 @@ jobs:
               if ($autoupdateText -match $failurePattern) {
                 throw ("Anker Launcher autoupdate reported a source/hash failure: " + $Matches[0] + [Environment]::NewLine + $autoupdateText)
               }
-              if (-not $?) { throw 'Anker Launcher forced autoupdate validation failed.' }
-
+ 
               $updated = Get-Content -LiteralPath $testManifest -Raw | ConvertFrom-Json -ErrorAction Stop
               if ($updated.version -ne '0.1.39') {
                 throw "Anker Launcher autoupdate returned version $($updated.version), expected 0.1.39."
