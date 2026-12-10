@@ -22,5 +22,5 @@
     "autoupdate": {
         "url": "https://ankergames.net/api/v1/launcher-files/v$version/AnkerLauncher-win-Setup.exe#/dl.7z"
     },
-    "notes": "Account and settings data remain in %AppData%\\net.ankergames.launcher; downloaded games remain in the selected games folder."
+    "notes": "Account and settings data remain in %AppData%\\net.ankergames.launcher; downloaded games remain in the selected games folder. Use Scoop to update this extraction-only installation; in-app updating has not been verified."
 }
