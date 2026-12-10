@@ -30,6 +30,27 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      - name: Probe official Anker Launcher update metadata endpoints
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $urls = @(
+            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=windows&arch=x86_64&channel=stable',
+            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=win&arch=x86_64&channel=stable',
+            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=windows&arch=x64&channel=stable',
+            'https://ankergames.net/api/v1/client/update?version=0.0.0&platform=win&arch=x64&channel=stable'
+          )
+          foreach ($url in $urls) {
+            Write-Host "PROBE $url"
+            try {
+              $response = Invoke-WebRequest -Uri $url -SkipHttpErrorCheck -MaximumRedirection 10 -TimeoutSec 90 -Headers @{ 'User-Agent' = 'Scoop/kirobucket' }
+              Write-Host "HTTP $([int]$response.StatusCode)"
+              Write-Host ([string]$response.Content)
+            } catch {
+              Write-Host "REQUEST ERROR: $($_.Exception.Message)"
+            }
+          }
+
       - name: Download, hash, identify and inspect without executing Setup.exe
         shell: pwsh
         run: |
