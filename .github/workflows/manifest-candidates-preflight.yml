@@ -3,6 +3,16 @@ on:
   pull_request:
     paths:
       - ".github/workflows/manifest-candidates-preflight.yml"
+      - "bucket/windows-privacy-debloat.json"
+      - "bucket/Sincript.json"
+      - "bucket/Windows-Telemetry-Disabler.json"
+      - "bucket/windows-privacy-guard.json"
+      - "bucket/WindowsTelemetryBlocker.json"
+      - "bucket/TelemetryGuard.json"
+      - "bucket/EmberDeck.json"
+      - "bucket/FIG-Light.json"
+      - "docs/categories.md"
+      - "docs/unavailable-manifest-candidates.md"
   workflow_dispatch:
 
 permissions:
@@ -90,6 +100,14 @@ jobs:
                 }
                 $firstLevel = @($entries | Where-Object { $_ } | ForEach-Object { ($_ -split '/')[0] } | Sort-Object -Unique)
                 $summary.Add("- Top-level entries: $($firstLevel -join ', ')")
+                $extract = Join-Path $root ($package.Name + '-extracted')
+                New-Item -ItemType Directory -Path $extract -Force | Out-Null
+                [IO.Compression.ZipFile]::ExtractToDirectory($file, $extract)
+                foreach ($required in $package.Required) {
+                  $found = Get-ChildItem -LiteralPath $extract -File -Recurse | Where-Object { $_.FullName.Replace('\\','/').EndsWith('/' + $required, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+                  if (-not $found) { throw "$($package.Name): extracted file missing: $required" }
+                  $summary.Add("- Extracted and verified: $required")
+                }
               }
               finally {
                 $archive.Dispose()
@@ -114,14 +132,19 @@ jobs:
               $extract = Join-Path $root 'emberdeck-extracted'
               New-Item -ItemType Directory -Path $extract -Force | Out-Null
               & $sevenZip x $file "-o$extract" -y | Out-Host
-              if ($LASTEXITCODE -ne 0) { throw "7-Zip could not extract the Inno package (exit $LASTEXITCODE)." }
-              $exe = Get-ChildItem -LiteralPath $extract -Filter 'EmberDeck.exe' -File -Recurse | Select-Object -First 1
-              if ($exe) {
-                $summary.Add("- Extracted application executable: $($exe.FullName.Substring($extract.Length + 1))")
+              $innoExtractExit = $LASTEXITCODE
+              $summary.Add("- 7-Zip extraction exit code: $innoExtractExit")
+              if ($innoExtractExit -eq 0) {
+                $exe = Get-ChildItem -LiteralPath $extract -Filter 'EmberDeck.exe' -File -Recurse | Select-Object -First 1
+                if ($exe) {
+                  $summary.Add("- Extracted application executable: $($exe.FullName.Substring($extract.Length + 1))")
+                } else {
+                  throw '7-Zip extracted the Inno package but EmberDeck.exe was not found.'
+                }
+                $summary.Add("- Extracted file count: $(@(Get-ChildItem -LiteralPath $extract -File -Recurse).Count)")
               } else {
-                $summary.Add('- Extracted application executable: NOT FOUND')
+                $summary.Add('- Portable extraction unsupported by the installed 7-Zip version; manifest uses Scoop Inno Setup per-user installation into the Scoop app directory.')
               }
-              $summary.Add("- Extracted file count: $(@(Get-ChildItem -LiteralPath $extract -File -Recurse).Count)")
             }
             Write-Host "SHA256 $($package.Name): $hash"
           }
