@@ -21,6 +21,7 @@ on:
       - 'bucket/opentaskbar.json'
       - 'bucket/openuu.json'
       - 'bucket/distill-web-monitor.json'
+      - 'bucket/*.json'
   workflow_dispatch:
     inputs:
       manifest:

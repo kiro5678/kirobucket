@@ -195,3 +195,20 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 ## Reclassified candidates
 
 - **Couch Launcher** was removed from this unavailable list after the publisher's direct Windows Setup 1.0.0 URL and SHA-256 were verified, and the payload was extracted with Scoop's Inno Setup helper. It is now represented by [`bucket/couch-launcher.json`](../bucket/couch-launcher.json). See the [installer probe log](../logs/manifests/couch-launcher-1.0.0-installer-probe.md) and portability inventory.
+
+## Additional candidates reviewed (checked 2026-12-10)
+
+### TorrentX — TheOGHuzzi
+
+- **Source:** [TheOGHuzzi/TorrentX](https://github.com/TheOGHuzzi/TorrentX)
+- **Distribution:** the project is published as a Node.js package and documents running it through `npx torrentx` or a global npm installation. It requires Node.js 22 or newer.
+- **Windows package status:** no standalone, versioned Windows executable or portable Windows archive is attached to GitHub Releases.
+- **Decision:** do not package the source repository or create a manifest that performs a network-dependent global npm installation. Revisit if upstream publishes a versioned Windows binary/archive or a stable packaged distribution suitable for Scoop.
+
+### Internet File Downloader (IFD) — eWorLdConnect
+
+- **Source:** [eworldconnect/internet-file-downloader](https://github.com/eworldconnect/internet-file-downloader)
+- **Distribution:** the repository contains architecture, technical specifications, and project documentation for the Windows desktop application.
+- **Windows package status:** the repository currently has no GitHub Releases or versioned Windows installer/portable archive with a verifiable SHA-256.
+- **Decision:** documentation alone is not an installable package. Do not create a Scoop manifest until the publisher provides a versioned Windows asset and checksum.
+
