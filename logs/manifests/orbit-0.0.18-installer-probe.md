@@ -1,9 +1,14 @@
 # Orbit 0.0.18 Windows installer inspection
 
-- Official repository: https://github.com/Yasine8710/orbit-releases
+- Official source: https://github.com/Yasine8710/orbit-releases
 - Official release: https://github.com/Yasine8710/orbit-releases/releases/tag/v0.0.18
-- Official Windows asset: https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe
+- Windows asset: https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe
 - Published SHA-256: `54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a`
-- Status: pending static installer-family detection and non-executing 7-Zip extraction test.
+- Installer family: NSIS 3 Unicode.
+- Extraction: the NSIS setup contains `$PLUGINSDIR/app-64.7z`; both the outer setup and nested 7-Zip payload passed integrity tests and extracted without running the installer.
+- Application: `app-64/Orbit.exe`, version `0.0.18.0`; nested payload contains 74 files and two executables.
+- Electron metadata: package name `orbit`, main entry `dist/main.js`; application code reads Electron `userData` and no custom `setPath('userData', ...)` override was found.
+- User data: Electron's default Windows userData path is `%APPDATA%\orbit`; these settings remain outside the Scoop app directory.
+- Scoop packaging: use `Expand-7zipArchive` with `-ExtractDir 'app-64'`, matching the official Scoop Extras NSIS/Electron extraction pattern.
 
-No Scoop manifest is created until the setup format and extraction feasibility are established.
+The resulting manifest is portable at the application-file level. User settings remain in the normal Windows profile location.
