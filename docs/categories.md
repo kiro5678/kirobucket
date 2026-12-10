@@ -5,7 +5,7 @@
 | Android & Device Tools | 10 | [View](#android-device-tools) |
 | Associations | 13 | [View](#associations) |
 | Browser Launchers | 6 | [View](#browser-launchers) |
-| Browsers & Communication | 15 | [View](#browsers-communication) |
+| Browsers & Communication | 16 | [View](#browsers-communication) |
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 7 | [View](#cross-device-integration) |
@@ -40,7 +40,7 @@
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 34 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 80 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 81 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
@@ -48,10 +48,10 @@
 | Translation & OCR | 9 | [View](#translation-ocr) |
 | Weather & Information | 1 | [View](#weather-information) |
 | Windows Customization | 99 | [View](#windows-customization) |
-| Windows Privacy & Tweaks | 57 | [View](#windows-privacy-tweaks) |
+| Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 7 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1369**
+**Total unique categorized manifests: 1376**
 
 ## Android & Device Tools
 
@@ -117,6 +117,7 @@
 | [zapfast](../bucket/zapfast.json) | 0.20.1 | 64bit: 29.4 MiB / arm64: 27.9 MiB | 2026-10-24 | Unofficial native WhatsApp desktop client built with Rust, with linked devices, chat history, media, calls, and notifications. | [Homepage](https://zapfast.rocks/) |
 | [zapzap](../bucket/zapzap.json) | 7.5.1 | 64bit: 195.5 MiB / arm64: 166.1 MiB | 2026-10-15 | Unofficial WhatsApp Web desktop client built with Python and PyQt6. | [Homepage](https://github.com/rafatosta/zapzap) |
 | [whatnext](../bucket/whatnext.json) | 0.6.0 | — | — | Native Rust-based unofficial WhatsApp desktop client. | [Homepage](https://github.com/t3z4/whatNext) |
+| [FIG-Light](../bucket/FIG-Light.json) | 0.1.9 | 1.7 MiB | 2026-12-10 | Unofficial lightweight Windows client for Facebook and Instagram. | [Homepage](https://github.com/larpgod-bonjour/fig-light) |
 
 ## Clipboard Tools
 
@@ -1286,6 +1287,7 @@ Software that requires a paid license or subscription for its intended use.
 | --- | --- | --- | --- | --- | --- |
 | [ram-control-center](../bucket/ram-control-center.json) | 1.0.1 | 11.7 MiB | 2026-12-09 | Windows memory and system utility with diagnostics, disk treemap, and reversible tweaks. | [Homepage](https://github.com/ecfc2015/Ram-Control-Center) |
 | [stellarhub](../bucket/stellarhub.json) | 1.1.1 | 21.9 MiB | 2026-11-19 | Windows control center for live hardware monitoring, drivers, apps, storage analysis, cleanup, and hardware tests. | [Homepage](https://github.com/estebanarosemena/StellarHub) |
+| [EmberDeck](../bucket/EmberDeck.json) | 0.22.0 | 89.8 MiB | 2026-12-10 | Windows dashboard for hardware monitoring, music, audio, games, and shortcuts. | [Homepage](https://github.com/morty8170/EmberDeck) |
 | [softwareok-3d-benchmark-ok](../bucket/softwareok-3d-benchmark-ok.json) | 2.55 | 64bit: 1.5 MiB | 2026-05-15 | Benchmark 3D graphics performance. | [Homepage](https://www.softwareok.com/?Download=3D.Benchmark.OK) |
 | [aurelitec-injuredpixels](../bucket/aurelitec-injuredpixels.json) | 4.0.0.127 | 40.2 KiB | 2017-02-06 | Portable display test utility for finding dead, stuck, hot, or defective pixels. | [Homepage](https://www.aurelitec.com/injuredpixels/) |
 | [aurelitec-pixelhealer](../bucket/aurelitec-pixelhealer.json) | 1.5.0.30 | 24.8 KiB | 2015-11-06 | Portable display utility that attempts to recover stuck or hot pixels. | [Homepage](https://www.aurelitec.com/pixelhealer/) |
@@ -1603,6 +1605,11 @@ Software that requires a paid license or subscription for its intended use.
 | [winvelo](../bucket/winvelo.json) | 1.0.7 | 88.7 MiB | 2026-10-25 | Transparent Windows 10/11 tweaking utility with previewable changes, presets, and rollback. | [Homepage](https://github.com/Ziadtareks/WinVelo) |
 | [wintools](../bucket/wintools.json) | 0.1.0 | 64bit: 0.9 MiB / arm64: 0.9 MiB | 2026-08-20 | NativeAOT CLI for reviewing and managing Windows telemetry services, tasks, and registry settings with restore support. | [Homepage](https://github.com/QexleOSS/wintools) |
 | [zerotrack](../bucket/zerotrack.json) | c66d1764d87fb5606c4d858c4ed25b948537d76e | — | 2026-08-02 | CLI tool for auditing Windows diagnostic settings and applying reversible privacy profiles. | [Homepage](https://github.com/wcd6/ZeroTrack) |
+| [windows-privacy-debloat](../bucket/windows-privacy-debloat.json) | 2decf794ebb6449ab0cb512f67e043748c824e5d | 316.9 KiB | 2026-12-01 | Windows 10/11 privacy and telemetry hardening scripts with reversible changes. | [Homepage](https://github.com/Thominho/windows-privacy-debloat) |
+| [Sincript](../bucket/Sincript.json) | 1.0-overhauled | 1.0 MiB | 2026-12-03 | Menu-driven Windows optimization suite with reversible system tweaks and registry backups. | [Homepage](https://github.com/C1nderC0ated/Sincript) |
+| [Windows-Telemetry-Disabler](../bucket/Windows-Telemetry-Disabler.json) | 44ef2f4fc4f64d9829c31626aa5ce59c871c080c | 4.1 MiB | 2025-09-30 | PowerShell and batch utility for disabling Windows telemetry and data collection. | [Homepage](https://github.com/EXLOUD/Windows-Telemetry-Disabler) |
+| [WindowsTelemetryBlocker](../bucket/WindowsTelemetryBlocker.json) | 1.0-prod | 119.8 KiB | 2026-01-25 | Reversible PowerShell utility for auditing and blocking Windows telemetry. | [Homepage](https://github.com/N0tHorizon/WindowsTelemetryBlocker) |
+| [TelemetryGuard](../bucket/TelemetryGuard.json) | 529107cf671b11a43ea15783cccc2caaaa3aadcd | 48.6 KiB | 2026-07-14 | PowerShell CLI for auditing and applying reversible Windows telemetry privacy settings. | [Homepage](https://github.com/WallabyDesigns/windows-telemetry-guard) |
 ## Windows Update & Management
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
