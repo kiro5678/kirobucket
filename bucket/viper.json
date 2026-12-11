@@ -1,10 +1,10 @@
 {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Native hardware control center and CLI for Acer Predator and Nitro laptops.",
     "homepage": "https://github.com/qzh200/Viper",
     "license": "MIT",
-    "url": "https://github.com/qzh200/Viper/releases/download/v1.0.0/Viper-v1.0.0-windows-x64.zip",
-    "hash": "ec3d6d746812416bc301b8734e04b5916640e5db5d3c122688d1e038aad14541",
+    "url": "https://github.com/qzh200/Viper/releases/download/v1.0.1/Viper-v1.0.1-windows-x64.zip",
+    "hash": "2654ae9f43dea8de77a147074f0bf6eac57ac16ce5ad64bf839371db3c71ba06",
     "bin": [
         "bin/viper.exe",
         "bin/viperui.exe"
