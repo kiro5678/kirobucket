@@ -1,10 +1,10 @@
 {
-    "version": "1.23.330",
+    "version": "1.25.400",
     "description": "Classic WinForms edition of FluentCleaner for Windows.",
     "homepage": "https://github.com/builtbybel/FluentCleaner",
     "license": "MIT",
     "url": "https://github.com/builtbybel/FluentCleaner/releases/latest/download/FluentCleaner-Classic-net48.zip",
-    "hash": "7f1ec6b78516e3a5ea928331bcdd36397aba717765a13f4789773f98e3006ebd",
+    "hash": "90dbc3123614a188b06b37f52324bdeeebdeca907b1fb66f1938a85c65bb7d61",
     "extract_dir": "FluentCleaner-net48",
     "bin": "FluentCleaner.Classic.exe",
     "shortcuts": [
