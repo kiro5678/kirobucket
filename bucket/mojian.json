@@ -1,12 +1,12 @@
 {
-    "version": "0.7.6",
+    "version": "0.7.7",
     "description": "Native plain-text editor for local folders with tabs, split panes, terminals, Git diffs and PDF previews.",
     "homepage": "https://github.com/ox0pine/mojian",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ox0pine/mojian/releases/download/v0.7.6/mojian-0.7.6-windows-amd64.tar.gz",
-            "hash": "20e3e3484f795a93dcf442340dfe9c6aa4804d887d491c9e87c0b10724d799f8",
+            "url": "https://github.com/ox0pine/mojian/releases/download/v0.7.7/mojian-0.7.7-windows-amd64.tar.gz",
+            "hash": "d7a726ff162a1bcd0f006f651ac4e24c83d28031e4856abf9c56be298d80eb3e",
             "bin": "Mojian.exe",
             "shortcuts": [
                 [
@@ -16,8 +16,8 @@
             ]
         },
         "arm64": {
-            "url": "https://github.com/ox0pine/mojian/releases/download/v0.7.6/mojian-0.7.6-windows-arm64.tar.gz",
-            "hash": "fb5fba4aea59dc8777e8654e9884758f4c7c3fe630b8244e7c2f50f2cfbe6cb3",
+            "url": "https://github.com/ox0pine/mojian/releases/download/v0.7.7/mojian-0.7.7-windows-arm64.tar.gz",
+            "hash": "bfa2dfe6c2218a7ea040bdf560cd81523be183286f581e4ab808312dffa902e2",
             "bin": "Mojian.exe",
             "shortcuts": [
                 [

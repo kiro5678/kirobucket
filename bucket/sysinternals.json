@@ -1,5 +1,5 @@
 {
-    "version": "2026.12.09",
+    "version": "2026.12.10",
     "description": "One Scoop package containing the Sysinternals Suite, Ctrl2Cap, RootkitRevealer, and the standalone 64-bit/ARM64 PortMon builds in a single application directory.",
     "homepage": "https://learn.microsoft.com/sysinternals/downloads/",
     "license": {
@@ -15,7 +15,7 @@
                 "https://download.sysinternals.com/files/PortMon.zip"
             ],
             "hash": [
-                "d1c741b4cadd6ef7534baaf0a08a750eb34d00e4c7b4fc4daf0b88effc1d4f9f",
+                "bd7413705a4a7f09b8397f72719229323afee86811b0e44d7f54710110eea613",
                 "4e28152f1ff55f8fdebff3bf7b4d8352bdd7607544f4e86a60f067c0d130a56f",
                 "e43c338065e4f0b44d73cdda38b9d3ba1bcca2504960fa921cdf071da9a046f1",
                 "ba9795f89315b84c21345b1a05b305ed2880de1fb04c58c7cfc9ebe24eedcdbb"
@@ -459,7 +459,7 @@
                 "https://download.sysinternals.com/files/RootkitRevealer.zip"
             ],
             "hash": [
-                "d1c741b4cadd6ef7534baaf0a08a750eb34d00e4c7b4fc4daf0b88effc1d4f9f",
+                "bd7413705a4a7f09b8397f72719229323afee86811b0e44d7f54710110eea613",
                 "4e28152f1ff55f8fdebff3bf7b4d8352bdd7607544f4e86a60f067c0d130a56f",
                 "e43c338065e4f0b44d73cdda38b9d3ba1bcca2504960fa921cdf071da9a046f1"
             ],
@@ -690,7 +690,7 @@
                 "https://download.sysinternals.com/files/PortMon.zip"
             ],
             "hash": [
-                "79a8420d2453b949c5485a7b4a5d3afa32645aad7f5ec9d1ed23951f3145b2fa",
+                "36dde1afe516995ecd97ce1ebcc47d2a3d6408bf7dc9ca6b6fc564ec39be5025",
                 "ba9795f89315b84c21345b1a05b305ed2880de1fb04c58c7cfc9ebe24eedcdbb"
             ],
             "bin": [
