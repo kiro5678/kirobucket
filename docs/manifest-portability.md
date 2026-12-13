@@ -281,6 +281,13 @@
 - The repository declares MIT. Scope: release metadata, Windows README, Windows application config/log path implementations, service path implementation, and the Inno Setup definition were inspected. The GitHub-provided digest is pinned; the PR archive workflow validates extraction paths. No interactive remote session or SYSTEM-service behavior is claimed as tested.
 - Evidence: [v0.9.0 release](https://github.com/onekb/OpenUU/releases/tag/v0.9.0), [upstream README](https://github.com/onekb/OpenUU/blob/main/README.md), [Windows app state](https://github.com/onekb/OpenUU/blob/main/apps/windows/OpenUUApp/App/AppState.cs), [Windows logger](https://github.com/onekb/OpenUU/blob/main/apps/windows/OpenUUApp/Shared/OpenUULogger.cs), and [service paths](https://github.com/onekb/OpenUU/blob/main/apps/windows/OpenUUApp/Service/ServicePathsAndConfig.cs).
 
+### Isle 1.8.3 — per-user Inno Setup installation
+
+- The official Windows x64 setup is `isle-1.8.3-windows-x64-setup.exe` (4,289,318 bytes); GitHub publishes SHA-256 `d7c0bf57ed052942d837661966dee6d22eedc659ef927de8bb290c2d8fbe6edf`. PE metadata reports product `Isle`, version `1.8.3`; Authenticode is `NotSigned`. Detect It Easy 4.0.0 identifies the installer as an Inno Setup module.
+- The upstream Inno definition installs per-user under `%LOCALAPPDATA%\Programs\Isle` and creates an HKCU uninstall registration. The official silent setup also writes an Isle startup value under HKCU Run. The manifest runs the publisher's Inno setup rather than extracting `{app}` so these registration routines are preserved; this is intentionally classified as Nonportable.
+- A disposable Windows runner verified silent installation: exit code 0, `isle.exe` and `unins000.exe` present, display version `1.8.3`, and HKCU Run value present. The vendor Inno uninstaller was then run silently and returned exit code 0; the install directory, uninstall registration, and startup value were removed.
+- Scope: the workflow verified download digest, file metadata, install path, per-user registration, and silent cleanup. The application GUI was not launched, so interactive features and first-run behavior are not claimed as tested.
+- Evidence: [manifest](../bucket/isle.json), [install/uninstall workflow](../.github/workflows/isle-inno-install-test.yml), [successful test run](https://github.com/kiro5678/kirobucket/actions/runs/49058102651), [official v1.8.3 release](https://github.com/zickrian/isle/releases/tag/v1.8.3), and [upstream Inno Setup definition](https://github.com/zickrian/isle/blob/main/packaging/windows/isle.iss).
 <!-- KIROBUCKET-PORTABILITY-SUMMARY-START -->
 | Classification | Manifests | Meaning |
 | --- | ---: | --- |
