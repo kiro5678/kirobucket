@@ -5,7 +5,7 @@
 | Android & Device Tools | 11 | [View](#android-device-tools) |
 | Associations | 13 | [View](#associations) |
 | Browser Launchers | 6 | [View](#browser-launchers) |
-| Browsers & Communication | 17 | [View](#browsers-communication) |
+| Browsers & Communication | 18 | [View](#browsers-communication) |
 | Clipboard Tools | 19 | [View](#clipboard-tools) |
 | Codec Pack | 1 | [View](#codec-pack) |
 | Cross-Device Integration | 7 | [View](#cross-device-integration) |
@@ -51,7 +51,7 @@
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 9 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1407**
+**Total unique categorized manifests: 1408**
 
 ## Android & Device Tools
 
@@ -114,6 +114,7 @@
 | [RustApp](../bucket/RustApp.json) | 2.0.0 | 7.0 MiB | 2026-12-12 | Native WhatsApp desktop client with multi-account support and an encrypted local message archive. | [Homepage](https://github.com/Higgstor/RustApp) |
 | [pake-twitter](../bucket/pake-twitter.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for Twitter (X). | [Homepage](https://x.com/) |
 | [viola](../bucket/viola.json) | 0.2.10 | 117.5 MiB | 2026-08-31 | Native desktop web browser. | [Homepage](https://github.com/nmcmil/Viola-Downloads) |
+| [ardia](../bucket/ardia.json) | 0.2.51 | 168.3 MiB | 2026-12-13 | Open-source Chromium-based web browser with a native GPUI desktop interface. | [Homepage](https://ardia.dev) |
 | [pake-wechat](../bucket/pake-wechat.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for WeChat. | [Homepage](https://wx.qq.com/) |
 | [pake-xiaohongshu](../bucket/pake-xiaohongshu.json) | 3.18.0 | 64bit: 3.6 MiB | 2026-11-04 | Pake-generated desktop wrapper for XiaoHongShu. | [Homepage](https://www.xiaohongshu.com/explore) |
 | [yt-spammer-purge-thiojoe](../bucket/yt-spammer-purge-thiojoe.json) | 2.18.0 | 19.7 MiB | 2025-05-27 | Scan YouTube comments for spam and review matches for moderation actions. | [Homepage](https://github.com/ThioJoe/YT-Spammer-Purge) |
