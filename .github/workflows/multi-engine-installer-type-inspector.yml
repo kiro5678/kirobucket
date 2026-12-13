@@ -92,10 +92,17 @@ jobs:
             $runForWinToUSB = ($pushEvent.head_commit.message -match '(?i)WinToUSB') -or ($changedPaths -contains 'bucket/wintousb.json')
             $runForCouchLauncher = ($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')
             $runForOrbit = $changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md'
+            $runForIsle = ($pushEvent.head_commit.message -match '(?i)Inspect Isle installer') -or ($changedPaths -contains 'bucket/isle.json')
             $runForMrburn = ($pushEvent.head_commit.message -match '(?i)MRBURN') -or ($changedPaths -contains 'logs/manifests/mrburn-1.0.0-installer-probe.md')
             $directDownloadProbe = $false
 
-            if ($runForMrburn) {
+            if ($runForIsle) {
+              $directDownloadProbe = $true
+              $url = 'https://github.com/zickrian/isle/releases/download/v1.8.3/isle-1.8.3-windows-x64-setup.exe'
+              $name = 'isle-1.8.3-windows-x64-setup.exe'
+              $expectedHash = 'd7c0bf57ed052942d837661966dee6d22eedc659ef927de8bb290c2d8fbe6edf'
+              $targetProduct = 'Isle'
+            } elseif ($runForMrburn) {
               $directDownloadProbe = $true
               $url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
               $name = 'MRBURN-1.0.0-Setup.exe'
