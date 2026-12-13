@@ -1460,3 +1460,36 @@ The repository CI remains responsible for validating manifest syntax and schema 
 - **Regression coverage:** Updated the Roomy workflow to reject `pre_install`, `post_install`, installer/uninstaller scripts, and any CMD-based launcher; require the binary and shortcut to target `Roomy.exe`; launch the executable directly; and verify the native .NET bundle appears under the runtime's default `%TEMP%\\.net` path rather than under the Scoop app directory. Added a push trigger for changes to the Roomy manifest/workflow on `master`.
 - **Verification:** The manifest and workflow edits were committed. The Windows hosted lifecycle run is pending; do not claim runtime extraction, application launch, or uninstall has passed until the run result is inspected.
 - **Prevention:** For .NET single-file apps, do not generate a CMD launcher or set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` unless there is a demonstrated product requirement to override the runtime default. Lifecycle tests must validate the user's requested behavior rather than merely mirror manifest implementation details.
+
+## 2026-12-13 — Correct requested-app validation assumptions and RustApp MSI target
+
+### Roomy portable test executable name
+
+- **Status:** Resolved, verification pending
+- **Affected area:** `.github/workflows/test-requested-portable-tools.yml`, Roomy shortcut/file validation
+- **Problem:** The requested portable-tools workflow failed after installing Roomy because its verification expected `Roomy-portable.exe`, while Scoop had extracted `Roomy.exe`.
+- **Root cause:** The workflow's hard-coded expected filename did not match the existing `bucket/roomy.json` declaration. The manifest declares `Roomy.exe` in both `bin` and `shortcuts`; the extraction log contained `Roomy.exe` and no `Roomy-portable.exe`.
+- **Resolution:** Changed the workflow's expected file to `Roomy.exe`. The manifest was not changed.
+- **Verification:** The original run [49161545144](https://github.com/kiro5678/kirobucket/actions/runs/49161545144) confirmed the extracted directory contained `Roomy.exe` and failed solely on the stale assertion. The corrected workflow has been committed to the PR branch; a new run is required to verify the fix.
+- **Prevention / regression check:** When changing or extending install tests, derive expected file names from the actual manifest and inspect the extracted file list instead of inventing a portable suffix.
+
+### RustApp MSI extraction executable path
+
+- **Status:** Resolved, verification pending
+- **Affected area:** `bucket/RustApp.json`, MSI administrative extraction
+- **Problem:** Archive validation rejected the first manifest because it referenced `RustApp.exe`, which was not present after MSI extraction.
+- **Root cause:** The official x64 MSI's extracted application path and executable name differ from the product display name. The archive-validation log confirmed `PFiles/RustApp/whatrust.exe` (version 2.0.0) as the executable; only two files were extracted.
+- **Resolution:** Set `extract_dir` to `PFiles/RustApp` and the Start Menu shortcut target to `whatrust.exe`. The manifest continues to use Scoop's MSI archive extraction marker and does not execute the vendor installer.
+- **Verification:** The official MSI download matched its declared SHA-256 in run [49161545084](https://github.com/kiro5678/kirobucket/actions/runs/49161545084); the same run exposed the incorrect old path. The corrected manifest was committed to the PR branch and must pass a fresh archive-path check.
+- **Prevention / regression check:** For MSI manifests, use the archive-validation workflow's extracted file inventory as the source of truth for `extract_dir`, `bin`, and `shortcuts`; do not infer the executable name from the product name.
+
+### Scoop PR title case sensitivity
+
+- **Status:** Resolved, verification pending
+- **Affected area:** PR #446 title, repository Pull Request Handler
+- **Problem:** The PR title linter rejected an otherwise correctly shaped title.
+- **Root cause:** The repository's `Test-PRTitle` implementation uses case-sensitive matching (`-cmatch`) and only accepts lower-case manifest-name characters. The PR prefix `ComfyUI(*)` therefore failed despite matching the human-readable example format.
+- **Resolution:** Changed the PR title prefix to lower-case: `comfyui(*): add requested Windows app manifests`.
+- **Verification:** Lint runs [49161545028](https://github.com/kiro5678/kirobucket/actions/runs/49161545028) and [49161780396](https://github.com/kiro5678/kirobucket/actions/runs/49161780396) recorded the earlier title failures. The lowercase title has been set; a subsequent PR synchronization is required to confirm the linter passes.
+- **Prevention / regression check:** Use a lower-case manifest slug in PR titles even when the actual Scoop manifest filename preserves capitalization; verify titles against the repository's case-sensitive naming regex.
+
