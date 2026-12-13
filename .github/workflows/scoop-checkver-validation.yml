@@ -11,6 +11,7 @@ on:
       - 'bucket/opentaskbar.json'
       - 'bucket/openuu.json'
       - 'bucket/distill-web-monitor.json'
+      - 'bucket/nvdriver-windows.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -21,6 +22,7 @@ on:
       - 'bucket/opentaskbar.json'
       - 'bucket/openuu.json'
       - 'bucket/distill-web-monitor.json'
+      - 'bucket/nvdriver-windows.json'
   workflow_dispatch:
     inputs:
       manifest:

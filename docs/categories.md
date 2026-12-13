@@ -40,7 +40,7 @@
 | Speech-to-Text (STT) | 9 | [View](#speech-to-text-stt) |
 | Storage & Disk Tools | 35 | [View](#storage-disk-tools) |
 | Sync & Backup | 13 | [View](#sync-backup) |
-| System Monitoring & Hardware | 81 | [View](#system-monitoring-hardware) |
+| System Monitoring & Hardware | 82 | [View](#system-monitoring-hardware) |
 | Sysinternals Utilities | 76 | [View](#sysinternals-utilities) |
 | Text-to-Speech (TTS) | 7 | [View](#text-to-speech-tts) |
 | Text Utilities | 13 | [View](#text-utilities) |
@@ -1366,6 +1366,7 @@ Software that requires a paid license or subscription for its intended use.
 | [neuber-security-task-manager](../bucket/neuber-security-task-manager.json) | 3.2c | 2.8 MiB | 2026-01-23 | Process-inspection utility showing running processes, file paths, descriptions, and security-risk indicators; trialware. | [Homepage](https://www.neuber.com/taskmanager/) |
 | [nvidia-desktop-graphic-driver-np](../bucket/nvidia-desktop-graphic-driver-np.json) | 621.01 | 64bit: 989.1 MiB | 2026-10-20 | NVIDIA display driver (DCH) | [Homepage](https://www.nvidia.com/Download/index.aspx) |
 | [nvidia-notebook-graphic-driver-np](../bucket/nvidia-notebook-graphic-driver-np.json) | 621.01 | 64bit: 989.1 MiB | 2026-10-20 | NVIDIA display driver (DCH) | [Homepage](https://www.nvidia.com/Download/index.aspx) |
+| [nvdriver-windows](../bucket/nvdriver-windows.json) | 0.2.0 | 98.2 KiB | 2026-12-09 | Test-signed NVIDIA WDDM 3.3 kernel-mode display driver package (Scoop staging only). | [Homepage](https://github.com/nvdriver/nvdriver-windows) |
 | [nvidiaprofileinspector](../bucket/nvidiaprofileinspector.json) | 3.0.2.1 | 423.2 KiB | 2026-07-05 | NVIDIA graphics driver profile editor and settings utility. | [Homepage](https://github.com/Orbmu2k/nvidiaProfileInspector) |
 | [pixel-repair](../bucket/pixel-repair.json) | 11.1.1.1008 | 2.3 MiB | 2023-11-01 | Portable utility for detecting and attempting to fix stuck pixels on LCD and OLED displays. | [Homepage](https://rizonesoft.com/downloads/pixel-repair/) |
 | [softwareok-print-test-page-ok](../bucket/softwareok-print-test-page-ok.json) | 3.55 | 64bit: 312.4 KiB | 2026-05-07 | Print Windows test pages. | [Homepage](https://www.softwareok.com/?Download=Print.Test.Page.OK) |
