@@ -95,6 +95,8 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip for archive extraction.' }
 
           $manifests = @(
             @{ Name = 'pixelperch'; Exe = 'PixelPerch\pixelperch.exe'; Shortcut = 'PixelPerch.lnk' },
