@@ -8,8 +8,6 @@ on:
       - master
     paths:
       - .github/workflows/manifest-table.yml
-      - docs/categories.md
-      - docs/manifest-portability.md
       - bucket/**
 
 concurrency:
@@ -29,6 +27,39 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
+
+      - name: Checkout canonical docs and tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kiro5678/kirobucket-logs
+          ref: workflow-data
+          path: .workflow-data
+          sparse-checkout: |
+            docs
+            tests
+
+      - name: Load canonical docs from workflow-data branch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sourceDocs = Join-Path $env:GITHUB_WORKSPACE ".workflow-data/docs"
+          $targetDocs = Join-Path $env:GITHUB_WORKSPACE "docs"
+          if (-not (Test-Path -LiteralPath $sourceDocs -PathType Container)) {
+              throw "Canonical docs folder not found in kirobucket-logs@workflow-data: $sourceDocs"
+          }
+          New-Item -ItemType Directory -Force -Path $targetDocs | Out-Null
+          Get-ChildItem -LiteralPath $sourceDocs -Force | Copy-Item -Destination $targetDocs -Recurse -Force
+          foreach ($requiredFile in @(
+              "categories.md",
+              "manifest-portability.md",
+              "manifest-portability-nonportable.md",
+              "manifest-review.md"
+          )) {
+              $requiredPath = Join-Path $targetDocs $requiredFile
+              if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+                  throw "Required canonical documentation file is missing: $requiredPath"
+              }
+          }
 
       - name: Generate manifest views
         shell: pwsh
