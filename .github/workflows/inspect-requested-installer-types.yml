@@ -175,7 +175,7 @@ jobs:
           $installer = Join-Path $root 'OMenu-Setup-x64.exe'
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'OMenu installer is missing.' }
 
-          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\\7z.exe'
           if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
             choco install 7zip.install --yes --no-progress
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
@@ -183,49 +183,40 @@ jobs:
             }
           }
 
+          $listingPath = Join-Path $root 'omenu-7zip-listing.txt'
           $listing = @(& $sevenZip l -slt $installer 2>&1 | ForEach-Object { "$_" })
           $listExit = $LASTEXITCODE
-          Write-Host "7-Zip listing exit: $listExit"
           $listing | ForEach-Object { Write-Host $_ }
-          if ($listExit -eq 0) {
-            & $sevenZip t $installer
-            $testExit = $LASTEXITCODE
-            Write-Host "7-Zip integrity test exit: $testExit"
-            if ($testExit -eq 0) {
-              $payload = Join-Path $root 'omenu-archive-extracted'
-              New-Item -ItemType Directory -Path $payload -Force | Out-Null
-              & $sevenZip x -y "-o$payload" $installer
-              $extractExit = $LASTEXITCODE
-              Write-Host "7-Zip extraction exit: $extractExit"
-              if ($extractExit -eq 0) {
-                Get-ChildItem -LiteralPath $payload -File -Recurse -Force |
-                  ForEach-Object { Write-Host "OMenu extracted: $([IO.Path]::GetRelativePath($payload, $_.FullName).Replace([char]92, '/')) [$($_.Length) bytes]" }
-              }
-            }
-          } else {
-            Write-Host '7-Zip does not recognize OMenu as a supported archive; no extraction was attempted.'
+          if ($listExit -ne 0) {
+            throw "7-Zip cannot list OMenu installer (exit code $listExit); do not create a Scoop installer manifest until its install behavior is confirmed."
           }
+          $listing | Set-Content -LiteralPath $listingPath -Encoding utf8
 
-          $bytes = [IO.File]::ReadAllBytes($installer)
-          $ascii = [Text.Encoding]::ASCII.GetString($bytes)
-          $unicode = [Text.Encoding]::Unicode.GetString($bytes)
-          $pattern = '(?i)(?:[A-Za-z]:\\[^\x00\r\n]{2,180}|%(?:LOCALAPPDATA|APPDATA|PROGRAMFILES)[^\x00\r\n]{0,160}|[^\x00\r\n]{0,100}(?:uninstall|install|portable|appdata|program files|omenu\.exe|\.msi|\.manifest)[^\x00\r\n]{0,100})'
-          $matches = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-          foreach ($source in @($ascii, $unicode)) {
-            foreach ($match in [regex]::Matches($source, $pattern)) {
-              $value = $match.Value.Trim()
-              if ($value.Length -le 240) { [void]$matches.Add($value) }
-            }
+          & $sevenZip t $installer
+          $testExit = $LASTEXITCODE
+          Write-Host "7-Zip integrity test exit: $testExit"
+          if ($testExit -ne 0) { throw "7-Zip integrity test failed for OMenu (exit code $testExit)." }
+
+          $payload = Join-Path $root 'omenu-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          & $sevenZip x -y "-o$payload" $installer
+          $extractExit = $LASTEXITCODE
+          Write-Host "7-Zip extraction exit: $extractExit"
+          if ($extractExit -ne 0) { throw "Could not extract OMenu payload (exit code $extractExit)." }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          foreach ($file in $files) {
+            $relative = [IO.Path]::GetRelativePath($payload, $file.FullName).Replace([char]92, '/')
+            Write-Host "OMENU FILE: $relative [$($file.Length) bytes]"
           }
-          foreach ($match in $matches) { Write-Host "OMENU STATIC STRING: $match" }
           @(
             ''
-            '## OMenu static bundle inspection'
+            '## OMenu static payload extraction'
             ''
             "- 7-Zip listing exit: $listExit"
-            '- The OMenu executable was not launched.'
-            '- The file was inspected for archive contents and embedded install/uninstall path strings only.'
-            ''
-            '### Relevant embedded strings'
-            ($matches | ForEach-Object { "- $_" })
+            "- 7-Zip integrity test exit: $testExit"
+            "- 7-Zip extraction exit: $extractExit"
+            "- Extracted files: $($files.Count)"
+            '- Installer was not executed.'
+            '- Review the listed payload and identify the supported executable and runtime files before packaging.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
