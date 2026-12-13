@@ -177,7 +177,11 @@ jobs:
           $toolDir = Join-Path $root 'ilspy-tool'
           dotnet tool install --tool-path $toolDir ilspycmd --version 11.3.0.10298 --ignore-failed-sources
           if ($LASTEXITCODE -ne 0) { throw 'Could not install the pinned ILSpy command-line tool.' }
-          $ilspy = Join-Path $toolDir 'ilspycmd.exe'
+          $toolFiles = @(Get-ChildItem -LiteralPath $toolDir -File -Force)
+          $toolFiles | ForEach-Object { Write-Host "ILSPY TOOL: $($_.Name)" }
+          $ilspyFile = $toolFiles | Where-Object { $_.BaseName -ieq 'ilspycmd' } | Select-Object -First 1
+          if (-not $ilspyFile) { throw 'ILSpy command shim was not created in the tool directory.' }
+          $ilspy = $ilspyFile.FullName
 
           $inventory = @(& $ilspy $installer --disable-updatecheck 2>&1 | ForEach-Object { "$_" })
           $inventoryExit = $LASTEXITCODE
