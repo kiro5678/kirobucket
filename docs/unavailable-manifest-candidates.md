@@ -247,9 +247,10 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 
 ### ImmerShot
 
-- **Source:** [ImmerShot](https://immershot.com/)
-- **Windows package status:** the official site advertises Windows 10/11 support, but its Windows download link currently opens an “Almost there” page rather than a downloadable installer.
-- **Decision:** defer until the publisher exposes a versioned Windows download and checksum.
+- **Source:** [ImmerShot](https://immershot.com/) · [Windows download](https://i.immershot.com/download) · [Trust and update security](https://i.immershot.com/trust) · [IT deployment guide](https://i.immershot.com/teams/it)
+- **Windows package status:** the direct Windows endpoint returns a 150,539,776-byte PE64 file with product metadata `ImmerShot`, file version `1.1.16.0`, and SHA-256 `bb9375739feb8f49d198d53be1bb39da312c19664bb5cf9800991af9efd68f16`. It is not Authenticode-signed. Detect It Easy 4.0.0 identifies a Rust/MSVC PE64 executable but no installer family; 7-Zip exposes PE sections rather than an application payload. The endpoint is unversioned, and the calculated digest has not been verified against the publisher's Ed25519-signed update list.
+- **Outstanding:** the public IT guide documents a machine-wide `ImmerShot.msi` and silent `msiexec` installation/uninstallation, but does not expose a direct MSI download URL. The custom EXE's silent install and uninstall switches, install location, and cleanup behavior have not been established.
+- **Decision:** keep deferred until the publisher provides a discoverable MSI URL or a documented, reproducible EXE install/uninstall procedure, and the signed update metadata can be matched to the downloaded file.
 
 ### Mahou
 
