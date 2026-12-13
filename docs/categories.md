@@ -30,7 +30,7 @@
 | Music Education & Piano Learning | 1 | [View](#music-education-piano-learning) |
 | Network & DNS | 50 | [View](#network-dns) |
 | Network Security | 12 | [View](#network-security) |
-| Notch | 57 | [View](#notch) |
+| Notch | 58 | [View](#notch) |
 | Notes & Knowledge | 28 | [View](#notes-knowledge) |
 | Other Utilities | 139 | [View](#other-utilities) |
 | Package Management | 15 | [View](#package-management) |
@@ -51,7 +51,7 @@
 | Windows Privacy & Tweaks | 62 | [View](#windows-privacy-tweaks) |
 | Windows Update & Management | 9 | [View](#windows-update-management) |
 | Workspace | 7 | [View](#workspace) |
-**Total unique categorized manifests: 1406**
+**Total unique categorized manifests: 1407**
 
 ## Android & Device Tools
 
@@ -840,6 +840,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [fly-island](../bucket/fly-island.json) | 3.6.7 | 12.7 MiB | 2026-12-07 | Windows Dynamic Island with AI agent session tracking, WeChat and QQ alerts, synced lyrics, clipboard, file shelf, and translation. | [Homepage](https://island.flyliu.org) |
 | [halo](../bucket/halo.json) | 5.2.6 | 64bit: 68.3 MiB | 2026-11-12 | Glass Dynamic Island-style pill for Windows with media controls, mirrored notifications, file tray, downloads, Bluetooth battery, and live assistant panels. | [Homepage](https://github.com/phoseinq/Halo) |
 | [islet](../bucket/islet.json) | 2.6.15 | 112.4 MiB | 2026-12-03 | Dynamic Island-style desktop overlay for Windows with music, notifications, AI agent status, clipboard, timers, and widgets. | [Homepage](https://github.com/goprocker/Islet) |
+| [isle](../bucket/isle.json) | 1.8.3 | 4.1 MiB | 2026-12-09 | Windows 11 dynamic notch with music, notifications, calendar, clipboard, timers, and an AI assistant. | [Homepage](https://github.com/zickrian/isle) |
 | [lumen](../bucket/lumen.json) | 0.3.0 | 64bit: 9.7 MiB | 2026-11-27 | Windows Dynamic Island with music visualization, synchronized notifications, privacy indicators, and fullscreen-aware behavior. | [Homepage](https://github.com/Risuleia/Lumen) |
 | [myisland](../bucket/myisland.json) | 1.0.0 | 64bit: 8.0 MiB | 2026-06-12 | Windows Dynamic Island for music playback, synchronized lyrics, audio visualization, water reminders, and plugins. | [Homepage](https://github.com/xiaoxiaobaijiangjun/MyIsland) |
 | [nabyscape](../bucket/nabyscape.json) | 2.27.0 | 64bit: 83.5 MiB | 2026-11-14 | Customizable Windows desktop island for music, focus, live lyrics, productivity tools, and an optional AI companion. | [Homepage](https://nabyscape.vercel.app/) |
