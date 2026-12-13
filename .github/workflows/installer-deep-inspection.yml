@@ -95,3 +95,74 @@ jobs:
             $remove = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
             Write-Host "NSIS silent uninstall exit: $($remove.ExitCode)"
           }
+      - name: Extract MRBURN Inno Setup application payload without running the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip install failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\\7z.exe'
+          $root = Join-Path $env:RUNNER_TEMP 'mrburn-inno-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $helperZip = Join-Path $root 'innounp.zip'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip' -OutFile $helperZip -MaximumRedirection 10 -TimeoutSec 600
+          $helperHash = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperHash -ne '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd') { throw "innounp helper SHA-256 mismatch: $helperHash" }
+
+          $helperDir = Join-Path $root 'helper'
+          New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+          & $sevenZip x $helperZip "-o$helperDir" -y -bd | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract InnoUnpack helper.' }
+          $innounp = Get-ChildItem -LiteralPath $helperDir -Filter innounp.exe -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe not found.' }
+
+          $url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
+          $expected = 'a88c4c4d638fc49959ac3f252ffaf0a123460946c000310df0b8899dcbaee59b'
+          $file = Join-Path $root 'MRBURN-1.0.0-Setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $expected) { throw "MRBURN SHA-256 mismatch: $hash" }
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          Write-Host "MRBURN Authenticode: $($signature.Status)"
+          $innoInfo = & $innounp.FullName '-i' $file 2>&1 | Out-String
+          Write-Host "MRBURN Inno Setup metadata:"
+          Write-Host $innoInfo
+
+          $payload = Join-Path $root 'application-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extractOutput = & $innounp.FullName '-x' "-d$payload" $file '-y' '-c{app}' 2>&1 | Out-String
+          $extractExit = $LASTEXITCODE
+          Write-Host "innounp extraction exit: $extractExit"
+          Write-Host $extractOutput
+          if ($extractExit -ne 0) { throw "InnoUnpack extraction failed with exit code $extractExit." }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'InnoUnpack extracted no files from the {app} section.' }
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          Write-Host "MRBURN {app} extracted files: $($files.Count)"
+          Write-Host "MRBURN application executables: $($executables.Count)"
+          foreach ($item in $files) {
+            $relative = [IO.Path]::GetRelativePath($payload,$item.FullName).Replace('\\','/')
+            Write-Host "FILE: $relative [$($item.Length) bytes]"
+          }
+          foreach ($exe in $executables) {
+            $relative = [IO.Path]::GetRelativePath($payload,$exe.FullName).Replace('\\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "MRBURN EXE: $relative | $($exe.Length) bytes | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+
+          @(
+            '# MRBURN Inno Setup extraction'
+            ''
+            '- Installer SHA-256: a88c4c4d638fc49959ac3f252ffaf0a123460946c000310df0b8899dcbaee59b'
+            "- Authenticode: $($signature.Status)"
+            '- Installer family: Inno Setup (Detect It Easy 4.0.0)'
+            '- InnoUnpack extraction: PASS'
+            "- Extracted {app} files: $($files.Count)"
+            "- Application EXEs: $($executables.Count)"
+            ''
+            'The setup executable was not run. Only the Inno Setup {app} payload was extracted.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
