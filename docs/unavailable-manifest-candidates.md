@@ -194,7 +194,7 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 
 ## Reclassified candidates
 
-- **Couch Launcher** was removed from this unavailable list after the publisher's direct Windows Setup 1.0.0 URL and SHA-256 were verified, and the payload was extracted with Scoop's Inno Setup helper. It is now represented by [`bucket/couch-launcher.json`](../bucket/couch-launcher.json). See the [installer probe log](https://github.com/kiro5678/kirobucket/wiki/Manifest-Logs) and portability inventory.
+- **Couch Launcher** was removed from this unavailable list after the publisher's direct Windows Setup 1.0.0 URL and SHA-256 were verified, and the payload was extracted with Scoop's Inno Setup helper. It is now represented by [`bucket/couch-launcher.json`](../bucket/couch-launcher.json). See the [installer probe log](https://github.com/kiro5678/kirobucket-logs/blob/logs/manifests/couch-launcher-1.0.0-installer-probe.md) and portability inventory.
 
 ## Additional candidates reviewed (checked 2026-12-10)
 
@@ -275,6 +275,13 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Platform:** Android 9+ arm64 application for running Windows PC games and applications through compatibility layers.
 - **Windows package status:** the project itself is an Android application and does not publish a Windows desktop build.
 - **Decision:** Android-only; do not package the APK as a Windows application.
+
+### Ardia — ardia-browser
+
+- **Source:** [ardia-browser/ardia](https://github.com/ardia-browser/ardia)
+- **Current release status:** the current GPUI application release track is macOS-only. The upstream README states that Linux and Windows releases are paused until the GPUI application port reaches those platforms; older legacy desktop builds are maintained separately.
+- **Windows package status:** no current supported Windows application asset is published by the active release track.
+- **Decision:** defer until the maintained Windows port and a versioned Windows package are released. Do not package engine-only Windows artifacts as the browser application.
 
 ### g502-hub — Ahmedxsaad
 
