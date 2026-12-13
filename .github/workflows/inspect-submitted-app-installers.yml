@@ -40,7 +40,7 @@ jobs:
               File = 'MRBURN-1.0.0-Setup.exe'
               Url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
               Sha256 = ''
-            }
+            },
             @{
               Name = 'Purge Uninstaller'
               File = 'Purge.Uninstaller_1.1.0_x64-setup.exe'
