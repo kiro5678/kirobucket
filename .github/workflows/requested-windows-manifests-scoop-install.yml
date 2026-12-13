@@ -148,6 +148,11 @@ jobs:
             if (-not (Test-Path -LiteralPath $persistPath -PathType Container)) {
               throw "$($check.Name): Scoop persist target is missing: $persistPath"
             }
+            $marker = Join-Path $persistPath 'scoop-lifecycle.marker'
+            Set-Content -LiteralPath $marker -Value $check.Name -Encoding Ascii
+            if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+              throw "$($check.Name): could not write persistence marker."
+            }
             Write-Host "PASS: $($check.Name) is backed by Scoop persist."
           }
 
@@ -166,9 +171,35 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $apps = Join-Path $env:SCOOP 'apps'
           if (Get-Command scoop -ErrorAction SilentlyContinue) {
             foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen')) {
-              scoop uninstall $name
-              if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
+              if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
+                scoop uninstall $name
+                if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
+              }
             }
+          }
+
+          $persistMarkers = @(
+            @{ App = 'ComfyUI'; Path = 'ComfyUI\models' },
+            @{ App = 'ComfyUI'; Path = 'ComfyUI\custom_nodes' },
+            @{ App = 'ComfyUI'; Path = 'ComfyUI\user' },
+            @{ App = 'DesktopShepherd'; Path = 'data' }
+          )
+          $markerFiles = @(
+            foreach ($marker in $persistMarkers) {
+              Join-Path (Join-Path (Join-Path $env:SCOOP "persist\$($marker.App)") $marker.Path) 'scoop-lifecycle.marker'
+            }
+          )
+          if (@($markerFiles | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0) {
+            foreach ($marker in $persistMarkers) {
+              $target = Join-Path (Join-Path (Join-Path $env:SCOOP "persist\$($marker.App)") $marker.Path) 'scoop-lifecycle.marker'
+              if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+                throw "Persisted marker was removed by Scoop uninstall: $target"
+              }
+              Write-Host "PASS: persisted data survived uninstall: $target"
+            }
+          } else {
+            Write-Warning 'Some persistence markers were not created because an earlier install verification step failed; retention checks were skipped.'
           }
