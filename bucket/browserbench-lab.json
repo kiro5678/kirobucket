@@ -16,7 +16,6 @@
     "autoupdate": {
         "url": "https://github.com/ecfc2015/BrowserBench-Lab/releases/download/v$version/BrowserBenchLab_v$version_Windows_x64.zip",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/ecfc2015/BrowserBench-Lab/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == '$basename')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
