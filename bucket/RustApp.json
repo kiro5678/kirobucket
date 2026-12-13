@@ -5,10 +5,10 @@
     "license": "Unknown",
     "url": "https://github.com/Higgstor/RustApp/releases/download/v2.0.0/RustApp_2.0.0_x64_en-US.msi#/dl.msi",
     "hash": "cd5fd0ec8f9ccf68d3471c0c66245f8a87c3162bbc1b876d59dbc72b8357fe94",
-    "extract_dir": "PFiles64\\Higgstor\\RustApp",
+    "extract_dir": "PFiles/RustApp",
     "shortcuts": [
         [
-            "RustApp.exe",
+            "whatrust.exe",
             "RustApp"
         ]
     ],
