@@ -49,7 +49,12 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/CM-idea/SnowAir/releases/download/v$version-lite/SnowAir-Lite.exe#/SnowAir.exe"
+                "url": "https://github.com/CM-idea/SnowAir/releases/download/v$version-lite/SnowAir-Lite.exe#/SnowAir.exe",
+                "hash": {
+                    "url": "https://api.github.com/repos/CM-idea/SnowAir/releases/tags/v$version-lite",
+                    "jsonpath": "$.assets[?(@.name == 'SnowAir-Lite.exe')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
             }
         }
     }
