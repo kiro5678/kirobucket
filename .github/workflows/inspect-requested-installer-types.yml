@@ -1,0 +1,167 @@
+name: Inspect Requested Installer-Only Candidates
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - ".github/workflows/inspect-requested-installer-types.yml"
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/inspect-requested-installer-types.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Identify installer formats without executing packages
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download Detect It Easy
+        id: die
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-installer-candidate-inspector'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers $headers -TimeoutSec 60
+          $asset = $release.assets |
+            Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip$' } |
+            Select-Object -First 1
+          if (-not $asset) { throw "No Windows x64 Detect It Easy ZIP was attached to $($release.tag_name)." }
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-types'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $zip = Join-Path $root $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -MaximumRedirection 10 -TimeoutSec 300
+          if ($asset.digest -match '^sha256:(?<expected>[0-9a-fA-F]{64})$') {
+            $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy SHA-256 mismatch: $actual" }
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $root 'tool') -Force
+          $diec = Get-ChildItem -LiteralPath (Join-Path $root 'tool') -Filter diec.exe -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in the official Detect It Easy archive.' }
+          "diec_path=$($diec.FullName)" >> $env:GITHUB_OUTPUT
+          "release=$($release.tag_name)" >> $env:GITHUB_OUTPUT
+
+      - name: Download and identify the four official setup executables
+        shell: pwsh
+        env:
+          DIEC_PATH: ${{ steps.die.outputs.diec_path }}
+          DIE_RELEASE: ${{ steps.die.outputs.release }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-types'
+          $targets = @(
+            @{
+              Name = 'Quick-Meaning-Finder'
+              File = 'installQMF.exe'
+              Url = 'https://github.com/SidK2003/Quick-Meaning-Finder/releases/download/v1.4.1/installQMF.exe'
+              Sha256 = 'd62bd438c0bbf76455cc52ec4355cbe25a3daeed054f3f47ea29d6a46d280a52'
+            },
+            @{
+              Name = 'Vantel'
+              File = 'Vantel-Setup.exe'
+              Url = 'https://github.com/vastadev/vantel/releases/download/v1.0.12/Vantel-Setup.exe'
+              Sha256 = 'e7d18d7208301fafb20b47a0b5753713b5efe3b4c28cf32b0512f7f03a14f336'
+            },
+            @{
+              Name = 'Muse Windows Wrapper'
+              File = 'Muse_1.1.1_x64-setup.exe'
+              Url = 'https://github.com/sameraskar/muse-windows-wrapper/releases/download/v1.1.1/Muse_1.1.1_x64-setup.exe'
+              Sha256 = '5ac591a2421c4feefcb20c44eb07db92252f18844ae0ab0cf821bf4d546b40e2'
+            },
+            @{
+              Name = 'OMenu'
+              File = 'OMenu-Setup-x64.exe'
+              Url = 'https://github.com/DimitrisM42/o-menu/releases/download/v0.8.4/OMenu-Setup-x64.exe'
+              Sha256 = 'bb37608236fbccac209dee5ed56e83f682b4d0e536fca4adb643981df7335f76'
+            }
+          )
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add('# Requested installer-only candidate inspection')
+          $summary.Add('')
+          $summary.Add("Detect It Easy release: $env:DIE_RELEASE")
+          $summary.Add('The target setup files are downloaded and statically analyzed only. No installer is executed.')
+          foreach ($target in $targets) {
+            $file = Join-Path $root $target.File
+            Invoke-WebRequest -Uri $target.Url -OutFile $file -MaximumRedirection 10 -TimeoutSec 900
+            $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $target.Sha256) { throw "$($target.Name) SHA-256 mismatch: $actual" }
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+            $scan = @(& $env:DIEC_PATH -d -u -b -a $file 2>&1 | ForEach-Object { "$_" })
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -ne 0 -or $scan.Count -eq 0) { throw "Detect It Easy failed for $($target.Name) with exit code $exitCode." }
+            Write-Host ''
+            Write-Host "=== $($target.Name) ==="
+            Write-Host "File: $($target.File)"
+            Write-Host "SHA-256: $actual (verified)"
+            Write-Host "Product: $($info.ProductName)"
+            Write-Host "Description: $($info.FileDescription)"
+            Write-Host "Version: $($info.FileVersion)"
+            $scan | ForEach-Object { Write-Host $_ }
+            $summary.Add("## $($target.Name)")
+            $summary.Add("- File: $($target.File)")
+            $summary.Add("- SHA-256: $actual (verified)")
+            $summary.Add("- Product: $($info.ProductName)")
+            $summary.Add("- Description: $($info.FileDescription)")
+            $summary.Add("- Version metadata: $($info.FileVersion)")
+            $summary.Add('- Detect It Easy output:')
+            foreach ($line in $scan) { $summary.Add("  - $line") }
+            $summary.Add('')
+          }
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Extract Vantel Inno Setup application payload without running its installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-types'
+          $helperZip = Join-Path $root 'innounp.zip'
+          $helperUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip'
+          $helperHashExpected = '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd'
+          Invoke-WebRequest -Uri $helperUrl -OutFile $helperZip -MaximumRedirection 10 -TimeoutSec 600
+          $helperHash = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperHash -ne $helperHashExpected) { throw "InnoUnpack helper SHA-256 mismatch: $helperHash" }
+          $helperDir = Join-Path $root 'innounp-tool'
+          Expand-Archive -LiteralPath $helperZip -DestinationPath $helperDir -Force
+          $innounp = Get-ChildItem -LiteralPath $helperDir -Filter innounp.exe -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe was not found in the pinned helper archive.' }
+          $installer = Join-Path $root 'Vantel-Setup.exe'
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Vantel-Setup.exe was not downloaded by the preceding step.' }
+          $metadata = @(& $innounp.FullName '-i' $installer 2>&1 | ForEach-Object { "$_" })
+          $metadata | ForEach-Object { Write-Host $_ }
+          if (($metadata -join "`n") -notmatch '(?i)Inno Setup') { throw 'innounp did not identify Vantel as an Inno Setup package.' }
+          $payload = Join-Path $root 'vantel-app-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extract = @(& $innounp.FullName '-x' "-d$payload" $installer '-y' '-c{app}' 2>&1 | ForEach-Object { "$_" })
+          $extractExit = $LASTEXITCODE
+          Write-Host "InnoUnpack extraction exit: $extractExit"
+          $extract | ForEach-Object { Write-Host $_ }
+          if ($extractExit -ne 0) { throw "Could not extract Vantel Inno Setup application payload (exit code $extractExit)." }
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          $files | ForEach-Object { Write-Host "Vantel payload file: $([IO.Path]::GetRelativePath($payload, $_.FullName).Replace([char]92, '/')) [$($_.Length) bytes]" }
+          if (-not (Test-Path -LiteralPath (Join-Path $payload 'vantel.exe') -PathType Leaf)) {
+            throw "Vantel main executable was not found at the extracted payload root."
+          }
+          @(
+            ''
+            '## Vantel Inno Setup extraction'
+            ''
+            '- Inno Setup identification: PASS'
+            '- InnoUnpack helper SHA-256: verified'
+            "- Extracted application files: $($files.Count)"
+            '- Main executable: vantel.exe'
+            '- The installer was not executed; only the Inno Setup application payload was extracted.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY

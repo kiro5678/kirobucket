@@ -903,3 +903,32 @@ KeyDepot and Repo Hopper remain under Review in [Manifest Review](manifest-revie
 - Upstream application code recognizes `EmberDeck.portable` and stores application data in a sibling `data` directory when that marker exists. The manifest creates the supported marker after installation and persists `data` across Scoop updates. The Inno install still writes normal per-user installation/uninstall integration, so this manifest remains **Nonportable** even though its application data is Scoop-persisted.
 - The app's own updater is disabled by its portable mode; Scoop manages application updates. User data is kept in `persist/data` and is not removed by the Inno uninstaller.
 - Evidence: [v0.22.0 release](https://github.com/morty8170/EmberDeck/releases/tag/v0.22.0), [Inno Setup script](https://github.com/morty8170/EmberDeck/blob/main/installer/EmberDeck.iss), [release guide](https://github.com/morty8170/EmberDeck/blob/main/docs/RELEASE.md), and [manifest](../bucket/EmberDeck.json).
+
+
+## Requested Windows applications — December 13, 2026
+
+### Portable packages added
+
+- [VeloFiles](../bucket/velofiles.json) 0.4.2 — the official Windows x64 ZIP was hash-verified and extracted. The verified main executable is `VeloFiles/VeloFiles.exe`; `VeloFilesIndexService.exe` is an optional service helper and is not installed by the manifest.
+- [Reims-Go](../bucket/reims-go.json) 0.3.0 — the official ZIP was hash-verified and extracted; the application executable is at the archive root. The manifest renames the versioned executable to a stable `Reims-Go.exe` path before creating the shortcut.
+- [ApkStart](../bucket/apkstart.json) 0.6.6 — the published portable ZIP was hash-verified and extracted; `ApkStart.exe` is at the archive root.
+- [Skyshot](../bucket/skyshot.json) 2.4.0 — the official standalone `skyshot.exe` was hash-verified; PE metadata identifies the product as Skyshot, version 2.4.0. The release also publishes a setup-named file with identical content; the manifest uses the direct executable asset.
+- [DocuView](../bucket/docuview.json) 1.6.0 — the official Portable EXE was hash-verified and is kept inside the Scoop version directory under a stable filename.
+- [AudioFork](../bucket/audiofork.json) 0.1.1 — the official MSI was hash-verified and administratively extracted; the verified application path is `PFiles/audiofork/audiofork.exe`. The MSI has a custom action that downloads WebView2 when the installer runs; Scoop extraction does not run that action, so WebView2 is listed as a runtime requirement.
+- [Ferry](../bucket/ferry.json) 0.4.2 — the official Windows ZIP was hash-verified and extracted. `ferry.exe`, `aria2-next.exe`, and `7z.exe` ship together; the manifest keeps these files in the same directory.
+- [CrossBeam](../bucket/crossbeam.json) 1.0.0 — the official Windows ZIP was hash-verified and extracted; the root application entry point is `CrossBeam.UI.exe`, with its worker and runtime files alongside it.
+- [BrowserBench Lab](../bucket/browserbench-lab.json) 1.0.2 — the official ZIP was hash-verified and extracted; the main executable is `BrowserBenchLab/BrowserBenchLab.exe`.
+- [Lanepull](../bucket/lanepull.json) 1.1.0 — the official standalone `lanepull.exe` was hash-verified and confirmed as a Windows executable.
+- [Snow Shot](../bucket/snowshot.json) 1.8.5 and stable [Sunshine](../bucket/sunshine.json) 2026.914.233613 were copied from Scoop Extras after checking their current official releases. Their ZIP archives were also hash-verified and extracted in the candidate-inspection workflow. Snow Shot persists its portable data directory; Sunshine persists its configuration directory.
+- [Sunshine pre-release](../bucket/sunshine-pre.json) 2026.1212.170405 was copied from Scoop Versions as a separate prerelease channel. Its official Windows x64 and ARM64 asset digests were checked against the GitHub release metadata; the bucket archive-validation workflow will verify extraction and manifest paths.
+- [Dangerzone](../bucket/dangerzone.json) 0.11.2 was copied from Scoop Extras with the official MSI extraction path, executable entries, and checksum definition preserved. It requires Docker Desktop; the repository's archive-validation workflow provides the follow-up Scoop extraction check.
+- [Vantel](../bucket/vantel.json) 1.0.12 — the official Inno Setup 6.7.0 payload was extracted with the pinned InnoUnpack tool (SHA-256 verified). The `{app}` payload contains `vantel.exe` plus the `sin-actualizaciones-auto` marker. The Scoop manifest uses `innosetup: true`, so the vendor installer tasks (startup registry entry, Start Menu/desktop shortcuts, and post-install launch) are not executed. The marker keeps Vantel's own updater disabled; Scoop manages updates. Vantel stores its settings under `%APPDATA%\\Vantel` outside the package directory.
+
+The Windows candidate-inspection run [49056902494](https://github.com/kiro5678/kirobucket/actions/runs/49056902494) verified the SHA-256 values and inspected the package layouts for the ten newly authored assets plus Snow Shot and stable Sunshine. The workflow extracts or inspects package files only; it does not launch the desktop applications or register optional services. The Dangerzone MSI was copied from the existing official Extras manifest and is validated separately by the bucket pipeline.
+
+### Candidates held for review
+
+- [Quick-Meaning-Finder](https://github.com/SidK2003/Quick-Meaning-Finder) 1.4.1, [Muse Windows Wrapper](https://github.com/sameraskar/muse-windows-wrapper) 1.1.1, and [OMenu](https://github.com/DimitrisM42/o-menu) 0.8.4 still publish setup executables rather than dedicated portable archives. Their SHA-256 digests and static Detect It Easy results are recorded by the installer-inspection workflow; no nonportable Scoop manifests were created.
+- [nvdriver-windows](https://github.com/nvdriver/nvdriver-windows) installs a kernel-mode display driver and changes system boot/signing configuration. It is not treated as a portable user application and has no Scoop manifest.
+
+The existing [PixelPerch](../bucket/pixelperch.json), [rustyfiles](../bucket/rustyfiles.json), [orbit-file-manager](../bucket/orbit-file-manager.json), [AltairAppStore](../bucket/AltairAppStore.json), and [FolderPainter](../bucket/folderpainter-sizwinz.json) manifests were already present, so no duplicates were created. No project in this request lacked Windows support; `docs/unavailable-manifest-candidates.md` remains unchanged.

@@ -1,0 +1,41 @@
+{
+    "version": "1.8.5",
+    "description": "Portable screenshot utility for capturing, annotating, pinning, screen recording, and OCR.",
+    "homepage": "https://snowshot.top",
+    "license": "GPL-3.0-or-later",
+    "notes": "Quit Snow Shot before upgrading; use Scoop for updates.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/mg-chao/snow-shot/releases/download/v1.8.5_snow-shot/snow-shot-1.8.5-windows-x64-portable.zip",
+            "hash": "60713ad7de3ee99921dd94fee23a65ec51238c654d1fe63627f0f795d785b396"
+        }
+    },
+    "bin": [
+        [
+            "bin\\snow_shot.exe",
+            "snowshot"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "bin\\snow_shot.exe",
+            "Snow Shot"
+        ]
+    ],
+    "persist": "bin\\portable",
+    "checkver": {
+        "url": "https://api.github.com/repos/mg-chao/snow-shot/releases",
+        "jsonpath": "$[?(@.prerelease == false)].tag_name",
+        "regex": "\"v?(\\d+(?:\\.\\d+)+)_snow-shot\""
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/mg-chao/snow-shot/releases/download/v$version_snow-shot/snow-shot-$version-windows-x64-portable.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
+    }
+}
