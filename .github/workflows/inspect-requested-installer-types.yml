@@ -121,3 +121,47 @@ jobs:
             $summary.Add('')
           }
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Extract Vantel Inno Setup application payload without running its installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-types'
+          $helperZip = Join-Path $root 'innounp.zip'
+          $helperUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip'
+          $helperHashExpected = '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd'
+          Invoke-WebRequest -Uri $helperUrl -OutFile $helperZip -MaximumRedirection 10 -TimeoutSec 600
+          $helperHash = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperHash -ne $helperHashExpected) { throw "InnoUnpack helper SHA-256 mismatch: $helperHash" }
+          $helperDir = Join-Path $root 'innounp-tool'
+          Expand-Archive -LiteralPath $helperZip -DestinationPath $helperDir -Force
+          $innounp = Get-ChildItem -LiteralPath $helperDir -Filter innounp.exe -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe was not found in the pinned helper archive.' }
+          $installer = Join-Path $root 'Vantel-Setup.exe'
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Vantel-Setup.exe was not downloaded by the preceding step.' }
+          $metadata = @(& $innounp.FullName '-i' $installer 2>&1 | ForEach-Object { "$_" })
+          $metadata | ForEach-Object { Write-Host $_ }
+          if (($metadata -join "`n") -notmatch '(?i)Inno Setup') { throw 'innounp did not identify Vantel as an Inno Setup package.' }
+          $payload = Join-Path $root 'vantel-app-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extract = @(& $innounp.FullName '-x' "-d$payload" $installer '-y' '-c{app}' 2>&1 | ForEach-Object { "$_" })
+          $extractExit = $LASTEXITCODE
+          Write-Host "InnoUnpack extraction exit: $extractExit"
+          $extract | ForEach-Object { Write-Host $_ }
+          if ($extractExit -ne 0) { throw "Could not extract Vantel Inno Setup application payload (exit code $extractExit)." }
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          $files | ForEach-Object { Write-Host "Vantel payload file: $([IO.Path]::GetRelativePath($payload, $_.FullName).Replace([char]92, '/')) [$($_.Length) bytes]" }
+          if (-not (Test-Path -LiteralPath (Join-Path $payload 'vantel.exe') -PathType Leaf)) {
+            throw "Vantel main executable was not found at the extracted payload root."
+          }
+          @(
+            ''
+            '## Vantel Inno Setup extraction'
+            ''
+            '- Inno Setup identification: PASS'
+            '- InnoUnpack helper SHA-256: verified'
+            "- Extracted application files: $($files.Count)"
+            '- Main executable: vantel.exe'
+            '- The installer was not executed; only the Inno Setup application payload was extracted.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
