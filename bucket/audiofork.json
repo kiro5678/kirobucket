@@ -16,7 +16,6 @@
     "autoupdate": {
         "url": "https://github.com/VimukthiPramudantha/AudioFork/releases/download/v$version/audiofork_$version_x64_en-US.msi#/dl.msi",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/VimukthiPramudantha/AudioFork/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == 'audiofork_$version_x64_en-US.msi')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
