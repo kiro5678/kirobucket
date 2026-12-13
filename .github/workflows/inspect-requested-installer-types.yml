@@ -206,6 +206,27 @@ jobs:
           foreach ($entry in $assemblies) {
             Write-Host "OMENU BUNDLE FILE: $([IO.Path]::GetRelativePath($dumpDir, $entry.FullName).Replace([char]92, '/')) [$($entry.Length) bytes]"
           }
+          $mainDll = Join-Path $dumpDir 'OMenu.Windows.dll'
+          if (-not (Test-Path -LiteralPath $mainDll -PathType Leaf)) { throw 'OMenu.Windows.dll was not extracted from the bundle.' }
+          foreach ($type in @('OMenu.Windows.InstallerLauncher','OMenu.Windows.SetupWindow')) {
+            $typeDir = Join-Path $root ($type.Replace('.', '_'))
+            New-Item -ItemType Directory -Path $typeDir -Force | Out-Null
+            & $ilspy -o $typeDir -t $type --disable-updatecheck $mainDll
+            $decompileExit = $LASTEXITCODE
+            Write-Host "ILSpy decompile $type exit: $decompileExit"
+            if ($decompileExit -ne 0) { throw "Could not decompile $type." }
+            $sourceFiles = @(Get-ChildItem -LiteralPath $typeDir -Filter '*.cs' -File -Recurse)
+            foreach ($source in $sourceFiles) {
+              Write-Host "OMENU SOURCE FILE: $($source.FullName)"
+              $hits = Select-String -LiteralPath $source.FullName -Pattern 'Installer|TempInstaller|OMenu-Installer|OMenu-Setup|Download|Verify|ProcessStartInfo|Start\(|Arguments|ArgumentList|SILENT|CURRENTUSER|ALLUSERS|AppData|InstallLocation|Registry|Path|RunAsync|\.exe|https?://' -Context 4,8
+              foreach ($hit in $hits) {
+                Write-Host "SOURCE MATCH: $($hit.Path):$($hit.LineNumber)"
+                foreach ($line in $hit.Context.PreContext) { Write-Host "  $line" }
+                Write-Host ">> $($hit.Line)"
+                foreach ($line in $hit.Context.PostContext) { Write-Host "  $line" }
+              }
+            }
+          }
           @(
             ''
             '## OMenu .NET bundle extraction'
