@@ -1,0 +1,121 @@
+name: MRBURN Inno Setup Payload Inspection
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/mrburn-inno-payload-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Extract and inventory MRBURN application payload
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download, verify, and extract the Inno Setup application section
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw "7-Zip was not found: $sevenZip" }
+
+          $root = Join-Path $env:RUNNER_TEMP 'mrburn-inno-payload-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $helperUrl = 'https://raw.githubusercontent.com/jrathlev/InnoUnpacker-Windows-GUI/032d64c782efc6b36766d8f9c3b1b2f042144a58/innounp-2/bin/innounp-2.zip'
+          $helperZip = Join-Path $root 'innounp.zip'
+          $helperExpected = '10fce27b6344b7674d5625cc34afca1c88c12183d957c6d93e401097fa2556cd'
+          Invoke-WebRequest -Uri $helperUrl -OutFile $helperZip -MaximumRedirection 10 -TimeoutSec 600
+          $helperHash = (Get-FileHash -LiteralPath $helperZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($helperHash -ne $helperExpected) { throw "InnoUnpack helper SHA-256 mismatch: $helperHash" }
+
+          $helperDir = Join-Path $root 'helper'
+          New-Item -ItemType Directory -Path $helperDir -Force | Out-Null
+          & $sevenZip x $helperZip "-o$helperDir" -y -bd | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the pinned InnoUnpack helper.' }
+          $innounp = Get-ChildItem -LiteralPath $helperDir -Filter 'innounp.exe' -File -Recurse | Select-Object -First 1
+          if (-not $innounp) { throw 'innounp.exe was not found in the helper archive.' }
+
+          $url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
+          $expected = 'a88c4c4d638fc49959ac3f252ffaf0a123460946c000310df0b8899dcbaee59b'
+          $file = Join-Path $root 'MRBURN-1.0.0-Setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "MRBURN SHA-256 mismatch: $actual" }
+
+          $item = Get-Item -LiteralPath $file
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+          Write-Host "Downloaded bytes: $($item.Length)"
+          Write-Host "SHA-256: $actual"
+          Write-Host "Authenticode: $($signature.Status)"
+          Write-Host "Product: $($versionInfo.ProductName)"
+          Write-Host "Description: $($versionInfo.FileDescription)"
+          Write-Host "File version: $($versionInfo.FileVersion)"
+
+          $innoInfo = & $innounp.FullName '-i' $file 2>&1 | Out-String
+          $infoExit = $LASTEXITCODE
+          Write-Host "InnoUnpack info exit: $infoExit"
+          Write-Host $innoInfo
+          if ($infoExit -ne 0) { throw "InnoUnpack could not read MRBURN installer metadata (exit $infoExit)." }
+
+          $payload = Join-Path $root 'application-payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extractOutput = & $innounp.FullName '-x' "-d$payload" $file '-y' '-c{app}' 2>&1 | Out-String
+          $extractExit = $LASTEXITCODE
+          Write-Host "InnoUnpack {app} extraction exit: $extractExit"
+          Write-Host $extractOutput
+          if ($extractExit -ne 0) { throw "InnoUnpack failed to extract the {app} section (exit $extractExit)." }
+
+          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw 'The {app} section extracted no files.' }
+          $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          $dlls = @($files | Where-Object { $_.Extension -ieq '.dll' })
+          Write-Host "Extracted files: $($files.Count)"
+          Write-Host "EXE files: $($executables.Count)"
+          Write-Host "DLL files: $($dlls.Count)"
+
+          $inventory = [System.Collections.Generic.List[string]]::new()
+          foreach ($entry in $files | Sort-Object FullName) {
+            $relative = [IO.Path]::GetRelativePath($payload, $entry.FullName).Replace('\','/')
+            $inventory.Add("$relative ($($entry.Length) bytes)")
+            Write-Host "FILE: $relative [$($entry.Length) bytes]"
+          }
+          foreach ($exe in $executables) {
+            $relative = [IO.Path]::GetRelativePath($payload, $exe.FullName).Replace('\','/')
+            $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+            Write-Host "EXE: $relative | $($info.FileDescription) | $($info.ProductVersion)"
+          }
+
+          @(
+            '# MRBURN 1.0.0 — Inno Setup payload inspection'
+            ''
+            "- Download size: $($item.Length) bytes"
+            "- SHA-256: $actual"
+            "- SHA-256 basis: matches the digest previously calculated from the supplied official download URL; no publisher checksum was provided."
+            "- Authenticode: $($signature.Status)"
+            "- Product: $($versionInfo.ProductName)"
+            "- File description: $($versionInfo.FileDescription)"
+            "- File version: $($versionInfo.FileVersion)"
+            '- Installer family: Inno Setup (confirmed by Detect It Easy 4.0.0)'
+            '- InnoUnpack helper: SHA-256 pinned and verified'
+            '- {app} payload extraction: PASS'
+            "- Extracted files: $($files.Count)"
+            "- EXE files: $($executables.Count)"
+            "- DLL files: $($dlls.Count)"
+            ''
+            '## Extracted file inventory'
+            ''
+            $inventory
+            ''
+            'The installer was not executed. Only the Inno Setup {app} section was extracted.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
