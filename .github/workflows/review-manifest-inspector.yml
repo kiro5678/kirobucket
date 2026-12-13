@@ -6,7 +6,6 @@ on:
     branches:
       - master
     paths:
-      - 'under review scoop bucket/*.json'
       - 'bucket/anton.json'
       - '.github/workflows/review-manifest-inspector.yml'
   workflow_dispatch:
@@ -37,6 +36,15 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
+      - name: Checkout staged review manifests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: kiro5678/kirobucket-logs
+          ref: main
+          path: .support-archive
+          sparse-checkout: |
+            under review scoop bucket
+
       - name: Inspect staged manifests and package files
         shell: pwsh
         env:
@@ -62,7 +70,7 @@ jobs:
 
           if ($env:EVENT_NAME -eq 'workflow_dispatch') {
             if ($env:FULL_SCAN -eq 'true') {
-              $changed = @(Get-ChildItem -LiteralPath 'under review scoop bucket' -Filter '*.json' -File |
+              $changed = @(Get-ChildItem -LiteralPath '.support-archive/under review scoop bucket' -Filter '*.json' -File |
                 ForEach-Object { $_.FullName.Substring((Get-Location).Path.Length + 1).Replace('\','/') })
               Write-Host "Manual full scan selected: $($changed.Count) staged manifest(s)."
             } else {
