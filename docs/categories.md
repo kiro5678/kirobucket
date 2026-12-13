@@ -110,7 +110,8 @@
 | [ef-mailbox-manager](../bucket/ef-mailbox-manager.json) | 26.10 | 64bit: 2.5 MiB | 2026-08-24 | Manages POP3 email accounts, checks servers on configurable schedules, and can download or delete messages. | [Homepage](https://efsoftware.com/mm/e.htm) |
 | [imyemail-cloud-mygo](../bucket/imyemail-cloud-mygo.json) | 0.3.4 | 64bit: 8.1 MiB / arm64: 7.4 MiB | 2026-10-10 | Portable native IMAP/SMTP email client with a bundled Rust mail engine. | [Homepage](https://github.com/logdns/imyemail-cloud) |
 | [mitec-mail-viewer](../bucket/mitec-mail-viewer.json) | 2.5.1 | 1.9 MiB | 2025-07-25 | Viewer for Outlook Express, Windows Mail/Live Mail, Thunderbird message databases and EML files. | [Homepage](https://www.mitec.cz/wp/mmv/) |
-| [rust-meow](../bucket/rust-meow.json) | 0.2.0 | 7.2 MiB | 2026-08-09 | Unofficial WhatsApp desktop linked-device client built with Tauri, SolidJS, and a Go whatsmeow sidecar. | [Homepage](https://github.com/thinkter/rust-meow) |
+
+| [RustApp](../bucket/RustApp.json) | 2.0.0 | 7.0 MiB | 2026-12-12 | Native WhatsApp desktop client with multi-account support and an encrypted local message archive. | [Homepage](https://github.com/Higgstor/RustApp) |
 | [pake-twitter](../bucket/pake-twitter.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for Twitter (X). | [Homepage](https://x.com/) |
 | [viola](../bucket/viola.json) | 0.2.10 | 117.5 MiB | 2026-08-31 | Native desktop web browser. | [Homepage](https://github.com/nmcmil/Viola-Downloads) |
 | [pake-wechat](../bucket/pake-wechat.json) | 3.18.0 | 64bit: 3.5 MiB | 2026-11-04 | Pake-generated desktop wrapper for WeChat. | [Homepage](https://wx.qq.com/) |
@@ -202,7 +203,8 @@ Windows desktop utilities for grouping, sorting, and arranging files, folders, s
 | [deskframe](../bucket/deskframe.json) | 1.44.0 | 63.7 MiB | 2026-03-26 | A highly customizable, open-source tool for desktop organization. | [Homepage](https://github.com/PinchToDebug/DeskFrame) |
 | [deskripple](../bucket/deskripple.json) | 1.1.3 | 64bit: 74.5 MiB | 2026-11-21 | Paid desktop organizer with expandable folder panels for grouping shortcuts. | [Homepage](https://deskripple.com) |
 | [desktop-organizer](../bucket/desktop-organizer.json) | 0.6.0 | — | — | Open-source desktop icon organizer with collapsible groups, auto-sorting rules, and native Explorer icons. | [Homepage](https://github.com/saintose1/DesktopOrganizer) |
-| [desktopframesplus](../bucket/desktopframesplus.json) | 2.7.8.376 | 12.9 MiB | 2026-10-29 | Open-source desktop icon management software for organizing files and shortcuts into virtual frames. | [Homepage](https://github.com/limbo666/DesktopFramesPlus) |
+
+| [DesktopShepherd](../bucket/DesktopShepherd.json) | 1.0.21 | 4.3 MiB | 2026-12-13 | Windows 11 desktop organizer with frosted-glass boxes, widgets, live folders and shortcut grouping. | [Homepage](https://github.com/radioactivetoy/DesktopShepherd) |
 | [foldra](../bucket/foldra.json) | 1.0 | 64bit: 2.1 MiB | 2025-12-25 | Lightweight desktop folder widgets and file organization utility for Windows. | [Homepage](https://github.com/YusufEren97/FoldRa) |
 | [ghostyak-boxes](../bucket/ghostyak-boxes.json) | 0.4.6 | — | — | Windows desktop organizer that groups files, folders, and shortcuts into movable desktop boxes. | [Homepage](https://www.ghostyak.com/en/product/boxes) |
 | [glassdesk](../bucket/glassdesk.json) | 1.8.0 | 435.5 KiB | 2026-11-13 | Glass-style Windows desktop organizer with auto-sorting fences and widgets. | [Homepage](https://github.com/Stapc-svg/GlassDesk) |
@@ -594,8 +596,10 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
+| [ComfyUI](../bucket/ComfyUI.json) | 0.48.0 | 64bit: 1.4 GiB | 2026-12-09 | Local node-based AI workflow engine for image, video, audio and 3D generation. | [Homepage](https://github.com/Comfy-Org/ComfyUI) |
 | [imagestash](../bucket/imagestash.json) | 0.4.0 | 64bit: 72.8 MiB | 2026-12-08 | Local collection for organizing reaction images and GIFs with tags and hotkeys. | [Homepage](https://github.com/BrianWeiHaoMa/ImageStash) |
 | [odd-snap](../bucket/odd-snap.json) | 0.10.2 | 64bit: 82.8 MiB / 32bit: 77.1 MiB / arm64: 78.2 MiB | 2026-12-07 | Portable screenshot and screen-recording utility with annotation, OCR, stickers, and captions. | [Homepage](https://github.com/jasperdevs/odd-snap) |
+| [snowair](../bucket/snowair.json) | 0.1.32 | 64bit: 4.7 MiB | 2026-12-09 | Lightweight screenshot, annotation, recording and OCR tool with clipboard and image editing. | [Homepage](https://github.com/CM-idea/SnowAir) |
 | [aurelitec-thumbico](../bucket/aurelitec-thumbico.json) | 2.0.0 | 11.9 MiB | 2026-09-21 | View Windows-generated thumbnails and icons at selectable sizes, and export them to image formats. | [Homepage](https://www.aurelitec.com/thumbico/) |
 | [basic-stability-api-gui-thiojoe](../bucket/basic-stability-api-gui-thiojoe.json) | 1.0.0 | 360.4 KiB | 2024-04-20 | GUI client for generating and upscaling images through the Stability AI API. | [Homepage](https://github.com/ThioJoe/BasicStabilityAPI-GUI) |
 | [gmic-animator-thiojoe](../bucket/gmic-animator-thiojoe.json) | 1.0.0 | 85.7 MiB | 2024-05-21 | Windows GUI for animating G'MIC filter parameters and exporting frame sequences or GIFs. | [Homepage](https://github.com/ThioJoe/Gmic-Animation-Tools) |
@@ -905,6 +909,7 @@ The `winisland-zheuzy2` and `winisland-rheme18` entries are different upstream p
 | [kiku](../bucket/kiku.json) | 1.0.2 | 64bit: 29.1 MiB | 2026-12-09 | Local-first notes app with Markdown, Excalidraw whiteboards, SQLite databases, and AI agent CLI. | [Homepage](https://github.com/iad1tya/Kiku) |
 | [agaric](../bucket/agaric.json) | 0.21.0 | 16.0 MiB | 2026-10-31 | A local-first, block-based note-taking app for Windows, macOS, Linux, and Android. | [Homepage](https://github.com/jfolcini/agaric) |
 | [antalogy](../bucket/antalogy.json) | 0.97.2 | 64bit: 5.4 MiB | 2026-10-21 | AI-ready desktop word processor for Markdown with a Word-like interface, local-first architecture, and an optional OpenAI-compatible AI assistant. | [Homepage](https://antalogy.com/) |
+| [lydie](../bucket/lydie.json) | 2.0.0-alpha.11 | 64bit: 121.4 MiB | 2026-12-13 | Markdown writing and knowledge-management workspace for local folders and hosted workspaces. | [Homepage](https://lydie.co) |
 | [beaver-notes](../bucket/beaver-notes.json) | 5.0.0-beta.2 | 171.9 MiB | 2026-03-29 | A privacy-focused note-taking app for Windows, macOS and Linux. | [Homepage](https://github.com/Beaver-Notes/Beaver-Notes) |
 | [butterfly](../bucket/butterfly.json) | 2.6.1 | 64bit: 27.3 MiB | 2026-10-28 | A powerful, minimalistic, cross-platform note-taking app | [Homepage](https://github.com/LinwoodDev/Butterfly) |
 | [butterfly-nightly](../bucket/butterfly-nightly.json) | 2026.10.24.1034 | 64bit: 27.4 MiB / arm64: 26.4 MiB | 2026-10-24 | A powerful, minimalistic, cross-platform note-taking app (nightly build) | [Homepage](https://github.com/LinwoodDev/Butterfly) |
@@ -1491,6 +1496,7 @@ Software that requires a paid license or subscription for its intended use.
 | [vantel](../bucket/vantel.json) | 1.0.12 | 5.0 MiB | 2026-12-09 | Windows desktop customization suite with a dock, taskbar replacement, widgets, and live wallpapers. | [Homepage](https://github.com/vastadev/vantel) |
 | [stellaria](../bucket/stellaria.json) | 1.1.0 | 23.4 MiB | 2026-11-18 | Material You desktop shell for Windows 11 with a taskbar, widgets, launcher, and system panels. | [Homepage](https://github.com/SMIDR76/stellaria-windows) |
 | [winrust-np](../bucket/winrust-np.json) | 0.8.1 | 64bit: 12.1 MiB | 2026-12-08 | Administrator-level Windows shell replacement with a native taskbar, file manager, search, and system utilities. | [Homepage](https://github.com/Lemxy/WinRust) |
+| [winscreen](../bucket/winscreen.json) | 1.7.1 | 64bit: 121.0 MiB | 2026-12-12 | Interactive picture-in-picture, window controls, floating views, anchors and desktop utilities. | [Homepage](https://github.com/DarkLian/WinScreen) |
 | [softwareok-12-ants](../bucket/softwareok-12-ants.json) | 6.91 | 64bit: 290.1 KiB | 2026-04-24 | Display animated ants on the Windows desktop. | [Homepage](https://www.softwareok.com/?Download=12-Ants) |
 | [softwareok-4ur-windows-8-mouse-balls](../bucket/softwareok-4ur-windows-8-mouse-balls.json) | 4.91 | 64bit: 112.3 KiB | 2026-04-21 | Show animated mouse-ball effects on the desktop. | [Homepage](https://www.softwareok.com/?Download=4ur-Windows-8-Mouse-Balls) |
 | [aerial](../bucket/aerial.json) | 1.3.0 | 64bit: 198.5 MiB / arm64: 196.4 MiB | 2026-10-23 | Apple TV-style Windows screen saver with aerial videos, local video playback, and configurable overlays. | [Homepage](https://github.com/OrangeJedi/Aerial) |
