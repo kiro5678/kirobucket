@@ -151,4 +151,17 @@ jobs:
             exit 0
           fi
           git -C .logs-archive commit -m "logs: archive official manifest sync run ${GITHUB_RUN_ID}"
-          git -C .logs-archive push origin HEAD:logs
+          max_attempts=5
+          for attempt in $(seq 1 "$max_attempts"); do
+            git -C .logs-archive fetch origin logs
+            git -C .logs-archive rebase FETCH_HEAD
+            if git -C .logs-archive push origin HEAD:logs; then
+              echo "Archived sync report to kirobucket-logs@logs (attempt $attempt)."
+              break
+            fi
+            if [[ "$attempt" -eq "$max_attempts" ]]; then
+              echo "::error::Could not push the sync report after $max_attempts attempts."
+              exit 1
+            fi
+            sleep $((attempt * 2))
+          done
