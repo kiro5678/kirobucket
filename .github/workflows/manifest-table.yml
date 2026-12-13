@@ -3,13 +3,15 @@ name: Update Manifest Documentation
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types:
+      - refresh-manifest-docs
   push:
     branches:
       - master
     paths:
       - .github/workflows/manifest-table.yml
       - bucket/**
-      - docs/categories.md
 
 concurrency:
   group: manifest-table-${{ github.ref }}
@@ -35,6 +37,8 @@ jobs:
           repository: kiro5678/kirobucket-logs
           ref: main
           path: .support-archive
+          token: ${{ secrets.KIROBUCKET_LOGS_TOKEN }}
+          persist-credentials: true
           sparse-checkout: |
             docs
             tests
@@ -47,6 +51,9 @@ jobs:
           $targetDocs = Join-Path $env:GITHUB_WORKSPACE "docs"
           if (-not (Test-Path -LiteralPath $sourceDocs -PathType Container)) {
               throw "Canonical docs folder not found in kirobucket-logs@main: $sourceDocs"
+          }
+          if (Test-Path -LiteralPath $targetDocs) {
+              Remove-Item -LiteralPath $targetDocs -Recurse -Force
           }
           New-Item -ItemType Directory -Force -Path $targetDocs | Out-Null
           Get-ChildItem -LiteralPath $sourceDocs -Force | Copy-Item -Destination $targetDocs -Recurse -Force
@@ -1214,19 +1221,35 @@ jobs:
               [System.Text.UTF8Encoding]::new($false)
           )
 
-      - name: Commit generated files
+      - name: Publish generated documentation to canonical archive
         shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -euo pipefail
 
-          if git diff --quiet -- docs; then
-            echo "Generated files are already up to date."
+          rm -rf .support-archive/docs
+          mkdir -p .support-archive/docs
+          cp -a docs/. .support-archive/docs/
+
+          git -C .support-archive config user.name "github-actions[bot]"
+          git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git -C .support-archive diff --quiet -- docs; then
+            echo "Canonical archive documentation is already up to date."
             exit 0
           fi
 
-          git add docs
-          git commit -m "docs: update manifest views"
-          git fetch origin master:refs/remotes/origin/master
-          git rebase origin/master
-          git push origin HEAD:master
+          git -C .support-archive add docs
+          git -C .support-archive commit -m "docs: update manifest views"
+
+          for attempt in 1 2 3; do
+            git -C .support-archive fetch origin main
+            git -C .support-archive rebase origin/main
+            if git -C .support-archive push origin HEAD:main; then
+              exit 0
+            fi
+            git -C .support-archive rebase --abort || true
+            echo "Archive push attempt $attempt failed; retrying."
+          done
+
+          echo "Could not publish generated documentation to kirobucket-logs@main."
+          exit 1
