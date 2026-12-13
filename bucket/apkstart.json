@@ -1,0 +1,24 @@
+{
+    "version": "0.6.6",
+    "description": "Windows Android app launcher with separate app windows and a bundled QEMU runtime.",
+    "homepage": "https://github.com/RoutineMiku/apkstart",
+    "license": "Unknown",
+    "url": "https://github.com/RoutineMiku/apkstart/releases/download/v0.6.6/ApkStart-v0.6.6-win64-portable.zip",
+    "hash": "5cefa3386cf86c10916624ccce88fb8cd6629c130e8a1f588dd99abde872121b",
+    "shortcuts": [
+        [
+            "ApkStart.exe",
+            "ApkStart"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/RoutineMiku/apkstart/releases/download/v$version/ApkStart-v$version-win64-portable.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/RoutineMiku/apkstart/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
+    }
+}
