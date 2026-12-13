@@ -27,7 +27,6 @@ on:
       - 'bucket/pake-desktop.json'
       - 'bucket/termilly.json'
       - 'bucket/couch-launcher.json'
-      - '.github/workflows/multi-engine-installer-type-inspector.yml'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -38,7 +37,6 @@ on:
       - 'bucket/pake-desktop.json'
       - 'bucket/talkbar.json'
       - 'bucket/couch-launcher.json'
-      - '.github/workflows/multi-engine-installer-type-inspector.yml'
 
 permissions:
   contents: read
