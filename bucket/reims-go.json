@@ -1,0 +1,26 @@
+{
+    "version": "0.3.0",
+    "description": "Portable GPU-accelerated macOS virtual machine launcher for Windows.",
+    "homepage": "https://github.com/Nwflower/Reims-Go",
+    "license": "Unknown",
+    "url": "https://github.com/Nwflower/Reims-Go/releases/download/v0.3.0/reims-go-v0.3.0-windows-amd64.zip",
+    "hash": "681f210e31b7217f2539c6589907da4eee9f9c4e6b39b96bf4337207d7018270",
+    "pre_install": "$source = Join-Path $dir \"reims-go-v$version-windows-amd64.exe\"; if (-not (Test-Path -LiteralPath $source)) { throw 'Reims-Go executable was not found in the extracted archive.' }; Move-Item -LiteralPath $source -Destination (Join-Path $dir 'Reims-Go.exe')",
+    "shortcuts": [
+        [
+            "Reims-Go.exe",
+            "Reims-Go"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/Nwflower/Reims-Go/releases/download/v$version/reims-go-v$version-windows-amd64.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/Nwflower/Reims-Go/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
+    },
+    "notes": "Requires hardware virtualization, a Vulkan-capable GPU, and substantial free disk space."
+}
