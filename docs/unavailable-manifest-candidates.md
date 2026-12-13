@@ -1,6 +1,6 @@
 # Software candidates without a current Scoop-ready Windows package
 
-**Last checked:** 2026-12-10
+**Last checked:** 2026-12-13
 
 This page records software from repository research that does not currently have a suitable, version-pinned Windows download for a maintainable Scoop manifest. These are documentation-only entries: they are not active manifests and are not kept as placeholder JSON files in `bucket/` or `under review scoop bucket/`.
 
@@ -258,3 +258,34 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Windows package status:** Windows utility, but no current versioned GitHub release asset or stable official Windows download with a verifiable checksum was found.
 - **Decision:** defer until a reproducible Windows package is published.
 
+
+
+## Requested candidates reviewed (checked 2026-12-13)
+
+### Horizon One — Webforgelabs-projects
+
+- **Source:** [Webforgelabs-projects/horizon-one](https://github.com/Webforgelabs-projects/horizon-one)
+- **Platform:** native Android browser; the upstream README requires Android 10 or later and publishes an APK.
+- **Windows package status:** no Windows desktop target or Windows release asset is published.
+- **Decision:** Android-only; do not create a Windows Scoop manifest.
+
+### Orion Emu — GunaCharanTeja
+
+- **Source:** [GunaCharanTeja/Orion](https://github.com/GunaCharanTeja/Orion)
+- **Platform:** Android 9+ arm64 application for running Windows PC games and applications through compatibility layers.
+- **Windows package status:** the project itself is an Android application and does not publish a Windows desktop build.
+- **Decision:** Android-only; do not package the APK as a Windows application.
+
+### Ardia — ardia-browser
+
+- **Source:** [ardia-browser/ardia](https://github.com/ardia-browser/ardia)
+- **Current release status:** the current GPUI application release track is macOS-only. The upstream README states that Linux and Windows releases are paused until the GPUI application port reaches those platforms; older legacy desktop builds are maintained separately.
+- **Windows package status:** no current supported Windows application asset is published by the active release track.
+- **Decision:** defer until the maintained Windows port and a versioned Windows package are released. Do not package engine-only Windows artifacts as the browser application.
+
+### g502-hub — Ahmedxsaad
+
+- **Source:** [Ahmedxsaad/g502-hub](https://github.com/Ahmedxsaad/g502-hub)
+- **Platform:** unofficial Logitech G502 configuration utility for Linux, including DPI, buttons, profiles, macros and lighting.
+- **Windows package status:** no Windows application target or Windows release package is published.
+- **Decision:** Linux-only; do not create a Windows Scoop manifest.
