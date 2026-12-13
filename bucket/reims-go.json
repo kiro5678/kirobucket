@@ -16,7 +16,6 @@
     "autoupdate": {
         "url": "https://github.com/Nwflower/Reims-Go/releases/download/v$version/reims-go-v$version-windows-amd64.zip",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/Nwflower/Reims-Go/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == '$basename')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
