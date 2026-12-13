@@ -222,6 +222,7 @@ on:
       - 'bucket/deskwidgets.json'
       - 'bucket/ctrlz.json'
       - 'bucket/driverhub.json'
+      - 'bucket/nvdriver-windows.json'
       - '.github/workflows/validate-manifest-archives.yml'
       - 'bucket/crest.json'
       - 'bucket/omnicontrol.json'
