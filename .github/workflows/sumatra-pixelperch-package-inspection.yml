@@ -47,6 +47,18 @@ jobs:
           Write-Host "SUMATRA_PRODUCT_VERSION=$($sumatraVersion.ProductVersion)"
           if ($sumatraItem.Length -lt 100000) { throw 'The Sumatra download is unexpectedly small.' }
           if ($sumatraVersion.FileDescription -notmatch '(?i)Sumatra') { throw "Unexpected Sumatra file description: $($sumatraVersion.FileDescription)" }
+          $downloadPage = Invoke-WebRequest -Uri 'https://sumatrafilemanager.com/download' -MaximumRedirection 10 -TimeoutSec 120
+          Write-Host "SUMATRA_PAGE_URI=$($downloadPage.BaseResponse.ResponseUri)"
+          Write-Host "SUMATRA_PAGE_LENGTH=$($downloadPage.Content.Length)"
+          Write-Host "SUMATRA_PAGE_HEAD=$($downloadPage.Content.Substring(0, [Math]::Min(2500, $downloadPage.Content.Length)))"
+          $bytes = [System.IO.File]::ReadAllBytes($sumatraPath)
+          $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [System.Text.Encoding]::Unicode.GetString($bytes)
+          foreach ($text in @($ascii, $unicode)) {
+            foreach ($match in [regex]::Matches($text, 'https?://[^\x00\s"''<>]{1,200}')) {
+              if ($match.Value -match '(?i)sumatrafilemanager|arslexis') { Write-Host "SUMATRA_EMBEDDED_URL=$($match.Value)" }
+            }
+          }
 
       - name: Verify PixelPerch portable release checksum and inspect archive
         shell: pwsh
