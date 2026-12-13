@@ -28,7 +28,6 @@
             "64bit": {
                 "url": "https://github.com/SunshineStream/Sunshine/releases/download/v$version/Sunshine-Windows-AMD64-lite.zip",
                 "hash": {
-                    "mode": "json",
                     "url": "https://api.github.com/repos/SunshineStream/Sunshine/releases/tags/v$version",
                     "jsonpath": "$.assets[?(@.name == '$basename')].digest",
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
@@ -37,7 +36,6 @@
             "arm64": {
                 "url": "https://github.com/SunshineStream/Sunshine/releases/download/v$version/Sunshine-Windows-ARM64-lite.zip",
                 "hash": {
-                    "mode": "json",
                     "url": "https://api.github.com/repos/SunshineStream/Sunshine/releases/tags/v$version",
                     "jsonpath": "$.assets[?(@.name == '$basename')].digest",
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
