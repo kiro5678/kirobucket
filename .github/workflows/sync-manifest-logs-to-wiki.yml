@@ -1,0 +1,101 @@
+name: Publish manifest logs to Wiki
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "logs/manifests/**"
+      - ".github/workflows/sync-manifest-logs-to-wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: manifest-logs-wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate source reports
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t reports < <(find logs/manifests -maxdepth 1 -type f -name '*.md' -print | sort)
+          if [ "${#reports[@]}" -eq 0 ]; then
+            echo "No Markdown reports found in logs/manifests." >&2
+            exit 1
+          fi
+          for report in "${reports[@]}"; do
+            test -s "$report" || { echo "Empty report: $report" >&2; exit 1; }
+          done
+          echo "count=${#reports[@]}" >> "$GITHUB_OUTPUT"
+          echo "Validated ${#reports[@]} Markdown reports."
+
+      - name: Checkout repository Wiki
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+          token: ${{ secrets.KIROBUCKET_WIKI_TOKEN || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Copy reports and generate index
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' source; do
+            cp -- "$source" "wiki/$(basename "$source")"
+          done < <(find logs/manifests -maxdepth 1 -type f -name '*.md' -print0 | sort -z)
+
+          {
+            echo '# Manifest investigation logs'
+            echo
+            echo 'This page indexes the reports migrated from the `logs/manifests` directory in [kirobucket](https://github.com/kiro5678/kirobucket).'
+            echo
+            echo 'The original repository files are retained until the Wiki copy and all references are verified.'
+            echo
+            while IFS= read -r source; do
+              file=$(basename "$source")
+              page="${file%.md}"
+              printf -- '- [%s](%s)\n' "$page" "$page"
+            done < <(find logs/manifests -maxdepth 1 -type f -name '*.md' -print | sort)
+          } > wiki/Manifest-Logs.md
+
+      - name: Verify every copied report
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' source; do
+            target="wiki/$(basename "$source")"
+            cmp --silent "$source" "$target" || {
+              echo "Content mismatch: $source -> $target" >&2
+              exit 1
+            }
+            count=$((count + 1))
+          done < <(find logs/manifests -maxdepth 1 -type f -name '*.md' -print0 | sort -z)
+          test "$count" -eq "${{ steps.source.outputs.count }}"
+          echo "Verified byte-for-byte copies: $count"
+
+      - name: Publish Wiki changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C wiki config user.name 'github-actions[bot]'
+          git -C wiki config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C wiki add -- '*.md'
+          if git -C wiki diff --cached --quiet; then
+            echo 'Wiki is already up to date.'
+            exit 0
+          fi
+          git -C wiki commit -m "docs: publish manifest investigation logs"
+          git -C wiki push origin HEAD
