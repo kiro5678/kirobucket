@@ -33,7 +33,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-inspection'
           New-Item -ItemType Directory -Path $root -Force | Out-Null
 
-          $sumatraUrl = 'https://files.arslexis.io/software/sumatrafilemanager/rel/x64/26.11.05/SumatraFileManager.exe'
+          $sumatraUrl = 'https://files.arslexis.io/software/sumatrafilemanager/rel/x64/26.12.11.4/SumatraFileManager.exe'
           $sumatraPath = Join-Path $root 'SumatraFileManager.exe'
           Invoke-WebRequest -Uri $sumatraUrl -OutFile $sumatraPath -MaximumRedirection 10 -TimeoutSec 600
 
@@ -47,6 +47,7 @@ jobs:
           Write-Host "SUMATRA_PRODUCT_VERSION=$($sumatraVersion.ProductVersion)"
           if ($sumatraItem.Length -lt 100000) { throw 'The Sumatra download is unexpectedly small.' }
           if ($sumatraVersion.FileDescription -notmatch '(?i)Sumatra') { throw "Unexpected Sumatra file description: $($sumatraVersion.FileDescription)" }
+          if ($sumatraVersion.FileVersion -ne '26.12.11.4') { throw "Unexpected Sumatra version: $($sumatraVersion.FileVersion)" }
           $downloadPage = Invoke-WebRequest -Uri 'https://sumatrafilemanager.com/download' -MaximumRedirection 10 -TimeoutSec 120
           Write-Host "SUMATRA_PAGE_URI=$($downloadPage.BaseResponse.ResponseUri)"
           Write-Host "SUMATRA_PAGE_LENGTH=$($downloadPage.Content.Length)"
@@ -66,6 +67,94 @@ jobs:
               Write-Host "SUMATRA_UPDATE_API=$apiUrl"
               Write-Host "SUMATRA_UPDATE_API_STATUS=$([int]$apiResponse.StatusCode)"
               Write-Host "SUMATRA_UPDATE_API_BODY=$($apiResponse.Content)"
+              $metadata = $apiResponse.Content | ConvertFrom-Json
+              if ($current -eq '0.0.0' -and $metadata.Ver -ne '26.12.11.4') { throw "Unexpected latest Sumatra version: $($metadata.Ver)" }
+              if ($current -eq '0.0.0' -and $metadata.URL -notmatch '/26\.12\.11\.4/SumatraFileManager\.exe
+            } catch {
+              Write-Host "SUMATRA_UPDATE_API_ERROR=$($_.Exception.Message)"
+              if ($_.Exception.Response) {
+                $reader = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
+                Write-Host "SUMATRA_UPDATE_API_ERROR_BODY=$($reader.ReadToEnd())"
+              }
+            }
+          }
+
+      - name: Verify PixelPerch portable release checksum and inspect archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+          $root = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-inspection'
+          $zipUrl = 'https://github.com/Rover1218/PixelPerch/releases/download/v1.2.8/PixelPerch-portable-x64.zip'
+          $expected = '149f78192d01e04b0c399b05807bf10494d82e19e7a9bc3654f592e80ddcbddd'
+          $zipPath = Join-Path $root 'PixelPerch-portable-x64.zip'
+          Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -MaximumRedirection 10 -TimeoutSec 600
+
+          $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "PIXELPERCH_URL=$zipUrl"
+          Write-Host "PIXELPERCH_SIZE=$((Get-Item -LiteralPath $zipPath).Length)"
+          Write-Host "PIXELPERCH_SHA256=$actual"
+          if ($actual -ne $expected) { throw "PixelPerch portable ZIP SHA-256 mismatch: $actual" }
+
+          $extract = Join-Path $root 'pixelperch-extracted'
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $extract)
+          $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
+          foreach ($file in $files) {
+            $relative = [System.IO.Path]::GetRelativePath($extract, $file.FullName).Replace('\','/')
+            Write-Host "PIXELPERCH_FILE=$relative [$($file.Length) bytes]"
+          }
+          $app = $files | Where-Object { $_.Name -ieq 'pixelperch.exe' } | Select-Object -First 1
+          if (-not $app) { throw 'pixelperch.exe was not found in the official portable ZIP.' }
+          $appVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($app.FullName)
+          Write-Host "PIXELPERCH_EXE=$([System.IO.Path]::GetRelativePath($extract, $app.FullName).Replace('\','/'))"
+          Write-Host "PIXELPERCH_FILE_VERSION=$($appVersion.FileVersion)"
+          Write-Host "PIXELPERCH_PRODUCT_VERSION=$($appVersion.ProductVersion)"
+
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate checkver and install both portable manifests with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-scoop'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip for archive extraction.' }
+
+          $manifests = @(
+            @{ Name = 'pixelperch'; Exe = 'PixelPerch\pixelperch.exe'; Shortcut = 'PixelPerch.lnk' },
+            @{ Name = 'sumatra-file-manager'; Exe = 'SumatraFileManager.exe'; Shortcut = 'Sumatra File Manager.lnk' }
+          )
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($app in $manifests) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
+            Write-Host "CHECKVER $($app.Name)"
+            & $checkver -App $app.Name -Dir (Join-Path $env:GITHUB_WORKSPACE 'bucket') -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $($app.Name)." }
+
+            Write-Host "INSTALL $($app.Name)"
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop installation failed for $($app.Name)." }
+
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $app.Exe) -PathType Leaf)) {
+              throw "Expected executable not found for $($app.Name): $($app.Exe)"
+            }
+
+            $shortcut = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)" }
+            Write-Host "PASS $($app.Name): $prefix"
+          }
+) { throw "Unexpected Sumatra URL in latest metadata: $($metadata.URL)" }
             } catch {
               Write-Host "SUMATRA_UPDATE_API_ERROR=$($_.Exception.Message)"
               if ($_.Exception.Response) {
