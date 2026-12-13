@@ -59,7 +59,7 @@ jobs:
           {
             echo '# Manifest investigation logs'
             echo
-            echo 'This page indexes the reports migrated from the `logs/manifests` directory in [kirobucket](https://github.com/kiro5678/kirobucket).'
+            echo 'This page indexes the reports migrated from the logs/manifests directory in [kirobucket](https://github.com/kiro5678/kirobucket).'
             echo
             echo 'The original repository files are retained until the Wiki copy and all references are verified.'
             echo
