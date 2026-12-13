@@ -1,0 +1,114 @@
+name: ImmerShot Windows Installer Inspection
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/immershot-installer-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Inspect ImmerShot download without running it
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download, verify, identify archive support, and inspect embedded strings
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $root = Join-Path $env:RUNNER_TEMP 'immershot-installer-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $file = Join-Path $root 'ImmerShot-Setup.exe'
+          $url = 'https://i.immershot.com/download'
+          $expected = 'bb9375739feb8f49d198d53be1bb39da312c19664bb5cf9800991af9efd68f16'
+
+          Invoke-WebRequest -Uri $url -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200
+          $item = Get-Item -LiteralPath $file
+          $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "ImmerShot download changed. Expected pinned digest $expected, received $actual." }
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          Write-Host "Size: $($item.Length)"
+          Write-Host "SHA-256: $actual"
+          Write-Host "Product: $($info.ProductName)"
+          Write-Host "Description: $($info.FileDescription)"
+          Write-Host "File version: $($info.FileVersion)"
+          Write-Host "Authenticode: $($signature.Status)"
+
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            choco install 7zip.install --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+            $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          }
+
+          $listing = @(& $sevenZip l -slt $file 2>&1 | ForEach-Object { "$_" })
+          $listExit = $LASTEXITCODE
+          Write-Host "7-Zip listing exit: $listExit"
+          if ($listExit -eq 0) {
+            $listing | ForEach-Object { Write-Host $_ }
+            & $sevenZip t $file
+            $testExit = $LASTEXITCODE
+            Write-Host "7-Zip integrity test exit: $testExit"
+            if ($testExit -eq 0) {
+              $extract = Join-Path $root 'extracted'
+              New-Item -ItemType Directory -Path $extract -Force | Out-Null
+              & $sevenZip x -y "-o$extract" $file
+              $extractExit = $LASTEXITCODE
+              Write-Host "7-Zip extraction exit: $extractExit"
+              if ($extractExit -gt 1) { throw "7-Zip extraction failed with exit code $extractExit." }
+              $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
+              Write-Host "Extracted files: $($files.Count)"
+              foreach ($entry in $files) {
+                $relative = [IO.Path]::GetRelativePath($extract,$entry.FullName).Replace('\\','/')
+                Write-Host "FILE: $relative [$($entry.Length) bytes]"
+              }
+            }
+          } else {
+            Write-Host '7-Zip does not recognize this PE as a supported archive; no extraction was attempted.'
+          }
+
+          $bytes = [IO.File]::ReadAllBytes($file)
+          $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [Text.Encoding]::Unicode.GetString($bytes)
+          $patterns = @(
+            '(?i)https?://[^\x00\s"''<>]{6,}',
+            '(?i)[A-Za-z0-9_.-]+\.(?:json|toml|yaml|yml|sig|pub|pem|msi|exe)(?:\?[^\x00\s"''<>]*)?'
+          )
+          $matches = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          foreach ($source in @($ascii,$unicode)) {
+            foreach ($pattern in $patterns) {
+              foreach ($match in [regex]::Matches($source,$pattern)) {
+                $value = $match.Value.TrimEnd([char[]]@([char]0,')',']','}',',',';'))
+                if ($value.Length -le 512) { [void]$matches.Add($value) }
+              }
+            }
+          }
+          foreach ($match in $matches) {
+            if ($match -match '(?i)update|version|download|manifest|immershot|signature|ed25519|\.json|\.sig|\.pub') {
+              Write-Host "EMBEDDED STRING: $match"
+            }
+          }
+
+          @(
+            '# ImmerShot Windows download inspection'
+            ''
+            "- Source URL: $url"
+            "- Download size: $($item.Length) bytes"
+            "- SHA-256: $actual"
+            '- Hash status: matches the pinned digest calculated from the vendor download endpoint; not yet confirmed against the publisher-signed update index.'
+            "- Product: $($info.ProductName)"
+            "- File description: $($info.FileDescription)"
+            "- PE file version: $($info.FileVersion)"
+            "- Authenticode: $($signature.Status)"
+            "- 7-Zip listing exit: $listExit"
+            '- The downloaded file was not executed.'
+            '- Embedded string scan is heuristic and does not prove update manifest authenticity.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
