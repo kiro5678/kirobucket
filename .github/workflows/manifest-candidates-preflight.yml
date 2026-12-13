@@ -10,8 +10,6 @@ on:
       - "bucket/TelemetryGuard.json"
       - "bucket/EmberDeck.json"
       - "bucket/FIG-Light.json"
-      - "docs/categories.md"
-      - "docs/unavailable-manifest-candidates.md"
       - "bucket/windows-privacy-debloat.json"
       - "bucket/Sincript.json"
       - "bucket/Windows-Telemetry-Disabler.json"
@@ -19,8 +17,6 @@ on:
       - "bucket/TelemetryGuard.json"
       - "bucket/EmberDeck.json"
       - "bucket/FIG-Light.json"
-      - "docs/categories.md"
-      - "docs/unavailable-manifest-candidates.md"
   workflow_dispatch:
 
 permissions:
