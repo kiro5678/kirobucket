@@ -563,6 +563,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [sordum-bpuzzle](../bucket/sordum-bpuzzle.json) | 1.2 | 2.3 MiB | 2023-06-20 | Portable sliding-tile puzzle game with multiple difficulty levels. | [Homepage](https://www.sordum.org/8058/bpuzzle-v1-2/) |
 | [tonkatsu-box](../bucket/tonkatsu-box.json) | 0.45.0 | 24.0 MiB | 2026-10-03 | Personal collection manager for games, movies, TV shows, anime, visual novels, manga, books, music and podcasts. | [Homepage](https://github.com/hacan359/tonkatsu_box) |
 | [sunshine](../bucket/sunshine.json) | 2026.914.233613 | 36.3 MiB | 2026-09-15 | Self-hosted GameStream host for Moonlight. | [Homepage](https://github.com/SunshineStream/Sunshine) |
+| [sunshine-pre](../bucket/sunshine-pre.json) | 2026.1212.170405 | 45.7 MiB | 2026-12-12 | Pre-release build of the self-hosted GameStream host for Moonlight. | [Homepage](https://github.com/SunshineStream/Sunshine) |
 
 ## Games Tools
 
