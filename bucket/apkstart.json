@@ -15,7 +15,6 @@
     "autoupdate": {
         "url": "https://github.com/RoutineMiku/apkstart/releases/download/v$version/ApkStart-v$version-win64-portable.zip",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/RoutineMiku/apkstart/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == '$basename')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
