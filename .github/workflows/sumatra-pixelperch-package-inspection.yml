@@ -81,6 +81,9 @@ jobs:
           Write-Host "PIXELPERCH_FILE_VERSION=$($appVersion.FileVersion)"
           Write-Host "PIXELPERCH_PRODUCT_VERSION=$($appVersion.ProductVersion)"
 
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Validate checkver and install both portable manifests with Scoop
         shell: pwsh
         run: |
