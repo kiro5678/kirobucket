@@ -206,7 +206,29 @@ jobs:
           foreach ($entry in $assemblies) {
             Write-Host "OMENU BUNDLE FILE: $([IO.Path]::GetRelativePath($dumpDir, $entry.FullName).Replace([char]92, '/')) [$($entry.Length) bytes]"
           }
-          $mainDll = Join-Path $dumpDir 'OMenu.Windows.dll'
+          $typeList = @(& $ilspy -l c --disable-updatecheck $mainDll 2>&1 | ForEach-Object { "$_" })
+          Write-Host 'OMENU MANAGED TYPES:'
+          $typeList | Where-Object { $_ -match '(?i)App|MainWindow|Preference|Setting|Update' } | ForEach-Object { Write-Host "TYPE: $_" }
+          foreach ($type in @('OMenu.Windows.App','OMenu.Windows.MainWindow','OMenu.Windows.ReleaseUpdates','OMenu.Core.Preferences','OMenu.Windows.Preferences')) {
+            $typeDir = Join-Path $root ('type-' + $type.Replace('.', '_'))
+            New-Item -ItemType Directory -Path $typeDir -Force | Out-Null
+            & $ilspy -o $typeDir -t $type --disable-updatecheck $mainDll
+            $decompileExit = $LASTEXITCODE
+            Write-Host "ILSpy decompile $type exit: $decompileExit"
+            if ($decompileExit -eq 0) {
+              $source = Get-ChildItem -LiteralPath $typeDir -Filter '*.cs' -File -Recurse | Select-Object -First 1
+              if ($source) {
+                $hits = Select-String -LiteralPath $source.FullName -Pattern 'AutoUpdate|UpdateCheck|UpdateEnabled|CheckUpdates|BackgroundReleaseCheck|CheckAndUpdate|ReleaseUpdates|Preferences|AppData|LocalApplicationData|Save\(|Load\(|config|Settings|Registry|Directory|File\.' -Context 5,10
+                foreach ($hit in $hits) {
+                  Write-Host "TYPE SOURCE MATCH: $type line $($hit.LineNumber)"
+                  foreach ($line in $hit.Context.PreContext) { Write-Host "  $line" }
+                  Write-Host ">> $($hit.Line)"
+                  foreach ($line in $hit.Context.PostContext) { Write-Host "  $line" }
+                }
+              }
+            }
+          }
+
           if (-not (Test-Path -LiteralPath $mainDll -PathType Leaf)) { throw 'OMenu.Windows.dll was not extracted from the bundle.' }
           foreach ($type in @('OMenu.Windows.InstallerLauncher','OMenu.Windows.SetupWindow')) {
             $typeDir = Join-Path $root ($type.Replace('.', '_'))
