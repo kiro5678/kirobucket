@@ -26,10 +26,7 @@ on:
       - 'bucket/wintousb.json'
       - 'bucket/pake-desktop.json'
       - 'bucket/termilly.json'
-      - 'logs/manifests/couch-launcher-1.0.0-installer-probe.md'
       - 'bucket/couch-launcher.json'
-      - 'logs/manifests/orbit-0.0.18-installer-probe.md'
-      - 'logs/manifests/orbit-0.0.18-installer-probe.md'
       - '.github/workflows/multi-engine-installer-type-inspector.yml'
   pull_request:
     types: [opened, synchronize, reopened]
@@ -40,7 +37,6 @@ on:
       - 'bucket/anton.json'
       - 'bucket/pake-desktop.json'
       - 'bucket/talkbar.json'
-      - 'logs/manifests/couch-launcher-1.0.0-installer-probe.md'
       - 'bucket/couch-launcher.json'
       - '.github/workflows/multi-engine-installer-type-inspector.yml'
 
@@ -90,11 +86,10 @@ jobs:
             $runForTermilly = ($pushEvent.head_commit.message -match '(?i)Termilly') -or ($changedPaths -contains 'bucket/termilly.json') -or ($changedPaths -contains '.github/workflows/multi-engine-installer-type-inspector.yml')
             $runForKeptInFlow = ($pushEvent.head_commit.message -eq 'Run installer inspector for KeptInFlow') -or ($changedPaths -contains 'bucket/keptinflow.json')
             $runForWinToUSB = ($pushEvent.head_commit.message -match '(?i)WinToUSB') -or ($changedPaths -contains 'bucket/wintousb.json')
-            $runForCouchLauncher = ($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')
-            $runForOrbit = $changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md'
+            $runForCouchLauncher = $changedPaths -contains 'bucket/couch-launcher.json'
             $runForIsle = ($pushEvent.head_commit.message -match '(?i)Inspect Isle installer') -or ($changedPaths -contains 'bucket/isle.json')
             $runForImmerShot = ($pushEvent.head_commit.message -match '(?i)Inspect ImmerShot installer') -or ($changedPaths -contains 'bucket/immershot.json')
-            $runForMrburn = ($pushEvent.head_commit.message -match '(?i)MRBURN') -or ($changedPaths -contains 'logs/manifests/mrburn-1.0.0-installer-probe.md')
+            $runForMrburn = $pushEvent.head_commit.message -match '(?i)MRBURN'
             $directDownloadProbe = $false
 
             if ($runForImmerShot) {
@@ -115,12 +110,6 @@ jobs:
               $name = 'MRBURN-1.0.0-Setup.exe'
               $expectedHash = 'a88c4c4d638fc49959ac3f252ffaf0a123460946c000310df0b8899dcbaee59b'
               $targetProduct = 'MRBURN'
-            } elseif ($runForOrbit) {
-              $directDownloadProbe = $true
-              $url = 'https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe'
-              $name = 'Orbit-Setup-0.0.18.exe'
-              $expectedHash = '54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a'
-              $targetProduct = 'Orbit'
             } elseif ($runForCouchLauncher) {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
               $officialReleasePrefix = 'https://downloads.couchlauncher.com/'
@@ -183,12 +172,7 @@ jobs:
             }
             Write-Output "Pull request changed paths: $($changedPaths -join ', ')"
 
-            if ($changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md') {
-              $targetProduct = 'Orbit'
-              $url = 'https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe'
-              $name = 'Orbit-Setup-0.0.18.exe'
-              $expectedHash = '54d1ae416eba398f6fea3e273a9fe8d7d33ec5524c5e1deff523331ebd075d2a'
-            } elseif (($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')) {
+            if ($changedPaths -contains 'bucket/couch-launcher.json') {
               $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/couch-launcher.json'
               $targetProduct = 'Couch Launcher'
               if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Manifest not found: $manifestPath" }
