@@ -1,0 +1,113 @@
+name: Isle Inno Setup Install Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/isle-inno-install-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Verify Isle per-user silent install and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download and verify official Isle 1.8.3 setup
+        id: target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = 'https://github.com/zickrian/isle/releases/download/v1.8.3/isle-1.8.3-windows-x64-setup.exe'
+          $expected = 'd7c0bf57ed052942d837661966dee6d22eedc659ef927de8bb290c2d8fbe6edf'
+          $root = Join-Path $env:RUNNER_TEMP 'isle-inno-test'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $setup = Join-Path $root 'isle-1.8.3-windows-x64-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $setup -MaximumRedirection 10 -TimeoutSec 900
+          $actual = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Isle SHA-256 mismatch: $actual" }
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($setup)
+          if ($info.FileVersion.Trim() -ne '1.8.3') { throw "Unexpected Isle file version: $($info.FileVersion)" }
+          $signature = Get-AuthenticodeSignature -LiteralPath $setup
+          Write-Host "SHA-256: $actual"
+          Write-Host "File version: $($info.FileVersion)"
+          Write-Host "Authenticode: $($signature.Status)"
+          "SETUP=$setup" >> $env:GITHUB_ENV
+
+      - name: Install silently and verify per-user registration
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = $env:SETUP
+          $log = Join-Path $env:RUNNER_TEMP 'isle-inno-test-install.log'
+          $arguments = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/LOG=$log")
+          $process = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+          Write-Host "Inno silent install exit: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) { throw "Isle setup returned $($process.ExitCode). See $log" }
+
+          $expectedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E7C2A0B-1E5D-4F0C-9B4B-1D8A2F3C7E51}_is1'
+          $registration = Get-ItemProperty -LiteralPath $expectedKey -ErrorAction SilentlyContinue
+          if (-not $registration) { throw "Isle Inno uninstall registry key was not created: $expectedKey" }
+          $installPath = [Environment]::ExpandEnvironmentVariables([string]$registration.InstallLocation)
+          if ([string]::IsNullOrWhiteSpace($installPath)) { $installPath = Join-Path $env:LOCALAPPDATA 'Programs\Isle' }
+          $exe = Join-Path $installPath 'isle.exe'
+          $uninstaller = Join-Path $installPath 'unins000.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Isle main executable missing: $exe" }
+          if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw "Inno uninstaller missing: $uninstaller" }
+          Write-Host "InstallLocation: $installPath"
+          Write-Host "Main executable: $exe"
+          Write-Host "Uninstaller: $uninstaller"
+          Write-Host "DisplayVersion: $($registration.DisplayVersion)"
+          Write-Host "UninstallString: $($registration.UninstallString)"
+
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $startupValue = Get-ItemProperty -LiteralPath $runKey -Name Isle -ErrorAction SilentlyContinue
+          Write-Host "HKCU Run Isle value exists: $([bool]$startupValue)"
+
+          "ISLE_INSTALL_PATH=$installPath" >> $env:GITHUB_ENV
+          "ISLE_UNINSTALLER=$uninstaller" >> $env:GITHUB_ENV
+          @(
+            '## Isle 1.8.3 silent installation'
+            ''
+            '- Setup SHA-256: verified against the official GitHub release digest.'
+            "- File version: $($registration.DisplayVersion)"
+            "- Install location: $installPath"
+            '- Main executable: found'
+            '- Inno uninstaller: found'
+            "- Startup Run value: $([bool]$startupValue)"
+            '- Setup routine was executed silently; the application GUI was not launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Run vendor Inno uninstaller silently and verify cleanup
+        if: always() && env.ISLE_UNINSTALLER != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $uninstaller = $env:ISLE_UNINSTALLER
+          if ([string]::IsNullOrWhiteSpace($uninstaller) -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+            Write-Host 'No installed Isle uninstaller was available; install step did not complete.'
+            exit 0
+          }
+          $arguments = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
+          $process = Start-Process -FilePath $uninstaller -ArgumentList $arguments -Wait -PassThru
+          Write-Host "Inno silent uninstall exit: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) { throw "Isle Inno uninstaller returned $($process.ExitCode)." }
+
+          $installPath = $env:ISLE_INSTALL_PATH
+          if (Test-Path -LiteralPath $installPath) {
+            $left = @(Get-ChildItem -LiteralPath $installPath -Force -ErrorAction SilentlyContinue)
+            if ($left.Count -gt 0) { throw "Isle install directory still contains $($left.Count) entries after uninstall." }
+          }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E7C2A0B-1E5D-4F0C-9B4B-1D8A2F3C7E51}_is1'
+          if (Test-Path -LiteralPath $key) { throw 'Isle Inno uninstall registry key remains after uninstall.' }
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if (Get-ItemProperty -LiteralPath $runKey -Name Isle -ErrorAction SilentlyContinue) {
+            throw 'Isle HKCU Run value remains after uninstall.'
+          }
+          Write-Host 'PASS: Isle files, Inno uninstall registration, and startup Run value were removed.'
+          'The vendor Inno uninstaller completed successfully and removed its application files and registry integration.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
