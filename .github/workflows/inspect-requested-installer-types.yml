@@ -166,57 +166,55 @@ jobs:
             '- The installer was not executed; only the Inno Setup application payload was extracted.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Inspect OMenu bundle without launching it
+      - name: Inspect OMenu embedded strings without launching it
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $ProgressPreference = 'SilentlyContinue'
           $root = Join-Path $env:RUNNER_TEMP 'requested-installer-types'
           $installer = Join-Path $root 'OMenu-Setup-x64.exe'
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'OMenu installer is missing.' }
 
-          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\\7z.exe'
-          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
-            choco install 7zip.install --yes --no-progress
-            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
-              throw 'Could not install 7-Zip for static OMenu inspection.'
-            }
+          $code = @'
+          using System;
+          using System.Collections.Generic;
+          using System.IO;
+          using System.Text;
+          public static class BinaryStringScan {
+              static bool Interesting(string s) {
+                  string[] keys = { "omenu", "install", "uninstall", "update", "silent", "quiet", "appdata", "program files", "start menu", "startup", "shortcut", "registry", "version", "setup", "portable", "currentuser", "allusers", "peruser", "elevat", "electron", "squirrel", "velopack", "msix", "msi", "nsis", "inno", "wix", "windows\\", ".exe", ".dll", ".json", ".config", ".lnk", "localappdata", "roaming", "shell:", "userprofile" };
+                  foreach (var k in keys) if (s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                  return false;
+              }
+              static void Add(StringBuilder sb, SortedSet<string> output) {
+                  if (sb.Length >= 5) { string s = sb.ToString().Trim(); if (s.Length >= 5 && s.Length <= 300 && Interesting(s)) output.Add(s); }
+                  sb.Clear();
+              }
+              public static string[] Scan(string path) {
+                  byte[] data = File.ReadAllBytes(path);
+                  var output = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                  var sb = new StringBuilder();
+                  for (int i = 0; i < data.Length; i++) { byte b = data[i]; if (b >= 32 && b <= 126) sb.Append((char)b); else Add(sb, output); }
+                  Add(sb, output);
+                  for (int parity = 0; parity < 2; parity++) {
+                      sb.Clear();
+                      for (int i = parity; i + 1 < data.Length; i += 2) { ushort ch = (ushort)(data[i] | (data[i + 1] << 8)); if (ch >= 32 && ch <= 126) sb.Append((char)ch); else Add(sb, output); }
+                      Add(sb, output);
+                  }
+                  return new List<string>(output).ToArray();
+              }
           }
-
-          $listingPath = Join-Path $root 'omenu-7zip-listing.txt'
-          $listing = @(& $sevenZip l -slt $installer 2>&1 | ForEach-Object { "$_" })
-          $listExit = $LASTEXITCODE
-          $listing | ForEach-Object { Write-Host $_ }
-          if ($listExit -ne 0) {
-            throw "7-Zip cannot list OMenu installer (exit code $listExit); do not create a Scoop installer manifest until its install behavior is confirmed."
-          }
-          $listing | Set-Content -LiteralPath $listingPath -Encoding utf8
-
-          & $sevenZip t $installer
-          $testExit = $LASTEXITCODE
-          Write-Host "7-Zip integrity test exit: $testExit"
-          if ($testExit -ne 0) { throw "7-Zip integrity test failed for OMenu (exit code $testExit)." }
-
-          $payload = Join-Path $root 'omenu-payload'
-          New-Item -ItemType Directory -Path $payload -Force | Out-Null
-          & $sevenZip x -y "-o$payload" $installer
-          $extractExit = $LASTEXITCODE
-          Write-Host "7-Zip extraction exit: $extractExit"
-          if ($extractExit -ne 0) { throw "Could not extract OMenu payload (exit code $extractExit)." }
-
-          $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Force)
-          foreach ($file in $files) {
-            $relative = [IO.Path]::GetRelativePath($payload, $file.FullName).Replace([char]92, '/')
-            Write-Host "OMENU FILE: $relative [$($file.Length) bytes]"
-          }
+          '@
+          Add-Type -TypeDefinition $code
+          $strings = [BinaryStringScan]::Scan($installer)
+          Write-Host "Relevant embedded strings: $($strings.Count)"
+          foreach ($s in $strings) { Write-Host "OMENU STRING: $s" }
           @(
             ''
-            '## OMenu static payload extraction'
+            '## OMenu embedded string inspection'
             ''
-            "- 7-Zip listing exit: $listExit"
-            "- 7-Zip integrity test exit: $testExit"
-            "- 7-Zip extraction exit: $extractExit"
-            "- Extracted files: $($files.Count)"
-            '- Installer was not executed.'
-            '- Review the listed payload and identify the supported executable and runtime files before packaging.'
-          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+            "- Relevant strings found: $($strings.Count)"
+            '- Static scan only; OMenu was not launched.'
+            ''
+            '### Filtered embedded strings'
+            ($strings | ForEach-Object { "- $_" })
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
