@@ -1,0 +1,41 @@
+{
+    "version": "0.48.0",
+    "description": "Local node-based AI workflow engine for image, video, audio and 3D generation.",
+    "homepage": "https://github.com/Comfy-Org/ComfyUI",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.48.0/ComfyUI_windows_portable_intel.7z",
+            "hash": "78121e8b251452916fdfce5ad9d80804891f77530f677d7d0385455a916abad5"
+        }
+    },
+    "extract_dir": "ComfyUI_windows_portable",
+    "persist": [
+        "ComfyUI\\models",
+        "ComfyUI\\custom_nodes",
+        "ComfyUI\\user"
+    ],
+    "shortcuts": [
+        [
+            "python_embeded\\python.exe",
+            "ComfyUI",
+            "-s \"$dir\\ComfyUI\\main.py\" --cpu --windows-standalone-build"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/Comfy-Org/ComfyUI"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Comfy-Org/ComfyUI/releases/download/v$version/ComfyUI_windows_portable_intel.7z",
+                "hash": {
+                    "url": "https://api.github.com/repos/Comfy-Org/ComfyUI/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'ComfyUI_windows_portable_intel.7z')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            }
+        }
+    },
+    "notes": "Model checkpoints are not bundled; add them under ComfyUI\\models\\checkpoints."
+}
