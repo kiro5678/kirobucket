@@ -31,9 +31,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kiro5678/kirobucket-logs
-          ref: logs
+          ref: main
           token: ${{ secrets.KIROBUCKET_LOGS_TOKEN }}
-          path: .logs-archive
+          path: .support-archive
           fetch-depth: 1
 
       - name: Download official files and run static inspection
@@ -121,7 +121,7 @@ jobs:
             $dieOutput | ForEach-Object { Write-Host $_ }
           }
 
-          $reportPath = Join-Path $env:GITHUB_WORKSPACE (".logs-archive/manifests/runs/$env:GITHUB_RUN_ID/oo-products-static-inspection.md")
+          $reportPath = Join-Path $env:GITHUB_WORKSPACE (".support-archive/manifests/runs/$env:GITHUB_RUN_ID/oo-products-static-inspection.md")
           New-Item -ItemType Directory -Path (Split-Path -Parent $reportPath) -Force | Out-Null
           $report | Set-Content -LiteralPath $reportPath -Encoding utf8
 
@@ -129,7 +129,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $archive = Join-Path $env:GITHUB_WORKSPACE '.logs-archive'
+          $archive = Join-Path $env:GITHUB_WORKSPACE '.support-archive'
           $relativePath = "manifests/runs/$env:GITHUB_RUN_ID/oo-products-static-inspection.md"
           git -C $archive config user.name 'github-actions[bot]'
           git -C $archive config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -145,13 +145,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not commit the inspection report.' }
           $maxAttempts = 5
           for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
-            git -C $archive fetch origin logs
-            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the latest kirobucket-logs@logs branch.' }
+            git -C $archive fetch origin main
+            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the latest kirobucket-logs@main branch.' }
             git -C $archive rebase FETCH_HEAD
-            if ($LASTEXITCODE -ne 0) { throw 'Could not rebase the report on the latest kirobucket-logs@logs branch.' }
-            git -C $archive push origin HEAD:logs
+            if ($LASTEXITCODE -ne 0) { throw 'Could not rebase the report on the latest kirobucket-logs@main branch.' }
+            git -C $archive push origin HEAD:main
             if ($LASTEXITCODE -eq 0) {
-              Write-Host "Archived report to kirobucket-logs@logs (attempt $attempt)."
+              Write-Host "Archived report to kirobucket-logs@main (attempt $attempt)."
               break
             }
             if ($attempt -eq $maxAttempts) { throw 'Could not push the inspection report after 5 attempts.' }

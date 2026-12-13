@@ -33,20 +33,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kiro5678/kirobucket-logs
-          ref: workflow-data
-          path: .workflow-data
+          ref: main
+          path: .support-archive
           sparse-checkout: |
             docs
             tests
 
-      - name: Load canonical docs from workflow-data branch
+      - name: Load canonical docs from main branch
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $sourceDocs = Join-Path $env:GITHUB_WORKSPACE ".workflow-data/docs"
+          $sourceDocs = Join-Path $env:GITHUB_WORKSPACE ".support-archive/docs"
           $targetDocs = Join-Path $env:GITHUB_WORKSPACE "docs"
           if (-not (Test-Path -LiteralPath $sourceDocs -PathType Container)) {
-              throw "Canonical docs folder not found in kirobucket-logs@workflow-data: $sourceDocs"
+              throw "Canonical docs folder not found in kirobucket-logs@main: $sourceDocs"
           }
           New-Item -ItemType Directory -Force -Path $targetDocs | Out-Null
           Get-ChildItem -LiteralPath $sourceDocs -Force | Copy-Item -Destination $targetDocs -Recurse -Force

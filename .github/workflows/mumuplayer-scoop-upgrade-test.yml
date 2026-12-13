@@ -32,8 +32,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kiro5678/kirobucket-logs
-          ref: workflow-data
-          path: .workflow-data
+          ref: main
+          path: .support-archive
           sparse-checkout: |
             tests
 
@@ -130,7 +130,7 @@ jobs:
           KIROBUCKET_REPO_ROOT: ${{ github.workspace }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $testScript = Join-Path $env:GITHUB_WORKSPACE '.workflow-data\tests\mumuplayer-stable-root.Tests.ps1'
+          $testScript = Join-Path $env:GITHUB_WORKSPACE '.support-archive\tests\mumuplayer-stable-root.Tests.ps1'
           if (-not (Test-Path -LiteralPath $testScript -PathType Leaf)) {
             throw "Shared MuMuPlayer regression test not found: $testScript"
           }
