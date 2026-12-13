@@ -19,6 +19,25 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Verify logs archive token
+        shell: bash
+        env:
+          KIROBUCKET_LOGS_TOKEN: ${{ secrets.KIROBUCKET_LOGS_TOKEN }}
+        run: |
+          if [[ -z "$KIROBUCKET_LOGS_TOKEN" ]]; then
+            echo "::error::Missing Actions secret KIROBUCKET_LOGS_TOKEN. Configure a fine-grained token limited to kiro5678/kirobucket-logs with Contents: Read and write."
+            exit 1
+          fi
+
+      - name: Checkout persistent logs archive
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kiro5678/kirobucket-logs
+          ref: logs
+          token: ${{ secrets.KIROBUCKET_LOGS_TOKEN }}
+          path: .logs-archive
+          fetch-depth: 1
+
       - name: Download official bucket manifests
         shell: bash
         run: |
@@ -39,6 +58,7 @@ jobs:
           set -euo pipefail
           python3 - "$GITHUB_WORKSPACE" "$RUNNER_TEMP/scoop-sources" <<'PY'
           import json
+          import os
           import shutil
           import sys
           from pathlib import Path
@@ -86,8 +106,7 @@ jobs:
               print("\\n".join(invalid))
               raise SystemExit("Stopped: one or more source manifests were invalid JSON.")
 
-          summary_path = repo_root / "logs" / "official-manifest-sync-summary.txt"
-          summary_path.parent.mkdir(parents=True, exist_ok=True)
+          summary_path = Path(os.environ["RUNNER_TEMP"]) / "official-manifest-sync-summary.txt"
           if added or not summary_path.exists():
               with summary_path.open("w", encoding="utf-8") as report:
                   report.write("Sources: ScoopInstaller/Main and ScoopInstaller/Extras\\n")
@@ -109,10 +128,27 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bucket logs/official-manifest-sync-summary.txt
+          git add bucket
           if git diff --cached --quiet; then
             echo "No missing manifests to add."
             exit 0
           fi
           git commit -m "Add missing manifests from Scoop Main and Extras"
           git push origin HEAD:master
+
+      - name: Archive sync report in kirobucket-logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive_path=".logs-archive/manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
+          mkdir -p "$(dirname "$archive_path")"
+          cp "$RUNNER_TEMP/official-manifest-sync-summary.txt" "$archive_path"
+          git -C .logs-archive config user.name "github-actions[bot]"
+          git -C .logs-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C .logs-archive add -- "manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
+          if git -C .logs-archive diff --cached --quiet; then
+            echo "Sync report is already archived."
+            exit 0
+          fi
+          git -C .logs-archive commit -m "logs: archive official manifest sync run ${GITHUB_RUN_ID}"
+          git -C .logs-archive push origin HEAD:logs
