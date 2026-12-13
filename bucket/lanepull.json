@@ -15,7 +15,6 @@
     "autoupdate": {
         "url": "https://github.com/lanepull/lanepull/releases/download/v$version/lanepull.exe",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/lanepull/lanepull/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == 'lanepull.exe')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
