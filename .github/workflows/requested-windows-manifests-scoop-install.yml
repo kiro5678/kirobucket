@@ -91,7 +91,7 @@ jobs:
           scoop bucket add requested-windows-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local candidate bucket.' }
 
-      - name: Install all four applications without launching them
+      - name: Install all five applications without launching them
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -166,7 +166,7 @@ jobs:
             'Verified RustApp extracted whatrust.exe from the official MSI.'
             'Verified WinScreen.exe.'
             'Verified Ardia.exe and ArdiaApp.dll.'
-            'Verified all four Start Menu shortcuts.'
+            'Verified all five Start Menu shortcuts.'
             'Verified ComfyUI models/custom_nodes/user, DesktopShepherd data and Ardia data persist targets.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
