@@ -36,6 +36,12 @@ jobs:
 
           $targets = @(
             @{
+              Name = 'MRBURN'
+              File = 'MRBURN-1.0.0-Setup.exe'
+              Url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
+              Sha256 = ''
+            }
+            @{
               Name = 'Purge Uninstaller'
               File = 'Purge.Uninstaller_1.1.0_x64-setup.exe'
               Url = 'https://purgeuninstaller.com/download/windows/1.1.0/Purge.Uninstaller_1.1.0_x64-setup.exe'
@@ -72,12 +78,6 @@ jobs:
               Url = 'https://github.com/chenxiachan/textfold/releases/download/v0.10.50/TextFold-win-x64-setup.exe'
               Sha256 = 'ca0cac15e4a37f13ffca2406fd0b1bc0ccc0a94586fb5d5ea16a314675d37787'
             },
-            @{
-              Name = 'MRBURN'
-              File = 'MRBURN-1.0.0-Setup.exe'
-              Url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
-              Sha256 = ''
-            }
           )
 
           $summary = [System.Collections.Generic.List[string]]::new()
