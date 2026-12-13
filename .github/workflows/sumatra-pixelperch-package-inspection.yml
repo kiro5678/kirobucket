@@ -102,7 +102,7 @@ jobs:
           foreach ($app in $manifests) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
             Write-Host "CHECKVER $($app.Name)"
-            & $checkver -App $manifestPath -ThrowError
+            & $checkver -App $app.Name -Dir (Join-Path $env:GITHUB_WORKSPACE 'bucket') -ThrowError
             if (-not $?) { throw "Scoop checkver failed for $($app.Name)." }
 
             Write-Host "INSTALL $($app.Name)"
