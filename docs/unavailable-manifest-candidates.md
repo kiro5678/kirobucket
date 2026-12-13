@@ -244,11 +244,6 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 
 ## Windows candidates pending packaging
 
-### PixelPerch
-
-- **Source:** [Rover1218/PixelPerch](https://github.com/Rover1218/PixelPerch)
-- **Windows package status:** the official setup is available, but it is an interactive installer; no documented silent-install switches or portable archive were found. Its optional notification integration also installs a package certificate into Trusted People with administrator approval.
-- **Decision:** defer a Scoop manifest until a supported unattended installation method is documented and tested.
 
 ### ImmerShot
 
@@ -262,8 +257,3 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 - **Windows package status:** Windows utility, but no current versioned GitHub release asset or stable official Windows download with a verifiable checksum was found.
 - **Decision:** defer until a reproducible Windows package is published.
 
-### Sumatra File Manager
-
-- **Source:** [Sumatra File Manager](https://sumatrafilemanager.com/)
-- **Windows package status:** the official download page currently publishes version 26.10.18.1. The publisher's privacy policy states that versions through 26.10.30 sent the full settings file with crash reports; the settings file is plain text and may contain online-storage passwords, keys, and authenticator secrets.
-- **Decision:** defer packaging until a post-26.10.30 version is officially published as the stable Windows download and its update metadata can be tracked reliably.

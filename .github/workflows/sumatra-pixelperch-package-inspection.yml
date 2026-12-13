@@ -1,0 +1,126 @@
+name: Sumatra File Manager and PixelPerch Package Inspection
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/sumatra-pixelperch-package-inspection.yml"
+      - "bucket/sumatra-file-manager.json"
+      - "bucket/pixelperch.json"
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/sumatra-pixelperch-package-inspection.yml"
+      - "bucket/sumatra-file-manager.json"
+      - "bucket/pixelperch.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Verify latest Sumatra metadata and inspect the official portable executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $metadataUrl = 'https://sumatrafilemanager.com/latestver.json?v=26.11.05&os=windows&64bit=yes&arm=no&id=scoop-checkver'
+          $metadata = Invoke-RestMethod -Uri $metadataUrl -TimeoutSec 120
+          if ($metadata.Ver -ne '26.12.11.4') { throw "Unexpected Sumatra latest version: $($metadata.Ver)" }
+          if ($metadata.Arch -ne 'x64') { throw "Unexpected Sumatra architecture: $($metadata.Arch)" }
+          Write-Host "SUMATRA_METADATA_VERSION=$($metadata.Ver)"
+          Write-Host "SUMATRA_METADATA_DATE=$($metadata.Date)"
+          Write-Host "SUMATRA_METADATA_URL=$($metadata.URL)"
+          Write-Host "SUMATRA_METADATA_SHA1=$($metadata.Sha1)"
+
+          $sumatraUrl = 'https://files.arslexis.io/software/sumatrafilemanager/rel/x64/26.12.11.4/SumatraFileManager.exe'
+          $sumatraPath = Join-Path $root 'SumatraFileManager.exe'
+          Invoke-WebRequest -Uri $sumatraUrl -OutFile $sumatraPath -MaximumRedirection 10 -TimeoutSec 600
+          $sumatraItem = Get-Item -LiteralPath $sumatraPath
+          $sumatraHash = (Get-FileHash -LiteralPath $sumatraPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sumatraSha1 = (Get-FileHash -LiteralPath $sumatraPath -Algorithm SHA1).Hash.ToLowerInvariant()
+          $sumatraVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($sumatraPath)
+          if ($sumatraVersion.FileDescription -notmatch '(?i)Sumatra') { throw "Unexpected Sumatra file: $($sumatraVersion.FileDescription)" }
+          if ($sumatraVersion.FileVersion -ne $metadata.Ver) { throw "Sumatra file version $($sumatraVersion.FileVersion) does not match metadata $($metadata.Ver)." }
+          if ($sumatraSha1 -ne $metadata.Sha1.ToLowerInvariant()) { throw "Sumatra SHA-1 does not match official metadata: $sumatraSha1" }
+          if ($sumatraUrl -ne $metadata.URL) { throw "Sumatra URL does not match official metadata: $($metadata.URL)" }
+          Write-Host "SUMATRA_URL=$sumatraUrl"
+          Write-Host "SUMATRA_SIZE=$($sumatraItem.Length)"
+          Write-Host "SUMATRA_SHA256=$sumatraHash"
+          Write-Host "SUMATRA_FILE_VERSION=$($sumatraVersion.FileVersion)"
+          Write-Host "SUMATRA_PRODUCT_VERSION=$($sumatraVersion.ProductVersion)"
+
+      - name: Verify PixelPerch portable release checksum and inspect archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $root = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-inspection'
+          $zipUrl = 'https://github.com/Rover1218/PixelPerch/releases/download/v1.2.8/PixelPerch-portable-x64.zip'
+          $expected = '149f78192d01e04b0c399b05807bf10494d82e19e7a9bc3654f592e80ddcbddd'
+          $zipPath = Join-Path $root 'PixelPerch-portable-x64.zip'
+          Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -MaximumRedirection 10 -TimeoutSec 600
+          $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "PixelPerch portable ZIP SHA-256 mismatch: $actual" }
+          $extract = Join-Path $root 'pixelperch-extracted'
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $extract)
+          $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
+          $app = $files | Where-Object { $_.Name -ieq 'pixelperch.exe' } | Select-Object -First 1
+          if (-not $app) { throw 'pixelperch.exe was not found in the official portable ZIP.' }
+          Write-Host "PIXELPERCH_URL=$zipUrl"
+          Write-Host "PIXELPERCH_SIZE=$((Get-Item -LiteralPath $zipPath).Length)"
+          Write-Host "PIXELPERCH_SHA256=$actual"
+          Write-Host "PIXELPERCH_EXE=$([System.IO.Path]::GetRelativePath($extract, $app.FullName).Replace('\','/'))"
+
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate checkver and install both portable manifests with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-scoop'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip for archive extraction.' }
+
+          $manifests = @(
+            @{ Name = 'pixelperch'; Exe = 'PixelPerch\pixelperch.exe'; Shortcut = 'PixelPerch.lnk'; ExpectedVersion = '1.2.8' },
+            @{ Name = 'sumatra-file-manager'; Exe = 'SumatraFileManager.exe'; Shortcut = 'Sumatra File Manager.lnk'; ExpectedVersion = '26.12.11.4' }
+          )
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($app in $manifests) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
+            Write-Host "CHECKVER $($app.Name)"
+            $checkOutput = @(& $checkver -App $app.Name -Dir (Join-Path $env:GITHUB_WORKSPACE 'bucket') -ThrowError *>&1 | ForEach-Object { [string]$_ })
+            $checkText = $checkOutput -join "`n"
+            $checkOutput | ForEach-Object { Write-Host $_ }
+            if ($checkText -match "(?i)couldn't match|couldn't retrieve|unable to match") { throw "Scoop checkver did not find an upstream version for $($app.Name)." }
+            if ($checkText -notmatch [regex]::Escape($app.ExpectedVersion)) { throw "Scoop checkver did not report expected version $($app.ExpectedVersion) for $($app.Name)." }
+
+            Write-Host "INSTALL $($app.Name)"
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop installation failed for $($app.Name)." }
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $app.Exe) -PathType Leaf)) {
+              throw "Expected executable not found for $($app.Name): $($app.Exe)"
+            }
+            $shortcut = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)" }
+            Write-Host "PASS $($app.Name): $prefix"
+          }
