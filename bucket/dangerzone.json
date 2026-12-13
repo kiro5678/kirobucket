@@ -1,0 +1,34 @@
+{
+    "version": "0.11.2",
+    "description": "Convert potentially dangerous PDFs, office documents, and images to safe PDFs.",
+    "homepage": "https://dangerzone.rocks/",
+    "license": "AGPL-3.0",
+    "notes": "Requires Docker Desktop.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/freedomofpress/dangerzone/releases/download/v0.11.2/Dangerzone-0.11.2.msi",
+            "hash": "c0a97efde36d3197183999844bd6d135ba6cb0cfc0a818543a65f4d4c6f56696"
+        }
+    },
+    "extract_dir": "PFiles64\\Dangerzone",
+    "bin": "dangerzone-cli.exe",
+    "shortcuts": [
+        [
+            "dangerzone.exe",
+            "DangerZone"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/freedomofpress/dangerzone"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/freedomofpress/dangerzone/releases/download/v$version/Dangerzone-$version.msi"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/checksums-$version.txt"
+        }
+    }
+}
