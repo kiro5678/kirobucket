@@ -279,6 +279,7 @@ Windows desktop utilities for grouping, sorting, and arranging files, folders, s
 | [xfetch](../bucket/xfetch.json) | 1.0.1 | 64bit: 8.3 MiB | 2026-10-25 | A customizable system information fetch tool. | [Homepage](https://xfetch-cli.github.io/web/) |
 | [zafuse](../bucket/zafuse.json) | 26.12 | 731.5 KiB | 2026-10-10 | INI file analysis tool for finding inconsistencies across configuration files. | [Homepage](https://github.com/turkaysoft/zafuse) |
 | [zinc-zerebos](../bucket/zinc-zerebos.json) | 0.1.0 | 52.6 MiB | 2026-12-08 | Native Windows terminal with workspaces, split panes, tabs, shell integration and command notifications. | [Homepage](https://github.com/zerebos/zinc) |
+| [browserbench-lab](../bucket/browserbench-lab.json) | 1.0.2 | 10.8 MiB | 2026-12-11 | Windows browser benchmarking utility with multi-tab stress tests and performance charts. | [Homepage](https://github.com/ecfc2015/BrowserBench-Lab) |
 
 ## Disk Monitor
 
@@ -328,6 +329,8 @@ Tools focused on HDD/SSD health, SMART telemetry, drive activity and endurance, 
 | [vovsoft-download-mailbox-emails](../bucket/vovsoft-download-mailbox-emails.json) | 2.1 | 2.9 MiB | 2026-08-13 | Portable edition of Vovsoft Download Mailbox Emails. | [Homepage](https://vovsoft.com/software/download-mailbox-emails/) |
 | [yt-dlp-gui](../bucket/yt-dlp-gui.json) | 1.0.0 | 9.4 MiB | 2026-09-20 | Desktop GUI for yt-dlp with video downloads, playlists, subtitles, thumbnails, and live-chat archiving. | [Homepage](https://github.com/imsyy/yt-dlp-gui) |
 | [xdman](../bucket/xdman.json) | 9.0.11 | 64bit: 63.2 MiB / arm64: 60.9 MiB | 2026-11-15 | Fast, resumable download accelerator and streaming video downloader. | [Homepage](https://xtremedownloadmanager.com/) |
+| [ferry](../bucket/ferry.json) | 0.4.2 | 15.3 MiB | 2026-12-12 | Lightweight Windows download manager with multi-connection downloads, torrents, and browser extensions. | [Homepage](https://github.com/xjuanfxx/ferry) |
+| [lanepull](../bucket/lanepull.json) | 1.1.0 | 3.9 MiB | 2026-12-11 | Lightweight Windows download manager. | [Homepage](https://github.com/lanepull/lanepull) |
 
 
 ## Education & Learning
@@ -368,6 +371,8 @@ Software for structured learning, tutoring, study planning, language practice, c
 | [ruffle](../bucket/ruffle.json) | 0.7.1 | 20.5 MiB | 2026-10-07 | Flash Player emulator and SWF player written in Rust. | [Homepage](https://ruffle.rs/) |
 | [ruffle-nightly](../bucket/ruffle-nightly.json) | 2026-09-04 | 20.4 MiB | 2026-09-04 | Nightly build of the Ruffle Flash Player emulator and SWF player written in Rust. | [Homepage](https://ruffle.rs/) |
 | [sordum-qemu-simple-boot](../bucket/sordum-qemu-simple-boot.json) | 1.3 | — | — | Sordum's Qemu Simple Boot. Quickly test images in Qemu. | [Homepage](https://www.sordum.org/7763/qemu-simple-boot-v1-3/) |
+| [apkstart](../bucket/apkstart.json) | 0.6.6 | 98.7 MiB | 2026-12-01 | Windows Android app launcher with separate app windows and a bundled QEMU runtime. | [Homepage](https://github.com/RoutineMiku/apkstart) |
+| [reims-go](../bucket/reims-go.json) | 0.3.0 | 9.6 MiB | 2026-12-12 | Portable GPU-accelerated macOS virtual machine launcher for Windows. | [Homepage](https://github.com/Nwflower/Reims-Go) |
 
 ## File Management
 
@@ -479,12 +484,14 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 | [vovsoft-hierarchical-file-manager](../bucket/vovsoft-hierarchical-file-manager.json) | 1.3 | 2.1 MiB | 2026-08-26 | Portable edition of Vovsoft Hierarchical File Manager. | [Homepage](https://vovsoft.com/software/hierarchical-file-manager/) |
 | [xyplorer](../bucket/xyplorer.json) | 28.40.0600 | — | — | Portable file manager for Windows with tabbed browsing, powerful search, preview, and customization. | [Homepage](https://www.xyplorer.com/) |
 | [zexor](../bucket/zexor.json) | 1.16.0 | 63.9 MiB | 2026-10-04 | Visual Windows file manager with instant previews and the proprietary .zex container format. | [Homepage](https://github.com/metalbug/Zexor) |
+| [velofiles](../bucket/velofiles.json) | 0.4.2 | 35.7 MiB | 2026-12-12 | Native Windows file explorer with tabs, dual panes, File Shelf, Git overlays, and search. | [Homepage](https://github.com/shixiaozhong/VeloFiles) |
 ## Local File Sharing
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [airdrop-bridge](../bucket/airdrop-bridge.json) | 1.0.0 | 5.3 MiB | 2026-11-22 | Local-network file and clipboard transfer from iPhone and iPad to Windows or Linux without a third-party iOS app. | [Homepage](https://github.com/jorjanion/AirDrop-Bridge) |
 | [warpinator](../bucket/warpinator.json) | 1.1 | 12.9 MiB | 2025-12-29 | Unofficial Windows implementation of Linux Mint's Warpinator for transferring files between Linux, Windows and Android devices. | [Homepage](https://github.com/slowscript/warpinator-windows) |
+| [crossbeam](../bucket/crossbeam.json) | 1.0.0 | 85.4 MiB | 2026-12-11 | Local Wi-Fi file, photo, and text transfer between Windows PCs and phones. | [Homepage](https://github.com/neel0012-r/CrossBeam) |
 
 ## Forensics & Diagnostics
 
@@ -555,6 +562,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 | [softwareok-solitaire-ok](../bucket/softwareok-solitaire-ok.json) | 1.26 | 64bit: 568.2 KiB | 2026-05-11 | Play Solitaire on Windows. | [Homepage](https://www.softwareok.com/?Download=SolitaireOK) |
 | [sordum-bpuzzle](../bucket/sordum-bpuzzle.json) | 1.2 | 2.3 MiB | 2023-06-20 | Portable sliding-tile puzzle game with multiple difficulty levels. | [Homepage](https://www.sordum.org/8058/bpuzzle-v1-2/) |
 | [tonkatsu-box](../bucket/tonkatsu-box.json) | 0.45.0 | 24.0 MiB | 2026-10-03 | Personal collection manager for games, movies, TV shows, anime, visual novels, manga, books, music and podcasts. | [Homepage](https://github.com/hacan359/tonkatsu_box) |
+| [sunshine](../bucket/sunshine.json) | 2026.914.233613 | 36.3 MiB | 2026-09-15 | Self-hosted GameStream host for Moonlight. | [Homepage](https://github.com/SunshineStream/Sunshine) |
 
 ## Games Tools
 
@@ -652,6 +660,8 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | [apexshot](../bucket/apexshot.json) | 0.3.2 | 64bit: 173.2 MiB | 2026-11-25 | Windows screenshot and screen recording app with annotation, OCR, QR detection, and video editing. | [Homepage](https://github.com/apex-shot/apexshot) |
 | [kostricani-capture](../bucket/kostricani-capture.json) | 0.1.5 | 164.3 MiB | — | Windows screenshot capture and annotation companion with clipboard, PNG export, and optional sharing. | [Homepage](https://kostricani.com/screenshot-tool/) |
+| [skyshot](../bucket/skyshot.json) | 2.4.0 | 2.9 MiB | 2026-12-11 | Lightweight Windows screenshot and screen-recording tool with annotation. | [Homepage](https://github.com/zoranmod/skyshot) |
+| [snowshot](../bucket/snowshot.json) | 1.8.5 | 76.8 MiB | 2026-12-12 | Portable screenshot, screen-recording, annotation, pinning, and OCR utility. | [Homepage](https://snowshot.top) |
 ## Keyboard & Language
 
 | Manifest | Version | Size | Program Update | Description | Homepage |
@@ -746,6 +756,7 @@ Utilities and launchers designed for a particular game or game series. General-p
 
 | [audify](../bucket/audify.json) | 1.0.3 | 64bit: 26.0 MiB | 2026-11-26 | Offline audio sample and music library manager with waveform editing and local AI tagging. | [Homepage](https://github.com/saimdeniz/audify) |
 | [ytm-rs](../bucket/ytm-rs.json) | 0.4.0 | 16.2 MiB | 2026-11-25 | Native YouTube Music desktop player with synchronized lyrics, downloads, and system media controls. | [Homepage](https://github.com/grapedjuice/ytm-rs) |
+| [audiofork](../bucket/audiofork.json) | 0.1.1 | 2.1 MiB | 2026-12-10 | Lightweight desktop audio player for Windows. | [Homepage](https://github.com/VimukthiPramudantha/AudioFork) |
 
 ## Network & DNS
 
@@ -1137,6 +1148,8 @@ Software that requires a paid license or subscription for its intended use.
 | [vovsoft-xls-to-csv-converter](../bucket/vovsoft-xls-to-csv-converter.json) | 2.3 | 2.1 MiB | 2026-08-13 | Portable edition of Vovsoft XLS to CSV Converter. | [Homepage](https://vovsoft.com/software/xls-to-csv-converter/) |
 | [pake-weread](../bucket/pake-weread.json) | 3.18.0 | 64bit: 3.4 MiB | 2026-11-04 | Pake-generated desktop wrapper for WeRead. | [Homepage](https://weread.qq.com/) |
 | [softwareok-winscan2pdf](../bucket/softwareok-winscan2pdf.json) | 9.79 | 195.8 KiB | 2026-10-13 | Save scanned documents as PDF files. | [Homepage](https://www.softwareok.com/?Download=WinScan2PDF) |
+| [dangerzone](../bucket/dangerzone.json) | 0.11.2 | — | 2026-12-09 | Convert potentially dangerous PDFs, office documents, and images to safe PDFs. | [Homepage](https://dangerzone.rocks/) |
+| [docuview](../bucket/docuview.json) | 1.6.0 | 88.7 MiB | 2026-12-12 | Portable document viewer for Windows and Linux. | [Homepage](https://github.com/Tombytee/DocuView) |
 
 ## Productivity & Launchers
 
@@ -1755,4 +1768,3 @@ The all-in-one manifest extracts the official Sysinternals Suite together with t
 | [whois](../bucket/sysinternals/whois.json) |
 | [winobj](../bucket/sysinternals/winobj.json) |
 | [zoomit](../bucket/sysinternals/zoomit.json) |
-
