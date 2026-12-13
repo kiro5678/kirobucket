@@ -123,7 +123,6 @@ This document tracks manifests and projects that are not ready for promotion or 
 | [Muse Windows Wrapper](https://github.com/sameraskar/muse-windows-wrapper) | Official v1.1.1 release publishes `Muse_1.1.1_x64-setup.exe` only (SHA-256 verified) | No separate portable ZIP is published. Installer-family identification and payload extraction must be reviewed before deciding whether the application can be extracted into Scoop without running its installer. |
 | [nvdriver-windows](https://github.com/nvdriver/nvdriver-windows) | Windows kernel-mode WDDM display driver and driver package | Requires system driver registration and Windows test-signing/boot configuration changes. This is not a portable desktop application; no Scoop manifest is created. |
 | [OMenu](https://github.com/DimitrisM42/o-menu) | Official v0.8.4 release publishes `OMenu-Setup-x64.exe` only (SHA-256 verified) | No separate portable archive is published. Installer-family identification and payload extraction are pending; no nonportable Scoop installation is created without approval. |
-| [Vantel](https://github.com/vastadev/vantel) | Official v1.0.12 release publishes `Vantel-Setup.exe` only (SHA-256 verified) | No separate portable archive is published. Installer-family identification and payload extraction are pending; no nonportable Scoop installation is created without approval. |
 
 ## Unavailable
 
