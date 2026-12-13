@@ -29,5 +29,6 @@
             "jsonpath": "$.assets[?(@.name == 'Ardia-$version-windows-x64-setup.exe')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
-    }
+    },
+    "depends": "innounp"
 }
