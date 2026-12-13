@@ -92,9 +92,16 @@ jobs:
             $runForWinToUSB = ($pushEvent.head_commit.message -match '(?i)WinToUSB') -or ($changedPaths -contains 'bucket/wintousb.json')
             $runForCouchLauncher = ($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')
             $runForOrbit = $changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md'
+            $runForMrburn = ($pushEvent.head_commit.message -match '(?i)MRBURN') -or ($changedPaths -contains 'logs/manifests/mrburn-1.0.0-installer-probe.md')
             $directDownloadProbe = $false
 
-            if ($runForOrbit) {
+            if ($runForMrburn) {
+              $directDownloadProbe = $true
+              $url = 'https://acolytelabs.com/mrburn/MRBURN-1.0.0-Setup.exe'
+              $name = 'MRBURN-1.0.0-Setup.exe'
+              $expectedHash = 'a88c4c4d638fc49959ac3f252ffaf0a123460946c000310df0b8899dcbaee59b'
+              $targetProduct = 'MRBURN'
+            } elseif ($runForOrbit) {
               $directDownloadProbe = $true
               $url = 'https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe'
               $name = 'Orbit-Setup-0.0.18.exe'
