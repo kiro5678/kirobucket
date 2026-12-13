@@ -1,0 +1,82 @@
+name: Sumatra File Manager and PixelPerch Package Inspection
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/sumatra-pixelperch-package-inspection.yml"
+      - "bucket/sumatra-file-manager.json"
+      - "bucket/pixelperch.json"
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/sumatra-pixelperch-package-inspection.yml"
+      - "bucket/sumatra-file-manager.json"
+      - "bucket/pixelperch.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download and inspect the official Sumatra File Manager portable executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $sumatraUrl = 'https://files.arslexis.io/software/sumatrafilemanager/rel/x64/26.11.05/SumatraFileManager.exe'
+          $sumatraPath = Join-Path $root 'SumatraFileManager.exe'
+          Invoke-WebRequest -Uri $sumatraUrl -OutFile $sumatraPath -MaximumRedirection 10 -TimeoutSec 600
+
+          $sumatraItem = Get-Item -LiteralPath $sumatraPath
+          $sumatraHash = (Get-FileHash -LiteralPath $sumatraPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sumatraVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($sumatraPath)
+          Write-Host "SUMATRA_URL=$sumatraUrl"
+          Write-Host "SUMATRA_SIZE=$($sumatraItem.Length)"
+          Write-Host "SUMATRA_SHA256=$sumatraHash"
+          Write-Host "SUMATRA_FILE_VERSION=$($sumatraVersion.FileVersion)"
+          Write-Host "SUMATRA_PRODUCT_VERSION=$($sumatraVersion.ProductVersion)"
+          if ($sumatraItem.Length -lt 100000) { throw 'The Sumatra download is unexpectedly small.' }
+          if ($sumatraVersion.FileDescription -notmatch '(?i)Sumatra') { throw "Unexpected Sumatra file description: $($sumatraVersion.FileDescription)" }
+
+      - name: Verify PixelPerch portable release checksum and inspect archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+          $root = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-inspection'
+          $zipUrl = 'https://github.com/Rover1218/PixelPerch/releases/download/v1.2.8/PixelPerch-portable-x64.zip'
+          $expected = '149f78192d01e04b0c399b05807bf10494d82e19e7a9bc3654f592e80ddcbddd'
+          $zipPath = Join-Path $root 'PixelPerch-portable-x64.zip'
+          Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -MaximumRedirection 10 -TimeoutSec 600
+
+          $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "PIXELPERCH_URL=$zipUrl"
+          Write-Host "PIXELPERCH_SIZE=$((Get-Item -LiteralPath $zipPath).Length)"
+          Write-Host "PIXELPERCH_SHA256=$actual"
+          if ($actual -ne $expected) { throw "PixelPerch portable ZIP SHA-256 mismatch: $actual" }
+
+          $extract = Join-Path $root 'pixelperch-extracted'
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $extract)
+          $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
+          foreach ($file in $files) {
+            $relative = [System.IO.Path]::GetRelativePath($extract, $file.FullName).Replace('\','/')
+            Write-Host "PIXELPERCH_FILE=$relative [$($file.Length) bytes]"
+          }
+          $app = $files | Where-Object { $_.Name -ieq 'pixelperch.exe' } | Select-Object -First 1
+          if (-not $app) { throw 'pixelperch.exe was not found in the official portable ZIP.' }
+          $appVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($app.FullName)
+          Write-Host "PIXELPERCH_EXE=$([System.IO.Path]::GetRelativePath($extract, $app.FullName).Replace('\','/'))"
+          Write-Host "PIXELPERCH_FILE_VERSION=$($appVersion.FileVersion)"
+          Write-Host "PIXELPERCH_PRODUCT_VERSION=$($appVersion.ProductVersion)"
