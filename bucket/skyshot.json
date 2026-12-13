@@ -15,7 +15,6 @@
     "autoupdate": {
         "url": "https://github.com/zoranmod/skyshot/releases/download/v$version/skyshot.exe",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/zoranmod/skyshot/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == 'skyshot.exe')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
