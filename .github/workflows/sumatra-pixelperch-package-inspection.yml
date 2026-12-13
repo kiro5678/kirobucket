@@ -59,6 +59,21 @@ jobs:
               if ($match.Value -match '(?i)sumatrafilemanager|arslexis') { Write-Host "SUMATRA_EMBEDDED_URL=$($match.Value)" }
             }
           }
+          foreach ($current in @('0.0.0', '26.11.05')) {
+            $apiUrl = "https://sumatrafilemanager.com/latestver.json?v=$current&os=windows&64bit=yes&arm=no&id=scoop-checkver"
+            try {
+              $apiResponse = Invoke-WebRequest -Uri $apiUrl -MaximumRedirection 10 -TimeoutSec 120
+              Write-Host "SUMATRA_UPDATE_API=$apiUrl"
+              Write-Host "SUMATRA_UPDATE_API_STATUS=$([int]$apiResponse.StatusCode)"
+              Write-Host "SUMATRA_UPDATE_API_BODY=$($apiResponse.Content)"
+            } catch {
+              Write-Host "SUMATRA_UPDATE_API_ERROR=$($_.Exception.Message)"
+              if ($_.Exception.Response) {
+                $reader = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
+                Write-Host "SUMATRA_UPDATE_API_ERROR_BODY=$($reader.ReadToEnd())"
+              }
+            }
+          }
 
       - name: Verify PixelPerch portable release checksum and inspect archive
         shell: pwsh
