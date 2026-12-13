@@ -47,10 +47,12 @@ jobs:
           Invoke-WebRequest -Uri $sumatraUrl -OutFile $sumatraPath -MaximumRedirection 10 -TimeoutSec 600
           $sumatraItem = Get-Item -LiteralPath $sumatraPath
           $sumatraHash = (Get-FileHash -LiteralPath $sumatraPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sumatraSha1 = (Get-FileHash -LiteralPath $sumatraPath -Algorithm SHA1).Hash.ToLowerInvariant()
           $sumatraVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($sumatraPath)
           if ($sumatraVersion.FileDescription -notmatch '(?i)Sumatra') { throw "Unexpected Sumatra file: $($sumatraVersion.FileDescription)" }
           if ($sumatraVersion.FileVersion -ne $metadata.Ver) { throw "Sumatra file version $($sumatraVersion.FileVersion) does not match metadata $($metadata.Ver)." }
-          if ($sumatraHash -ne $metadata.Sha256 -and $metadata.Sha256) { throw "Sumatra SHA-256 does not match official metadata: $sumatraHash" }
+          if ($sumatraSha1 -ne $metadata.Sha1.ToLowerInvariant()) { throw "Sumatra SHA-1 does not match official metadata: $sumatraSha1" }
+          if ($sumatraUrl -ne $metadata.URL) { throw "Sumatra URL does not match official metadata: $($metadata.URL)" }
           Write-Host "SUMATRA_URL=$sumatraUrl"
           Write-Host "SUMATRA_SIZE=$($sumatraItem.Length)"
           Write-Host "SUMATRA_SHA256=$sumatraHash"
