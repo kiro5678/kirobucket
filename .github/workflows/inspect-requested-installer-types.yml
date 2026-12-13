@@ -66,8 +66,8 @@ jobs:
             @{
               Name = 'Quick-Meaning-Finder'
               File = 'installQMF.exe'
-              Url = 'https://github.com/SidK2003/Quick-Meaning-Finder/releases/download/v1.4.1/installQMF.exe'
-              Sha256 = 'd62bd438c0bbf76455cc52ec4355cbe25a3daeed054f3f47ea29d6a46d280a52'
+              Url = 'https://github.com/SidK2003/Quick-Meaning-Finder/releases/download/v1.5.0/installQMF.exe'
+              Sha256 = 'e761894cb025f7d9a32b4f68f25c994e07768af34ce701cbc7019d7ae7f44145'
             },
             @{
               Name = 'Vantel'
@@ -84,8 +84,8 @@ jobs:
             @{
               Name = 'OMenu'
               File = 'OMenu-Setup-x64.exe'
-              Url = 'https://github.com/DimitrisM42/o-menu/releases/download/v0.8.4/OMenu-Setup-x64.exe'
-              Sha256 = 'bb37608236fbccac209dee5ed56e83f682b4d0e536fca4adb643981df7335f76'
+              Url = 'https://github.com/DimitrisM42/o-menu/releases/download/v0.8.5/OMenu-Setup-x64.exe'
+              Sha256 = 'c872c8a1c04141c8c9e8a6ba01fecf90291f58b3b7ffa799f7bd178e99bd04fd'
             }
           )
           $summary = [System.Collections.Generic.List[string]]::new()
