@@ -93,10 +93,17 @@ jobs:
             $runForCouchLauncher = ($changedPaths -contains 'logs/manifests/couch-launcher-1.0.0-installer-probe.md') -or ($changedPaths -contains 'bucket/couch-launcher.json')
             $runForOrbit = $changedPaths -contains 'logs/manifests/orbit-0.0.18-installer-probe.md'
             $runForIsle = ($pushEvent.head_commit.message -match '(?i)Inspect Isle installer') -or ($changedPaths -contains 'bucket/isle.json')
+            $runForImmerShot = ($pushEvent.head_commit.message -match '(?i)Inspect ImmerShot installer') -or ($changedPaths -contains 'bucket/immershot.json')
             $runForMrburn = ($pushEvent.head_commit.message -match '(?i)MRBURN') -or ($changedPaths -contains 'logs/manifests/mrburn-1.0.0-installer-probe.md')
             $directDownloadProbe = $false
 
-            if ($runForIsle) {
+            if ($runForImmerShot) {
+              $directDownloadProbe = $true
+              $url = 'https://i.immershot.com/download'
+              $name = 'ImmerShot-Setup.exe'
+              $expectedHash = ''
+              $targetProduct = 'ImmerShot'
+            } elseif ($runForIsle) {
               $directDownloadProbe = $true
               $url = 'https://github.com/zickrian/isle/releases/download/v1.8.3/isle-1.8.3-windows-x64-setup.exe'
               $name = 'isle-1.8.3-windows-x64-setup.exe'
