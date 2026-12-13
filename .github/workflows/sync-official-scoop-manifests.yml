@@ -33,9 +33,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kiro5678/kirobucket-logs
-          ref: logs
+          ref: main
           token: ${{ secrets.KIROBUCKET_LOGS_TOKEN }}
-          path: .logs-archive
+          path: .support-archive
           fetch-depth: 1
 
       - name: Download official bucket manifests
@@ -140,23 +140,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive_path=".logs-archive/manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
+          archive_path=".support-archive/manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
           mkdir -p "$(dirname "$archive_path")"
           cp "$RUNNER_TEMP/official-manifest-sync-summary.txt" "$archive_path"
-          git -C .logs-archive config user.name "github-actions[bot]"
-          git -C .logs-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C .logs-archive add -- "manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
-          if git -C .logs-archive diff --cached --quiet; then
+          git -C .support-archive config user.name "github-actions[bot]"
+          git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C .support-archive add -- "manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
+          if git -C .support-archive diff --cached --quiet; then
             echo "Sync report is already archived."
             exit 0
           fi
-          git -C .logs-archive commit -m "logs: archive official manifest sync run ${GITHUB_RUN_ID}"
+          git -C .support-archive commit -m "logs: archive official manifest sync run ${GITHUB_RUN_ID}"
           max_attempts=5
           for attempt in $(seq 1 "$max_attempts"); do
-            git -C .logs-archive fetch origin logs
-            git -C .logs-archive rebase FETCH_HEAD
-            if git -C .logs-archive push origin HEAD:logs; then
-              echo "Archived sync report to kirobucket-logs@logs (attempt $attempt)."
+            git -C .support-archive fetch origin main
+            git -C .support-archive rebase FETCH_HEAD
+            if git -C .support-archive push origin HEAD:main; then
+              echo "Archived sync report to kirobucket-logs@main (attempt $attempt)."
               break
             fi
             if [[ "$attempt" -eq "$max_attempts" ]]; then
