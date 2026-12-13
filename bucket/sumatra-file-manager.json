@@ -13,7 +13,7 @@
     ],
     "notes": "Sends update checks and crash reports automatically; crash dumps may contain fragments of paths or in-memory data. See the upstream privacy policy.",
     "checkver": {
-        "url": "https://sumatrafilemanager.com/",
+        "url": "https://sumatrafilemanager.com/download",
         "regex": "Download Sumatra File Manager ([\\d.]+)"
     },
     "autoupdate": {
