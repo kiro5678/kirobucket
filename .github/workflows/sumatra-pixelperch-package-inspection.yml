@@ -80,3 +80,41 @@ jobs:
           Write-Host "PIXELPERCH_EXE=$([System.IO.Path]::GetRelativePath($extract, $app.FullName).Replace('\','/'))"
           Write-Host "PIXELPERCH_FILE_VERSION=$($appVersion.FileVersion)"
           Write-Host "PIXELPERCH_PRODUCT_VERSION=$($appVersion.ProductVersion)"
+
+      - name: Validate checkver and install both portable manifests with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'sumatra-pixelperch-scoop'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+          $manifests = @(
+            @{ Name = 'pixelperch'; Exe = 'PixelPerch\pixelperch.exe'; Shortcut = 'PixelPerch.lnk' },
+            @{ Name = 'sumatra-file-manager'; Exe = 'SumatraFileManager.exe'; Shortcut = 'Sumatra File Manager.lnk' }
+          )
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($app in $manifests) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
+            Write-Host "CHECKVER $($app.Name)"
+            & $checkver -App $manifestPath -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $($app.Name)." }
+
+            Write-Host "INSTALL $($app.Name)"
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop installation failed for $($app.Name)." }
+
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $app.Exe) -PathType Leaf)) {
+              throw "Expected executable not found for $($app.Name): $($app.Exe)"
+            }
+
+            $shortcut = Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $shortcut) { throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)" }
+            Write-Host "PASS $($app.Name): $prefix"
+          }
