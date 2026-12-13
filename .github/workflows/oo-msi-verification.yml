@@ -128,6 +128,7 @@ jobs:
           if ($LASTEXITCODE -gt 1) { throw 'Could not inspect the archive staging area.' }
           git -C $archive commit -m "logs: archive oo-msi-package-verification.md run $env:GITHUB_RUN_ID"
           if ($LASTEXITCODE -ne 0) { throw 'Could not commit the inspection report.' }
+          # Rebase against the latest archive head to avoid concurrent push races.
           $maxAttempts = 5
           for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
             git -C $archive fetch origin logs
