@@ -81,7 +81,7 @@ jobs:
             $pushEvent = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json -ErrorAction Stop
             $changedPaths = @($pushEvent.head_commit.added) + @($pushEvent.head_commit.modified) + @($pushEvent.head_commit.removed)
             $runForPake = $changedPaths -contains 'bucket/pake-desktop.json'
-            $runForTermilly = ($pushEvent.head_commit.message -match '(?i)Termilly') -or ($changedPaths -contains 'bucket/termilly.json') -or ($changedPaths -contains '.github/workflows/multi-engine-installer-type-inspector.yml')
+            $runForTermilly = ($pushEvent.head_commit.message -match '(?i)Termilly') -or ($changedPaths -contains 'bucket/termilly.json')
             $runForKeptInFlow = ($pushEvent.head_commit.message -eq 'Run installer inspector for KeptInFlow') -or ($changedPaths -contains 'bucket/keptinflow.json')
             $runForWinToUSB = ($pushEvent.head_commit.message -match '(?i)WinToUSB') -or ($changedPaths -contains 'bucket/wintousb.json')
             $runForCouchLauncher = $changedPaths -contains 'bucket/couch-launcher.json'
