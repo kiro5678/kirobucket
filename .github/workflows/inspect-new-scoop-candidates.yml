@@ -116,6 +116,90 @@ jobs:
               Url = 'https://download.magpiesearch.app/MagpieSearch-Setup-3.3.1.exe'
               Sha256 = ''
               Kind = 'exe'
+            },
+            @{
+              Name = 'VeloFiles'
+              File = 'VeloFiles-0.4.2-windows-x86_64.zip'
+              Url = 'https://github.com/shixiaozhong/VeloFiles/releases/download/v0.4.2/VeloFiles-0.4.2-windows-x86_64.zip'
+              Sha256 = 'ebd5f5214a26db066eb98b3daa6ab7ce1871f97bfbaf5d7d6784e0ef27b9695b'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'Reims-Go'
+              File = 'reims-go-v0.3.0-windows-amd64.zip'
+              Url = 'https://github.com/Nwflower/Reims-Go/releases/download/v0.3.0/reims-go-v0.3.0-windows-amd64.zip'
+              Sha256 = '681f210e31b7217f2539c6589907da4eee9f9c4e6b39b96bf4337207d7018270'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'ApkStart'
+              File = 'ApkStart-v0.6.6-win64-portable.zip'
+              Url = 'https://github.com/RoutineMiku/apkstart/releases/download/v0.6.6/ApkStart-v0.6.6-win64-portable.zip'
+              Sha256 = '5cefa3386cf86c10916624ccce88fb8cd6629c130e8a1f588dd99abde872121b'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'Skyshot'
+              File = 'skyshot.exe'
+              Url = 'https://github.com/zoranmod/skyshot/releases/download/v2.4.0/skyshot.exe'
+              Sha256 = '55b1ef1e2255db756f62b7f3d5d29b488b173e0c76ccea1f8e4ec6c7d641e761'
+              Kind = 'exe'
+            },
+            @{
+              Name = 'DocuView'
+              File = 'DocuView-Portable-1.6.0.exe'
+              Url = 'https://github.com/Tombytee/DocuView/releases/download/v1.6.0/DocuView-Portable-1.6.0.exe'
+              Sha256 = '3dd76f4a659bab244cbc78cb47235a275083e95d06159626d0bad5c4dbf5f577'
+              Kind = 'exe'
+            },
+            @{
+              Name = 'AudioFork'
+              File = 'audiofork_0.1.1_x64_en-US.msi'
+              Url = 'https://github.com/VimukthiPramudantha/AudioFork/releases/download/v0.1.1/audiofork_0.1.1_x64_en-US.msi'
+              Sha256 = '787fcd6317b7d640068fabd7cb0470505c16d369ccec7c98d21b00754a592564'
+              Kind = 'msi'
+            },
+            @{
+              Name = 'Ferry'
+              File = 'Ferry-windows-x64.zip'
+              Url = 'https://github.com/xjuanfxx/ferry/releases/download/v0.4.2/Ferry-windows-x64.zip'
+              Sha256 = '35365f8d027f8d732464449159f6b03ccf31b139a097949c40bd64ff2b746351'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'CrossBeam'
+              File = 'CrossBeam-win-x64.zip'
+              Url = 'https://github.com/neel0012-r/CrossBeam/releases/download/v1.0.0/CrossBeam-win-x64.zip'
+              Sha256 = 'ba7e4e8ed2bc48776134180b669811827344218408cdfd4d1eb3ac5bbc55f305'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'BrowserBench Lab'
+              File = 'BrowserBenchLab_v1.0.2_Windows_x64.zip'
+              Url = 'https://github.com/ecfc2015/BrowserBench-Lab/releases/download/v1.0.2/BrowserBenchLab_v1.0.2_Windows_x64.zip'
+              Sha256 = '55a6ff868bcc68cee568ae9a11eb2f5a0b3ea9c65a766c57816679ee2add5101'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'Lanepull'
+              File = 'lanepull.exe'
+              Url = 'https://github.com/lanepull/lanepull/releases/download/v1.1.0/lanepull.exe'
+              Sha256 = 'd7fcf3f19cc46b8229ba3df479558e5bbef1140d10d5d9c3cf04963324dad80e'
+              Kind = 'exe'
+            },
+            @{
+              Name = 'Snow Shot'
+              File = 'snow-shot-1.8.5-windows-x64-portable.zip'
+              Url = 'https://github.com/mg-chao/snow-shot/releases/download/v1.8.5_snow-shot/snow-shot-1.8.5-windows-x64-portable.zip'
+              Sha256 = '60713ad7de3ee99921dd94fee23a65ec51238c654d1fe63627f0f795d785b396'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'Sunshine'
+              File = 'Sunshine-Windows-AMD64-lite.zip'
+              Url = 'https://github.com/SunshineStream/Sunshine/releases/download/v2026.914.233613/Sunshine-Windows-AMD64-lite.zip'
+              Sha256 = '233008e46f4c0e501a586cbfd6c4fd4a4c0d414a0b5fc7f13c070eb92ec3824b'
+              Kind = 'zip'
             }
           )
 
