@@ -16,7 +16,6 @@
     "autoupdate": {
         "url": "https://github.com/xjuanfxx/ferry/releases/download/v$version/Ferry-windows-x64.zip",
         "hash": {
-            "mode": "json",
             "url": "https://api.github.com/repos/xjuanfxx/ferry/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == '$basename')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
