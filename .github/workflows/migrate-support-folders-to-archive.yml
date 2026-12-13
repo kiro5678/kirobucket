@@ -43,35 +43,15 @@ jobs:
             fi
           done
 
-          for folder in "under review scoop bucket" "backup"; do
-            mkdir -p ".support-archive/$folder"
-            cp -a "$folder/." ".support-archive/$folder/"
-          done
-
-          mkdir -p .support-archive/tests
-          while IFS= read -r -d '' file; do
-            destination=".support-archive/$file"
-            mkdir -p "$(dirname "$destination")"
-            if [[ -f "$destination" ]]; then
-              if cmp -s "$file" "$destination"; then
-                continue
-              elif [[ "$file" == "tests/mumuplayer-stable-root.Tests.ps1" ]] && grep -q "KIROBUCKET_REPO_ROOT" "$destination"; then
-                echo "Keeping the newer archive-specific MuMuPlayer regression test."
-                continue
-              else
-                echo "::error::Unexpected differing destination file: $destination"
-                exit 1
-              fi
-            fi
-            cp -p "$file" "$destination"
-          done < <(find tests -type f -print0)
+          # Export committed Git blobs directly so checkout line-ending settings cannot alter bytes.
+          git archive HEAD -- "under review scoop bucket" backup | tar -x -C .support-archive
 
           python3 - <<'PY'
           from pathlib import Path
           readme = Path(".support-archive/README.md")
           text = readme.read_text(encoding="utf-8")
           needle = "- [`manifests/`](manifests/) — historical investigation reports and workflow-generated technical reports."
-          replacement = needle + "\n- [`under review scoop bucket/`](under%20review%20scoop%20bucket/) — staged Scoop manifests retained for review; not an active bucket.\n- [`backup/`](backup/) — manifest snapshots, retired-manifest notes, and import reports."
+          replacement = needle + "\\n- [`under review scoop bucket/`](under%20review%20scoop%20bucket/) — staged Scoop manifests retained for review; not an active bucket.\\n- [`backup/`](backup/) — manifest snapshots, retired-manifest notes, and import reports."
           if needle not in text:
               raise SystemExit("Could not locate the README contents section.")
           if "under review scoop bucket/" not in text:
@@ -82,31 +62,48 @@ jobs:
           review_count=$(find "under review scoop bucket" -type f | wc -l)
           backup_count=$(find backup -type f | wc -l)
           tests_count=$(find tests -type f | wc -l)
+          target_tests_count=$(find .support-archive/tests -type f | wc -l)
           [[ "$review_count" -eq 349 ]] || { echo "::error::Review manifest count mismatch: $review_count"; exit 1; }
           [[ "$backup_count" -eq 17 ]] || { echo "::error::Backup file count mismatch: $backup_count"; exit 1; }
-          [[ "$tests_count" -eq 11 ]] || { echo "::error::Test file count mismatch: $tests_count"; exit 1; }
+          [[ "$tests_count" -eq 11 && "$target_tests_count" -eq 11 ]] || { echo "::error::Test count mismatch: source=$tests_count target=$target_tests_count"; exit 1; }
 
+          # Confirm every archived file has the exact same Git blob as the source repository.
           while IFS= read -r -d '' file; do
-            cmp -s "$file" ".support-archive/$file" || { echo "::error::Copy mismatch: $file"; exit 1; }
+            source_blob=$(git rev-parse "HEAD:$file")
+            copied_blob=$(git -C .support-archive hash-object --no-filters "$file")
+            [[ "$source_blob" == "$copied_blob" ]] || { echo "::error::Archive blob mismatch: $file"; exit 1; }
           done < <(find "under review scoop bucket" backup -type f -print0)
 
+          # The ten unchanged tests must match by Git object ID. Keep the archive-specific MuMuPlayer test.
           while IFS= read -r -d '' file; do
-            if [[ "$file" == "tests/mumuplayer-stable-root.Tests.ps1" ]]; then
-              grep -q "KIROBUCKET_REPO_ROOT" ".support-archive/$file" || { echo "::error::Expected adapted test version missing"; exit 1; }
+            source_blob=$(git rev-parse "HEAD:$file")
+            target_blob=$(git -C .support-archive rev-parse "HEAD:$file")
+            if [[ "$source_blob" == "$target_blob" ]]; then
+              continue
+            elif [[ "$file" == "tests/mumuplayer-stable-root.Tests.ps1" ]] && git -C .support-archive show "HEAD:$file" | grep -q "KIROBUCKET_REPO_ROOT"; then
+              echo "Keeping the newer archive-specific MuMuPlayer regression test."
             else
-              cmp -s "$file" ".support-archive/$file" || { echo "::error::Test copy mismatch: $file"; exit 1; }
+              echo "::error::Unexpected differing test blob: $file"
+              exit 1
             fi
           done < <(find tests -type f -print0)
 
           git -C .support-archive config user.name "github-actions[bot]"
           git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C .support-archive add -- README.md "under review scoop bucket" backup tests
+          git -C .support-archive add -- README.md "under review scoop bucket" backup
           if ! git -C .support-archive diff --cached --quiet; then
-            git -C .support-archive commit -m "archive: move review bucket, tests and backups"
+            git -C .support-archive commit -m "archive: move review bucket and backups"
             git -C .support-archive push origin HEAD:main
           fi
 
-          echo "Verified and archived: $review_count review manifests, $backup_count backup files, $tests_count tests."
+          # Verify staged Git blobs after applying the destination repository's attributes.
+          while IFS= read -r -d '' file; do
+            source_blob=$(git rev-parse "HEAD:$file")
+            staged_blob=$(git -C .support-archive rev-parse ":$file")
+            [[ "$source_blob" == "$staged_blob" ]] || { echo "::error::Staged archive blob mismatch: $file"; exit 1; }
+          done < <(find "under review scoop bucket" backup -type f -print0)
+
+          echo "Verified and archived: $review_count review manifests, $backup_count backup files; $tests_count tests already exist in the archive."
           
       - name: Prepare source cleanup and preserve manual review inspection
         shell: bash
