@@ -1027,7 +1027,7 @@ jobs:
                       Sort-Object Name |
                       ForEach-Object {
                           $name = ([string]$_.Name).Replace("|", "\|")
-                          "[$name](../$($_.RelativePath))"
+                          "[$name](https://github.com/kiro5678/kirobucket/blob/master/$($_.RelativePath))"
                       }
               ) -join ", "
               $typeLabel = ([string]$group.Name).Replace("|", "\|")
@@ -1080,7 +1080,7 @@ jobs:
                       Sort-Object Name |
                       ForEach-Object {
                           $name = ([string]$_.Name).Replace("|", "\|")
-                          "[$name](../$($_.RelativePath))"
+                          "[$name](https://github.com/kiro5678/kirobucket/blob/master/$($_.RelativePath))"
                       }
               ) -join ", "
               $typeLabel = ([string]$group.Name).Replace("|", "\|")
@@ -1139,7 +1139,7 @@ jobs:
                       Sort-Object Name |
                       ForEach-Object {
                           $name = ([string]$_.Name).Replace("|", "\|")
-                          "[$name](../$($_.RelativePath))"
+                          "[$name](https://github.com/kiro5678/kirobucket/blob/master/$($_.RelativePath))"
                       }
               ) -join ", "
               $nonportableLinks = @(
@@ -1148,7 +1148,7 @@ jobs:
                       Sort-Object Name |
                       ForEach-Object {
                           $name = ([string]$_.Name).Replace("|", "\|")
-                          "[$name](../$($_.RelativePath))"
+                          "[$name](https://github.com/kiro5678/kirobucket/blob/master/$($_.RelativePath))"
                       }
               ) -join ", "
               $typeLabel = ([string]$group.Name).Replace("|", "\|")
@@ -1208,10 +1208,10 @@ jobs:
               '<a id="manifests-newest"></a>'
               "| Name [↑](manifests-name-az.md) [↓](manifests-name-za.md) | Category [↑](manifests-category-az.md) [↓](manifests-category-za.md) | Version | Size | Installer Type | MANIFEST ADDED [↓](manifests-added-newest.md) [↑](manifests-added-oldest.md) | PROGRAM UPDATE [↓](manifests-newest.md) [↑](manifests-oldest.md) | Homepage | Description |"
               "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
-              ($newest | ForEach-Object { $_.Row -replace '\]\(bucket/', '](../bucket/' })
+              ($newest | ForEach-Object { $_.Row -replace '\]\(bucket/', '](https://github.com/kiro5678/kirobucket/blob/master/bucket/' })
               $end
               ""
-              "[Back to README](../README.md#manifests)"
+              "[Back to archive README](../README.md)"
           ) -join [Environment]::NewLine
 
           $manifestPage = [regex]::Replace($manifestPage, '(?:\r?\n)+\z', '') + "`n"
