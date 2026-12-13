@@ -1,0 +1,25 @@
+{
+    "version": "0.4.2",
+    "description": "Fast native Windows file explorer with tabs, dual panes, File Shelf, Git overlays, and search.",
+    "homepage": "https://github.com/shixiaozhong/VeloFiles",
+    "license": "Unknown",
+    "url": "https://github.com/shixiaozhong/VeloFiles/releases/download/v0.4.2/VeloFiles-0.4.2-windows-x86_64.zip",
+    "hash": "ebd5f5214a26db066eb98b3daa6ab7ce1871f97bfbaf5d7d6784e0ef27b9695b",
+    "extract_dir": "VeloFiles",
+    "shortcuts": [
+        [
+            "VeloFiles.exe",
+            "VeloFiles"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/shixiaozhong/VeloFiles/releases/download/v$version/VeloFiles-$version-windows-x86_64.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/shixiaozhong/VeloFiles/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
+    }
+}
