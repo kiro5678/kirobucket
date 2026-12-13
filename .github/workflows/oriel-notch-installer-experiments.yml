@@ -7,14 +7,12 @@ on:
     paths:
       - ".github/workflows/oriel-notch-installer-experiments.yml"
       - "bucket/Oriel-Niix.json"
-      - "tests/oriel/**"
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
       - ".github/workflows/oriel-notch-installer-experiments.yml"
       - "bucket/Oriel-Niix.json"
-      - "tests/oriel/**"
   workflow_dispatch:
 
 permissions:
