@@ -8,14 +8,12 @@ on:
     paths:
       - "bucket/mumuplayer.json"
       - ".github/workflows/mumuplayer-scoop-upgrade-test.yml"
-      - "tests/mumuplayer-stable-root.Tests.ps1"
   pull_request:
     branches:
       - master
     paths:
       - "bucket/mumuplayer.json"
       - ".github/workflows/mumuplayer-scoop-upgrade-test.yml"
-      - "tests/mumuplayer-stable-root.Tests.ps1"
   workflow_dispatch:
 
 permissions:
@@ -29,6 +27,15 @@ jobs:
     steps:
       - name: Checkout bucket
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout shared regression tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kiro5678/kirobucket-logs
+          ref: workflow-data
+          path: .workflow-data
+          sparse-checkout: |
+            tests
 
       - name: Install Scoop and validate manifest with official checkver
         shell: pwsh
@@ -119,6 +126,12 @@ jobs:
 
       - name: Run MuMuPlayer manifest regression checks
         shell: pwsh
+        env:
+          KIROBUCKET_REPO_ROOT: ${{ github.workspace }}
         run: |
           $ErrorActionPreference = 'Stop'
-          & (Join-Path $env:GITHUB_WORKSPACE 'tests\mumuplayer-stable-root.Tests.ps1')
+          $testScript = Join-Path $env:GITHUB_WORKSPACE '.workflow-data\tests\mumuplayer-stable-root.Tests.ps1'
+          if (-not (Test-Path -LiteralPath $testScript -PathType Leaf)) {
+            throw "Shared MuMuPlayer regression test not found: $testScript"
+          }
+          & $testScript
