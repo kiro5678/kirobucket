@@ -5,11 +5,10 @@
     "license": "MIT",
     "url": "https://github.com/Rover1218/PixelPerch/releases/download/v1.2.8/PixelPerch-portable-x64.zip",
     "hash": "149f78192d01e04b0c399b05807bf10494d82e19e7a9bc3654f592e80ddcbddd",
-    "extract_dir": "PixelPerch",
-    "persist": "data",
+    "persist": "PixelPerch/data",
     "shortcuts": [
         [
-            "pixelperch.exe",
+            "PixelPerch/pixelperch.exe",
             "PixelPerch"
         ]
     ],
