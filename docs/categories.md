@@ -463,7 +463,7 @@ Desktop file managers and file explorers that provide a graphical way to browse,
 | Manifest | Version | Size | Program Update | Description | Homepage |
 | --- | --- | --- | --- | --- | --- |
 | [explorerbookmarks](../bucket/explorerbookmarks.json) | 1.0.0 | 64bit: 2.9 MiB | 2026-12-03 | Bookmark folders and files from Windows File Explorer. | [Homepage](https://github.com/vasylko668-wq/explorerbookmarks) |
-| [sumatra-file-manager](../bucket/sumatra-file-manager.json) | 26.11.05 | 4.7 MiB | 2026-11-05 | Portable Windows file manager with tabs, split panes, filtering, previews, and a command palette. | [Homepage](https://sumatrafilemanager.com/) |
+| [sumatra-file-manager](../bucket/sumatra-file-manager.json) | 26.12.11.4 | 6.6 MiB | 2026-12-11 | Portable Windows file manager with tabs, split panes, filtering, previews, and a command palette. | [Homepage](https://sumatrafilemanager.com/) |
 | [arke](../bucket/arke.json) | 0.7.3 | — | — | Fast Windows file explorer with tabs, split panes, indexed search, previews, and optional Explorer integration. | [Homepage](https://github.com/Koimsurai/Arke) |
 | [atlas-filemanager](../bucket/atlas-filemanager.json) | 0.1.6-beta.3 | 64bit: 38.4 MiB | 2026-11-14 | Native, GPU-accelerated, local-first file manager for Windows. | [Homepage](https://github.com/neondeex/atlas-filemanager) |
 | [doublecmd](../bucket/doublecmd.json) | 1.2.9 | 64bit: — / 32bit: — | — | A cross-platform open-source file manager with two panels side by side. | [Homepage](https://doublecmd.sourceforge.io/) |
