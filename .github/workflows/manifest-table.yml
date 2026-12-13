@@ -907,7 +907,7 @@ jobs:
                   ""
                   "| Name | Category | Version | Size | Installer Type | MANIFEST ADDED [↓](manifests-added-newest.md) [↑](manifests-added-oldest.md) | PROGRAM UPDATE [↓](manifests-newest.md) [↑](manifests-oldest.md) | Homepage | Description |"
                   "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
-                  ($Items | ForEach-Object { $_.Row -replace '\]\(bucket/', '](../bucket/' })
+                  ($Items | ForEach-Object { $_.Row -replace '\]\(bucket/', '](https://github.com/kiro5678/kirobucket/blob/master/bucket/' })
                   ""
               ) -join [Environment]::NewLine
           }
