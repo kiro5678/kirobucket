@@ -166,7 +166,7 @@ jobs:
             '- The installer was not executed; only the Inno Setup application payload was extracted.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-      - name: Inspect OMenu embedded strings without launching it
+      - name: Inspect OMenu .NET bundle contents without launching it
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -174,47 +174,42 @@ jobs:
           $installer = Join-Path $root 'OMenu-Setup-x64.exe'
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'OMenu installer is missing.' }
 
-          $code = @'
-          using System;
-          using System.Collections.Generic;
-          using System.IO;
-          using System.Text;
-          public static class BinaryStringScan {
-              static bool Interesting(string s) {
-                  string[] keys = { "omenu", "install", "uninstall", "update", "silent", "quiet", "appdata", "program files", "start menu", "startup", "shortcut", "registry", "version", "setup", "portable", "currentuser", "allusers", "peruser", "elevat", "electron", "squirrel", "velopack", "msix", "msi", "nsis", "inno", "wix", "windows\\", ".exe", ".dll", ".json", ".config", ".lnk", "localappdata", "roaming", "shell:", "userprofile" };
-                  foreach (var k in keys) if (s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-                  return false;
-              }
-              static void Add(StringBuilder sb, SortedSet<string> output) {
-                  if (sb.Length >= 5) { string s = sb.ToString().Trim(); if (s.Length >= 5 && s.Length <= 300 && Interesting(s)) output.Add(s); }
-                  sb.Clear();
-              }
-              public static string[] Scan(string path) {
-                  byte[] data = File.ReadAllBytes(path);
-                  var output = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-                  var sb = new StringBuilder();
-                  for (int i = 0; i < data.Length; i++) { byte b = data[i]; if (b >= 32 && b <= 126) sb.Append((char)b); else Add(sb, output); }
-                  Add(sb, output);
-                  for (int parity = 0; parity < 2; parity++) {
-                      sb.Clear();
-                      for (int i = parity; i + 1 < data.Length; i += 2) { ushort ch = (ushort)(data[i] | (data[i + 1] << 8)); if (ch >= 32 && ch <= 126) sb.Append((char)ch); else Add(sb, output); }
-                      Add(sb, output);
-                  }
-                  return new List<string>(output).ToArray();
-              }
+          $toolDir = Join-Path $root 'ilspy-tool'
+          dotnet tool install --tool-path $toolDir ilspycmd --version 11.3.0.10298 --ignore-failed-sources
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the pinned ILSpy command-line tool.' }
+          $ilspy = Join-Path $toolDir 'ilspycmd.exe'
+
+          $inventory = @(& $ilspy $installer --disable-updatecheck 2>&1 | ForEach-Object { "$_" })
+          $inventoryExit = $LASTEXITCODE
+          Write-Host "ILSpy bundle inventory exit: $inventoryExit"
+          $inventory | ForEach-Object { Write-Host "ILSPY: $_" }
+
+          $dumpDir = Join-Path $root 'omenu-bundle'
+          New-Item -ItemType Directory -Path $dumpDir -Force | Out-Null
+          $dumpOutput = @(& $ilspy -d -o $dumpDir --disable-updatecheck --bundle-entry 'OMenu.Windows.dll' $installer 2>&1 | ForEach-Object { "$_" })
+          $dumpExit = $LASTEXITCODE
+          Write-Host "ILSpy bundle dump exit: $dumpExit"
+          $dumpOutput | ForEach-Object { Write-Host "ILSPY DUMP: $_" }
+          if ($dumpExit -ne 0) {
+            $dumpOutput = @(& $ilspy -d -o $dumpDir --disable-updatecheck --bundle-entry 'OMenu.Windows.exe' $installer 2>&1 | ForEach-Object { "$_" })
+            $dumpExit = $LASTEXITCODE
+            Write-Host "ILSpy executable-entry dump exit: $dumpExit"
+            $dumpOutput | ForEach-Object { Write-Host "ILSPY DUMP: $_" }
           }
-          '@
-          Add-Type -TypeDefinition $code
-          $strings = [BinaryStringScan]::Scan($installer)
-          Write-Host "Relevant embedded strings: $($strings.Count)"
-          foreach ($s in $strings) { Write-Host "OMENU STRING: $s" }
+          if ($dumpExit -ne 0) { throw 'ILSpy could not extract the OMenu bundle assemblies.' }
+
+          $assemblies = @(Get-ChildItem -LiteralPath $dumpDir -File -Recurse -Include '*.dll','*.exe')
+          foreach ($entry in $assemblies) {
+            Write-Host "OMENU BUNDLE FILE: $([IO.Path]::GetRelativePath($dumpDir, $entry.FullName).Replace([char]92, '/')) [$($entry.Length) bytes]"
+          }
           @(
             ''
-            '## OMenu embedded string inspection'
+            '## OMenu .NET bundle extraction'
             ''
-            "- Relevant strings found: $($strings.Count)"
-            '- Static scan only; OMenu was not launched.'
-            ''
-            '### Filtered embedded strings'
-            ($strings | ForEach-Object { "- $_" })
+            "- ILSpy inventory exit: $inventoryExit"
+            "- ILSpy bundle dump exit: $dumpExit"
+            "- Extracted assemblies: $($assemblies.Count)"
+            '- Installer was not executed.'
+            ($inventory | ForEach-Object { "- ILSpy: $_" })
+            ($assemblies | ForEach-Object { "- $([IO.Path]::GetRelativePath($dumpDir, $_.FullName).Replace([char]92, '/'))" })
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
