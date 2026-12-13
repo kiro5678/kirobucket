@@ -9,6 +9,7 @@ on:
     paths:
       - .github/workflows/manifest-table.yml
       - bucket/**
+      - docs/categories.md
 
 concurrency:
   group: manifest-table-${{ github.ref }}
