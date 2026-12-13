@@ -3,7 +3,7 @@
     "description": "Open-source Chromium-based web browser with a native GPUI desktop interface.",
     "homepage": "https://ardia.dev",
     "license": "GPL-3.0-only",
-    "url": "https://github.com/ardia-browser/ardia/releases/download/v0.2.51/Ardia-0.2.51-windows-x64-setup.exe#/dl.7z",
+    "url": "https://github.com/ardia-browser/ardia/releases/download/v0.2.51/Ardia-0.2.51-windows-x64-setup.exe",
     "hash": "adda4537aef5f1eed78c47bfa271cccab42c9551dcceb557b13915bb52f7afb8",
     "innosetup": true,
     "bin": "Ardia.exe",
@@ -23,7 +23,7 @@
         "regex": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/ardia-browser/ardia/releases/download/v$version/Ardia-$version-windows-x64-setup.exe#/dl.7z",
+        "url": "https://github.com/ardia-browser/ardia/releases/download/v$version/Ardia-$version-windows-x64-setup.exe",
         "hash": {
             "url": "https://api.github.com/repos/ardia-browser/ardia/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == 'Ardia-$version-windows-x64-setup.exe')].digest",
