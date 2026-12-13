@@ -10,6 +10,7 @@ on:
       - "bucket/DesktopShepherd.json"
       - "bucket/RustApp.json"
       - "bucket/winscreen.json"
+      - "bucket/ardia.json"
       - ".github/workflows/requested-windows-manifests-scoop-install.yml"
 
 permissions:
@@ -47,7 +48,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen')
+          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -71,7 +72,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'requested-windows-manifests-local'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen')
+          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')
           foreach ($name in $names) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
           }
@@ -94,7 +95,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen')) {
+          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')) {
             Write-Host "Scoop install $name"
             scoop install "requested-windows-test/$name"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
@@ -109,7 +110,8 @@ jobs:
             @{ Name = 'ComfyUI'; App = 'ComfyUI'; File = 'python_embeded\python.exe'; Required = 'ComfyUI\main.py'; Shortcut = 'ComfyUI.lnk' },
             @{ Name = 'DesktopShepherd'; App = 'DesktopShepherd'; File = 'DesktopShepherd.exe'; Required = 'portable.txt'; Shortcut = 'DesktopShepherd.lnk' },
             @{ Name = 'RustApp'; App = 'RustApp'; File = 'whatrust.exe'; Required = ''; Shortcut = 'RustApp.lnk' },
-            @{ Name = 'WinScreen'; App = 'winscreen'; File = 'WinScreen.exe'; Required = ''; Shortcut = 'WinScreen.lnk' }
+            @{ Name = 'WinScreen'; App = 'winscreen'; File = 'WinScreen.exe'; Required = ''; Shortcut = 'WinScreen.lnk' },
+            @{ Name = 'Ardia'; App = 'ardia'; File = 'Ardia.exe'; Required = 'ArdiaApp.dll'; Shortcut = 'Ardia.lnk' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
 
@@ -137,7 +139,8 @@ jobs:
             @{ Name = 'ComfyUI models'; App = 'ComfyUI'; Path = 'ComfyUI\models' },
             @{ Name = 'ComfyUI custom nodes'; App = 'ComfyUI'; Path = 'ComfyUI\custom_nodes' },
             @{ Name = 'ComfyUI user data'; App = 'ComfyUI'; Path = 'ComfyUI\user' },
-            @{ Name = 'DesktopShepherd data'; App = 'DesktopShepherd'; Path = 'data' }
+            @{ Name = 'DesktopShepherd data'; App = 'DesktopShepherd'; Path = 'data' },
+            @{ Name = 'Ardia data'; App = 'ardia'; Path = 'data' }
           )
           foreach ($check in $persistChecks) {
             $currentPath = Join-Path (Join-Path $apps "$($check.App)\current") $check.Path
@@ -157,13 +160,14 @@ jobs:
           }
 
           @(
-            'Scoop installed the four requested applications without launching them.'
+            'Scoop installed the five requested applications without launching them.'
             'Verified ComfyUI embedded Python and main.py.'
             'Verified DesktopShepherd.exe and its portable marker.'
             'Verified RustApp extracted whatrust.exe from the official MSI.'
             'Verified WinScreen.exe.'
+            'Verified Ardia.exe and ArdiaApp.dll.'
             'Verified all four Start Menu shortcuts.'
-            'Verified ComfyUI models/custom_nodes/user and DesktopShepherd data persist targets.'
+            'Verified ComfyUI models/custom_nodes/user, DesktopShepherd data and Ardia data persist targets.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Uninstall applications and verify persisted data remains
@@ -173,7 +177,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           if (Get-Command scoop -ErrorAction SilentlyContinue) {
-            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen')) {
+            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')) {
               if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
                 scoop uninstall $name
                 if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
@@ -185,7 +189,8 @@ jobs:
             @{ App = 'ComfyUI'; Path = 'ComfyUI\models' },
             @{ App = 'ComfyUI'; Path = 'ComfyUI\custom_nodes' },
             @{ App = 'ComfyUI'; Path = 'ComfyUI\user' },
-            @{ App = 'DesktopShepherd'; Path = 'data' }
+            @{ App = 'DesktopShepherd'; Path = 'data' },
+            @{ App = 'ardia'; Path = 'data' }
           )
           $markerFiles = @(
             foreach ($marker in $persistMarkers) {
