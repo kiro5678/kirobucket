@@ -194,7 +194,7 @@ The Windows inspection workflow verified official release SHA-256 values and ext
 
 ## Reclassified candidates
 
-- **Couch Launcher** was removed from this unavailable list after the publisher's direct Windows Setup 1.0.0 URL and SHA-256 were verified, and the payload was extracted with Scoop's Inno Setup helper. It is now represented by [`bucket/couch-launcher.json`](../bucket/couch-launcher.json). See the [installer probe log](https://github.com/kiro5678/kirobucket/wiki/couch-launcher-1.0.0-installer-probe) and portability inventory.
+- **Couch Launcher** was removed from this unavailable list after the publisher's direct Windows Setup 1.0.0 URL and SHA-256 were verified, and the payload was extracted with Scoop's Inno Setup helper. It is now represented by [`bucket/couch-launcher.json`](../bucket/couch-launcher.json). See the [installer probe log](https://github.com/kiro5678/kirobucket/wiki/Manifest-Logs) and portability inventory.
 
 ## Additional candidates reviewed (checked 2026-12-10)
 
