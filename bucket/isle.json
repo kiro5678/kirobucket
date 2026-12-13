@@ -38,5 +38,5 @@
             "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
     },
-    "notes": "Nonportable: runs the official per-user Inno Setup installer under %LOCALAPPDATA%\\Programs\\Isle and uses the vendor's uninstall registration. Isle requires Windows 11 (build 22000 or newer). Silent Scoop uninstall keeps user settings and reminders."
+    "notes": "Nonportable: runs the official per-user Inno Setup installer under %LOCALAPPDATA%\\Programs\\Isle and uses the vendor's uninstall registration. Isle requires Windows 11 (build 22000 or newer). The silent uninstall test verified application and registry cleanup; profile-data retention was not tested."
 }
