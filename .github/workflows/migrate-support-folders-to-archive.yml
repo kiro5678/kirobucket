@@ -1,0 +1,151 @@
+name: One-time support folder migration
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - .github/workflows/migrate-support-folders-to-archive.yml
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: github.event.head_commit.message == 'chore: trigger support folder archive migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout kirobucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Checkout support archive
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: kiro5678/kirobucket-logs
+          ref: main
+          path: .support-archive
+          token: ${{ secrets.KIROBUCKET_LOGS_TOKEN }}
+          fetch-depth: 0
+
+      - name: Copy and verify folders
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for folder in "under review scoop bucket" "backup" "tests"; do
+            if [[ ! -d "$folder" ]]; then
+              echo "::error::Missing source directory: $folder"
+              exit 1
+            fi
+          done
+
+          for folder in "under review scoop bucket" "backup"; do
+            mkdir -p ".support-archive/$folder"
+            cp -a "$folder/." ".support-archive/$folder/"
+          done
+
+          mkdir -p .support-archive/tests
+          while IFS= read -r -d '' file; do
+            destination=".support-archive/$file"
+            mkdir -p "$(dirname "$destination")"
+            if [[ -f "$destination" ]]; then
+              if cmp -s "$file" "$destination"; then
+                continue
+              elif [[ "$file" == "tests/mumuplayer-stable-root.Tests.ps1" ]] && grep -q "KIROBUCKET_REPO_ROOT" "$destination"; then
+                echo "Keeping the newer archive-specific MuMuPlayer regression test."
+                continue
+              else
+                echo "::error::Unexpected differing destination file: $destination"
+                exit 1
+              fi
+            fi
+            cp -p "$file" "$destination"
+          done < <(find tests -type f -print0)
+
+          python3 - <<'PY'
+          from pathlib import Path
+          readme = Path(".support-archive/README.md")
+          text = readme.read_text(encoding="utf-8")
+          needle = "- [`manifests/`](manifests/) — historical investigation reports and workflow-generated technical reports."
+          replacement = needle + "\n- [`under review scoop bucket/`](under%20review%20scoop%20bucket/) — staged Scoop manifests retained for review; not an active bucket.\n- [`backup/`](backup/) — manifest snapshots, retired-manifest notes, and import reports."
+          if needle not in text:
+              raise SystemExit("Could not locate the README contents section.")
+          if "under review scoop bucket/" not in text:
+              text = text.replace(needle, replacement, 1)
+          readme.write_text(text, encoding="utf-8")
+          PY
+
+          review_count=$(find "under review scoop bucket" -type f | wc -l)
+          backup_count=$(find backup -type f | wc -l)
+          tests_count=$(find tests -type f | wc -l)
+          [[ "$review_count" -eq 349 ]] || { echo "::error::Review manifest count mismatch: $review_count"; exit 1; }
+          [[ "$backup_count" -eq 17 ]] || { echo "::error::Backup file count mismatch: $backup_count"; exit 1; }
+          [[ "$tests_count" -eq 11 ]] || { echo "::error::Test file count mismatch: $tests_count"; exit 1; }
+
+          while IFS= read -r -d '' file; do
+            cmp -s "$file" ".support-archive/$file" || { echo "::error::Copy mismatch: $file"; exit 1; }
+          done < <(find "under review scoop bucket" backup -type f -print0)
+
+          while IFS= read -r -d '' file; do
+            if [[ "$file" == "tests/mumuplayer-stable-root.Tests.ps1" ]]; then
+              grep -q "KIROBUCKET_REPO_ROOT" ".support-archive/$file" || { echo "::error::Expected adapted test version missing"; exit 1; }
+            else
+              cmp -s "$file" ".support-archive/$file" || { echo "::error::Test copy mismatch: $file"; exit 1; }
+            fi
+          done < <(find tests -type f -print0)
+
+          git -C .support-archive config user.name "github-actions[bot]"
+          git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C .support-archive add -- README.md "under review scoop bucket" backup tests
+          if ! git -C .support-archive diff --cached --quiet; then
+            git -C .support-archive commit -m "archive: move review bucket, tests and backups"
+            git -C .support-archive push origin HEAD:main
+          fi
+
+          echo "Verified and archived: $review_count review manifests, $backup_count backup files, $tests_count tests."
+          
+      - name: Prepare source cleanup and preserve manual review inspection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/review-manifest-inspector.yml")
+          text = workflow.read_text(encoding="utf-8")
+
+          text = text.replace("      - 'under review scoop bucket/*.json'\n", "", 1)
+          marker = "      - name: Inspect staged manifests and package files\n"
+          checkout = """      - name: Checkout staged review manifests
+                uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+                with:
+                  repository: kiro5678/kirobucket-logs
+                  ref: main
+                  path: .support-archive
+                  sparse-checkout: |
+                    under review scoop bucket
+
+          """
+          if "name: Checkout staged review manifests" not in text:
+              if marker not in text:
+                  raise SystemExit("Could not find review inspection step insertion point.")
+              text = text.replace(marker, checkout + marker, 1)
+
+          text = text.replace(
+              "Get-ChildItem -LiteralPath 'under review scoop bucket'",
+              "Get-ChildItem -LiteralPath '.support-archive/under review scoop bucket'",
+              1
+          )
+          workflow.write_text(text, encoding="utf-8")
+          PY
+
+          git rm -r -- "under review scoop bucket" tests backup
+          git add -- .github/workflows/review-manifest-inspector.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: move review candidates, tests and backups to support archive"
+          git push origin HEAD:master
