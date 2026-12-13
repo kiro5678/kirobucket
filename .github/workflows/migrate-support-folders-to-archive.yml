@@ -43,8 +43,12 @@ jobs:
             fi
           done
 
-          # Export committed Git blobs directly so checkout line-ending settings cannot alter bytes.
-          git archive HEAD -- "under review scoop bucket" backup | tar -x -C .support-archive
+          # Copy committed Git blobs directly to preserve the exact original bytes.
+          while IFS= read -r -d '' file; do
+            destination=".support-archive/$file"
+            mkdir -p "$(dirname "$destination")"
+            git cat-file blob "HEAD:$file" > "$destination"
+          done < <(find "under review scoop bucket" backup -type f -print0)
 
           python3 - <<'PY'
           from pathlib import Path
@@ -70,7 +74,8 @@ jobs:
           # Confirm every archived file has the exact same Git blob as the source repository.
           while IFS= read -r -d '' file; do
             source_blob=$(git rev-parse "HEAD:$file")
-            copied_blob=$(git -C .support-archive hash-object --no-filters "$file")
+            target_file="$GITHUB_WORKSPACE/.support-archive/$file"
+            copied_blob=$(git -C .support-archive hash-object --no-filters "$target_file")
             [[ "$source_blob" == "$copied_blob" ]] || { echo "::error::Archive blob mismatch: $file"; exit 1; }
           done < <(find "under review scoop bucket" backup -type f -print0)
 
