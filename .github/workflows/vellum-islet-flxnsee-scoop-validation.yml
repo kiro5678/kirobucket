@@ -146,6 +146,16 @@ jobs:
           }
           Write-Host 'PASS: Vellum portable marker and persisted data directory are present.'
 
+          $isletSettings = Join-Path $env:APPDATA 'app.islet.desktop\settings.json'
+          if (-not (Test-Path -LiteralPath $isletSettings -PathType Leaf)) {
+            throw 'Islet did not create the Scoop-managed settings file for a new profile.'
+          }
+          $settings = Get-Content -LiteralPath $isletSettings -Raw | ConvertFrom-Json -ErrorAction Stop
+          if ($settings.updates.check -ne $false) {
+            throw 'Islet automatic update checks were not disabled for the fresh Scoop profile.'
+          }
+          Write-Host 'PASS: Islet automatic update checks remain under Scoop management.'
+
       - name: Uninstall test packages
         if: always()
         shell: pwsh
