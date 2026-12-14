@@ -137,7 +137,7 @@ $names = @(
     'nova-island'
     'nova'
     'numdeck'
-    'omniget-openselena'
+    'libreget'
     'omniget-tomhowtf'
     'otool'
     'powershell-np'
