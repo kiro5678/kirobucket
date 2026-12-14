@@ -138,7 +138,7 @@ $names = @(
     'nova'
     'numdeck'
     'LibreGet'
-    'omniget-tomhowtf'
+    'omniget'
     'otool'
     'powershell-np'
     'quick-scan'

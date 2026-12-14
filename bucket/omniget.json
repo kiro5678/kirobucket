@@ -40,7 +40,7 @@
     },
     "notes": [
         "Creates portable.txt beside omniget.exe so application settings, database, cookies, WebView2 data, and downloaded tools are stored in the Scoop-persisted data directory.",
-        "Use 'scoop update omniget-tomhowtf' for updates; the in-app updater is not managed by Scoop."
+        "Use 'scoop update omniget' for updates; the in-app updater is not managed by Scoop."
     ],
     "bin": "omniget.exe"
 }
