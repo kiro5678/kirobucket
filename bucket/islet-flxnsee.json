@@ -10,7 +10,7 @@
         "    $cleanup = Join-Path $dir 'islet.exe'",
         "    if (Test-Path -LiteralPath $cleanup -PathType Leaf) {",
         "        $process = Start-Process -FilePath $cleanup -ArgumentList '--clean-up' -Wait -PassThru -WindowStyle Hidden",
-        "        if ($process.ExitCode -ne 0) { Write-Warning \"Islet cleanup exited with code $($process.ExitCode).\" }",
+        "        if ($process.ExitCode -ne 0) { Write-Warning ('Islet cleanup exited with code ' + $process.ExitCode + '.') }",
         "    }",
         "}"
     ],
