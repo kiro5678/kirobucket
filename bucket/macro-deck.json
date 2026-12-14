@@ -6,7 +6,8 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v3.1.2/Macro.Deck_3.1.2_x64-portable.zip",
-            "hash": "df04a42e7ca72da21918672a97d3106994c245b9785c67ac8ca8f669eeb9f405"
+            "hash": "df04a42e7ca72da21918672a97d3106994c245b9785c67ac8ca8f669eeb9f405",
+            "extract_dir": "Macro Deck"
         }
     },
     "persist": [
@@ -25,7 +26,8 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v$version/Macro.Deck_$version_x64-portable.zip"
+                "url": "https://github.com/Macro-Deck-App/Macro-Deck/releases/download/v$version/Macro.Deck_$version_x64-portable.zip",
+                "extract_dir": "Macro Deck"
             }
         },
         "hash": {
