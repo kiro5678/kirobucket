@@ -1,0 +1,176 @@
+name: Vellum and Islet Scoop Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/vellum.json"
+      - "bucket/islet-flxnsee.json"
+      - ".github/workflows/vellum-islet-flxnsee-scoop-validation.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/vellum.json"
+      - "bucket/islet-flxnsee.json"
+      - ".github/workflows/vellum-islet-flxnsee-scoop-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-install:
+    name: Validate and install Vellum and Islet
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install isolated Scoop and extraction tools
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-vellum-islet-validation'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop --version
+
+      - name: Validate manifests and Scoop checkver
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('vellum', 'islet-flxnsee')
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Manifest is missing: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version', 'description', 'homepage', 'url', 'hash', 'checkver', 'autoupdate', 'shortcuts')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing required field: $field" }
+            }
+            if ($manifest.hash -notmatch '^[a-fA-F0-9]{64}$') { throw "$name has an invalid SHA-256 value." }
+            Write-Host "Running Scoop checkver for $name"
+            & $checkver -App $path -ThrowError
+            if (-not $?) { throw "Scoop checkver failed for $name." }
+          }
+
+      - name: Extract the official Islet MSI using Scoop's msiexec method
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/flxnsee/islet/releases/download/v0.4.0/Islet_0.4.0_x64_en-US.msi'
+          $archive = Join-Path $env:RUNNER_TEMP 'Islet_0.4.0_x64_en-US.msi'
+          $extract = Join-Path $env:RUNNER_TEMP 'islet-msi-extract'
+          $sourceDir = Join-Path $extract 'SourceDir'
+          $log = Join-Path $env:RUNNER_TEMP 'islet-msi-extract.log'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 900
+          $expected = 'f2ad17e298e2282721b999feb4844027a46f5ec9bc73353abb86b6b389c4f447'
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Islet MSI SHA-256 mismatch: $actual" }
+          New-Item -ItemType Directory -Path $sourceDir -Force | Out-Null
+          $arguments = "/a `"$archive`" /qn TARGETDIR=`"$sourceDir`" /L*v `"$log`""
+          $process = Start-Process -FilePath 'msiexec.exe' -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            $diagnostics = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Out-String } else { 'No MSI log was produced.' }
+            throw "Scoop-style MSI extraction failed with exit code $($process.ExitCode). $diagnostics"
+          }
+          $expectedExecutable = Join-Path $sourceDir 'PFiles\Islet\islet.exe'
+          if (-not (Test-Path -LiteralPath $expectedExecutable -PathType Leaf)) {
+            $inventory = @(Get-ChildItem -LiteralPath $sourceDir -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "Islet MSI executable path changed. Expected: $expectedExecutable. Files: $($inventory -join '; ')"
+          }
+          $executables = @(Get-ChildItem -LiteralPath $sourceDir -Filter 'islet.exe' -File -Recurse)
+          if ($executables.Count -eq 0) {
+            $inventory = @(Get-ChildItem -LiteralPath $sourceDir -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "islet.exe was not found after administrative MSI extraction. Extracted files: $($inventory -join '; ')"
+          }
+          foreach ($exe in $executables) {
+            Write-Host "Islet MSI executable path: $([IO.Path]::GetRelativePath($sourceDir, $exe.FullName))"
+          }
+
+      - name: Install both manifests without launching applications
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('vellum', 'islet-flxnsee')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from its manifest."
+            scoop install $manifest
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install or extraction failed for $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify extracted executables, portable data, and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'vellum'; Exe = 'Vellum.exe'; Shortcut = 'Vellum.lnk' },
+            @{ Name = 'islet-flxnsee'; Exe = 'PFiles\Islet\islet.exe'; Shortcut = 'Islet (flxnsee).lnk' }
+          )
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $checks) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop installation directory is missing: $($app.Name) -> $prefix"
+            }
+            $exe = Join-Path $prefix $app.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "Expected executable missing for $($app.Name): $($app.Exe). Files: $($inventory -join '; ')"
+            }
+            $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $app.Shortcut -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $shortcut) { throw "Start Menu shortcut missing for $($app.Name): $($app.Shortcut)" }
+            $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+            if (-not (Test-Path -LiteralPath $shortcutInfo.TargetPath -PathType Leaf)) {
+              throw "Shortcut target does not exist for $($app.Name): $($shortcutInfo.TargetPath)"
+            }
+            if ([IO.Path]::GetFullPath($shortcutInfo.TargetPath) -ne [IO.Path]::GetFullPath($exe)) {
+              throw "Shortcut for $($app.Name) points to an unexpected executable: $($shortcutInfo.TargetPath)"
+            }
+            Write-Host "PASS: $($app.Name) -> $($app.Exe); shortcut -> $($shortcutInfo.TargetPath)"
+          }
+
+          $vellumPrefix = (& scoop prefix 'vellum' | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $vellumPrefix 'portable') -PathType Leaf)) {
+            throw 'Vellum portable marker is missing.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $vellumPrefix 'data') -PathType Container)) {
+            throw 'Vellum persistent data directory was not linked into the Scoop installation.'
+          }
+          Write-Host 'PASS: Vellum portable marker and persisted data directory are present.'
+
+          $isletSettings = Join-Path $env:APPDATA 'app.islet.desktop\settings.json'
+          if (-not (Test-Path -LiteralPath $isletSettings -PathType Leaf)) {
+            throw 'Islet did not create the Scoop-managed settings file for a new profile.'
+          }
+          $settings = Get-Content -LiteralPath $isletSettings -Raw | ConvertFrom-Json -ErrorAction Stop
+          if ($settings.updates.check -ne $false) {
+            throw 'Islet automatic update checks were not disabled for the fresh Scoop profile.'
+          }
+          Write-Host 'PASS: Islet automatic update checks remain under Scoop management.'
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($name in @('islet-flxnsee', 'vellum')) {
+            Write-Host "Cleaning up $name"
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Scoop uninstall returned $LASTEXITCODE for $name." }
+          }
