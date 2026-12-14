@@ -13,7 +13,7 @@
         "$persistRoot = Split-Path -Parent $persist_dir",
         "$legacyPersistDir = Join-Path $persistRoot 'omniget'",
         "$legacyDataDir = Join-Path $legacyPersistDir 'data'",
-        "$forkPersistDir = Join-Path $persistRoot 'omniget-openselena'",
+        "$forkPersistDir = Join-Path $persistRoot 'libreget'",
         "$forkDataDir = Join-Path $forkPersistDir 'data'",
         "$splitMigrationMarker = Join-Path $legacyPersistDir '.kirobucket-omniget-fork-data-migrated'",
         "$renameMigrationMarker = Join-Path $legacyPersistDir '.kirobucket-omniget-tomhowtf-data-migrated'",
@@ -64,7 +64,7 @@
     "notes": [
         "Creates portable.txt beside omniget.exe so the application stores its settings, database, cookies, WebView2 data, and downloaded tools in the Scoop-persisted data directory.",
         "When upgrading from the former 'omniget' package name, uninstall that package first. The first install distinguishes the previous LibreGet data from original OmniGet data using the migration marker created by the preceding bucket version, then moves the data to the correct package persist directory.",
-        "If the previous fork-data migration marker is present, persist\\omniget\\data is moved to persist\\omniget-tomhowtf\\data. Otherwise, legacy fork data is moved to persist\\omniget-openselena\\data.",
+        "If the previous fork-data migration marker is present, persist\\omniget\\data is moved to persist\\omniget-tomhowtf\\data. Otherwise, legacy fork data is moved to persist\\libreget\\data.",
         "Use 'scoop update omniget-tomhowtf' for updates. The application also has an in-app updater, but that updater is not managed by Scoop."
     ],
     "bin": "omniget.exe"
