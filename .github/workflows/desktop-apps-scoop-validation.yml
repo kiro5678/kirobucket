@@ -203,6 +203,27 @@ jobs:
             Write-Host "PASS: $($app.Name) -> $($app.Exe); shortcut -> $($shortcutInfo.TargetPath)"
           }
 
+          foreach ($persistCheck in @(
+            @{ Name = 'bettbox'; RelativePath = 'portable' },
+            @{ Name = 'macro-deck'; RelativePath = 'Data' }
+          )) {
+            $prefix = (& scoop prefix $persistCheck.Name | Out-String).Trim()
+            $persistPath = Join-Path $prefix $persistCheck.RelativePath
+            if (-not (Test-Path -LiteralPath $persistPath -PathType Container)) {
+              throw "Persist directory missing for $($persistCheck.Name): $persistPath"
+            }
+            if (-not ((Get-Item -LiteralPath $persistPath).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw "Expected Scoop persist link missing for $($persistCheck.Name): $persistPath"
+            }
+            Write-Host "PASS: $($persistCheck.Name) persisted $($persistCheck.RelativePath)"
+          }
+
+          $terminalPackage = Get-AppxPackage -Name 'Microsoft.IntelligentTerminal' -ErrorAction SilentlyContinue
+          if ($null -eq $terminalPackage) {
+            throw 'Microsoft Intelligent Terminal MSIX package was not registered.'
+          }
+          Write-Host "PASS: Intelligent Terminal registered as $($terminalPackage.PackageFullName)."
+
           $isletFirewallRule = Get-NetFirewallRule -DisplayName 'Islet Phone drop' -ErrorAction SilentlyContinue
           if ($null -eq $isletFirewallRule) { throw 'Islet installer did not create its documented Windows Firewall rule.' }
           Write-Host 'PASS: Islet installer created its documented firewall rule.'
@@ -225,7 +246,13 @@ jobs:
             'windows-dynamic-island-paraxyoz',
             'deskhalo',
             'atrium-desktop',
-            'whatnext'
+            'whatnext',
+            'intelligent-terminal',
+            'shob',
+            'rustgrid',
+            'pchwmonitor',
+            'macro-deck',
+            'bettbox'
           )
           foreach ($name in $names) {
             Write-Host "Cleaning up $name"
@@ -238,6 +265,11 @@ jobs:
           } else {
             Write-Host 'PASS: Islet firewall rule removed during uninstall.'
           }
+          $remainingTerminal = Get-AppxPackage -Name 'Microsoft.IntelligentTerminal' -ErrorAction SilentlyContinue
+          if ($null -ne $remainingTerminal) {
+            throw 'Microsoft Intelligent Terminal remains installed after Scoop uninstall.'
+          }
+          Write-Host 'PASS: Intelligent Terminal MSIX package removed.'
 ) {
                 throw "$name contains an invalid SHA-256 value: $hash"
               }
