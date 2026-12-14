@@ -12,12 +12,6 @@ on:
       - "bucket/islet.json"
       - "bucket/windows-dynamic-island-heyyczer.json"
       - "bucket/brimdeck.json"
-      - "bucket/bettbox.json"
-      - "bucket/macro-deck.json"
-      - "bucket/pchwmonitor.json"
-      - "bucket/rustgrid.json"
-      - "bucket/shob.json"
-      - "bucket/intelligent-terminal.json"
       - ".github/workflows/desktop-apps-scoop-validation.yml"
   push:
     branches: [master]
@@ -29,12 +23,6 @@ on:
       - "bucket/islet.json"
       - "bucket/windows-dynamic-island-heyyczer.json"
       - "bucket/brimdeck.json"
-      - "bucket/bettbox.json"
-      - "bucket/macro-deck.json"
-      - "bucket/pchwmonitor.json"
-      - "bucket/rustgrid.json"
-      - "bucket/shob.json"
-      - "bucket/intelligent-terminal.json"
       - ".github/workflows/desktop-apps-scoop-validation.yml"
   workflow_dispatch:
 
@@ -82,38 +70,27 @@ jobs:
             'windows-dynamic-island-paraxyoz',
             'islet',
             'windows-dynamic-island-heyyczer',
-            'brimdeck',
-            'bettbox',
-            'macro-deck',
-            'pchwmonitor',
-            'rustgrid',
-            'shob',
-            'intelligent-terminal'
+            'brimdeck'
           )
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Manifest is missing: $path" }
             $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop
-            if (-not $manifest.version -or -not $manifest.homepage -or (-not $manifest.url -and -not $manifest.architecture)) {
-              throw "$name is missing version, homepage, or a download URL."
+            if (-not $manifest.version -or -not $manifest.url -or -not $manifest.homepage) {
+              throw "$name is missing version, url, or homepage."
             }
-            $hashes = @()
-            if ($manifest.hash) { $hashes += @($manifest.hash) }
-            foreach ($architecture in $manifest.architecture.Values) {
-              if ($architecture.hash) { $hashes += @($architecture.hash) }
+            if ($manifest.hash -and $manifest.hash -notmatch '^[a-fA-F0-9]{64}$') {
+              throw "$name has an invalid SHA-256 value."
             }
-            if ($hashes.Count -eq 0) { throw "$name does not declare SHA-256 values." }
-            foreach ($hash in $hashes) {
-              if ($hash -isnot [string] -or $hash -notmatch '^[a-fA-F0-9]{64}$') {
-                throw "$name contains an invalid SHA-256 value: $hash"
-              }
+            if (-not $manifest.hash -and -not $manifest.architecture) {
+              throw "$name does not declare a SHA-256 value."
             }
             Write-Host "Running Scoop checkver for $name"
             & $checkver -App $path -ThrowError
             if (-not $?) { throw "Scoop checkver failed for $name." }
           }
-          Write-Host 'PASS: all thirteen manifests are valid JSON, declare release hashes, and pass checkver.'
+          Write-Host 'PASS: all seven manifests are valid JSON, declare release hashes, and pass checkver.'
 
       - name: Inspect DeskHalo portable archive layout
         shell: pwsh
@@ -151,13 +128,7 @@ jobs:
             'windows-dynamic-island-paraxyoz',
             'islet',
             'windows-dynamic-island-heyyczer',
-            'brimdeck',
-            'bettbox',
-            'macro-deck',
-            'pchwmonitor',
-            'rustgrid',
-            'shob',
-            'intelligent-terminal'
+            'brimdeck'
           )
           foreach ($name in $names) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -177,12 +148,7 @@ jobs:
             @{ Name = 'windows-dynamic-island-paraxyoz'; Exe = 'WindowsDynamicIsland.exe'; Shortcut = 'Windows Dynamic Island (paraxyoz).lnk' },
             @{ Name = 'islet'; Exe = 'Islet.exe'; Shortcut = 'Islet.lnk' },
             @{ Name = 'windows-dynamic-island-heyyczer'; Exe = 'dynamic-island.exe'; Shortcut = 'Windows Dynamic Island (HeyyCzer).lnk' },
-            @{ Name = 'brimdeck'; Exe = 'BrimDeck.exe'; Shortcut = 'BrimDeck.lnk' },
-            @{ Name = 'bettbox'; Exe = 'Bettbox.exe'; Shortcut = 'Bettbox.lnk' },
-            @{ Name = 'macro-deck'; Exe = 'MacroDeck.exe'; Shortcut = 'Macro Deck.lnk' },
-            @{ Name = 'pchwmonitor'; Exe = 'PcHwMonitor.exe'; Shortcut = 'PC HW Monitor.lnk' },
-            @{ Name = 'rustgrid'; Exe = 'RustGrid.exe'; Shortcut = 'RustGrid.lnk' },
-            @{ Name = 'shob'; Exe = 'shob.exe'; Shortcut = 'Shob.lnk' }
+            @{ Name = 'brimdeck'; Exe = 'BrimDeck.exe'; Shortcut = 'BrimDeck.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shell = New-Object -ComObject WScript.Shell
@@ -216,12 +182,6 @@ jobs:
           }
           Write-Host 'PASS: BrimDeck portable self-update marker removed.'
 
-          $terminalPackage = Get-AppxPackage -Name 'Microsoft.IntelligentTerminal' -ErrorAction SilentlyContinue
-          if ($null -eq $terminalPackage) {
-            throw 'Microsoft Intelligent Terminal MSIX package was not registered.'
-          }
-          Write-Host "PASS: Intelligent Terminal registered as $($terminalPackage.PackageFullName)."
-
       - name: Uninstall packages and verify cleanup
         if: always()
         shell: pwsh
@@ -234,13 +194,7 @@ jobs:
             'windows-dynamic-island-paraxyoz',
             'deskhalo',
             'atrium-desktop',
-            'whatnext',
-            'intelligent-terminal',
-            'shob',
-            'rustgrid',
-            'pchwmonitor',
-            'macro-deck',
-            'bettbox'
+            'whatnext'
           )
           foreach ($name in $names) {
             Write-Host "Cleaning up $name"
@@ -253,8 +207,3 @@ jobs:
           } else {
             Write-Host 'PASS: Islet firewall rule removed during uninstall.'
           }
-          $remainingTerminal = Get-AppxPackage -Name 'Microsoft.IntelligentTerminal' -ErrorAction SilentlyContinue
-          if ($null -ne $remainingTerminal) {
-            throw 'Microsoft Intelligent Terminal remains installed after Scoop uninstall.'
-          }
-          Write-Host 'PASS: Intelligent Terminal MSIX package removed.'
