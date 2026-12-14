@@ -10,26 +10,6 @@
         }
     },
     "pre_install": [
-        "$persistRoot = Split-Path -Parent $persist_dir",
-        "$scoopRoot = Split-Path -Parent $persistRoot",
-        "$oldPackagePersistDir = Join-Path $persistRoot 'omniget-openselena'",
-        "$oldPackageDataDir = Join-Path $oldPackagePersistDir 'data'",
-        "$oldPackageCurrent = Join-Path $scoopRoot 'apps\\omniget-openselena\\current'",
-        "$newPackageDataDir = Join-Path $persist_dir 'data'",
-        "if (Test-Path -LiteralPath $oldPackageCurrent) { throw \"Uninstall 'omniget-openselena' first with 'scoop uninstall omniget-openselena'. Scoop will keep its persisted data for migration.\" }",
-        "$runningApps = @(Get-Process -Name 'libreget' -ErrorAction SilentlyContinue)",
-        "if ($runningApps.Count -gt 0) { throw 'Close LibreGet before installing or updating it through Scoop.' }",
-        "if (Test-Path -LiteralPath $oldPackageDataDir -PathType Container) {",
-        "    if (Test-Path -LiteralPath $newPackageDataDir) { throw 'Both omniget-openselena and libreget persist data folders exist. Back them up and reconcile them before installing.' }",
-        "    New-Item -ItemType Directory -Path $persist_dir -Force | Out-Null",
-        "    Move-Item -LiteralPath $oldPackageDataDir -Destination $newPackageDataDir",
-        "}",
-        "New-Item -ItemType Directory -Path $persist_dir -Force | Out-Null",
-        "$migrationMarker = Join-Path $oldPackagePersistDir '.kirobucket-libreget-package-renamed'",
-        "if (-not (Test-Path -LiteralPath $migrationMarker -PathType Leaf)) {",
-        "    New-Item -ItemType Directory -Path $oldPackagePersistDir -Force | Out-Null",
-        "    New-Item -ItemType File -Path $migrationMarker -Force | Out-Null",
-        "}",
         "$portableExe = Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^libreget_[\\d.]+_x64-portable\\.exe$' } | Select-Object -First 1",
         "if ($null -eq $portableExe) { throw 'The LibreGet Windows x64 portable executable was not found.' }",
         "Rename-Item -LiteralPath $portableExe.FullName -NewName 'LibreGet.exe'",
@@ -62,7 +42,6 @@
     },
     "notes": [
         "Creates portable.txt beside LibreGet.exe so application data and WebView2 data stay inside Scoop's persisted data directory.",
-        "When replacing the old omniget-openselena package, uninstall it first. Its data is moved to persist\\libreget\\data during the first LibreGet installation.",
         "Use 'scoop update libreget' for updates; the in-app updater is not managed by Scoop."
     ]
 }
