@@ -86,6 +86,11 @@ jobs:
             $diagnostics = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Out-String } else { 'No MSI log was produced.' }
             throw "Scoop-style MSI extraction failed with exit code $($process.ExitCode). $diagnostics"
           }
+          $expectedExecutable = Join-Path $sourceDir 'PFiles\Islet\islet.exe'
+          if (-not (Test-Path -LiteralPath $expectedExecutable -PathType Leaf)) {
+            $inventory = @(Get-ChildItem -LiteralPath $sourceDir -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "Islet MSI executable path changed. Expected: $expectedExecutable. Files: $($inventory -join '; ')"
+          }
           $executables = @(Get-ChildItem -LiteralPath $sourceDir -Filter 'islet.exe' -File -Recurse)
           if ($executables.Count -eq 0) {
             $inventory = @(Get-ChildItem -LiteralPath $sourceDir -File -Recurse | Select-Object -ExpandProperty FullName)
@@ -114,7 +119,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ Name = 'vellum'; Exe = 'Vellum.exe'; Shortcut = 'Vellum.lnk' },
-            @{ Name = 'islet-flxnsee'; Exe = 'islet.exe'; Shortcut = 'Islet (flxnsee).lnk' }
+            @{ Name = 'islet-flxnsee'; Exe = 'PFiles\Islet\islet.exe'; Shortcut = 'Islet (flxnsee).lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shell = New-Object -ComObject WScript.Shell
