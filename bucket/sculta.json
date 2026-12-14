@@ -1,5 +1,5 @@
 {
-    "version": "0.4.6",
+    "version": "0.4.7",
     "description": "CLI and MCP server for 3D model generation using a WebAssembly engine.",
     "homepage": "https://github.com/wrong-nebula/sculta",
     "license": {
@@ -11,8 +11,8 @@
         "Requires Node.js 18 or newer. Install Node.js separately before installing or running Sculta; this manifest does not install Node.js.",
         "Commands: sculta, sculta-3d, sculta-mcp, sculta-3d-mcp."
     ],
-    "url": "https://registry.npmjs.org/sculta-3d/-/sculta-3d-0.4.6.tgz",
-    "hash": "sha512:457ec2455ce6dd82406949074c8eda4452c0f83c0afe60402438ae3ba7e6f6f5134ff53b628b1be03ed349cd012e5db2b45fe50eb43e3278b99d305e3340444f",
+    "url": "https://registry.npmjs.org/sculta-3d/-/sculta-3d-0.4.7.tgz",
+    "hash": "sha512:a1e5859c487b1e8a637bfea1e464e79004028c4c528851c5b3ff582b3de696c320f774f4d1012daffc3d96e70b209be5998fb359e0c6b7988afafb44949d253a",
     "extract_dir": "package",
     "pre_install": [
         "$node = Get-Command node.exe -ErrorAction SilentlyContinue",
