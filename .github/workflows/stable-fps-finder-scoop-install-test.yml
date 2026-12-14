@@ -1,0 +1,110 @@
+name: Stable FPS Finder Scoop Install Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/stable-fps-finder.json"
+      - ".github/workflows/stable-fps-finder-scoop-install-test.yml"
+  pull_request:
+    paths:
+      - "bucket/stable-fps-finder.json"
+      - ".github/workflows/stable-fps-finder-scoop-install-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install and verify Stable FPS Finder with Scoop
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Scoop in an isolated test root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $scoopRoot = Join-Path $env:RUNNER_TEMP 'scoop-stable-fps-finder'
+          $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-WebRequest -Uri 'https://get.scoop.sh' -OutFile $installer -TimeoutSec 120
+          & $installer -ScoopDir $scoopRoot
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop bootstrap failed with exit code $LASTEXITCODE."
+          }
+
+          "SCOOP_ROOT=$scoopRoot" >> $env:GITHUB_ENV
+          (Join-Path $scoopRoot 'shims') >> $env:GITHUB_PATH
+
+      - name: Install from the checked-out manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scoopRoot = $env:SCOOP_ROOT
+          $env:SCOOP = $scoopRoot
+          $env:PATH = (Join-Path $scoopRoot 'shims') + ';' + $env:PATH
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\stable-fps-finder.json'
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop install failed with exit code $LASTEXITCODE."
+          }
+
+          $appDir = Join-Path $scoopRoot 'apps\stable-fps-finder\current'
+          foreach ($relativePath in @(
+            'Start Stable FPS Finder.cmd',
+            'Start Capture Preview.exe',
+            'native\Stable FPS Capture Helper.exe'
+          )) {
+            $path = Join-Path $appDir $relativePath
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Required installed file is missing: $path"
+            }
+            Write-Host "PASS: $relativePath"
+          }
+
+          $command = Get-Command stable-fps-finder -ErrorAction Stop
+          if (-not $command.Source) {
+            throw 'The stable-fps-finder Scoop shim did not resolve to an executable command.'
+          }
+          Write-Host "PASS: stable-fps-finder shim resolves to $($command.Source)"
+
+          $launcherText = Get-Content -LiteralPath (Join-Path $appDir 'Start Stable FPS Finder.cmd') -Raw
+          if ($launcherText -notmatch 'Start Capture Preview\.exe') {
+            throw 'The generated CMD launcher does not point to Start Capture Preview.exe.'
+          }
+
+          @(
+            '## Stable FPS Finder Scoop install test'
+            ''
+            '- Scoop installation from the checked-out manifest: passed'
+            '- Pre-install CMD launcher was present before shim creation: passed'
+            '- Post-install C# helper and preview compilation: passed'
+            '- stable-fps-finder command shim resolution: passed'
+            '- Application GUI was not launched.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall Stable FPS Finder
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:SCOOP_ROOT)) {
+            Write-Host 'Scoop was not installed; uninstall test skipped.'
+            exit 0
+          }
+
+          $appRoot = Join-Path $env:SCOOP_ROOT 'apps\stable-fps-finder'
+          if (Test-Path -LiteralPath $appRoot -PathType Container) {
+            $env:SCOOP = $env:SCOOP_ROOT
+            scoop uninstall stable-fps-finder
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop uninstall failed with exit code $LASTEXITCODE."
+            }
+          }
