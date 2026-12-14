@@ -7,7 +7,7 @@
     "hash": "f2ad17e298e2282721b999feb4844027a46f5ec9bc73353abb86b6b389c4f447",
     "pre_uninstall": [
         "if ($cmd -eq 'uninstall') {",
-        "    $cleanup = Join-Path $dir 'islet.exe'",
+        "    $cleanup = Join-Path $dir 'PFiles\\Islet\\islet.exe'",
         "    if (Test-Path -LiteralPath $cleanup -PathType Leaf) {",
         "        $process = Start-Process -FilePath $cleanup -ArgumentList '--clean-up' -Wait -PassThru -WindowStyle Hidden",
         "        if ($process.ExitCode -ne 0) { Write-Warning ('Islet cleanup exited with code ' + $process.ExitCode + '.') }",
@@ -16,7 +16,7 @@
     ],
     "shortcuts": [
         [
-            "islet.exe",
+            "PFiles/Islet/islet.exe",
             "Islet (flxnsee)"
         ]
     ],
