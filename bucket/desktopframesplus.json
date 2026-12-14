@@ -19,8 +19,7 @@
         "url": "https://github.com/limbo666/DesktopFramesPlus/releases/download/$version/Desktop.Frames%2B.zip",
         "hash": {
             "url": "https://api.github.com/repos/limbo666/DesktopFramesPlus/releases/tags/$version",
-            "regex": "\"name\"\\s*:\\s*\"Desktop\\.Frames\\+\\.zip\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+            "regex": "\"name\"\\s*:\\s*\\\"Desktop\\.Frames\\+\\.zip\\\"[\\s\\S]*?\\\"digest\\\"\\s*:\\s*\\\"sha256:([a-f0-9]{64})\\\""
         }
-    },
-    "extract_dir": "Desktop.Frames+"
+    }
 }
