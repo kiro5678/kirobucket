@@ -21,5 +21,6 @@
             "jp": "$.assets[?(@.name == 'Bloatynosy-$version-net11.0.zip')].digest"
         }
     },
-    "extract_dir": "Bloatynosy-1.12.10-net11.0-win"
+    "extract_dir": "Bloatynosy-1.12.10-net11.0-win",
+    "notes": "Requires the .NET 11 Desktop Runtime, which is not included in the ZIP archive."
 }
