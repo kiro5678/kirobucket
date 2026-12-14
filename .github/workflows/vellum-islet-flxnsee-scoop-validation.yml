@@ -43,8 +43,6 @@ jobs:
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config gh_token $env:GITHUB_TOKEN
-          scoop install 7zip
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
           scoop --version
 
       - name: Validate manifests and Scoop checkver
@@ -68,28 +66,33 @@ jobs:
             if (-not $?) { throw "Scoop checkver failed for $name." }
           }
 
-      - name: Inspect and extract the official Islet MSI
+      - name: Extract the official Islet MSI using Scoop's msiexec method
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $url = 'https://github.com/flxnsee/islet/releases/download/v0.4.0/Islet_0.4.0_x64_en-US.msi'
           $archive = Join-Path $env:RUNNER_TEMP 'Islet_0.4.0_x64_en-US.msi'
           $extract = Join-Path $env:RUNNER_TEMP 'islet-msi-extract'
+          $sourceDir = Join-Path $extract 'SourceDir'
+          $log = Join-Path $env:RUNNER_TEMP 'islet-msi-extract.log'
           Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 900
           $expected = 'f2ad17e298e2282721b999feb4844027a46f5ec9bc73353abb86b6b389c4f447'
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw "Islet MSI SHA-256 mismatch: $actual" }
-          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
-          New-Item -ItemType Directory -Path $extract -Force | Out-Null
-          & $sevenZip x -y "-o$extract" $archive
-          if ($LASTEXITCODE -ne 0) { throw '7-Zip could not extract the Islet MSI.' }
-          $executables = @(Get-ChildItem -LiteralPath $extract -Filter 'islet.exe' -File -Recurse)
+          New-Item -ItemType Directory -Path $sourceDir -Force | Out-Null
+          $arguments = "/a `"$archive`" /qn TARGETDIR=`"$sourceDir`" /L*v `"$log`""
+          $process = Start-Process -FilePath 'msiexec.exe' -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            $diagnostics = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 80 | Out-String } else { 'No MSI log was produced.' }
+            throw "Scoop-style MSI extraction failed with exit code $($process.ExitCode). $diagnostics"
+          }
+          $executables = @(Get-ChildItem -LiteralPath $sourceDir -Filter 'islet.exe' -File -Recurse)
           if ($executables.Count -eq 0) {
-            $inventory = @(Get-ChildItem -LiteralPath $extract -File -Recurse | Select-Object -ExpandProperty FullName)
-            throw "islet.exe was not found in the MSI payload. Extracted files: $($inventory -join '; ')"
+            $inventory = @(Get-ChildItem -LiteralPath $sourceDir -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "islet.exe was not found after administrative MSI extraction. Extracted files: $($inventory -join '; ')"
           }
           foreach ($exe in $executables) {
-            Write-Host "Islet MSI executable path: $([IO.Path]::GetRelativePath($extract, $exe.FullName))"
+            Write-Host "Islet MSI executable path: $([IO.Path]::GetRelativePath($sourceDir, $exe.FullName))"
           }
 
       - name: Install both manifests without launching applications
