@@ -9,6 +9,7 @@
             "hash": "0e6e5adcbc96411b647554769a3cb9833f00b0e59496b492375d868baca72e21"
         }
     },
+    "extract_dir": "Stable-FPS-Finder-v0.2.0",
     "bin": [
         [
             "Start Capture Preview.exe",
