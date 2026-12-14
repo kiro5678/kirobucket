@@ -10,7 +10,7 @@
         }
     },
     "depends": "windowsdesktop-runtime-lts",
-    "persist": "Data",
+    "persist": "AdiQuickLaunchManager/Data",
     "shortcuts": [
         [
             "AdiQuickLaunchManager/AdiQuickLaunchManager.exe",
