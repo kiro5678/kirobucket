@@ -9,7 +9,6 @@
             "hash": "a0470a5e1316e5edc2625425747070c86958f41c8a01c6e89be7e393393136eb"
         }
     },
-    "depends": "windowsdesktop-runtime-lts",
     "persist": "AdiQuickLaunchManager/Data",
     "shortcuts": [
         [
