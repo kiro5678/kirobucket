@@ -35,16 +35,13 @@
         "    New-Item -ItemType Directory -Path $legacyPersistDir -Force | Out-Null",
         "    New-Item -ItemType File -Path $renameMigrationMarker -Force | Out-Null",
         "}",
-        "$portableExe = Get-ChildItem -LiteralPath $dir -Filter 'omniget_*_x64-portable.exe' -File | Select-Object -First 1",
-        "if ($null -eq $portableExe) { throw 'The official OmniGet portable executable was not found.' }",
-        "Rename-Item -LiteralPath $portableExe.FullName -NewName 'OmniGet.exe'",
         "New-Item -ItemType File -Path (Join-Path $dir 'portable.txt') -Force | Out-Null"
     ],
-    "post_install": "if (!(Test-Path -LiteralPath (Join-Path $dir 'OmniGet.exe') -PathType Leaf)) { throw 'OmniGet.exe was not installed in the Scoop version directory.' }",
+    "post_install": "if (!(Test-Path -LiteralPath (Join-Path $dir 'omniget.exe') -PathType Leaf)) { throw 'omniget.exe was not installed in the Scoop version directory.' }",
     "persist": "data",
     "shortcuts": [
         [
-            "OmniGet.exe",
+            "omniget.exe",
             "OmniGet"
         ]
     ],
@@ -65,9 +62,10 @@
         }
     },
     "notes": [
-        "Creates portable.txt beside OmniGet.exe so the application stores its settings, database, cookies, WebView2 data, and downloaded tools in the Scoop-persisted data directory.",
+        "Creates portable.txt beside omniget.exe so the application stores its settings, database, cookies, WebView2 data, and downloaded tools in the Scoop-persisted data directory.",
         "When upgrading from the former 'omniget' package name, uninstall that package first. The first install distinguishes the previous LibreGet data from original OmniGet data using the migration marker created by the preceding bucket version, then moves the data to the correct package persist directory.",
         "If the previous fork-data migration marker is present, persist\\omniget\\data is moved to persist\\omniget-tomhowtf\\data. Otherwise, legacy fork data is moved to persist\\omniget-openselena\\data.",
         "Use 'scoop update omniget-tomhowtf' for updates. The application also has an in-app updater, but that updater is not managed by Scoop."
-    ]
+    ],
+    "bin": "omniget.exe"
 }
