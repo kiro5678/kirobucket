@@ -58,13 +58,13 @@ jobs:
 
           $appDir = Join-Path $scoopRoot 'apps\stable-fps-finder\current'
           foreach ($relativePath in @(
-            'Start Stable FPS Finder.cmd',
+            'index.html',
             'Start Capture Preview.exe',
             'native\Stable FPS Capture Helper.exe'
           )) {
             $path = Join-Path $appDir $relativePath
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-              throw "Required installed file is missing: $path"
+              throw "Required bundled application file is missing: $path"
             }
             Write-Host "PASS: $relativePath"
           }
@@ -75,18 +75,20 @@ jobs:
           }
           Write-Host "PASS: stable-fps-finder shim resolves to $($command.Source)"
 
-          $launcherText = Get-Content -LiteralPath (Join-Path $appDir 'Start Stable FPS Finder.cmd') -Raw
-          if ($launcherText -notmatch 'Start Capture Preview\.exe') {
-            throw 'The generated CMD launcher does not point to Start Capture Preview.exe.'
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Stable FPS Finder.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if ($null -eq $shortcut) {
+            throw 'The Stable FPS Finder Start Menu shortcut was not created.'
           }
 
           @(
             '## Stable FPS Finder Scoop install test'
             ''
             '- Scoop installation from the checked-out manifest: passed'
-            '- Pre-install CMD launcher was present before shim creation: passed'
-            '- Post-install C# helper and preview compilation: passed'
+            '- Bundled index, preview executable, and DXGI helper: present'
             '- stable-fps-finder command shim resolution: passed'
+            '- Start Menu shortcut creation: passed'
             '- Application GUI was not launched.'
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
