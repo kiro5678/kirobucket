@@ -112,7 +112,7 @@ jobs:
                   continue
               }
 
-              if ($line -match '(?i)^\|\s*\[[^\]]+\]\(\.\./bucket/(?<file>[^)]+\.json)\)\s*\|') {
+              if ($line -match '(?i)^\|\s*\[[^\]]+\]\((?:\.\./|https://github\.com/kiro5678/kirobucket/blob/master/)bucket/(?<file>[^)]+\.json)\)\s*\|') {
                   $manifestName = [System.IO.Path]::GetFileNameWithoutExtension($Matches.file)
                   if ($categoryMap.ContainsKey($manifestName)) {
                       throw "Manifest '$manifestName' appears in more than one functional category in docs/categories.md."
@@ -931,7 +931,7 @@ jobs:
 
           $nonportableSourceContent = [System.IO.File]::ReadAllText($nonportableSourcePath)
           $nonportableSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-          foreach ($match in [regex]::Matches($nonportableSourceContent, '\]\(\.\./bucket/(?<path>[^)]+\.json)\)')) {
+          foreach ($match in [regex]::Matches($nonportableSourceContent, '\]\((?:\.\./|https://github\.com/kiro5678/kirobucket/blob/master/)bucket/(?<path>[^)]+\.json)\)')) {
               [void]$nonportableSet.Add([System.IO.Path]::GetFileNameWithoutExtension($match.Groups["path"].Value))
           }
 
@@ -945,7 +945,7 @@ jobs:
           }
           $reviewContent = [System.IO.File]::ReadAllText($reviewPath)
           $reviewSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-          foreach ($match in [regex]::Matches($reviewContent, '\]\(\.\./bucket/(?<path>[^)]+\.json)\)')) {
+          foreach ($match in [regex]::Matches($reviewContent, '\]\((?:\.\./|https://github\.com/kiro5678/kirobucket/blob/master/)bucket/(?<path>[^)]+\.json)\)')) {
               [void]$reviewSet.Add([System.IO.Path]::GetFileNameWithoutExtension($match.Groups["path"].Value))
           }
 
