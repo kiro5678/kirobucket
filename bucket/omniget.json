@@ -1,12 +1,12 @@
 {
-    "version": "1.0.3",
+    "version": "1.0.4",
     "description": "Desktop download manager and local MCP server for downloads, media, files, chats, and developer tools.",
     "homepage": "https://getomniget.com",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/tonhowtf/omniget/releases/download/v1.0.3/omniget_1.0.3_x64-portable.zip",
-            "hash": "20f6e346d6b635ad8a9a1a7b9fc1908d236b64095ce42b177342ac3c252ff605"
+            "url": "https://github.com/tonhowtf/omniget/releases/download/v1.0.4/omniget_1.0.4_x64-portable.zip",
+            "hash": "75ee63a1b4d4e74e3e8a44c66064c846a48211b0d0f4dcbbda7f337c0e36dfa6"
         }
     },
     "pre_install": [
