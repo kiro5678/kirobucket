@@ -1,0 +1,145 @@
+name: AdiQuickLaunch Scoop Install Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/adiquicklaunch.json"
+      - ".github/workflows/adiquicklaunch-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install, verify, and preserve portable data
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and prepare local bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'adiquicklaunch-scoop-test'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop bucket add extras
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add the Extras bucket for .NET Desktop Runtime.' }
+
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-adiquicklaunch-test'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\adiquicklaunch.json') -Destination $manifestDir
+
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed AdiQuickLaunch test manifest'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+          }
+          finally {
+            Pop-Location
+          }
+
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add kirobucket-adiquicklaunch-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local AdiQuickLaunch test bucket.' }
+          scoop --version
+
+      - name: Install AdiQuickLaunch with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install kirobucket-adiquicklaunch-test/adiquicklaunch
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed with exit code $LASTEXITCODE." }
+
+      - name: Verify executable, runtime dependency, shortcut, and persistent data link
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\adiquicklaunch\current'
+          $exe = Join-Path $appDir 'AdiQuickLaunchManager\AdiQuickLaunchManager.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "AdiQuickLaunchManager.exe was not extracted: $exe"
+          }
+
+          $runtime = Join-Path $env:SCOOP 'apps\windowsdesktop-runtime-lts\current'
+          if (-not (Test-Path -LiteralPath $runtime -PathType Container)) {
+            throw 'The windowsdesktop-runtime-lts dependency was not installed.'
+          }
+
+          $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\AdiQuickLaunch.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) {
+            throw "Scoop Start Menu shortcut is missing: $shortcutPath"
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutPath)
+          if ([System.IO.Path]::GetFullPath($shortcut.TargetPath) -ne [System.IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut target mismatch: $($shortcut.TargetPath)"
+          }
+
+          $persistData = Join-Path $env:SCOOP 'persist\adiquicklaunch\AdiQuickLaunchManager\Data'
+          $appData = Join-Path $appDir 'AdiQuickLaunchManager\Data'
+          if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+            throw "Scoop persist data directory is missing: $persistData"
+          }
+          if (-not (Test-Path -LiteralPath $appData -PathType Container)) {
+            throw "Portable Data directory is not linked into the application: $appData"
+          }
+
+          $marker = Join-Path $persistData 'kirobucket-persist-test.txt'
+          Set-Content -LiteralPath $marker -Value 'adiquicklaunch-persist-ok' -Encoding utf8
+          if ((Get-Content -LiteralPath (Join-Path $appData 'kirobucket-persist-test.txt') -Raw).Trim() -ne 'adiquicklaunch-persist-ok') {
+            throw 'The application Data path cannot read the persisted test file.'
+          }
+
+          @(
+            'Scoop installed AdiQuickLaunch successfully.'
+            'AdiQuickLaunchManager.exe exists at its actual nested archive path.'
+            'The windowsdesktop-runtime-lts dependency was installed.'
+            'The Start Menu shortcut resolves to AdiQuickLaunchManager.exe.'
+            'AdiQuickLaunchManager/Data is linked to Scoop persist and writable.'
+            'The application was not launched.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Uninstall and verify portable data survives
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appRoot = Join-Path $env:SCOOP 'apps\adiquicklaunch'
+          if (Test-Path -LiteralPath $appRoot -PathType Container) {
+            scoop uninstall adiquicklaunch
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed with exit code $LASTEXITCODE." }
+          }
+
+          $marker = Join-Path $env:SCOOP 'persist\adiquicklaunch\AdiQuickLaunchManager\Data\kirobucket-persist-test.txt'
+          if (Test-Path -LiteralPath $marker -PathType Leaf) {
+            if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne 'adiquicklaunch-persist-ok') {
+              throw 'Persisted data content changed during uninstall.'
+            }
+            Write-Host 'PASS: portable Data survived Scoop uninstall.'
+            'Portable Data survived Scoop uninstall.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          } elseif (Test-Path -LiteralPath $appRoot -PathType Container) {
+            throw 'AdiQuickLaunch remains installed after the uninstall step.'
+          } else {
+            Write-Host 'Persist marker was not created; the earlier install/verification step did not complete.'
+          }
