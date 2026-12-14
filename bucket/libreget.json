@@ -30,6 +30,9 @@
         "    New-Item -ItemType Directory -Path $oldPackagePersistDir -Force | Out-Null",
         "    New-Item -ItemType File -Path $migrationMarker -Force | Out-Null",
         "}",
+        "$portableExe = Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^libreget_[\\d.]+_x64-portable\\.exe$' } | Select-Object -First 1",
+        "if ($null -eq $portableExe) { throw 'The LibreGet Windows x64 portable executable was not found.' }",
+        "Rename-Item -LiteralPath $portableExe.FullName -NewName 'LibreGet.exe'",
         "New-Item -ItemType File -Path (Join-Path $dir 'portable.txt') -Force | Out-Null"
     ],
     "post_install": "if (!(Test-Path -LiteralPath (Join-Path $dir 'LibreGet.exe') -PathType Leaf)) { throw 'LibreGet.exe was not installed in the Scoop version directory.' }",
