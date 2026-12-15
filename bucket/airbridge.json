@@ -1,31 +1,81 @@
 {
-    "version": "3.6.0",
+    "version": "3.6.1",
     "description": "Cross-device clipboard, file transfer, shared input, calls, notifications, and screen mirroring over a local network.",
     "homepage": "https://github.com/ShazanZaidii/AirBridge",
     "license": "AGPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Windows-x64.exe",
-            "hash": "fbe3fd5c52ef6adb5ad34140e07db9762389773bef56ca3c52c98e9d6eb3f61b",
+            "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.1/AirBridge-Windows-x64.exe",
+            "hash": "94bf9e496dca977a6aa002bbe5dc0c8765f545dc91ae4cc51c1c1128a7e4679b",
             "installer": {
                 "file": "AirBridge-Windows-x64.exe"
             }
         },
         "arm64": {
-            "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Windows-ARM64.exe",
-            "hash": "b8749323549075056dfc0021060149a98e01fe5c5c16723ba86d088e336f6c85",
+            "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.1/AirBridge-Windows-ARM64.exe",
+            "hash": "ec743db59716b6a1165fcaacaa14d6f9c8f98e969949df5675973e06054c3625",
             "installer": {
                 "file": "AirBridge-Windows-ARM64.exe"
             }
         }
     },
+    "bin": "AirBridge.exe",
+    "pre_install": [
+        "$installDir = Join-Path $env:LOCALAPPDATA 'Programs\\AirBridge'",
+        "$programsDir = Split-Path -Parent $installDir",
+        "New-Item -ItemType Directory -Path $programsDir -Force | Out-Null",
+        "foreach ($processName in @('AirBridge', 'AirBridge.Widgets')) {",
+        "  Get-Process -Name $processName -ErrorAction SilentlyContinue | ForEach-Object {",
+        "    $processPath = $null",
+        "    try { $processPath = $_.Path } catch {}",
+        "    if ($processPath -and ($processPath.StartsWith($installDir.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase) -or $processPath.StartsWith($dir.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase))) {",
+        "      Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue",
+        "    }",
+        "  }",
+        "}",
+        "$existing = Get-Item -LiteralPath $installDir -Force -ErrorAction SilentlyContinue",
+        "if ($existing) {",
+        "  $isReparsePoint = ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0",
+        "  if ($isReparsePoint) {",
+        "    if ($existing.LinkType -ne 'Junction') { throw \"Refusing to replace a non-junction reparse point: $installDir\" }",
+        "    $target = [IO.Path]::GetFullPath([string]$existing.Target).TrimEnd('\\')",
+        "    $appRoot = [IO.Path]::GetFullPath((Join-Path $scoopdir 'apps\\airbridge')).TrimEnd('\\') + '\\'",
+        "    if (-not $target.StartsWith($appRoot, [StringComparison]::OrdinalIgnoreCase)) { throw \"Refusing to replace a junction outside Scoop's AirBridge directory: $target\" }",
+        "    [IO.Directory]::Delete($installDir, $false)",
+        "  } else {",
+        "    $legacyItems = @(Get-ChildItem -LiteralPath $installDir -Force -ErrorAction Stop)",
+        "    if ($legacyItems.Count -gt 0 -and -not (Test-Path -LiteralPath (Join-Path $installDir 'AirBridge.exe'))) { throw \"The existing directory is not a recognized AirBridge installation; refusing to move its contents: $installDir\" }",
+        "    foreach ($item in $legacyItems) {",
+        "      $destination = Join-Path $dir $item.Name",
+        "      if (Test-Path -LiteralPath $destination) { throw \"Cannot migrate existing AirBridge file because the Scoop destination already exists: $destination\" }",
+        "      Move-Item -LiteralPath $item.FullName -Destination $dir -ErrorAction Stop",
+        "    }",
+        "    [IO.Directory]::Delete($installDir, $false)",
+        "  }",
+        "}",
+        "New-Item -ItemType Junction -Path $installDir -Target $dir -ErrorAction Stop | Out-Null"
+    ],
+    "post_install": [
+        "$installDir = Join-Path $env:LOCALAPPDATA 'Programs\\AirBridge'",
+        "$link = Get-Item -LiteralPath $installDir -Force -ErrorAction Stop",
+        "if ($link.LinkType -ne 'Junction') { throw \"AirBridge compatibility path is not a junction: $installDir\" }",
+        "$target = [IO.Path]::GetFullPath([string]$link.Target).TrimEnd('\\')",
+        "$expected = [IO.Path]::GetFullPath($dir).TrimEnd('\\')",
+        "if (-not [string]::Equals($target, $expected, [StringComparison]::OrdinalIgnoreCase)) { throw \"AirBridge junction points to '$target' instead of Scoop directory '$expected'.\" }",
+        "$appExe = Join-Path $dir 'AirBridge.exe'",
+        "if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) { throw \"AirBridge did not copy its application executable into the Scoop directory: $appExe\" }",
+        "$fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($appExe).FileVersion",
+        "if ($fileVersion -notmatch ('^' + [regex]::Escape($version) + '\\.0$')) { throw \"AirBridge installed file version '$fileVersion' does not match manifest version '$version'.\" }"
+    ],
     "pre_uninstall": [
         "$installDir = Join-Path $env:LOCALAPPDATA 'Programs\\AirBridge'",
         "foreach ($processName in @('AirBridge', 'AirBridge.Widgets')) {",
         "  Get-Process -Name $processName -ErrorAction SilentlyContinue | ForEach-Object {",
         "    $processPath = $null",
         "    try { $processPath = $_.Path } catch {}",
-        "    if ($processPath -and $processPath.StartsWith($installDir, [StringComparison]::OrdinalIgnoreCase)) { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }",
+        "    if ($processPath -and ($processPath.StartsWith($installDir.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase) -or $processPath.StartsWith($dir.TrimEnd('\\') + '\\', [StringComparison]::OrdinalIgnoreCase))) {",
+        "      Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue",
+        "    }",
         "  }",
         "}",
         "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
@@ -36,7 +86,12 @@
         "$shortcutPaths = @((Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\AirBridge.lnk'),(Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'AirBridge.lnk'),(Join-Path ([Environment]::GetFolderPath('SendTo')) 'AirBridge.lnk'))",
         "$shortcutPaths | ForEach-Object { Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue }",
         "try { Get-AppxPackage -Name AirBridge.Identity -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue; Get-AppxPackage -Name AirBridge.Widgets -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}",
-        "Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue"
+        "$link = Get-Item -LiteralPath $installDir -Force -ErrorAction SilentlyContinue",
+        "if ($link -and ($link.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -and $link.LinkType -eq 'Junction') {",
+        "  $target = [IO.Path]::GetFullPath([string]$link.Target).TrimEnd('\\')",
+        "  $appRoot = [IO.Path]::GetFullPath((Join-Path $scoopdir 'apps\\airbridge')).TrimEnd('\\') + '\\'",
+        "  if ($target.StartsWith($appRoot, [StringComparison]::OrdinalIgnoreCase)) { [IO.Directory]::Delete($installDir, $false) }",
+        "}"
     ],
     "checkver": {
         "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/latest",
@@ -48,18 +103,18 @@
             "64bit": {
                 "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-x64.exe",
                 "hash": {
-                    "url": "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/updates.json",
-                    "regex": "\"version\"\\s*:\\s*\"$version\"[\\s\\S]*?\"windows-x64\"\\s*:\\s*\\{[\\s\\S]*?\"sha256\"\\s*:\\s*\"([a-f0-9]{64})\""
+                    "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/tags/v$version",
+                    "regex": "\"name\"\\s*:\\s*\"AirBridge-Windows-x64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
                 }
             },
             "arm64": {
                 "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-ARM64.exe",
                 "hash": {
-                    "url": "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/updates.json",
-                    "regex": "\"version\"\\s*:\\s*\"$version\"[\\s\\S]*?\"windows-arm64\"\\s*:\\s*\\{[\\s\\S]*?\"sha256\"\\s*:\\s*\"([a-f0-9]{64})\""
+                    "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/tags/v$version",
+                    "regex": "\"name\"\\s*:\\s*\"AirBridge-Windows-ARM64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
                 }
             }
         }
     },
-    "notes": "Installs per-user under %LOCALAPPDATA%\\Programs\\AirBridge; settings under %LOCALAPPDATA%\\AirBridge are kept after uninstall."
+    "notes": "Application binaries are stored in the Scoop version directory. The app expects %LOCALAPPDATA%\\Programs\\AirBridge, so Scoop maps that compatibility path to its managed directory with a junction. User settings and logs remain under %LOCALAPPDATA%\\AirBridge."
 }
