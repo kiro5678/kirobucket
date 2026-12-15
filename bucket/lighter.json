@@ -13,9 +13,7 @@
             "hash": "3e6ca001a5e5960fda753fd6dc490567a2113acc7c1879de9e2bcb36759a44c3"
         }
     },
-    "bin": [
-        "lighter.exe"
-    ],
+    "bin": "lighter.exe",
     "shortcuts": [
         [
             "lighter-app.exe",
