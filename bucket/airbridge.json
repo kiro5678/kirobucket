@@ -60,7 +60,7 @@
         "$link = Get-Item -LiteralPath $installDir -Force -ErrorAction Stop",
         "if ($link.LinkType -ne 'Junction') { throw \"AirBridge compatibility path is not a junction: $installDir\" }",
         "$target = [IO.Path]::GetFullPath([string]$link.Target).TrimEnd('\\')",
-        "$expected = [IO.Path]::GetFullPath($dir).TrimEnd('\\')",
+        "$expected = [IO.Path]::GetFullPath($original_dir).TrimEnd('\\')",
         "if (-not [string]::Equals($target, $expected, [StringComparison]::OrdinalIgnoreCase)) { throw \"AirBridge junction points to '$target' instead of Scoop directory '$expected'.\" }",
         "$appExe = Join-Path $dir 'AirBridge.exe'",
         "if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) { throw \"AirBridge did not copy its application executable into the Scoop directory: $appExe\" }",
