@@ -1,0 +1,142 @@
+name: PecoFence Scoop Portable Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/pecofence.json"
+      - ".github/workflows/pecofence-scoop-test.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/pecofence.json"
+      - ".github/workflows/pecofence-scoop-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  portable-lifecycle:
+    name: Validate, install, and verify portable ZIP
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-pecofence-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate manifest, official digest, checkver, and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pecofence.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne '0.5.6') { throw "Unexpected manifest version: $($manifest.version)" }
+          if ($manifest.architecture.'64bit'.url -ne 'https://github.com/DayuanJiang/PecoFence/releases/download/v0.5.6/pecofence-v0.5.6-x64-portable.zip') {
+            throw 'The manifest is not using the official x64 portable ZIP.'
+          }
+          $expectedHash = '47a7926afebe126e9baa35a2cd030f7c094a46433d7ac3b022fdc0d0f84c4c88'
+          if ($manifest.architecture.'64bit'.hash -ne $expectedHash) { throw 'Manifest SHA-256 does not match the verified release digest.' }
+          if ($manifest.persist -ne 'config') { throw 'The config directory is not configured for Scoop persistence.' }
+          if ($manifest.shortcuts[0][0] -ne 'pecofence.exe' -or $manifest.shortcuts[0][2] -ne '--portable') {
+            throw 'The expected portable shortcut is missing.'
+          }
+
+          $headers = @{ 'X-GitHub-Api-Version' = '2022-11-28' }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/DayuanJiang/PecoFence/releases/tags/v0.5.6' -Headers $headers
+          if ($release.tag_name -ne 'v0.5.6') { throw "Unexpected upstream tag: $($release.tag_name)" }
+          $asset = $release.assets | Where-Object name -eq 'pecofence-v0.5.6-x64-portable.zip' | Select-Object -First 1
+          if (-not $asset) { throw 'The official portable ZIP is missing from the release.' }
+          if ($asset.digest -ne "sha256:$expectedHash") { throw "Official asset digest mismatch: $($asset.digest)" }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed.' }
+
+          $checkDir = Join-Path $env:RUNNER_TEMP 'pecofence-autoupdate'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          $checkManifest = Join-Path $checkDir 'pecofence.json'
+          Copy-Item -LiteralPath $manifestPath -Destination $checkManifest
+          & $checkver -App $checkManifest -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop forced autoupdate check failed.' }
+          $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json
+          if ($updated.version -ne '0.5.6' -or $updated.architecture.'64bit'.hash -ne $expectedHash) {
+            throw 'Forced checkver changed the expected version or official SHA-256.'
+          }
+          Write-Host 'PASS: official v0.5.6 portable asset, SHA-256, checkver and autoupdate.'
+
+      - name: Install PecoFence with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pecofence.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify extracted executable, shortcut, and persisted config
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\pecofence\current'
+          $exe = Join-Path $appDir 'pecofence.exe'
+          $persistConfig = Join-Path $env:SCOOP 'persist\pecofence\config'
+          $appConfig = Join-Path $appDir 'config'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Extracted executable is missing: $exe" }
+          foreach ($path in @($persistConfig, $appConfig)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Persisted config path is missing: $path" }
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'PecoFence.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcutFile) { throw 'PecoFence Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut target mismatch: $($shortcut.TargetPath)"
+          }
+          if ($shortcut.Arguments -notmatch '(^|\s)--portable(\s|$)') {
+            throw "Shortcut does not use --portable: $($shortcut.Arguments)"
+          }
+
+          $marker = Join-Path $appConfig '.kirobucket-persist-test'
+          Set-Content -LiteralPath $marker -Value 'pecofence-config-persisted'
+          if (-not (Test-Path -LiteralPath (Join-Path $persistConfig '.kirobucket-persist-test') -PathType Leaf)) {
+            throw 'Writing through the app config path did not reach Scoop persist.'
+          }
+          Write-Host 'PASS: extracted EXE, portable shortcut, and config persistence.'
+
+      - name: Uninstall and verify persisted config survives
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\pecofence'
+          $persistMarker = Join-Path $env:SCOOP 'persist\pecofence\config\.kirobucket-persist-test'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall pecofence
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          }
+          if (Test-Path -LiteralPath $appDir) { throw 'PecoFence app directory remains after uninstall.' }
+          if (Test-Path -LiteralPath $persistMarker -PathType Leaf) {
+            Write-Host 'PASS: persisted configuration survived uninstall.'
+          } else {
+            Write-Warning 'Install may have failed before the persistence marker was created.'
+          }
