@@ -9,7 +9,7 @@
     "extract_dir": "WhisperLiveKit-0.2.28",
     "pre_install": [
         "$uv = (Get-Command uv -ErrorAction Stop).Source",
-        "$pythonInstallDir = Join-Path $env:SCOOP 'persist\\whisperlivekit-python'",
+        "$pythonInstallDir = Join-Path $persist_dir 'python'",
         "$cacheDir = Join-Path $env:SCOOP 'cache\\whisperlivekit'",
         "New-Item -ItemType Directory -Path $pythonInstallDir -Force | Out-Null",
         "New-Item -ItemType Directory -Path $cacheDir -Force | Out-Null",
@@ -43,7 +43,8 @@
         ]
     ],
     "persist": [
-        "models"
+        "models",
+        "python"
     ],
     "env_set": {
         "HF_HOME": "$persist_dir\\models"
