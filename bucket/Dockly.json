@@ -1,0 +1,28 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+    "version": "1.0.0-beta",
+    "description": "Native Windows edge dock and folder-synced launcher with custom HLSL effects and five visual themes.",
+    "homepage": "https://github.com/abdalla-1000/Dockly",
+    "license": "MIT",
+    "url": "https://github.com/abdalla-1000/Dockly/releases/download/v1.0.0-beta/Dockly-Shareable.zip",
+    "hash": "6ff398fda0eeaae8978749a08b3e8f73db0513d1f53acc0c006e67c9b924c111",
+    "shortcuts": [
+        [
+            "Dockly.exe",
+            "Dockly"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/abdalla-1000/Dockly/releases?per_page=10",
+        "jsonpath": "$[0].tag_name",
+        "regex": "^v(?<version>[0-9.]+-beta)$"
+    },
+    "autoupdate": {
+        "url": "https://github.com/abdalla-1000/Dockly/releases/download/v$version/Dockly-Shareable.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/abdalla-1000/Dockly/releases/tags/v$version",
+            "jp": "$.assets[?(@.name == '$basename')].digest"
+        }
+    }
+}
