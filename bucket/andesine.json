@@ -6,17 +6,6 @@
     "depends": "nodejs",
     "url": "https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz",
     "hash": "9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15",
-    "installer": {
-        "script": [
-            "$npm = (Get-Command npm -ErrorAction Stop).Source",
-            "$source = Join-Path $dir 'package'",
-            "if (-not (Test-Path -LiteralPath (Join-Path $source 'package.json') -PathType Leaf)) { throw 'Andesine npm package.json is missing.' }",
-            "$cache = Join-Path $env:SCOOP 'cache\\andesine'",
-            "New-Item -ItemType Directory -Path $cache -Force | Out-Null",
-            "& $npm install --global --prefix $dir --cache $cache $source",
-            "if ($LASTEXITCODE -ne 0) { throw 'npm could not install the Andesine CLI into the Scoop app directory.' }"
-        ]
-    },
     "bin": "andesine.cmd",
     "shortcuts": [
         [
@@ -31,5 +20,14 @@
     },
     "autoupdate": {
         "url": "https://registry.npmjs.org/andesine/-/andesine-$version.tgz"
-    }
+    },
+    "post_install": [
+        "$npm = (Get-Command npm -ErrorAction Stop).Source",
+        "$source = Join-Path $dir 'package'",
+        "if (-not (Test-Path -LiteralPath (Join-Path $source 'package.json') -PathType Leaf)) { throw 'Andesine npm package.json is missing.' }",
+        "$cache = Join-Path $env:SCOOP 'cache\\andesine'",
+        "New-Item -ItemType Directory -Path $cache -Force | Out-Null",
+        "& $npm install --global --prefix $dir --cache $cache $source",
+        "if ($LASTEXITCODE -ne 0) { throw 'npm could not install the Andesine CLI into the Scoop app directory.' }"
+    ]
 }
