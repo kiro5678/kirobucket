@@ -1,0 +1,35 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+    "version": "1.1.0",
+    "description": "Windows 11 file-sharing app that transfers files between Android Quick Share and Windows over Wi-Fi or a direct link.",
+    "homepage": "https://github.com/DRlFTER/tidedrop",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/DRlFTER/tidedrop/releases/download/v1.1.0/Tidedrop-v1.1.0-windows-x64.zip",
+            "hash": "5ecddfc2f4abb0bcbf7f37700b8feb6792f2819603e005215588cf90149900a8"
+        }
+    },
+    "shortcuts": [
+        [
+            "tidedrop.exe",
+            "Tidedrop"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/DRlFTER/tidedrop"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/DRlFTER/tidedrop/releases/download/v$version/Tidedrop-v$version-windows-x64.zip"
+            }
+        },
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/DRlFTER/tidedrop/releases/tags/v$version",
+            "jp": "$.assets[?(@.name == '$basename')].digest"
+        }
+    },
+    "notes": "If you allow inbound transfers through Windows Firewall, the Tidedrop firewall rule remains after Scoop uninstall."
+}
