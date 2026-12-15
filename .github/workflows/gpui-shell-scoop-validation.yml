@@ -179,7 +179,7 @@ jobs:
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
           if ($manifest.version -ne '0.21.0') { throw "Unexpected Andesine version: $($manifest.version)" }
-          $expectedUrl = 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz'
+          $expectedUrl = 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz#/andesine.npm'
           if ($manifest.url -ne $expectedUrl) { throw 'Manifest URL does not match the official versioned npm tarball.' }
           $expectedHash = '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15'
           if ($manifest.hash -ne $expectedHash) { throw 'Manifest SHA-256 differs from the independently inspected npm tarball.' }
@@ -224,7 +224,7 @@ jobs:
           & $checkver -App $checkManifest -ForceUpdate -ThrowError
           if (-not $?) { throw 'Andesine forced autoupdate check failed.' }
           $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json -AsHashtable
-          if ($updated.version -ne '0.21.0' -or $updated.url -ne 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz' -or $updated.hash -ne '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15') {
+          if ($updated.version -ne '0.21.0' -or $updated.url -ne 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz#/andesine.npm' -or $updated.hash -ne '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15') {
             throw 'Forced checkver changed the expected Andesine version, URL, or SHA-256.'
           }
           Write-Host 'PASS: checkver and autoupdate retain the official versioned npm tarball.'
