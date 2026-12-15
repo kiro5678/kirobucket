@@ -1,0 +1,412 @@
+name: GPUI Shell Portable Scoop Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/gpui-shell.json"
+      - "bucket/andesine.json"
+      - "bucket/whisperlivekit.json"
+      - ".github/workflows/gpui-shell-scoop-validation.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/gpui-shell.json"
+      - "bucket/andesine.json"
+      - "bucket/whisperlivekit.json"
+      - ".github/workflows/gpui-shell-scoop-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  portable-lifecycle:
+    name: Validate release, checkver, install, and shortcut
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-gpui-shell-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate official ZIP, SHA-256, checkver, and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\gpui-shell.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+
+          if ($manifest.version -ne '1.0.0') { throw "Unexpected manifest version: $($manifest.version)" }
+          $expectedUrl = 'https://github.com/longbridge/gpui-kit/releases/download/v1.0.0/gpui-shell-x86_64-pc-windows-msvc.zip'
+          if ($manifest.url -ne $expectedUrl) { throw 'The manifest is not using the official Windows x64 ZIP.' }
+          $expectedHash = 'bf3d8c52e1dae15c7226075dda14a0b09c51d1c66243f6cac14485333ff43772'
+          if ($manifest.hash -ne $expectedHash) { throw 'Manifest SHA-256 does not match the verified release digest.' }
+          if ($manifest.bin -ne 'gpui-shell.exe') { throw 'The gpui-shell.exe shim is missing.' }
+          if ($manifest.shortcuts[0][0] -ne 'gpui-shell.exe' -or $manifest.shortcuts[0][2] -ne '--help') {
+            throw 'The GPUI Shell CLI shortcut is missing or does not open help.'
+          }
+
+          $headers = @{ 'X-GitHub-Api-Version' = '2022-11-28' }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/longbridge/gpui-kit/releases/tags/v1.0.0' -Headers $headers
+          if ($release.tag_name -ne 'v1.0.0') { throw "Unexpected upstream tag: $($release.tag_name)" }
+          $asset = $release.assets | Where-Object name -eq 'gpui-shell-x86_64-pc-windows-msvc.zip' | Select-Object -First 1
+          if (-not $asset) { throw 'The official Windows x64 ZIP is missing from the release.' }
+          if ($asset.digest -ne "sha256:$expectedHash") { throw "Official asset digest mismatch: $($asset.digest)" }
+
+          $archive = Join-Path $env:RUNNER_TEMP 'gpui-shell-windows-x64.zip'
+          Invoke-WebRequest -Uri $manifest.url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 900
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Downloaded ZIP SHA-256 mismatch: $actualHash" }
+
+          $extractDir = Join-Path $env:RUNNER_TEMP 'gpui-shell-preflight'
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractDir -Force
+          $preflightExe = Join-Path $extractDir 'gpui-shell-x86_64-pc-windows-msvc\gpui-shell.exe'
+          if (-not (Test-Path -LiteralPath $preflightExe -PathType Leaf)) {
+            throw "gpui-shell.exe was not found at the ZIP root: $extractDir"
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed.' }
+
+          $checkDir = Join-Path $env:RUNNER_TEMP 'gpui-shell-autoupdate'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          $checkManifest = Join-Path $checkDir 'gpui-shell.json'
+          Copy-Item -LiteralPath $manifestPath -Destination $checkManifest
+          & $checkver -App $checkManifest -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop forced autoupdate check failed.' }
+          $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '1.0.0' -or $updated.url -ne $expectedUrl -or $updated.hash -ne $expectedHash) {
+            throw 'Forced checkver changed the expected version, URL, or SHA-256.'
+          }
+          Write-Host 'PASS: official Windows ZIP, extracted executable, SHA-256, checkver, and autoupdate.'
+
+      - name: Install GPUI Shell with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\gpui-shell.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify executable, CLI startup, shim, and Start Menu shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\gpui-shell\current'
+          $exe = Join-Path $appDir 'gpui-shell.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Extracted executable is missing: $exe" }
+
+          $output = (& $exe --help 2>&1 | Out-String)
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0 -or [string]::IsNullOrWhiteSpace($output)) {
+            throw "gpui-shell --help failed (exit code $exitCode): $output"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'shims\gpui-shell.exe'))) {
+            throw 'Scoop did not create the gpui-shell shim.'
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'GPUI Shell CLI.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcutFile) { throw 'GPUI Shell CLI Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut target mismatch: $($shortcut.TargetPath)"
+          }
+          if ($shortcut.Arguments -notmatch '(^|\s)--help(\s|$)') {
+            throw "Shortcut does not use --help: $($shortcut.Arguments)"
+          }
+          Write-Host 'PASS: executable, CLI startup, shim, and Start Menu shortcut.'
+
+      - name: Uninstall GPUI Shell
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall gpui-shell
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          }
+          $appDir = Join-Path $env:SCOOP 'apps\gpui-shell'
+          if (Test-Path -LiteralPath $appDir) { throw 'GPUI Shell app directory remains after uninstall.' }
+
+  andesine-scoop-lifecycle:
+    name: Install and verify Andesine with Scoop
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-andesine-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+
+      - name: Verify npm package, archive, version, and SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne '0.21.0') { throw "Unexpected Andesine version: $($manifest.version)" }
+          $expectedUrl = 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz#/andesine.npm'
+          if ($manifest.url -ne $expectedUrl) { throw 'Manifest URL does not match the official versioned npm tarball.' }
+          $expectedHash = '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15'
+          if ($manifest.hash -ne $expectedHash) { throw 'Manifest SHA-256 differs from the independently inspected npm tarball.' }
+          if ($manifest.depends -ne 'nodejs') { throw 'The manifest does not declare its required Node.js dependency.' }
+          if ($manifest.bin -ne 'andesine.cmd') { throw 'The Andesine command shim is missing.' }
+
+          $metadata = Invoke-RestMethod -Uri 'https://registry.npmjs.org/andesine/0.21.0'
+          if ($metadata.name -ne 'andesine' -or $metadata.version -ne '0.21.0') { throw 'Unexpected npm registry package identity or version.' }
+          if ($metadata.engines.node -notmatch '22\.12') { throw "Unexpected Node.js requirement: $($metadata.engines.node)" }
+
+          $archive = Join-Path $env:RUNNER_TEMP 'andesine-0.21.0.tgz'
+          Invoke-WebRequest -Uri $manifest.url -OutFile $archive -TimeoutSec 900
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Andesine tarball SHA-256 mismatch: $actualHash" }
+
+          $extract = Join-Path $env:RUNNER_TEMP 'andesine-scoop-preflight'
+          New-Item -ItemType Directory -Path $extract -Force | Out-Null
+          tar.exe -xzf $archive -C $extract
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the official Andesine npm tarball.' }
+          $package = Join-Path $extract 'package'
+          $packageJson = Get-Content -LiteralPath (Join-Path $package 'package.json') -Raw | ConvertFrom-Json
+          if ($packageJson.name -ne 'andesine' -or $packageJson.version -ne '0.21.0') { throw 'The extracted npm package has an unexpected identity.' }
+          if ($packageJson.bin.andesine -ne './dist/cli.js') { throw "Unexpected Andesine CLI entry point: $($packageJson.bin.andesine)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $package 'dist\cli.js') -PathType Leaf)) { throw 'The official npm package is missing dist/cli.js.' }
+          Write-Host 'PASS: official npm package identity, required Node version, extracted CLI entry point, and SHA-256.'
+
+      - name: Checkver and forced autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Andesine checkver failed.' }
+
+          $checkDir = Join-Path $env:RUNNER_TEMP 'andesine-autoupdate'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          $checkManifest = Join-Path $checkDir 'andesine.json'
+          Copy-Item -LiteralPath $manifestPath -Destination $checkManifest
+          & $checkver -App $checkManifest -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Andesine forced autoupdate check failed.' }
+          $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '0.21.0' -or $updated.url -ne 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz#/andesine.npm' -or $updated.hash -ne '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15') {
+            throw 'Forced checkver changed the expected Andesine version, URL, or SHA-256.'
+          }
+          Write-Host 'PASS: checkver and autoupdate retain the official versioned npm tarball.'
+
+      - name: Install Andesine with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify Node.js, CLI, shim, package files, and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nodeVersion = (& node --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Node.js is unavailable after Scoop dependency installation.' }
+          $nodeMatch = [regex]::Match($nodeVersion, 'v(?<major>\d+)\.(?<minor>\d+)')
+          if (-not $nodeMatch.Success -or ([int]$nodeMatch.Groups['major'].Value -lt 22) -or (([int]$nodeMatch.Groups['major'].Value -eq 22) -and ([int]$nodeMatch.Groups['minor'].Value -lt 12))) {
+            throw "Andesine requires Node.js 22.12 or later; found $nodeVersion."
+          }
+
+          $appDir = Join-Path $env:SCOOP 'apps\andesine\current'
+          $cli = Join-Path $appDir 'andesine.cmd'
+          $packageJson = Join-Path $appDir 'node_modules\andesine\package.json'
+          if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) { throw "Andesine CLI shim was not created in Scoop: $cli" }
+          if (-not (Test-Path -LiteralPath $packageJson -PathType Leaf)) { throw "Installed Andesine npm package is missing: $packageJson" }
+          $installed = Get-Content -LiteralPath $packageJson -Raw | ConvertFrom-Json
+          if ($installed.version -ne '0.21.0') { throw "Unexpected installed Andesine version: $($installed.version)" }
+
+          $help = (& $cli --help 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($help)) { throw "Andesine CLI help failed: $help" }
+
+          $shim = Join-Path $env:SCOOP 'shims\andesine.cmd'
+          if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw 'Scoop did not create the Andesine command shim.' }
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Andesine CLI.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcutFile) { throw 'Andesine CLI Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath($cli)) { throw "Shortcut target mismatch: $($shortcut.TargetPath)" }
+          if ($shortcut.Arguments -notmatch '(^|\s)--help(\s|$)') { throw "Shortcut does not use --help: $($shortcut.Arguments)" }
+          Write-Host 'PASS: Node.js dependency, Andesine CLI startup, npm files, shim, and Start Menu shortcut.'
+
+      - name: Uninstall Andesine
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall andesine
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall Andesine failed.' }
+          }
+          $appDir = Join-Path $env:SCOOP 'apps\andesine'
+          if (Test-Path -LiteralPath $appDir) { throw 'Andesine app directory remains after uninstall.' }
+
+  whisperlivekit-cpu-lifecycle:
+    name: Install and verify WhisperLiveKit CPU runtime with Scoop
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-whisperlivekit-scoop-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+
+      - name: Verify official source archive, checksum, and Python requirements
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\whisperlivekit.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne '0.2.28') { throw "Unexpected WhisperLiveKit version: $($manifest.version)" }
+          $expectedUrl = 'https://github.com/QuentinFuxa/WhisperLiveKit/archive/refs/tags/v0.2.28.zip'
+          if ($manifest.url -ne $expectedUrl) { throw 'Manifest URL does not match the official versioned source archive.' }
+          $expectedHash = '8baa8da959dcca58f1f379dc5f634e70c7d7b222efa1813d263ae2839c8014d3'
+          if ($manifest.hash -ne $expectedHash) { throw 'Manifest hash differs from the inspected official source archive.' }
+          if ($manifest.depends -ne 'uv') { throw 'The manifest must declare the uv runtime dependency.' }
+          if ($manifest.pre_install.Count -eq 0) { throw 'The CPU runtime setup hook is missing.' }
+
+          $archive = Join-Path $env:RUNNER_TEMP 'WhisperLiveKit-0.2.28.zip'
+          Invoke-WebRequest -Uri $manifest.url -OutFile $archive -TimeoutSec 900
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "WhisperLiveKit source SHA-256 mismatch: $actualHash" }
+
+          $extract = Join-Path $env:RUNNER_TEMP 'whisperlivekit-manifest-preflight'
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $source = Join-Path $extract 'WhisperLiveKit-0.2.28'
+          $pyprojectPath = Join-Path $source 'pyproject.toml'
+          if (-not (Test-Path -LiteralPath $pyprojectPath -PathType Leaf)) { throw 'Official release pyproject.toml is missing.' }
+          $project = Get-Content -LiteralPath $pyprojectPath -Raw
+          if ($project -notmatch '(?m)^version\s*=\s*"0\.2\.28"') { throw 'The source archive version does not match v0.2.28.' }
+          if ($project -notmatch 'requires-python\s*=\s*">=3\.11,\s*<3\.14"') { throw 'Unexpected official Python version requirement.' }
+          Write-Host 'PASS: official release version, source archive path, Python compatibility, and SHA-256.'
+
+      - name: Checkver and forced autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\whisperlivekit.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'WhisperLiveKit checkver failed.' }
+
+          $checkDir = Join-Path $env:RUNNER_TEMP 'whisperlivekit-autoupdate'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          $checkManifest = Join-Path $checkDir 'whisperlivekit.json'
+          Copy-Item -LiteralPath $manifestPath -Destination $checkManifest
+          & $checkver -App $checkManifest -ForceUpdate -ThrowError
+          if (-not $?) { throw 'WhisperLiveKit forced autoupdate check failed.' }
+          $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '0.2.28' -or $updated.url -ne 'https://github.com/QuentinFuxa/WhisperLiveKit/archive/refs/tags/v0.2.28.zip' -or $updated.extract_dir -ne 'WhisperLiveKit-0.2.28') {
+            throw 'Forced checkver changed the expected version, URL, or extraction directory.'
+          }
+          Write-Host 'PASS: checkver and autoupdate retain the versioned source archive and root folder.'
+
+      - name: Install WhisperLiveKit through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\whisperlivekit.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify CLI, CPU PyTorch, Python runtime, shims, and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\whisperlivekit\current'
+          $python = Join-Path $appDir '.venv\Scripts\python.exe'
+          $wlk = Join-Path $appDir '.venv\Scripts\wlk.exe'
+          $server = Join-Path $appDir '.venv\Scripts\whisperlivekit-server.exe'
+          foreach ($path in @($python, $wlk, $server)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required WhisperLiveKit executable is missing: $path" }
+          }
+
+          $help = (& $wlk --help 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($help)) { throw "wlk --help failed: $help" }
+
+          $torchInfo = & $python -c "import torch, torchaudio; print(torch.__version__); print(torchaudio.__version__); print(torch.cuda.is_available())"
+          if ($LASTEXITCODE -ne 0) { throw "PyTorch CPU check failed: $torchInfo" }
+          if (($torchInfo | Select-Object -Last 1).ToString().Trim() -ne 'False') { throw "Expected CPU-only PyTorch; got: $torchInfo" }
+
+          $pythonPersist = Join-Path $env:SCOOP 'persist\whisperlivekit\python'
+          if (-not (Test-Path -LiteralPath $pythonPersist -PathType Container)) { throw 'The uv-managed Python runtime was not stored in Scoop persist.' }
+          $wlkShim = Join-Path $env:SCOOP 'shims\wlk.exe'
+          $serverShim = Join-Path $env:SCOOP 'shims\whisperlivekit-server.exe'
+          if (-not (Test-Path -LiteralPath $wlkShim -PathType Leaf)) { throw 'Scoop did not create the wlk shim.' }
+          if (-not (Test-Path -LiteralPath $serverShim -PathType Leaf)) { throw 'Scoop did not create the server shim.' }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'WhisperLiveKit.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcutFile) { throw 'WhisperLiveKit Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath($wlk)) { throw "Shortcut target mismatch: $($shortcut.TargetPath)" }
+          if ($shortcut.Arguments -notmatch '(^|\s)--help(\s|$)') { throw "Shortcut does not use --help: $($shortcut.Arguments)" }
+          Write-Host 'PASS: real-time transcription CLI, CPU-only PyTorch, Scoop Python runtime, command shims, and shortcut.'
+
+      - name: Uninstall WhisperLiveKit
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall whisperlivekit
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall WhisperLiveKit failed.' }
+          }
+          $appDir = Join-Path $env:SCOOP 'apps\whisperlivekit'
+          if (Test-Path -LiteralPath $appDir) { throw 'WhisperLiveKit app directory remains after uninstall.' }
