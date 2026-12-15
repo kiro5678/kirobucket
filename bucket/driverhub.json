@@ -5,7 +5,7 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/aniketlab/DriverHub/releases/download/v1.4.5/Driver.Hub.Setup.1.5.0.exe#/dl.7z",
+            "url": "https://github.com/aniketlab/DriverHub/releases/download/v1.5.0/Driver.Hub.Setup.1.5.0.exe#/dl.7z",
             "hash": "e1d1a2b597bff32283a0be83b35c4697b8010da7b392936990356df5837d49dd"
         }
     },
