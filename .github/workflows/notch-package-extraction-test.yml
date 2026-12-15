@@ -200,10 +200,10 @@ jobs:
             },
             @{
               Name = 'Quick Pill'
-              Version = '5.5.1'
+              Version = 'manifest'
               Kind = 'QuickPill'
-              Url = 'https://pub-ec47b1fa4cbf4c5ba82408a738fb69d3.r2.dev/QuickPill-Windows-v5.5.1-Setup.exe'
-              Sha256 = '14acfabffd3ddb68d78583f18685c5038bbe67355eabcc284d7760c2cd15548d'
+              Url = ''
+              Sha256 = ''
               AppExe = 'Quick Pill.exe'
             },
             @{
@@ -274,6 +274,26 @@ jobs:
               AppExe = 'Notch.exe'
             }
           )
+
+          # Keep the Quick Pill extraction check tied to the manifest under test.
+          $quickPillManifest = Get-Content -LiteralPath 'bucket/quick-pill.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $quickPillSource = $quickPillManifest.architecture.'64bit'
+          $quickPillTarget = $targets | Where-Object { $_.Name -eq 'Quick Pill' } | Select-Object -First 1
+          if ($null -eq $quickPillTarget -or $null -eq $quickPillSource) {
+            throw 'The Quick Pill target or 64-bit manifest source is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$quickPillSource.url) -or
+              [string]::IsNullOrWhiteSpace([string]$quickPillSource.hash)) {
+            throw 'The Quick Pill 64-bit manifest URL or SHA-256 is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$quickPillManifest.bin)) {
+            throw 'The Quick Pill manifest bin path is missing.'
+          }
+          $quickPillTarget.Version = [string]$quickPillManifest.version
+          $quickPillTarget.Url = ([string]$quickPillSource.url -split '#', 2)[0]
+          $quickPillTarget.Sha256 = [string]$quickPillSource.hash
+          $quickPillTarget.AppExe = [string]$quickPillManifest.bin
+          Add-Report "Quick Pill test target loaded from manifest: version $($quickPillTarget.Version), URL $($quickPillTarget.Url)"
 
           # Keep the V-Notch extraction check tied to the manifest under test.
           $vNotchManifest = Get-Content -LiteralPath 'bucket/v-notch.json' -Raw | ConvertFrom-Json -ErrorAction Stop
@@ -530,28 +550,35 @@ jobs:
                   Add-Report 'Manifest pre_install simulation: PASS; main executable, app.asar, and both .NET helpers are under the Scoop app directory.'
                 }
                 'QuickPill' {
-                  $nsisRoot = Join-Path $targetRoot 'nsis-payload'
-                  New-Item -ItemType Directory -Path $nsisRoot -Force | Out-Null
                   $listing = & $sevenZip l -slt $installerPath 2>&1
                   if ($LASTEXITCODE -ne 0) { throw '7-Zip could not list the Quick Pill NSIS installer.' }
                   $listing | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-listing.txt') -Encoding utf8
-                  $extractOutput = & $sevenZip x $installerPath "-o$nsisRoot" '-y' '-bd' 2>&1
+                  $extractOutput = & $sevenZip x $installerPath "-o$extractRoot" '-y' '-bd' 2>&1
                   $exitCode = $LASTEXITCODE
                   $extractOutput | Set-Content -LiteralPath (Join-Path $targetRoot '7zip-extraction.log') -Encoding utf8
                   if ($exitCode -ne 0) { throw "Quick Pill NSIS extraction failed ($exitCode)." }
-                  $nestedArchive = Join-Path $nsisRoot '$PLUGINSDIR\app-64.7z'
-                  if (-not (Test-Path -LiteralPath $nestedArchive -PathType Leaf)) {
-                    throw 'Quick Pill NSIS payload did not contain $PLUGINSDIR/app-64.7z.'
+
+                  # Older Electron builds used a nested app-64.7z archive; the Tauri NSIS build
+                  # embeds the app files directly in the installer payload.
+                  $nestedArchive = Join-Path $extractRoot '$PLUGINSDIR\app-64.7z'
+                  if (Test-Path -LiteralPath $nestedArchive -PathType Leaf) {
+                    $nestedOutput = & $sevenZip x $nestedArchive "-o$extractRoot" '-y' '-bd' 2>&1
+                    $nestedExit = $LASTEXITCODE
+                    $nestedOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'nested-7zip-extraction.log') -Encoding utf8
+                    if ($nestedExit -ne 0) { throw "Quick Pill app-64.7z extraction failed ($nestedExit)." }
                   }
-                  $nestedOutput = & $sevenZip x $nestedArchive "-o$extractRoot" '-y' '-bd' 2>&1
-                  $nestedExit = $LASTEXITCODE
-                  $nestedOutput | Set-Content -LiteralPath (Join-Path $targetRoot 'nested-7zip-extraction.log') -Encoding utf8
-                  if ($nestedExit -ne 0) { throw "Quick Pill app-64.7z extraction failed ($nestedExit)." }
-                  $quickPillExe = Join-Path $extractRoot $target.AppExe
-                  if (-not (Test-Path -LiteralPath $quickPillExe -PathType Leaf)) {
-                    throw "Quick Pill nested archive did not produce $($target.AppExe) at the payload root."
+
+                  $quickPillFiles = @(Get-ChildItem -LiteralPath $extractRoot -File -Recurse -Force | ForEach-Object {
+                    [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\\', '/')
+                  })
+                  $quickPillExe = Get-ChildItem -LiteralPath $extractRoot -Filter $target.AppExe -File -Recurse |
+                    Select-Object -First 1
+                  if ($null -eq $quickPillExe) {
+                    Add-Report "Quick Pill extracted file inventory: $($quickPillFiles -join '; ')"
+                    throw "Quick Pill NSIS payload did not produce $($target.AppExe)."
                   }
-                  Add-Report "Quick Pill nested app-64.7z extraction and EXE path: PASS ($($target.AppExe))."
+                  Add-Report "Quick Pill NSIS payload extraction and EXE path: PASS ($([System.IO.Path]::GetRelativePath($extractRoot, $quickPillExe.FullName).Replace('\\', '/')))."
+
                 }
                 'Direct' {
                   $destination = Join-Path $extractRoot ([string]$target.AppExe -replace '/', [System.IO.Path]::DirectorySeparatorChar)
@@ -758,5 +785,6 @@ jobs:
           name: notch-package-extraction-report
           path: |
             ${{ runner.temp }}/notch-package-extraction/extraction-report.txt
+            ${{ runner.temp }}/notch-package-extraction/Quick-Pill/**
             ${{ runner.temp }}/notch-package-extraction/V-Notch/**
           if-no-files-found: warn
