@@ -1,6 +1,6 @@
 {
     "version": "0.28.0",
-    "description": "Cross-platform application dock for Windows, macOS, and Linux.",
+    "description": "Customizable cross-platform dock for Windows, macOS, and Linux.",
     "homepage": "https://github.com/pier-dock/pier-dock",
     "license": "GPL-3.0-or-later",
     "url": "https://github.com/pier-dock/pier-dock/releases/download/v0.28.0/Pier_0.28.0_x64-setup.exe#/dl.7z",
