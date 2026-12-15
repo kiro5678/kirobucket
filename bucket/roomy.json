@@ -3,13 +3,11 @@
     "description": "Windows disk space analyzer and cleaner for temporary files, caches, large files, and unused data.",
     "homepage": "https://github.com/krezio/roomy",
     "license": "MIT",
-    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-Setup.exe",
-    "hash": "b395fc6dde63e09b9772054a86478f936e062b394a9c5ab07a5e347adc9d4658",
-    "innosetup": true,
-    "bin": "Roomy.exe",
+    "url": "https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-portable.exe",
+    "hash": "5f327651766ca222729bf3b698085e4112055dd63865299216c35933d864a0de",
     "shortcuts": [
         [
-            "Roomy.exe",
+            "Roomy-portable.exe",
             "Roomy"
         ]
     ],
@@ -19,6 +17,15 @@
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-Setup.exe"
+        "url": "https://github.com/krezio/roomy/releases/download/v$version/Roomy-portable.exe",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/krezio/roomy/releases/tags/v$version",
+            "jp": "$.assets[?(@.name == 'Roomy-portable.exe')].digest"
+        }
+    },
+    "post_install": "New-Item -ItemType Directory -Force -Path \"$persist_dir\\.net\" | Out-Null",
+    "env_set": {
+        "DOTNET_BUNDLE_EXTRACT_BASE_DIR": "$persist_dir\\.net"
     }
 }
