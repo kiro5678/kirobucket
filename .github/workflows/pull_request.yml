@@ -739,16 +739,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $scoop = Join-Path $env:SCOOP 'apps\scoop\current\bin\scoop.ps1'
-          $bucketSource = Join-Path $env:RUNNER_TEMP 'airbridge-test-bucket'
-          New-Item -ItemType Directory -Path (Join-Path $bucketSource 'bucket') -Force | Out-Null
-          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\airbridge.json') -Destination (Join-Path $bucketSource 'bucket\airbridge.json') -Force
-          git -C $bucketSource init -b master
-          git -C $bucketSource config user.name 'AirBridge Scoop Test'
-          git -C $bucketSource config user.email 'airbridge-test@example.invalid'
-          git -C $bucketSource add bucket\airbridge.json
-          git -C $bucketSource commit -m 'Add AirBridge test manifest'
-          & $scoop bucket add airbridge-test $bucketSource
-          if (-not $?) { throw 'Could not register the local AirBridge test bucket.' }
+          & $scoop bucket add airbridge-test 'https://github.com/kiro5678/kirobucket.git'
+          if (-not $?) { throw 'Could not register the AirBridge test bucket from GitHub.' }
           & $scoop install airbridge-test/airbridge
           if (-not $?) { throw 'Scoop could not install AirBridge.' }
 
