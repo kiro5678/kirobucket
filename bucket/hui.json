@@ -1,0 +1,27 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+    "version": "0.7.0",
+    "description": "Cross-platform SSH desktop client with multi-host tabs, remote file browsing and editing, and port forwarding.",
+    "homepage": "https://github.com/p-arndt/hui",
+    "license": "MIT",
+    "url": "https://github.com/p-arndt/hui/releases/download/v0.7.0/hui_0.7.0_windows_amd64.zip",
+    "hash": "1d13ac08a5d8718423a98f3a759e29f14f9ac048b068adf5901bf34bd266e55a",
+    "shortcuts": [
+        [
+            "hui.exe",
+            "hui"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/p-arndt/hui"
+    },
+    "autoupdate": {
+        "url": "https://github.com/p-arndt/hui/releases/download/v$version/hui_$version_windows_amd64.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/p-arndt/hui/releases/tags/v$version",
+            "jp": "$.assets[?(@.name == '$basename')].digest"
+        }
+    },
+    "notes": "hui includes an in-app updater; use Scoop to keep the managed version synchronized."
+}
