@@ -1,8 +1,15 @@
 name: Pull Requests
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/airbridge.json'
+      - '.github/workflows/pull_request.yml'
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
   issue_comment:
     types: [created]
 
@@ -119,7 +126,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-scoop'
+          $env:SCOOP = 'D:\kirobucket-scoop'
           "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
           (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -283,21 +290,29 @@ jobs:
           }
 
           $airBridgeInstall = Join-Path $env:LOCALAPPDATA 'Programs\AirBridge'
-          $airBridgeExe = Join-Path $airBridgeInstall 'AirBridge.exe'
+          $airBridgePrefix = (& scoop prefix airbridge | Out-String).Trim()
+          $airBridgeCurrent = Get-Item -LiteralPath $airBridgePrefix -Force -ErrorAction Stop
+          $airBridgeTarget = [IO.Path]::GetFullPath([string]$airBridgeCurrent.Target).TrimEnd('\')
           $airBridgeShortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'AirBridge.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           $airBridgeUninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AirBridge'
-          if (-not (Test-Path -LiteralPath $airBridgeExe -PathType Leaf)) {
-            throw "AirBridge self-installer did not install its executable under $airBridgeInstall."
+          $airBridgeLink = Get-Item -LiteralPath $airBridgeInstall -Force -ErrorAction Stop
+          if ($airBridgeLink.LinkType -ne 'Junction') { throw 'AirBridge LOCALAPPDATA compatibility path is not a junction.' }
+          $airBridgeLinkTarget = [IO.Path]::GetFullPath([string]$airBridgeLink.Target).TrimEnd('\')
+          if (-not [string]::Equals($airBridgeLinkTarget, $airBridgeTarget, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "AirBridge LOCALAPPDATA junction targets '$airBridgeLinkTarget' instead of the Scoop version directory '$airBridgeTarget'."
           }
+          $airBridgeExe = Join-Path $airBridgeTarget 'AirBridge.exe'
+          if ($airBridgeTarget -notlike 'D:\kirobucket-scoop\apps\airbridge\*') { throw "AirBridge binaries are outside the D: Scoop root: $airBridgeTarget" }
+          if (-not (Test-Path -LiteralPath $airBridgeExe -PathType Leaf)) { throw "AirBridge executable is missing from the Scoop version directory: $airBridgeExe" }
           if (-not $airBridgeShortcut) { throw 'AirBridge did not create its Start Menu shortcut.' }
           if (-not (Test-Path -LiteralPath $airBridgeUninstall)) { throw 'AirBridge uninstall registration is missing.' }
           $registeredInstallDir = (Get-ItemProperty -LiteralPath $airBridgeUninstall -Name InstallLocation -ErrorAction Stop).InstallLocation
           if ($registeredInstallDir -ne $airBridgeInstall) { throw "Unexpected AirBridge InstallLocation: $registeredInstallDir" }
-          Write-Host 'PASS: AirBridge self-install, executable, Start Menu shortcut, and uninstall registration.'
+          Write-Host "PASS: AirBridge executable is stored in Scoop at $airBridgeExe; LOCALAPPDATA path is a junction."
 
           scoop uninstall airbridge
           if (-not $?) { throw 'AirBridge Scoop uninstall failed.' }
-          if (Test-Path -LiteralPath $airBridgeInstall) { throw 'AirBridge install directory remains after Scoop uninstall.' }
+          if (Get-Item -LiteralPath $airBridgeInstall -Force -ErrorAction SilentlyContinue) { throw 'AirBridge compatibility junction remains after Scoop uninstall.' }
           if (Test-Path -LiteralPath $airBridgeUninstall) { throw 'AirBridge uninstall registry entry remains after Scoop uninstall.' }
           if (Get-ChildItem -LiteralPath $startMenu -Filter 'AirBridge.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
             throw 'AirBridge Start Menu shortcut remains after Scoop uninstall.'
@@ -305,8 +320,7 @@ jobs:
           if (Test-Path -LiteralPath 'HKCU:\Software\Classes\*\shell\AirBridge') {
             throw 'AirBridge Explorer context-menu registration remains after Scoop uninstall.'
           }
-          Write-Host 'PASS: AirBridge Scoop uninstall removed its managed install, shortcuts and Explorer registration while retaining user data.'
-
+          Write-Host 'PASS: AirBridge Scoop uninstall removed its junction, registry entries and shortcuts.'
           foreach ($shimName in @('netwatch', 'opencdi', 'anything-cli', 'rbu')) {
             $shimPath = Join-Path $env:SCOOP "shims\$shimName.exe"
             if (-not (Test-Path -LiteralPath $shimPath -PathType Leaf)) {
@@ -693,3 +707,86 @@ jobs:
             'Kinetik Stats: portable ZIP executable and Start Menu shortcut verified; application was not launched.'
           ) | Add-Content $env:GITHUB_STEP_SUMMARY
 
+
+  airbridge-push-install-test:
+    name: Test AirBridge Scoop install path on D
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop on D
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = 'D:\kirobucket-airbridge-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $scoop = Join-Path $env:SCOOP 'apps\scoop\current\bin\scoop.ps1'
+          if (-not (Test-Path -LiteralPath $scoop -PathType Leaf)) { throw "Scoop was not installed under D: $scoop" }
+          & $scoop --version
+          if (-not $?) { throw 'Scoop did not start.' }
+          & $scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip.' }
+
+      - name: Install AirBridge and prove its files live in Scoop on D
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scoop = Join-Path $env:SCOOP 'apps\scoop\current\bin\scoop.ps1'
+          $bucketSource = Join-Path $env:RUNNER_TEMP 'airbridge-test-bucket'
+          New-Item -ItemType Directory -Path (Join-Path $bucketSource 'bucket') -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\airbridge.json') -Destination (Join-Path $bucketSource 'bucket\airbridge.json') -Force
+          git -C $bucketSource init -b master
+          git -C $bucketSource config user.name 'AirBridge Scoop Test'
+          git -C $bucketSource config user.email 'airbridge-test@example.invalid'
+          git -C $bucketSource add bucket\airbridge.json
+          git -C $bucketSource commit -m 'Add AirBridge test manifest'
+          & $scoop bucket add airbridge-test $bucketSource
+          if (-not $?) { throw 'Could not register the local AirBridge test bucket.' }
+          & $scoop install airbridge-test/airbridge
+          if (-not $?) { throw 'Scoop could not install AirBridge.' }
+
+          $manifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\airbridge.json') -Raw | ConvertFrom-Json -ErrorAction Stop
+          $versionDir = Join-Path $env:SCOOP "apps\airbridge\$($manifest.version)"
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs\AirBridge'
+          $link = Get-Item -LiteralPath $installDir -Force -ErrorAction Stop
+          if ($link.LinkType -ne 'Junction') { throw "Expected a junction at $installDir, received '$($link.LinkType)'." }
+          $target = [IO.Path]::GetFullPath([string]$link.Target).TrimEnd('\')
+          $expected = [IO.Path]::GetFullPath($versionDir).TrimEnd('\')
+          if (-not [string]::Equals($target, $expected, [StringComparison]::OrdinalIgnoreCase)) { throw "AirBridge installed to '$target', not Scoop's version directory '$expected'." }
+          $appExe = Join-Path $versionDir 'AirBridge.exe'
+          if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) { throw "AirBridge.exe is missing from D: Scoop storage: $appExe" }
+          $fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($appExe).FileVersion
+          if ($fileVersion -notmatch ('^' + [regex]::Escape([string]$manifest.version) + '\.0$')) { throw "Unexpected installed AirBridge version: $fileVersion" }
+          if (Test-Path -LiteralPath (Join-Path $versionDir 'AirBridge-Windows-x64.exe')) { throw 'The temporary installer EXE was not removed after installation.' }
+          Write-Host "PASS: $appExe is in Scoop on D:; $installDir is only a junction to the Scoop version directory."
+
+          $deadline = [DateTimeOffset]::UtcNow.AddSeconds(60)
+          $process = $null
+          do {
+            $process = Get-Process -Name AirBridge -ErrorAction SilentlyContinue | Where-Object {
+              $processPath = $null
+              try { $processPath = $_.Path } catch {}
+              $processPath -and ($processPath.StartsWith($installDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $processPath.StartsWith($versionDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase))
+            } | Select-Object -First 1
+            if ($process) { break }
+            Start-Sleep -Seconds 2
+          } while ([DateTimeOffset]::UtcNow -lt $deadline)
+          if (-not $process) { throw 'AirBridge did not start from the Scoop-managed application directory.' }
+          if (-not $process.Responding) { throw 'AirBridge process is not responding after Scoop installation.' }
+          Write-Host "PASS: AirBridge process $($process.Id) is running and responding."
+
+          & $scoop uninstall airbridge
+          if (-not $?) { throw 'Scoop could not uninstall AirBridge.' }
+          if (Get-Item -LiteralPath $installDir -Force -ErrorAction SilentlyContinue) { throw 'AirBridge compatibility junction remains after uninstall.' }
+          if (Test-Path -LiteralPath $versionDir) { throw "Scoop version directory remains after uninstall: $versionDir" }
+          if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AirBridge') { throw 'AirBridge uninstall registry entry remains.' }
+          if (Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') -Filter 'AirBridge.lnk' -File -Recurse -ErrorAction SilentlyContinue) { throw 'AirBridge Start Menu shortcut remains.' }
+          Write-Host 'PASS: Scoop uninstall stopped AirBridge and removed the version folder and compatibility junction.'
+          @('AirBridge Scoop install test passed.',"Application: $appExe", "Compatibility junction: $installDir -> $versionDir", 'Scoop root: D:\kirobucket-airbridge-test', 'Uninstall cleanup: passed.') | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
