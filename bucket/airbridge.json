@@ -48,15 +48,15 @@
             "64bit": {
                 "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-x64.exe",
                 "hash": {
-                    "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/tags/v$version",
-                    "regex": "\"name\"\\s*:\\s*\"AirBridge-Windows-x64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+                    "url": "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/updates.json",
+                    "regex": "\"version\"\\s*:\\s*\"$version\"[\\s\\S]*?\"windows-x64\"\\s*:\\s*\\{[\\s\\S]*?\"sha256\"\\s*:\\s*\"([a-f0-9]{64})\""
                 }
             },
             "arm64": {
                 "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-ARM64.exe",
                 "hash": {
-                    "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/tags/v$version",
-                    "regex": "\"name\"\\s*:\\s*\"AirBridge-Windows-ARM64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+                    "url": "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/updates.json",
+                    "regex": "\"version\"\\s*:\\s*\"$version\"[\\s\\S]*?\"windows-arm64\"\\s*:\\s*\\{[\\s\\S]*?\"sha256\"\\s*:\\s*\"([a-f0-9]{64})\""
                 }
             }
         }
