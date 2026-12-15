@@ -568,12 +568,17 @@ jobs:
                     if ($nestedExit -ne 0) { throw "Quick Pill app-64.7z extraction failed ($nestedExit)." }
                   }
 
+                  $quickPillFiles = @(Get-ChildItem -LiteralPath $extractRoot -File -Recurse -Force | ForEach-Object {
+                    [System.IO.Path]::GetRelativePath($extractRoot, $_.FullName).Replace('\\', '/')
+                  })
                   $quickPillExe = Get-ChildItem -LiteralPath $extractRoot -Filter $target.AppExe -File -Recurse |
                     Select-Object -First 1
                   if ($null -eq $quickPillExe) {
+                    Add-Report "Quick Pill extracted file inventory: $($quickPillFiles -join '; ')"
                     throw "Quick Pill NSIS payload did not produce $($target.AppExe)."
                   }
-                  Add-Report "Quick Pill NSIS payload extraction and EXE path: PASS ($([System.IO.Path]::GetRelativePath($extractRoot, $quickPillExe.FullName).Replace('\', '/')))."
+                  Add-Report "Quick Pill NSIS payload extraction and EXE path: PASS ($([System.IO.Path]::GetRelativePath($extractRoot, $quickPillExe.FullName).Replace('\\', '/')))."
+
                 }
                 'Direct' {
                   $destination = Join-Path $extractRoot ([string]$target.AppExe -replace '/', [System.IO.Path]::DirectorySeparatorChar)
@@ -780,5 +785,6 @@ jobs:
           name: notch-package-extraction-report
           path: |
             ${{ runner.temp }}/notch-package-extraction/extraction-report.txt
+            ${{ runner.temp }}/notch-package-extraction/Quick-Pill/**
             ${{ runner.temp }}/notch-package-extraction/V-Notch/**
           if-no-files-found: warn
