@@ -6,6 +6,7 @@ on:
     branches: [master]
     paths:
       - "bucket/gpui-shell.json"
+      - "bucket/andesine.json"
       - ".github/workflows/gpui-shell-scoop-validation.yml"
   push:
     branches: [master]
@@ -146,50 +147,134 @@ jobs:
           $appDir = Join-Path $env:SCOOP 'apps\gpui-shell'
           if (Test-Path -LiteralPath $appDir) { throw 'GPUI Shell app directory remains after uninstall.' }
 
-  andesine-package-inspection:
-    name: Inspect and install the official Andesine npm package
+  andesine-scoop-lifecycle:
+    name: Install and verify Andesine with Scoop
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Node.js 22.12
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22.12.0"
-
-      - name: Inspect official tarball, calculate SHA-256, and test CLI
+      - name: Install isolated Scoop
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '0.21.0'
-          $url = "https://registry.npmjs.org/andesine/-/andesine-$version.tgz"
-          $archive = Join-Path $env:RUNNER_TEMP "andesine-$version.tgz"
-          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 900
-          $sha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          Write-Host "ANDESINE_NPM_SHA256=$sha256"
-          Write-Host "::notice title=Andesine npm tarball SHA-256::$sha256"
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-andesine-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
 
-          $extract = Join-Path $env:RUNNER_TEMP 'andesine-package-inspection'
+      - name: Verify npm package, archive, version, and SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne '0.21.0') { throw "Unexpected Andesine version: $($manifest.version)" }
+          $expectedUrl = 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz'
+          if ($manifest.url -ne $expectedUrl) { throw 'Manifest URL does not match the official versioned npm tarball.' }
+          $expectedHash = '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15'
+          if ($manifest.hash -ne $expectedHash) { throw 'Manifest SHA-256 differs from the independently inspected npm tarball.' }
+          if ($manifest.depends -ne 'nodejs') { throw 'The manifest does not declare its required Node.js dependency.' }
+          if ($manifest.bin -ne 'andesine.cmd') { throw 'The Andesine command shim is missing.' }
+
+          $metadata = Invoke-RestMethod -Uri 'https://registry.npmjs.org/andesine/0.21.0'
+          if ($metadata.name -ne 'andesine' -or $metadata.version -ne '0.21.0') { throw 'Unexpected npm registry package identity or version.' }
+          if ($metadata.engines.node -notmatch '22\.12') { throw "Unexpected Node.js requirement: $($metadata.engines.node)" }
+
+          $archive = Join-Path $env:RUNNER_TEMP 'andesine-0.21.0.tgz'
+          Invoke-WebRequest -Uri $manifest.url -OutFile $archive -TimeoutSec 900
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Andesine tarball SHA-256 mismatch: $actualHash" }
+
+          $extract = Join-Path $env:RUNNER_TEMP 'andesine-scoop-preflight'
           New-Item -ItemType Directory -Path $extract -Force | Out-Null
           tar.exe -xzf $archive -C $extract
-          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the Andesine npm tarball.' }
-          $packageRoot = Join-Path $extract 'package'
-          $packageJsonPath = Join-Path $packageRoot 'package.json'
-          if (-not (Test-Path -LiteralPath $packageJsonPath -PathType Leaf)) { throw 'The npm tarball has no package/package.json.' }
-          $package = Get-Content -LiteralPath $packageJsonPath -Raw | ConvertFrom-Json
-          if ($package.name -ne 'andesine' -or $package.version -ne $version) { throw 'Unexpected Andesine package identity or version.' }
-          if ($package.engines.node -notmatch '22\.12') { throw "Unexpected Node.js requirement: $($package.engines.node)" }
-          if ($package.bin.andesine -ne './dist/cli.js') { throw "Unexpected CLI target: $($package.bin.andesine)" }
-          if (-not (Test-Path -LiteralPath (Join-Path $packageRoot 'dist\cli.js') -PathType Leaf)) { throw 'dist/cli.js is missing from the npm package.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the official Andesine npm tarball.' }
+          $package = Join-Path $extract 'package'
+          $packageJson = Get-Content -LiteralPath (Join-Path $package 'package.json') -Raw | ConvertFrom-Json
+          if ($packageJson.name -ne 'andesine' -or $packageJson.version -ne '0.21.0') { throw 'The extracted npm package has an unexpected identity.' }
+          if ($packageJson.bin.andesine -ne './dist/cli.js') { throw "Unexpected Andesine CLI entry point: $($packageJson.bin.andesine)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $package 'dist\cli.js') -PathType Leaf)) { throw 'The official npm package is missing dist/cli.js.' }
+          Write-Host 'PASS: official npm package identity, required Node version, extracted CLI entry point, and SHA-256.'
 
-          $installDir = Join-Path $env:RUNNER_TEMP 'andesine-npm-global'
-          New-Item -ItemType Directory -Path $installDir -Force | Out-Null
-          npm install --global --prefix $installDir $archive
-          if ($LASTEXITCODE -ne 0) { throw 'npm could not install the official Andesine tarball into the isolated prefix.' }
-          $cli = Join-Path $installDir 'andesine.cmd'
-          if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) { throw "npm did not create the CLI shim: $cli" }
+      - name: Checkver and forced autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Andesine checkver failed.' }
+
+          $checkDir = Join-Path $env:RUNNER_TEMP 'andesine-autoupdate'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          $checkManifest = Join-Path $checkDir 'andesine.json'
+          Copy-Item -LiteralPath $manifestPath -Destination $checkManifest
+          & $checkver -App $checkManifest -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Andesine forced autoupdate check failed.' }
+          $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '0.21.0' -or $updated.url -ne 'https://registry.npmjs.org/andesine/-/andesine-0.21.0.tgz' -or $updated.hash -ne '9964bb9f7d166e5072aab2edee63a9e11aa891b0172af0bcd3a966f61774bc15') {
+            throw 'Forced checkver changed the expected Andesine version, URL, or SHA-256.'
+          }
+          Write-Host 'PASS: checkver and autoupdate retain the official versioned npm tarball.'
+
+      - name: Install Andesine with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\andesine.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify Node.js, CLI, shim, package files, and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nodeVersion = (& node --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Node.js is unavailable after Scoop dependency installation.' }
+          $nodeMatch = [regex]::Match($nodeVersion, 'v(?<major>\d+)\.(?<minor>\d+)')
+          if (-not $nodeMatch.Success -or ([int]$nodeMatch.Groups['major'].Value -lt 22) -or (([int]$nodeMatch.Groups['major'].Value -eq 22) -and ([int]$nodeMatch.Groups['minor'].Value -lt 12))) {
+            throw "Andesine requires Node.js 22.12 or later; found $nodeVersion."
+          }
+
+          $appDir = Join-Path $env:SCOOP 'apps\andesine\current'
+          $cli = Join-Path $appDir 'andesine.cmd'
+          $packageJson = Join-Path $appDir 'node_modules\andesine\package.json'
+          if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) { throw "Andesine CLI shim was not created in Scoop: $cli" }
+          if (-not (Test-Path -LiteralPath $packageJson -PathType Leaf)) { throw "Installed Andesine npm package is missing: $packageJson" }
+          $installed = Get-Content -LiteralPath $packageJson -Raw | ConvertFrom-Json
+          if ($installed.version -ne '0.21.0') { throw "Unexpected installed Andesine version: $($installed.version)" }
+
           $help = (& $cli --help 2>&1 | Out-String)
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($help)) { throw "Andesine CLI help failed: $help" }
-          Write-Host 'PASS: npm package identity, Node requirement, executable entry point, and CLI startup.'
+
+          $shim = Join-Path $env:SCOOP 'shims\andesine.cmd'
+          if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw 'Scoop did not create the Andesine command shim.' }
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Andesine CLI.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcutFile) { throw 'Andesine CLI Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath($cli)) { throw "Shortcut target mismatch: $($shortcut.TargetPath)" }
+          if ($shortcut.Arguments -notmatch '(^|\s)--help(\s|$)') { throw "Shortcut does not use --help: $($shortcut.Arguments)" }
+          Write-Host 'PASS: Node.js dependency, Andesine CLI startup, npm files, shim, and Start Menu shortcut.'
+
+      - name: Uninstall Andesine
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall andesine
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall Andesine failed.' }
+          }
+          $appDir = Join-Path $env:SCOOP 'apps\andesine'
+          if (Test-Path -LiteralPath $appDir) { throw 'Andesine app directory remains after uninstall.' }
