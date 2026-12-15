@@ -1,0 +1,65 @@
+{
+    "version": "3.6.0",
+    "description": "Cross-device clipboard, file transfer, shared input, calls, notifications, and screen mirroring over a local network.",
+    "homepage": "https://github.com/ShazanZaidii/AirBridge",
+    "license": "AGPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Windows-x64.exe",
+            "hash": "fbe3fd5c52ef6adb5ad34140e07db9762389773bef56ca3c52c98e9d6eb3f61b",
+            "installer": {
+                "file": "AirBridge-Windows-x64.exe"
+            }
+        },
+        "arm64": {
+            "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Windows-ARM64.exe",
+            "hash": "b8749323549075056dfc0021060149a98e01fe5c5c16723ba86d088e336f6c85",
+            "installer": {
+                "file": "AirBridge-Windows-ARM64.exe"
+            }
+        }
+    },
+    "pre_uninstall": [
+        "$installDir = Join-Path $env:LOCALAPPDATA 'Programs\\AirBridge'",
+        "foreach ($processName in @('AirBridge', 'AirBridge.Widgets')) {",
+        "  Get-Process -Name $processName -ErrorAction SilentlyContinue | ForEach-Object {",
+        "    $processPath = $null",
+        "    try { $processPath = $_.Path } catch {}",
+        "    if ($processPath -and $processPath.StartsWith($installDir, [StringComparison]::OrdinalIgnoreCase)) { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }",
+        "  }",
+        "}",
+        "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
+        "$runValue = (Get-ItemProperty -LiteralPath $runKey -Name AirBridge -ErrorAction SilentlyContinue).AirBridge",
+        "if ($runValue -and $runValue -match [regex]::Escape($installDir)) { Remove-ItemProperty -LiteralPath $runKey -Name AirBridge -ErrorAction SilentlyContinue }",
+        "$registryKeys = @('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AirBridge','HKCU:\\Software\\Classes\\*\\shell\\AirBridge','HKCU:\\Software\\Classes\\Directory\\shell\\AirBridge','HKCU:\\Software\\Classes\\AppUserModelId\\ShazanZaidii.AirBridge')",
+        "$registryKeys | ForEach-Object { Remove-Item -LiteralPath $_ -Recurse -Force -ErrorAction SilentlyContinue }",
+        "$shortcutPaths = @((Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\AirBridge.lnk'),(Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'AirBridge.lnk'),(Join-Path ([Environment]::GetFolderPath('SendTo')) 'AirBridge.lnk'))",
+        "$shortcutPaths | ForEach-Object { Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue }",
+        "try { Get-AppxPackage -Name AirBridge.Identity -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue; Get-AppxPackage -Name AirBridge.Widgets -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}",
+        "Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-x64.exe",
+                "hash": {
+                    "url": "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/updates.json",
+                    "regex": "\"version\"\\s*:\\s*\"$version\"[\\s\\S]*?\"windows-x64\"\\s*:\\s*\\{[\\s\\S]*?\"sha256\"\\s*:\\s*\"([a-f0-9]{64})\""
+                }
+            },
+            "arm64": {
+                "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-ARM64.exe",
+                "hash": {
+                    "url": "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/updates.json",
+                    "regex": "\"version\"\\s*:\\s*\"$version\"[\\s\\S]*?\"windows-arm64\"\\s*:\\s*\\{[\\s\\S]*?\"sha256\"\\s*:\\s*\"([a-f0-9]{64})\""
+                }
+            }
+        }
+    },
+    "notes": "Installs per-user under %LOCALAPPDATA%\\Programs\\AirBridge; settings under %LOCALAPPDATA%\\AirBridge are kept after uninstall."
+}
