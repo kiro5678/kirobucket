@@ -1,4 +1,4 @@
-name: Roomy Scoop extraction test
+name: Roomy Scoop portable test
 
 on:
   pull_request:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   install-test:
-    name: Extract, launch and uninstall Roomy
+    name: Install, launch and uninstall Roomy portable
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -45,17 +45,17 @@ jobs:
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
 
-          if ($manifest.innosetup -ne $true) {
-            throw 'Roomy must use Scoop Inno Setup extraction.'
+          if ($manifest.innosetup -or $manifest.installer -or $manifest.uninstaller) {
+            throw 'Roomy must use its direct portable executable, not an installer.'
           }
-          if ($manifest.installer -or $manifest.uninstaller -or $manifest.pre_install -or $manifest.post_install) {
-            throw 'Roomy must not run setup scripts or create a custom launcher.'
+          if ($manifest.url -notmatch '/Roomy-portable\.exe$') {
+            throw "Roomy URL is not the official portable executable: $($manifest.url)"
           }
-          if ($manifest.bin -ne 'Roomy.exe') {
-            throw 'Roomy must expose Roomy.exe directly through Scoop.'
+          if ($manifest.shortcuts.Count -ne 1 -or $manifest.shortcuts[0][0] -ne 'Roomy-portable.exe') {
+            throw 'Roomy shortcut must target Roomy-portable.exe directly.'
           }
-          if ($manifest.shortcuts.Count -ne 1 -or $manifest.shortcuts[0][0] -ne 'Roomy.exe') {
-            throw 'Roomy shortcut must target Roomy.exe directly.'
+          if ($manifest.env_set.DOTNET_BUNDLE_EXTRACT_BASE_DIR -ne '$persist_dir\.net') {
+            throw 'Roomy must keep its .NET single-file extraction under Scoop persist.'
           }
 
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
@@ -69,9 +69,9 @@ jobs:
           if (-not $?) { throw 'Roomy autoupdate test failed.' }
 
           $updatedManifest = Get-Content -LiteralPath $temporaryManifest -Raw | ConvertFrom-Json
-          $expectedAssetUrl = 'https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-Setup.exe'
+          $expectedAssetUrl = 'https://github.com/krezio/roomy/releases/download/v0.1.8/Roomy-portable.exe'
           if ($updatedManifest.version -ne '0.1.8' -or $updatedManifest.url -ne $expectedAssetUrl) {
-            throw "Roomy autoupdate did not resolve the Setup release URL. Version=$($updatedManifest.version); URL=$($updatedManifest.url)"
+            throw "Roomy autoupdate did not resolve the portable release. Version=$($updatedManifest.version); URL=$($updatedManifest.url)"
           }
           if ($updatedManifest.hash -notmatch '^[a-fA-F0-9]{64}$') {
             throw 'Roomy autoupdate did not resolve a SHA-256 hash.'
@@ -84,7 +84,7 @@ jobs:
           scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\roomy.json')
           if (-not $?) { throw 'Scoop installation failed for Roomy.' }
 
-      - name: Verify direct launch and default .NET extraction
+      - name: Verify Scoop paths and .NET extraction
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -94,24 +94,27 @@ jobs:
             throw "Roomy was extracted outside Scoop: $prefix"
           }
 
-          $exe = Join-Path $prefix 'Roomy.exe'
+          $exe = Join-Path $prefix 'Roomy-portable.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-            throw 'Roomy.exe is missing from the Scoop version directory.'
+            throw 'Roomy-portable.exe is missing from the Scoop version directory.'
           }
           if (Test-Path -LiteralPath (Join-Path $prefix 'roomy.cmd')) {
-            throw 'Unexpected roomy.cmd launcher was created.'
-          }
-          if (Test-Path -LiteralPath (Join-Path $prefix '.net')) {
-            throw 'A private .NET bundle directory exists inside the Scoop app directory.'
+            throw 'Unexpected custom launcher was created.'
           }
           if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Roomy')) {
             throw 'Roomy installed outside Scoop.'
           }
 
-          if ($env:DOTNET_BUNDLE_EXTRACT_BASE_DIR) {
-            throw 'DOTNET_BUNDLE_EXTRACT_BASE_DIR is set in the test environment; default extraction cannot be verified.'
+          $persistNet = Join-Path $env:SCOOP 'persist\roomy\.net'
+          $userValue = [Environment]::GetEnvironmentVariable('DOTNET_BUNDLE_EXTRACT_BASE_DIR', 'User')
+          if ($userValue -ne $persistNet) {
+            throw "DOTNET_BUNDLE_EXTRACT_BASE_DIR is '$userValue', expected '$persistNet'."
+          }
+          if (-not (Test-Path -LiteralPath $persistNet -PathType Container)) {
+            throw "Scoop persist extraction directory was not created: $persistNet"
           }
 
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $userValue
           $tempNet = Join-Path $env:TEMP '.net'
           $beforeTempFiles = @()
           if (Test-Path -LiteralPath $tempNet) {
@@ -120,42 +123,45 @@ jobs:
 
           & $exe --demo
           $deadline = (Get-Date).AddSeconds(45)
+          $newPersistFiles = @()
           $newTempFiles = @()
           do {
             Start-Sleep -Seconds 1
-            $running = @(Get-Process -Name Roomy -ErrorAction SilentlyContinue)
-            $afterTempFiles = @()
+            $running = @(Get-CimInstance Win32_Process -Filter "Name = 'Roomy-portable.exe'" | Where-Object { $_.ExecutablePath -eq $exe })
+            $afterPersist = @(Get-ChildItem -LiteralPath $persistNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+            $newPersistFiles = @($afterPersist)
+            $afterTemp = @()
             if (Test-Path -LiteralPath $tempNet) {
-              $afterTempFiles = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+              $afterTemp = @(Get-ChildItem -LiteralPath $tempNet -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
             }
-            $newTempFiles = @($afterTempFiles | Where-Object { $_ -notin $beforeTempFiles })
-          } while (($newTempFiles.Count -eq 0 -or $running.Count -eq 0) -and (Get-Date) -lt $deadline)
+            $newTempFiles = @($afterTemp | Where-Object { $_ -notin $beforeTempFiles })
+          } while (($newPersistFiles.Count -eq 0 -or $running.Count -eq 0) -and (Get-Date) -lt $deadline)
 
-          if ($newTempFiles.Count -eq 0) {
-            throw "Roomy did not create new .NET bundle files under the default path: $tempNet"
+          if ($newPersistFiles.Count -eq 0) {
+            throw "Roomy did not extract its .NET bundle under Scoop persist: $persistNet"
+          }
+          if ($newTempFiles.Count -gt 0) {
+            throw "Roomy wrote .NET bundle files outside Scoop, under ${tempNet}: $($newTempFiles -join '; ')"
           }
           if ($running.Count -eq 0) {
             throw 'Roomy did not remain running after direct launch in demo mode.'
           }
-          if (Test-Path -LiteralPath (Join-Path $prefix '.net')) {
-            throw 'Roomy unexpectedly created a private .NET bundle directory under Scoop.'
-          }
 
-          $roomyProcesses = Get-CimInstance Win32_Process -Filter "Name = 'Roomy.exe'" | Where-Object { $_.ExecutablePath -eq $exe }
-          foreach ($process in $roomyProcesses) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
-          if ($roomyProcesses) { Start-Sleep -Seconds 2 }
-          $remaining = Get-CimInstance Win32_Process -Filter "Name = 'Roomy.exe'" | Where-Object { $_.ExecutablePath -eq $exe }
-          if ($remaining) { throw 'Roomy.exe is still running after the test shutdown.' }
+          foreach ($process in $running) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          $remaining = Get-CimInstance Win32_Process -Filter "Name = 'Roomy-portable.exe'" | Where-Object { $_.ExecutablePath -eq $exe }
+          if ($remaining) { throw 'Roomy-portable.exe is still running after the test shutdown.' }
 
-          Write-Host "PASS: Roomy launched directly and extracted its .NET bundle to $tempNet."
+          Write-Host "PASS: Roomy launched; .NET bundle files stayed under $persistNet."
           "Roomy executable: $exe" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "Default .NET bundle extraction: $tempNet" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          ".NET bundle extraction: $persistNet" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Verify Scoop uninstall
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $prefix = (& scoop prefix roomy | Out-String).Trim()
+          $persistNet = Join-Path $env:SCOOP 'persist\roomy\.net'
           scoop uninstall roomy
           if (-not $?) { throw 'Scoop uninstall failed for Roomy.' }
 
@@ -166,6 +172,12 @@ jobs:
               throw "Scoop left files in the Roomy version directory: $($leftovers -join '; ')"
             }
           }
+          if (-not (Test-Path -LiteralPath $persistNet -PathType Container)) {
+            throw 'Scoop uninstall removed the persisted .NET extraction data.'
+          }
+          if ([Environment]::GetEnvironmentVariable('DOTNET_BUNDLE_EXTRACT_BASE_DIR', 'User')) {
+            throw 'Scoop did not remove Roomy environment configuration on uninstall.'
+          }
 
-          Write-Host 'PASS: Scoop removed the extracted Roomy directory without running a publisher uninstaller.'
-          'Roomy Scoop uninstall passed.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host 'PASS: Scoop removed Roomy from apps while preserving the runtime cache under persist.'
+          'Roomy Scoop install, launch, persistence and uninstall tests passed.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
