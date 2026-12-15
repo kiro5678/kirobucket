@@ -337,8 +337,13 @@ jobs:
           uv python install 3.13
           if ($LASTEXITCODE -ne 0) { throw 'uv could not provision Python 3.13.' }
 
-          uv sync --project $sourceDir --python 3.13 --extra cpu --locked
-          if ($LASTEXITCODE -ne 0) { throw 'WhisperLiveKit CPU environment installation failed.' }
+          $venv = Join-Path $sourceDir '.venv'
+          uv venv --python 3.13 $venv
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the isolated WhisperLiveKit virtual environment.' }
+          $python = Join-Path $venv 'Scripts\python.exe'
+          $installTarget = "$($sourceDir)[cpu]"
+          uv pip install --python $python --index-url 'https://download.pytorch.org/whl/cpu' --extra-index-url 'https://pypi.org/simple' $installTarget
+          if ($LASTEXITCODE -ne 0) { throw 'WhisperLiveKit CPU package installation failed.' }
 
           $wlk = Join-Path $sourceDir '.venv\Scripts\wlk.exe'
           if (-not (Test-Path -LiteralPath $wlk -PathType Leaf)) { throw "The wlk CLI was not generated: $wlk" }
