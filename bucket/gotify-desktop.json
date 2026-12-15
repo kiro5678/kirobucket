@@ -1,12 +1,12 @@
 {
-    "version": "0.3.13",
+    "version": "0.3.14",
     "description": "Native system-tray client for receiving Gotify messages and showing desktop notifications from one or more servers.",
     "homepage": "https://github.com/RedwindA/gotify-desktop",
     "license": "GPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/RedwindA/gotify-desktop/releases/download/v0.3.13/gotify-desktop-0.3.13-windows-amd64.tar.gz",
-            "hash": "efb75ac3ecc181760716011f3b8488b1d90cffad5f762875f2b095fb29ca0c86",
+            "url": "https://github.com/RedwindA/gotify-desktop/releases/download/v0.3.14/gotify-desktop-0.3.14-windows-amd64.tar.gz",
+            "hash": "7a0e0c0b3630a65d1fabdf8cead815a766865891cb83225813ae6fcc1aa2018c",
             "bin": "Gotify Desktop.exe",
             "shortcuts": [
                 [
@@ -16,8 +16,8 @@
             ]
         },
         "arm64": {
-            "url": "https://github.com/RedwindA/gotify-desktop/releases/download/v0.3.13/gotify-desktop-0.3.13-windows-arm64.tar.gz",
-            "hash": "14a955520a0ac57d49ee7b5ea828c53f7b2399a8a9622d1c1a472150ce50e830",
+            "url": "https://github.com/RedwindA/gotify-desktop/releases/download/v0.3.14/gotify-desktop-0.3.14-windows-arm64.tar.gz",
+            "hash": "1c3b931876c93455b76f2b13b670a50ba4a5abca65de26488fc4969f116151a1",
             "bin": "Gotify Desktop.exe",
             "shortcuts": [
                 [
