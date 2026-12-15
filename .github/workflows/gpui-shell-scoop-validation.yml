@@ -12,6 +12,7 @@ on:
     branches: [master]
     paths:
       - "bucket/gpui-shell.json"
+      - "bucket/andesine.json"
       - ".github/workflows/gpui-shell-scoop-validation.yml"
 
 permissions:
