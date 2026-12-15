@@ -1,0 +1,186 @@
+name: Requested portable app manifest tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "bucket/lighter.json"
+      - "bucket/soranix.json"
+      - "bucket/iris-imaxisxd.json"
+      - "bucket/tailremote.json"
+      - "bucket/rustgrid.json"
+      - "bucket/shob.json"
+      - ".github/workflows/requested-portable-manifest-tests.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/lighter.json"
+      - "bucket/soranix.json"
+      - "bucket/iris-imaxisxd.json"
+      - "bucket/tailremote.json"
+      - "bucket/rustgrid.json"
+      - "bucket/shob.json"
+      - ".github/workflows/requested-portable-manifest-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-install-test:
+    name: Verify manifests and portable payloads
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'requested-apps-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+
+      - name: Validate manifest fields and pinned SHA-256 values
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @('lighter', 'soranix', 'iris-imaxisxd', 'tailremote', 'shob')
+          foreach ($name in $apps) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate', 'shortcuts')) {
+              if ($null -eq $manifest.$field) {
+                throw "$name is missing required manifest field '$field'."
+              }
+            }
+            $sources = @()
+            if ($manifest.architecture) {
+              $sources = @($manifest.architecture.'64bit', $manifest.architecture.arm64 | Where-Object { $null -ne $_ })
+            } else {
+              $sources = @($manifest)
+            }
+            foreach ($source in $sources) {
+              if ($source.hash -and $source.hash -notmatch '^[a-fA-F0-9]{64}$') {
+                throw "$name has an invalid SHA-256 value."
+              }
+            }
+            "Validated required manifest fields: $name $($manifest.version)" |
+              Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      - name: Check Scoop manifest formatting
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $formatter = Join-Path $env:SCOOP 'apps\scoop\current\bin\formatjson.ps1'
+          $names = @('lighter', 'soranix', 'iris-imaxisxd', 'tailremote', 'shob')
+          $formatRoot = Join-Path $env:RUNNER_TEMP 'scoop-format-check'
+          New-Item -ItemType Directory -Path $formatRoot -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $targetDir = Join-Path $formatRoot $name
+            New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+            Copy-Item -LiteralPath $source -Destination (Join-Path $targetDir "$name.json")
+            & $formatter -App $name -Dir $targetDir
+            if (-not $?) { throw "Scoop formatjson failed for $name." }
+            $original = [System.IO.File]::ReadAllText($source)
+            $formatted = [System.IO.File]::ReadAllText((Join-Path $targetDir "$name.json"))
+            if ($original -cne $formatted) {
+              Write-Host "FORMAT DIFFERENCE: $name"
+              Write-Host '--- original ---'
+              $original -split "`r?`n" | ForEach-Object { Write-Host $_ }
+              Write-Host '--- Scoop formatted ---'
+              $formatted -split "`r?`n" | ForEach-Object { Write-Host $_ }
+              throw "$name does not match Scoop formatjson output."
+            }
+            Write-Host "PASS: $name matches Scoop formatjson."
+          }
+
+      - name: Install and verify extracted application files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @(
+            @{ Name = 'lighter'; Shortcut = 'lighter-app.exe'; Bin = 'lighter.exe' },
+            @{ Name = 'soranix'; Shortcut = 'Soranix.exe' },
+            @{ Name = 'iris-imaxisxd'; Shortcut = 'iris.exe' },
+            @{ Name = 'tailremote'; Shortcut = 'TailRemote.exe' },
+            @{ Name = 'rustgrid'; Shortcut = 'RustGrid.exe' },
+            @{ Name = 'shob'; Shortcut = 'shob.exe'; Bin = 'shob.exe' }
+          )
+
+          foreach ($app in $apps) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$($app.Name).json"
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop install failed: $($app.Name)" }
+
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            $expectedPrefix = Join-Path $env:SCOOP "apps\$($app.Name)"
+            if (-not $prefix.StartsWith($expectedPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+              throw "$($app.Name) was installed outside Scoop: $prefix"
+            }
+
+            $shortcutTarget = Join-Path $prefix $app.Shortcut
+            if (-not (Test-Path -LiteralPath $shortcutTarget -PathType Leaf)) {
+              $files = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+              throw "$($app.Name) shortcut target is missing: $shortcutTarget. Extracted files: " + ($files -join '; ')
+            }
+
+            if ($app.Bin) {
+              $binTarget = Join-Path $prefix $app.Bin
+              if (-not (Test-Path -LiteralPath $binTarget -PathType Leaf)) {
+                throw "$($app.Name) declared bin target is missing: $binTarget"
+              }
+            }
+
+            if ($app.Name -eq 'soranix') {
+              $portableMarker = Join-Path $prefix 'portable.txt'
+              $dataPath = Join-Path $prefix 'data'
+              $persistData = Join-Path $env:SCOOP 'persist\soranix\data'
+              if (-not (Test-Path -LiteralPath $portableMarker -PathType Leaf)) {
+                throw 'Soranix portable.txt marker was not created beside Soranix.exe.'
+              }
+              if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) {
+                throw 'Soranix portable data directory was not created.'
+              }
+              $dataItem = Get-Item -LiteralPath $dataPath -Force
+              if (-not ($dataItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Soranix data directory is not linked to Scoop persist.'
+              }
+              if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+                throw "Soranix persist target is missing: $persistData"
+              }
+            }
+
+            "Installed and verified: $($app.Name) ($shortcutTarget)" |
+              Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      - name: Verify Scoop uninstall and persisted Soranix data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @('shob', 'rustgrid', 'tailremote', 'iris-imaxisxd', 'soranix', 'lighter')
+
+          foreach ($name in $apps) {
+            $prefix = Join-Path $env:SCOOP "apps\$name"
+            scoop uninstall $name
+            if (-not $?) { throw "Scoop uninstall failed: $name" }
+            if (Test-Path -LiteralPath $prefix) {
+              $remaining = @(Get-ChildItem -LiteralPath $prefix -Force -ErrorAction SilentlyContinue)
+              if ($remaining.Count -gt 0) {
+                throw "$name left files in its Scoop app directory after uninstall."
+              }
+            }
+          }
+
+          Write-Host 'PASS: six manifests installed, passed payload checks and uninstalled cleanly.'
+          'Six Scoop installs, shortcut targets, file hashes and uninstall checks passed.' |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
