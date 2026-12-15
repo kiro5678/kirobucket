@@ -1,20 +1,18 @@
 {
     "version": "0.15.0",
-    "description": "A small notch at the top of your desktop for music, system stats, files, clipboard history, and coding agents. Hover it to open the panel.",
-    "homepage": "https://qnot.ch",
-    "license": "MIT",
+    "description": "Dynamic Island-style Windows notch with media controls, system stats, clipboard history, file tray, notifications, notes, and search.",
+    "homepage": "https://github.com/Somafet/qnotch",
+    "license": {
+        "identifier": "MIT",
+        "url": "https://github.com/Somafet/qnotch/blob/main/LICENSE"
+    },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Somafet/qnotch/releases/download/v0.15.0/QNotch-self-contained.zip",
-            "hash": "61d043d2cc38dbcf1b966c36a769ef946fbba852e8a9837d7ce23d77f50350f4"
+            "url": "https://github.com/Somafet/qnotch/releases/download/v0.15.0/QNotch.exe",
+            "hash": "03114f18c44b90e54c17b3b450ab806fb75f20a336c917a1ba70b5d2107da557"
         }
     },
-    "bin": [
-        [
-            "QNotch.exe",
-            "qnotch"
-        ]
-    ],
+    "bin": "QNotch.exe",
     "shortcuts": [
         [
             "QNotch.exe",
@@ -27,8 +25,13 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/Somafet/qnotch/releases/download/v$version/QNotch-self-contained.zip"
+                "url": "https://github.com/Somafet/qnotch/releases/download/v$version/QNotch.exe"
             }
+        },
+        "hash": {
+            "url": "https://api.github.com/repos/Somafet/qnotch/releases/tags/v$version",
+            "find": "\"name\":\\s*\"QNotch\\.exe\"[\\s\\S]*?\"digest\":\\s*\"sha256:([a-fA-F0-9]{64})\""
         }
-    }
+    },
+    "notes": "Requires .NET 10 Desktop Runtime. Settings and logs are stored under %APPDATA%\\QNotch, outside the Scoop app directory."
 }
