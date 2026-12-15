@@ -1,0 +1,55 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+    "version": "0.2.11",
+    "description": "Windows Twitch desktop client with multi-stream playback, VOD enhancements, ad blocking, and a native Rust backend.",
+    "homepage": "https://github.com/razeNFR/XtraPlus-Desktop",
+    "license": {
+        "identifier": "AGPL-3.0-or-later",
+        "url": "https://github.com/razeNFR/XtraPlus-Desktop/blob/main/LICENSE"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/razeNFR/XtraPlus-Desktop/releases/download/v0.2.11/XtraPlus-Desktop-Setup-0.2.11.exe",
+            "hash": "0a032ffb8fda02d4b0e849211073dccb81ce8d6239e9cf81a69fbe4c42af5ab6"
+        }
+    },
+    "installer": {
+        "args": [
+            "/S",
+            "/D=$dir"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$uninstaller = Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '(?i)^Uninstall.*\\.exe$' } | Select-Object -First 1",
+            "if (-not $uninstaller) { throw 'XtraPlus-Desktop NSIS uninstaller was not found in the Scoop version directory.' }",
+            "$process = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/S', ('_?=' + $dir)) -WorkingDirectory $dir -Wait -PassThru -ErrorAction Stop",
+            "if ($process.ExitCode -ne 0) { throw ('XtraPlus-Desktop uninstaller exited with code {0}.' -f $process.ExitCode) }"
+        ]
+    },
+    "shortcuts": [
+        [
+            "XtraPlus-Desktop.exe",
+            "XtraPlus Desktop"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/razeNFR/XtraPlus-Desktop"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/razeNFR/XtraPlus-Desktop/releases/download/v$version/XtraPlus-Desktop-Setup-$version.exe"
+            }
+        },
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/razeNFR/XtraPlus-Desktop/releases/tags/v$version",
+            "jp": "$.assets[?(@.name == '$basename')].digest"
+        }
+    },
+    "notes": [
+        "Nonportable: the official NSIS installer and uninstaller run vendor installation routines; /D=$dir only redirects application files into Scoop.",
+        "The built-in updater can replace the Scoop-managed version; use scoop update XtraPlus-Desktop."
+    ]
+}
