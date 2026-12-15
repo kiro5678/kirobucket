@@ -100,7 +100,7 @@ jobs:
           $apps = Join-Path $env:SCOOP 'apps'
           $checks = @(
             @{ Name = 'WhatsMySpeed'; App = 'whatsmyspeed'; File = 'WhatsMySpeed.exe'; Shortcut = 'WhatsMySpeed.lnk' },
-            @{ Name = 'Roomy'; App = 'roomy'; File = 'Roomy-portable.exe'; Shortcut = 'Roomy.lnk' },
+            @{ Name = 'Roomy'; App = 'roomy'; File = 'Roomy.exe'; Shortcut = 'Roomy.lnk' },
             @{ Name = 'Lydie'; App = 'lydie'; File = 'Lydie.exe'; Shortcut = 'Lydie.lnk' },
             @{ Name = 'Ultimate File Manager Pro'; App = 'ultimate-file-manager-pro'; File = 'ufm-windows-portable.exe'; Shortcut = 'Ultimate File Manager Pro Companion.lnk' }
           )
