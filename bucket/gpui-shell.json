@@ -19,5 +19,6 @@
     },
     "autoupdate": {
         "url": "https://github.com/longbridge/gpui-kit/releases/download/v$version/gpui-shell-x86_64-pc-windows-msvc.zip"
-    }
+    },
+    "extract_dir": "gpui-shell-x86_64-pc-windows-msvc"
 }
