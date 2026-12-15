@@ -1,0 +1,147 @@
+name: GPUI Shell Portable Scoop Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/gpui-shell.json"
+      - ".github/workflows/gpui-shell-scoop-validation.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/gpui-shell.json"
+      - ".github/workflows/gpui-shell-scoop-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  portable-lifecycle:
+    name: Validate release, checkver, install, and shortcut
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-gpui-shell-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate official ZIP, SHA-256, checkver, and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\gpui-shell.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+
+          if ($manifest.version -ne '1.0.0') { throw "Unexpected manifest version: $($manifest.version)" }
+          $expectedUrl = 'https://github.com/longbridge/gpui-kit/releases/download/v1.0.0/gpui-shell-x86_64-pc-windows-msvc.zip'
+          if ($manifest.url -ne $expectedUrl) { throw 'The manifest is not using the official Windows x64 ZIP.' }
+          $expectedHash = 'bf3d8c52e1dae15c7226075dda14a0b09c51d1c66243f6cac14485333ff43772'
+          if ($manifest.hash -ne $expectedHash) { throw 'Manifest SHA-256 does not match the verified release digest.' }
+          if ($manifest.bin -ne 'gpui-shell.exe') { throw 'The gpui-shell.exe shim is missing.' }
+          if ($manifest.shortcuts[0][0] -ne 'gpui-shell.exe' -or $manifest.shortcuts[0][2] -ne '--help') {
+            throw 'The GPUI Shell CLI shortcut is missing or does not open help.'
+          }
+
+          $headers = @{ 'X-GitHub-Api-Version' = '2022-11-28' }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/longbridge/gpui-kit/releases/tags/v1.0.0' -Headers $headers
+          if ($release.tag_name -ne 'v1.0.0') { throw "Unexpected upstream tag: $($release.tag_name)" }
+          $asset = $release.assets | Where-Object name -eq 'gpui-shell-x86_64-pc-windows-msvc.zip' | Select-Object -First 1
+          if (-not $asset) { throw 'The official Windows x64 ZIP is missing from the release.' }
+          if ($asset.digest -ne "sha256:$expectedHash") { throw "Official asset digest mismatch: $($asset.digest)" }
+
+          $archive = Join-Path $env:RUNNER_TEMP 'gpui-shell-windows-x64.zip'
+          Invoke-WebRequest -Uri $manifest.url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 900
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Downloaded ZIP SHA-256 mismatch: $actualHash" }
+
+          $extractDir = Join-Path $env:RUNNER_TEMP 'gpui-shell-preflight'
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractDir -Force
+          $preflightExe = Join-Path $extractDir 'gpui-shell.exe'
+          if (-not (Test-Path -LiteralPath $preflightExe -PathType Leaf)) {
+            throw "gpui-shell.exe was not found at the ZIP root: $extractDir"
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed.' }
+
+          $checkDir = Join-Path $env:RUNNER_TEMP 'gpui-shell-autoupdate'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          $checkManifest = Join-Path $checkDir 'gpui-shell.json'
+          Copy-Item -LiteralPath $manifestPath -Destination $checkManifest
+          & $checkver -App $checkManifest -ForceUpdate -ThrowError
+          if (-not $?) { throw 'Scoop forced autoupdate check failed.' }
+          $updated = Get-Content -LiteralPath $checkManifest -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '1.0.0' -or $updated.url -ne $expectedUrl -or $updated.hash -ne $expectedHash) {
+            throw 'Forced checkver changed the expected version, URL, or SHA-256.'
+          }
+          Write-Host 'PASS: official Windows ZIP, extracted executable, SHA-256, checkver, and autoupdate.'
+
+      - name: Install GPUI Shell with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\gpui-shell.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+      - name: Verify executable, CLI startup, shim, and Start Menu shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\gpui-shell\current'
+          $exe = Join-Path $appDir 'gpui-shell.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Extracted executable is missing: $exe" }
+
+          $output = (& $exe --help 2>&1 | Out-String)
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0 -or [string]::IsNullOrWhiteSpace($output)) {
+            throw "gpui-shell --help failed (exit code $exitCode): $output"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'shims\gpui-shell.exe'))) {
+            throw 'Scoop did not create the gpui-shell shim.'
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'GPUI Shell CLI.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcutFile) { throw 'GPUI Shell CLI Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+          if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath($exe)) {
+            throw "Shortcut target mismatch: $($shortcut.TargetPath)"
+          }
+          if ($shortcut.Arguments -notmatch '(^|\s)--help(\s|$)') {
+            throw "Shortcut does not use --help: $($shortcut.Arguments)"
+          }
+          Write-Host 'PASS: executable, CLI startup, shim, and Start Menu shortcut.'
+
+      - name: Uninstall GPUI Shell
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall gpui-shell
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          }
+          $appDir = Join-Path $env:SCOOP 'apps\gpui-shell'
+          if (Test-Path -LiteralPath $appDir) { throw 'GPUI Shell app directory remains after uninstall.' }
