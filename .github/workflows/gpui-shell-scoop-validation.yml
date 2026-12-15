@@ -14,6 +14,7 @@ on:
     paths:
       - "bucket/gpui-shell.json"
       - "bucket/andesine.json"
+      - "bucket/whisperlivekit.json"
       - ".github/workflows/gpui-shell-scoop-validation.yml"
 
 permissions:
