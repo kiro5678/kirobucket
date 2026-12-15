@@ -145,3 +145,51 @@ jobs:
           }
           $appDir = Join-Path $env:SCOOP 'apps\gpui-shell'
           if (Test-Path -LiteralPath $appDir) { throw 'GPUI Shell app directory remains after uninstall.' }
+
+  andesine-package-inspection:
+    name: Inspect and install the official Andesine npm package
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 22.12
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+
+      - name: Inspect official tarball, calculate SHA-256, and test CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '0.21.0'
+          $url = "https://registry.npmjs.org/andesine/-/andesine-$version.tgz"
+          $archive = Join-Path $env:RUNNER_TEMP "andesine-$version.tgz"
+          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 900
+          $sha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "ANDESINE_NPM_SHA256=$sha256"
+          Write-Host "::notice title=Andesine npm tarball SHA-256::$sha256"
+
+          $extract = Join-Path $env:RUNNER_TEMP 'andesine-package-inspection'
+          New-Item -ItemType Directory -Path $extract -Force | Out-Null
+          tar.exe -xzf $archive -C $extract
+          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the Andesine npm tarball.' }
+          $packageRoot = Join-Path $extract 'package'
+          $packageJsonPath = Join-Path $packageRoot 'package.json'
+          if (-not (Test-Path -LiteralPath $packageJsonPath -PathType Leaf)) { throw 'The npm tarball has no package/package.json.' }
+          $package = Get-Content -LiteralPath $packageJsonPath -Raw | ConvertFrom-Json
+          if ($package.name -ne 'andesine' -or $package.version -ne $version) { throw 'Unexpected Andesine package identity or version.' }
+          if ($package.engines.node -notmatch '22\.12') { throw "Unexpected Node.js requirement: $($package.engines.node)" }
+          if ($package.bin.andesine -ne './dist/cli.js') { throw "Unexpected CLI target: $($package.bin.andesine)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $packageRoot 'dist\cli.js') -PathType Leaf)) { throw 'dist/cli.js is missing from the npm package.' }
+
+          $installDir = Join-Path $env:RUNNER_TEMP 'andesine-npm-global'
+          New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+          npm install --global --prefix $installDir $archive
+          if ($LASTEXITCODE -ne 0) { throw 'npm could not install the official Andesine tarball into the isolated prefix.' }
+          $cli = Join-Path $installDir 'andesine.cmd'
+          if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) { throw "npm did not create the CLI shim: $cli" }
+          $help = (& $cli --help 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($help)) { throw "Andesine CLI help failed: $help" }
+          Write-Host 'PASS: npm package identity, Node requirement, executable entry point, and CLI startup.'
