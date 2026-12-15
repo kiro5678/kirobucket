@@ -75,7 +75,7 @@ jobs:
 
           $extractDir = Join-Path $env:RUNNER_TEMP 'gpui-shell-preflight'
           Expand-Archive -LiteralPath $archive -DestinationPath $extractDir -Force
-          $preflightExe = Join-Path $extractDir 'gpui-shell.exe'
+          $preflightExe = Join-Path $extractDir 'gpui-shell-x86_64-pc-windows-msvc\gpui-shell.exe'
           if (-not (Test-Path -LiteralPath $preflightExe -PathType Leaf)) {
             throw "gpui-shell.exe was not found at the ZIP root: $extractDir"
           }
