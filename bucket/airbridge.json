@@ -46,10 +46,18 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-x64.exe"
+                "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-x64.exe",
+                "hash": {
+                    "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/tags/v$version",
+                    "regex": "\"name\"\\s*:\\s*\"AirBridge-Windows-x64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+                }
             },
             "arm64": {
-                "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-ARM64.exe"
+                "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v$version/AirBridge-Windows-ARM64.exe",
+                "hash": {
+                    "url": "https://api.github.com/repos/ShazanZaidii/AirBridge/releases/tags/v$version",
+                    "regex": "\"name\"\\s*:\\s*\"AirBridge-Windows-ARM64\\.exe\"[\\s\\S]*?\"digest\"\\s*:\\s*\"sha256:([a-f0-9]{64})\""
+                }
             }
         }
     },
