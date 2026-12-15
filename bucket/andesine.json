@@ -21,7 +21,7 @@
     "autoupdate": {
         "url": "https://registry.npmjs.org/andesine/-/andesine-$version.tgz"
     },
-    "post_install": [
+    "pre_install": [
         "$npm = (Get-Command npm -ErrorAction Stop).Source",
         "$source = Join-Path $dir 'package'",
         "if (-not (Test-Path -LiteralPath (Join-Path $source 'package.json') -PathType Leaf)) { throw 'Andesine npm package.json is missing.' }",
