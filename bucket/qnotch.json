@@ -30,7 +30,7 @@
         },
         "hash": {
             "url": "https://api.github.com/repos/Somafet/qnotch/releases/tags/v$version",
-            "find": "\"name\":\\s*\\\"QNotch\\.exe\\\"[\\s\\S]*?\\\"digest\\\":\\s*\\\"sha256:([a-fA-F0-9]{64})\\\""
+            "find": "\"name\":\\s*\"QNotch\\.exe\"[\\s\\S]*?\"digest\":\\s*\"sha256:([a-fA-F0-9]{64})\""
         }
     },
     "notes": "Requires .NET 10 Desktop Runtime. Settings and logs are stored under %APPDATA%\\QNotch, outside the Scoop app directory."
