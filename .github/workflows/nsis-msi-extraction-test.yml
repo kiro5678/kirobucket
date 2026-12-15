@@ -236,6 +236,16 @@ jobs:
               MsiUrl = ""
               MsiSha256 = ""
               AppExePattern = "(?i)^spotube\.exe$"
+            },
+            @{
+              Name = "Pier"
+              Version = "0.28.0"
+              # Verify the Tauri NSIS payload before selecting extraction-only Scoop installation.
+              NsisUrl = "https://github.com/pier-dock/pier-dock/releases/download/v0.28.0/Pier_0.28.0_x64-setup.exe#/dl.7z"
+              NsisSha256 = "46165c63d21514b4841896e0e05158fff37b48b3f6b7eb22e5bb5121ab5a18c3"
+              MsiUrl = ""
+              MsiSha256 = ""
+              AppExePattern = "(?i)^pier\.exe$"
             }
           )
 
