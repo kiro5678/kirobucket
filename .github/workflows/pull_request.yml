@@ -102,7 +102,7 @@ jobs:
           echo "run_requested_misc=$requested_misc" >> "$GITHUB_OUTPUT"
 
   requested-manifest-install-tests:
-    name: Check checkver, portable setup and MSI extraction
+    name: Check checkver, portable archives and installers
     needs: detect-requested-manifests
     if: needs.detect-requested-manifests.outputs.run_tests == 'true'
     runs-on: windows-latest
@@ -193,7 +193,7 @@ jobs:
             }
           }
 
-      - name: Install manifests without launching applications
+      - name: Install requested manifests and validate application files
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
