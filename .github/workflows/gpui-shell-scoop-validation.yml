@@ -7,6 +7,7 @@ on:
     paths:
       - "bucket/gpui-shell.json"
       - "bucket/andesine.json"
+      - "bucket/whisperlivekit.json"
       - ".github/workflows/gpui-shell-scoop-validation.yml"
   push:
     branches: [master]
@@ -279,3 +280,72 @@ jobs:
           }
           $appDir = Join-Path $env:SCOOP 'apps\andesine'
           if (Test-Path -LiteralPath $appDir) { throw 'Andesine app directory remains after uninstall.' }
+
+  whisperlivekit-cpu-inspection:
+    name: Test WhisperLiveKit CPU setup on Windows
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and uv
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-whisperlivekit-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop install uv
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install uv from the Scoop main bucket.' }
+          uv --version
+
+      - name: Inspect official v0.2.28 source and install CPU runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $version = '0.2.28'
+          $url = "https://github.com/QuentinFuxa/WhisperLiveKit/archive/refs/tags/v$version.zip"
+          $archive = Join-Path $env:RUNNER_TEMP "WhisperLiveKit-$version.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 900
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "WHISPERLIVEKIT_SOURCE_SHA256=$hash"
+          Write-Host "::notice title=WhisperLiveKit source archive SHA-256::$hash"
+
+          $extractRoot = Join-Path $env:RUNNER_TEMP 'whisperlivekit-source'
+          Expand-Archive -LiteralPath $archive -DestinationPath $extractRoot -Force
+          $sourceDir = Join-Path $extractRoot "WhisperLiveKit-$version"
+          $pyproject = Join-Path $sourceDir 'pyproject.toml'
+          if (-not (Test-Path -LiteralPath $pyproject -PathType Leaf)) { throw "Official source root was not found: $sourceDir" }
+          $projectText = Get-Content -LiteralPath $pyproject -Raw
+          if ($projectText -notmatch '(?m)^version\s*=\s*"0\.2\.28"') { throw 'The source tag does not contain pyproject version 0.2.28.' }
+          if ($projectText -notmatch 'requires-python\s*=\s*">=3\.11,\s*<3\.14"') { throw 'Unexpected official Python version range.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $sourceDir 'uv.lock') -PathType Leaf)) { throw 'The release source archive is missing uv.lock.' }
+
+          $env:UV_PYTHON_INSTALL_DIR = Join-Path $env:SCOOP 'persist\whisperlivekit-python'
+          $env:UV_CACHE_DIR = Join-Path $env:SCOOP 'cache\whisperlivekit'
+          New-Item -ItemType Directory -Path $env:UV_PYTHON_INSTALL_DIR -Force | Out-Null
+          New-Item -ItemType Directory -Path $env:UV_CACHE_DIR -Force | Out-Null
+          uv python install 3.13
+          if ($LASTEXITCODE -ne 0) { throw 'uv could not provision Python 3.13.' }
+
+          uv sync --project $sourceDir --python 3.13 --extra cpu --locked
+          if ($LASTEXITCODE -ne 0) { throw 'WhisperLiveKit CPU environment installation failed.' }
+
+          $wlk = Join-Path $sourceDir '.venv\Scripts\wlk.exe'
+          if (-not (Test-Path -LiteralPath $wlk -PathType Leaf)) { throw "The wlk CLI was not generated: $wlk" }
+          $help = (& $wlk --help 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($help)) { throw "WhisperLiveKit CLI help failed: $help" }
+
+          $python = Join-Path $sourceDir '.venv\Scripts\python.exe'
+          $torchInfo = & $python -c "import torch, torchaudio; print(torch.__version__); print(torchaudio.__version__); print(torch.cuda.is_available())"
+          if ($LASTEXITCODE -ne 0) { throw "CPU PyTorch verification failed: $torchInfo" }
+          if (($torchInfo | Select-Object -Last 1).ToString().Trim() -ne 'False') { throw "Expected CPU-only PyTorch; got: $torchInfo" }
+          Write-Host 'PASS: official tag, source archive, CPU-only PyTorch, and wlk CLI startup.'
