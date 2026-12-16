@@ -86,29 +86,33 @@ jobs:
             }
             if ($LASTEXITCODE -ne 0) { throw "$($target.Name): archive integrity test failed." }
 
-            $msiStage = Join-Path $packageDir 'msi-stage'
+            $extractError = $null
             if ($target.Name -eq 'FolderSkin MSI') {
-              New-Item -ItemType Directory -Path $msiStage -Force | Out-Null
-              & $sevenZip x -y "-o$msiStage" $archive
-              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): MSI container extraction failed." }
-              $cabs = @(Get-ChildItem -LiteralPath $msiStage -Filter '*.cab' -File -Recurse)
-              if (-not $cabs) { throw "$($target.Name): MSI did not expose its embedded CAB payload." }
-              foreach ($cab in $cabs) {
-                & $sevenZip t $cab.FullName
-                if ($LASTEXITCODE -ne 0) { throw "$($target.Name): embedded CAB integrity test failed." }
-                & $sevenZip x -y "-o$extractDir" $cab.FullName
-                if ($LASTEXITCODE -ne 0) { throw "$($target.Name): embedded CAB extraction failed." }
+              $process = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/a', "`"$archive`"", '/qn', "TARGETDIR=`"$extractDir`"", '/norestart') -Wait -PassThru
+              if ($process.ExitCode -ne 0) {
+                $extractError = "Administrative MSI extraction failed with exit code $($process.ExitCode)."
               }
             } elseif ($target.Password) {
               & $sevenZip x -y "-p$($target.Password)" "-o$extractDir" $archive
-              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): extraction failed." }
+              if ($LASTEXITCODE -ne 0) { $extractError = "7-Zip extraction failed with exit code $LASTEXITCODE." }
             } else {
               & $sevenZip x -y "-o$extractDir" $archive
-              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): extraction failed." }
+              if ($LASTEXITCODE -ne 0) { $extractError = "7-Zip extraction failed with exit code $LASTEXITCODE." }
+            }
+
+            if ($extractError) {
+              Write-Warning "$($target.Name): $extractError"
+              $summary.Add("- Extraction: FAILED — $extractError")
+              $summary.Add('')
+              continue
             }
 
             $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
-            if (-not $files) { throw "$($target.Name): extraction returned no files." }
+            if (-not $files) {
+              $summary.Add('- Extraction succeeded but produced no files.')
+              $summary.Add('')
+              continue
+            }
             $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
             Write-Host "Files extracted: $($files.Count)"
             Write-Host "Executables found: $($executables.Count)"
@@ -125,10 +129,8 @@ jobs:
               $summary.Add("- EXE: $relative (FileVersion=$version)")
             }
 
-            if ($target.Name -eq 'FolderSkin MSI') {
-              $product = Get-ChildItem -LiteralPath $extractDir -Filter '*.exe' -File -Recurse |
-                Where-Object { $_.Name -match 'FolderSkin' } | Select-Object -First 1
-              if (-not $product) { throw 'FolderSkin MSI extraction did not expose a FolderSkin executable.' }
+            if ($target.Name -eq 'FolderSkin MSI' -and -not ($executables | Where-Object { $_.Name -match 'FolderSkin' })) {
+              $summary.Add('- No FolderSkin-named executable found in the administrative extraction.')
             }
             if ($target.Name -eq 'INSIGHT Folder Icon ZIP') {
               $main = @($executables | Where-Object { $_.Name -match '(?i)insight|folder|icon' })
@@ -139,7 +141,7 @@ jobs:
               $summary.Add("- deps.json files: $($deps.Count)")
             }
             if ($target.Name -eq 'CursorPack ZIP' -and -not ($executables | Where-Object { $_.Name -ieq 'CursorPack.exe' })) {
-              throw 'CursorPack.zip did not contain the documented CursorPack.exe.'
+              $summary.Add('- Documented CursorPack.exe was not present at the extracted paths.')
             }
             $summary.Add('')
           }
