@@ -23,6 +23,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
+      - name: Checkout bucket
+        uses: actions/checkout@v4
+
       - name: Install isolated Scoop
         shell: pwsh
         run: |
