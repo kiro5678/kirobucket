@@ -17,7 +17,7 @@
     ],
     "checkver": {
         "script": [
-            "$readme = (Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Naveen-io/NumDeck/main/README.md' -Headers @{ 'User-Agent' = 'KiroBucket-ScoopCheckver' } -TimeoutSec 30 -ErrorAction Stop).Content",
+            "$readme = (Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Naveen-io/NumDeck/master/README.md' -Headers @{ 'User-Agent' = 'KiroBucket-ScoopCheckver' } -TimeoutSec 30 -ErrorAction Stop).Content",
             "$match = [regex]::Match($readme, '(?is)Release-v(?<version>[\\d.]+)-blue')",
             "if (-not $match.Success) { throw 'Could not find the current NumDeck Community release version in the official README.' }",
             "Write-Output $match.Groups['version'].Value"
