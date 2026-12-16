@@ -86,12 +86,26 @@ jobs:
             }
             if ($LASTEXITCODE -ne 0) { throw "$($target.Name): archive integrity test failed." }
 
-            if ($target.Password) {
+            $msiStage = Join-Path $packageDir 'msi-stage'
+            if ($target.Name -eq 'FolderSkin MSI') {
+              New-Item -ItemType Directory -Path $msiStage -Force | Out-Null
+              & $sevenZip x -y "-o$msiStage" $archive
+              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): MSI container extraction failed." }
+              $cabs = @(Get-ChildItem -LiteralPath $msiStage -Filter '*.cab' -File -Recurse)
+              if (-not $cabs) { throw "$($target.Name): MSI did not expose its embedded CAB payload." }
+              foreach ($cab in $cabs) {
+                & $sevenZip t $cab.FullName
+                if ($LASTEXITCODE -ne 0) { throw "$($target.Name): embedded CAB integrity test failed." }
+                & $sevenZip x -y "-o$extractDir" $cab.FullName
+                if ($LASTEXITCODE -ne 0) { throw "$($target.Name): embedded CAB extraction failed." }
+              }
+            } elseif ($target.Password) {
               & $sevenZip x -y "-p$($target.Password)" "-o$extractDir" $archive
+              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): extraction failed." }
             } else {
               & $sevenZip x -y "-o$extractDir" $archive
+              if ($LASTEXITCODE -ne 0) { throw "$($target.Name): extraction failed." }
             }
-            if ($LASTEXITCODE -ne 0) { throw "$($target.Name): extraction failed." }
 
             $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
             if (-not $files) { throw "$($target.Name): extraction returned no files." }
