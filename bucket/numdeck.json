@@ -5,13 +5,13 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Naveen-io/NumDeck/releases/download/v3.2.0/numdeck.exe",
+            "url": "https://github.com/Naveen-io/NumDeck/releases/download/v3.2.0/NumDeck-Windows-Portable.exe",
             "hash": "e11f6677a0ebf51b66ee58e90661d8c2415c249ca0258900c4b35916fa0c038a"
         }
     },
     "shortcuts": [
         [
-            "numdeck.exe",
+            "NumDeck-Windows-Portable.exe",
             "NumDeck"
         ]
     ],
@@ -27,7 +27,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/Naveen-io/NumDeck/releases/download/v$version/numdeck.exe"
+                "url": "https://github.com/Naveen-io/NumDeck/releases/download/v$version/NumDeck-Windows-Portable.exe"
             }
         },
         "hash": {
