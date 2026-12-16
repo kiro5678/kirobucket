@@ -10,9 +10,14 @@ on:
   workflow_dispatch:
     inputs:
       manifests:
-        description: "Optional comma-separated manifest names; leave blank to scan the full bucket."
+        description: "Optional comma-separated manifest names; leave blank for the default 1/8 shard."
         required: false
         type: string
+      full_scan:
+        description: "Scan every manifest in one run (can take much longer)."
+        required: false
+        type: boolean
+        default: false
   schedule:
     # Eight deterministic shards; each shard is revisited every four hours.
     - cron: '20 0,4,8,12,16,20 * * *'
@@ -48,7 +53,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.ACTIONS_GITHUB_TOKEN || github.token }}
           SCOOP_GH_TOKEN: ${{ secrets.CHECKVER_GITHUB_TOKEN || secrets.ACTIONS_GITHUB_TOKEN || github.token }}
           MANIFEST_FILTER: ${{ github.event_name == 'push' && 'arcmd' || inputs.manifests }}
-          SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+          SCHEDULE_CRON: ${{ github.event.schedule || (github.event_name == 'workflow_dispatch' && inputs.full_scan != true && inputs.manifests == '' && 'manual') || '' }}
         run: |
           & ./.github/scripts/excavator-sequential.ps1
 
