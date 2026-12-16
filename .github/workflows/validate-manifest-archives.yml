@@ -619,9 +619,22 @@ jobs:
             if ($LASTEXITCODE -ne 0) {
               throw "The pull request base commit $baseSha is unavailable."
             }
-            $changedPaths = @(git diff --name-only --diff-filter=ACMR $baseSha $validatedHeadSha)
+            # GitHub's pull_request merge ref is a synthetic merge commit.
+            # Its first parent is the exact base snapshot used to create that merge ref.
+            # Use it instead of the event's base.sha, which can be stale when master
+            # advances while the pull request remains open.
+            $comparisonBaseSha = $baseSha
+            $headParents = @((git rev-list --parents -n 1 $validatedHeadSha).Trim() -split '\s+')
             if ($LASTEXITCODE -ne 0) {
-              throw "Could not compare pull request base $baseSha with $validatedHeadSha."
+              throw "Could not read parents for pull request checkout $validatedHeadSha."
+            }
+            if ($headParents.Count -ge 3) {
+              $comparisonBaseSha = $headParents[1]
+              Write-Host "Using pull request merge base snapshot $comparisonBaseSha (first parent of merge ref)."
+            }
+            $changedPaths = @(git diff --name-only --diff-filter=ACMR $comparisonBaseSha $validatedHeadSha)
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not compare pull request base $comparisonBaseSha with $validatedHeadSha."
             }
             $manifestPaths = @($changedPaths | Where-Object { $_ -match '(?i)^bucket/.+\.json$' } | Sort-Object -Unique)
             if ($changedPaths -contains '.github/workflows/validate-manifest-archives.yml') {
