@@ -22,6 +22,9 @@
         "regex": "Latest release v(?<version>[\\d.]+)"
     },
     "autoupdate": {
-        "url": "https://download.helixnotes.com/releases/v$version/HelixNotes_$version_x64-setup.exe"
+        "url": "https://download.helixnotes.com/releases/v$version/HelixNotes_$version_x64-setup.exe",
+        "hash": {
+            "mode": "download"
+        }
     }
 }
