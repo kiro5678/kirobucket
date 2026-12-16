@@ -1,16 +1,16 @@
 {
-    "version": "0.14.0rc2",
+    "version": "0.14.0",
     "description": "Command-line tool to parse Android and iOS WhatsApp backups and export chats to HTML and JSON.",
     "homepage": "https://github.com/KnugiHK/WhatsApp-Chat-Exporter",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/KnugiHK/WhatsApp-Chat-Exporter/releases/download/0.14.0rc2/wtsexporter_win_x64.exe",
-            "hash": "fb0d1b9b4d47fcf0221317d72669cec75019526d4084a532bbea8e871e80d555"
+            "url": "https://github.com/KnugiHK/WhatsApp-Chat-Exporter/releases/download/0.14.0/wtsexporter_win_x64.exe",
+            "hash": "2a87b09cb293f71a9f035ba93b66ab7c8d75f3832ffb7f48984b4633ee4f3828"
         },
         "arm64": {
-            "url": "https://github.com/KnugiHK/WhatsApp-Chat-Exporter/releases/download/0.14.0rc2/wtsexporter_win_arm64.exe",
-            "hash": "d1dcf750538b449dd04a14412b7e5c4149dfadf01cf625984392e22cd8fa0038"
+            "url": "https://github.com/KnugiHK/WhatsApp-Chat-Exporter/releases/download/0.14.0/wtsexporter_win_arm64.exe",
+            "hash": "83ca53ed5ff0571556e9752103a52dd56f41f65bef5eb6dc8a428043f8844525"
         }
     },
     "pre_install": [
