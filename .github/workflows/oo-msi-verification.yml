@@ -106,40 +106,52 @@ jobs:
             Write-Host "$($target.Name) ($($target.Arch): SHA-256 and ProductCode verified"
           }
 
-          $reportPath = Join-Path $env:GITHUB_WORKSPACE (".support-archive/manifests/runs/$env:GITHUB_RUN_ID/oo-msi-package-verification.md")
-          New-Item -ItemType Directory -Path (Split-Path -Parent $reportPath) -Force | Out-Null
-          $report | Set-Content -LiteralPath $reportPath -Encoding utf8
+          if (-not $archiveDate) { $archiveDate = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Egypt Standard Time').ToString('yyyy-MM-dd') }
+          $reportText = $report -join [Environment]::NewLine
+          $reportText = [regex]::Replace($reportText, '(?m)^(#{1,5})(?=\\s)', '$1#')
+          $entryPath = Join-Path $env:RUNNER_TEMP 'oo-msi-package-verification-entry.md'
+          $entry = "<!-- workflow-run:$($env:GITHUB_RUN_ID) -->`n> Workflow run: $($env:GITHUB_RUN_ID)`n> Archive date (Africa/Cairo): $archiveDate`n`n$reportText`n"
+          Set-Content -LiteralPath $entryPath -Value $entry -Encoding utf8
+          @("ARCHIVE_DATE=$archiveDate", "ARCHIVE_ENTRY_PATH=$entryPath") | Add-Content -LiteralPath $env:GITHUB_ENV
 
-      - name: Commit report to persistent logs branch
+      - name: Append report to daily log archive
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = Join-Path $env:GITHUB_WORKSPACE '.support-archive'
-          $relativePath = "manifests/runs/$env:GITHUB_RUN_ID/oo-msi-package-verification.md"
+          $relativePath = "manifests/$($env:ARCHIVE_DATE)-logs.md"
+          $dailyPath = Join-Path $archive $relativePath
+          $marker = "<!-- workflow-run:$($env:GITHUB_RUN_ID) -->"
           git -C $archive config user.name 'github-actions[bot]'
           git -C $archive config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C $archive add -- $relativePath
-          if ($LASTEXITCODE -ne 0) { throw 'Could not stage the inspection report in kirobucket-logs.' }
-          git -C $archive diff --cached --quiet
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host 'The report is already archived.'
-            exit 0
-          }
-          if ($LASTEXITCODE -gt 1) { throw 'Could not inspect the archive staging area.' }
-          git -C $archive commit -m "logs: archive oo-msi-package-verification.md run $env:GITHUB_RUN_ID"
-          if ($LASTEXITCODE -ne 0) { throw 'Could not commit the inspection report.' }
-          # Rebase against the latest archive head to avoid concurrent push races.
           $maxAttempts = 5
           for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
             git -C $archive fetch origin main
-            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the latest kirobucket-logs@main branch.' }
-            git -C $archive rebase FETCH_HEAD
-            if ($LASTEXITCODE -ne 0) { throw 'Could not rebase the report on the latest kirobucket-logs@main branch.' }
+            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the latest daily log archive.' }
+            git -C $archive reset --hard FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Could not reset the archive to its latest main branch.' }
+            New-Item -ItemType Directory -Path (Split-Path -Parent $dailyPath) -Force | Out-Null
+            if (Test-Path -LiteralPath $dailyPath -PathType Leaf) {
+              $current = Get-Content -LiteralPath $dailyPath -Raw
+            } else {
+              Set-Content -LiteralPath $dailyPath -Value "# Manifest logs — $($env:ARCHIVE_DATE)`n" -Encoding utf8
+              $current = Get-Content -LiteralPath $dailyPath -Raw
+            }
+            if ($current.Contains($marker)) {
+              Write-Host 'This workflow run is already present in the daily log.'
+              exit 0
+            }
+            $entry = Get-Content -LiteralPath $env:ARCHIVE_ENTRY_PATH -Raw
+            Add-Content -LiteralPath $dailyPath -Value ("`n`n---`n`n" + $entry.TrimEnd()) -Encoding utf8
+            git -C $archive add -- $relativePath
+            if ($LASTEXITCODE -ne 0) { throw 'Could not stage the daily report.' }
+            git -C $archive commit -m "logs: append $relativePath run $env:GITHUB_RUN_ID"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the daily report.' }
             git -C $archive push origin HEAD:main
             if ($LASTEXITCODE -eq 0) {
-              Write-Host "Archived report to kirobucket-logs@main (attempt $attempt)."
-              break
+              Write-Host "Archived report in $relativePath (attempt $attempt)."
+              exit 0
             }
-            if ($attempt -eq $maxAttempts) { throw 'Could not push the inspection report after 5 attempts.' }
+            if ($attempt -eq $maxAttempts) { throw 'Could not push the daily report after 5 attempts.' }
             Start-Sleep -Seconds ([Math]::Min(2 * $attempt, 10))
           }
