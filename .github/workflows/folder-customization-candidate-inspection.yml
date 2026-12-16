@@ -1,0 +1,180 @@
+name: Inspect additional folder tools and Foldo installer
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - ".github/workflows/folder-customization-candidate-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Verify ZIP payloads and inspect Foldo Setup
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Download, verify and extract official Windows ZIPs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) {
+            $sevenZip = (Get-Command '7z.exe' -ErrorAction Stop).Source
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'folder-customization-candidates'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $targets = @(
+            @{
+              Name = 'CursorPack'
+              Version = '1.1'
+              Url = 'https://github.com/Clawovercrochet/CursorPack-Win11ThemeSwitcher/releases/download/cursorpack-v1.1/CursorPack.zip'
+              Sha256 = ''
+              RequiredExe = 'CursorPack.exe'
+            },
+            @{
+              Name = 'Insight Folder Icon'
+              Version = '1.13'
+              Url = 'https://github.com/alarifi/Insight-Folder-Icon/releases/download/v1.13/Insight-Folder-Icon-v1.13-Windows.zip'
+              Sha256 = '503efe428a92c3642617407f0a1cf5932dd767d0197c41ba1863e2511826fe84'
+              RequiredExe = ''
+            },
+            @{
+              Name = 'SideWidget'
+              Version = '0.4.25'
+              Url = 'https://github.com/Kelltomal/SideWidget/releases/download/v0.4.25/01-SideWidget-0.4.25-portable-win-x64.zip'
+              Sha256 = '6f470b7d30ffdbf670df9e001c7fd97ca38881be29eb8b2fb0ed09426e7a31d6'
+              RequiredExe = 'SideWidget.exe'
+            },
+            @{
+              Name = 'Fast Folder Icon'
+              Version = '1.1.2-beta.1'
+              Url = 'https://github.com/Malasuerte94/fast-folder-icon/releases/download/v1.1.2-beta.1/FastFolderIcon-1.1.2-beta.1-win-x64.zip'
+              Sha256 = '524ea2b218137ea0975412f1054c2fbe42aec7dcfc3e039a8965abdc7d3eb146'
+              RequiredExe = ''
+            }
+          )
+
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add('# Folder customization portable ZIP inspection')
+          foreach ($target in $targets) {
+            Write-Host ''
+            Write-Host ('=' * 80)
+            Write-Host "$($target.Name) $($target.Version)"
+            $packageDir = Join-Path $root ($target.Name -replace '[^A-Za-z0-9_-]', '-')
+            $extractDir = Join-Path $packageDir 'extracted'
+            New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+            $fileName = [IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath)
+            $archive = Join-Path $packageDir $fileName
+
+            Invoke-WebRequest -Uri $target.Url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1800
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Host "SHA-256: $actual"
+            $summary.Add("## $($target.Name) $($target.Version)")
+            $summary.Add("- Asset: $fileName")
+            $summary.Add("- Size: $((Get-Item -LiteralPath $archive).Length) bytes")
+            $summary.Add("- SHA-256: $actual")
+            if ($target.Sha256 -and $actual -ne $target.Sha256) {
+              throw "$($target.Name): official SHA-256 mismatch. Expected $($target.Sha256), got $actual."
+            }
+            if (-not $target.Sha256) { Write-Warning "$($target.Name): upstream release API did not provide a digest; captured the downloaded asset hash above." }
+
+            & $sevenZip t $archive
+            if ($LASTEXITCODE -ne 0) { throw "$($target.Name): 7-Zip integrity test failed." }
+            & $sevenZip x -y "-o$extractDir" $archive
+            if ($LASTEXITCODE -ne 0) { throw "$($target.Name): 7-Zip extraction failed." }
+
+            $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+            $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+            if (-not $files) { throw "$($target.Name): ZIP extracted no files." }
+            Write-Host "Extracted files: $($files.Count)"
+            Write-Host 'Top-level layout:'
+            Get-ChildItem -LiteralPath $extractDir -Force | Sort-Object Name | ForEach-Object {
+              if ($_.PSIsContainer) { Write-Host "  [DIR]  $($_.Name)" }
+              else { Write-Host "  [FILE] $($_.Name) ($($_.Length) bytes)" }
+            }
+            Write-Host 'Executable inventory:'
+            foreach ($exe in $executables) {
+              $relative = [IO.Path]::GetRelativePath($extractDir, $exe.FullName).Replace('\','/')
+              $fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).FileVersion
+              Write-Host "  $relative | $($exe.Length) bytes | $fileVersion"
+              $summary.Add("- EXE: `$relative` ($($exe.Length) bytes; FileVersion=$fileVersion)")
+            }
+            if ($target.RequiredExe) {
+              $required = @($executables | Where-Object { $_.Name -ieq $target.RequiredExe })
+              if ($required.Count -ne 1) { throw "$($target.Name): required executable '$($target.RequiredExe)' not found exactly once." }
+              Write-Host "PASS: required executable $($target.RequiredExe)"
+              $summary.Add("- Required executable: `$($target.RequiredExe)`")
+            }
+            if ($target.Name -eq 'Insight Folder Icon' -and $executables.Count -eq 1) {
+              $summary.Add("- Main executable candidate: `$([IO.Path]::GetRelativePath($extractDir,$executables[0].FullName).Replace('\','/'))`")
+            }
+            $summary.Add('')
+          }
+          $summary | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Download and statically inspect Foldo Windows setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) {
+            $sevenZip = (Get-Command '7z.exe' -ErrorAction Stop).Source
+          }
+          $root = Join-Path $env:RUNNER_TEMP 'foldo-installer-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $installer = Join-Path $root 'Foldo-Setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/zorenthdsp/foldo/releases/download/v1.3.0/Foldo-Setup.exe' -OutFile $installer -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne '24f75ab81b81cb95106c936e21f104588cf251d8199ce49bd3789a18b4d8069d') {
+            throw "Foldo Setup SHA-256 mismatch: $actual"
+          }
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer)
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          Write-Host "Foldo Setup SHA-256: $actual"
+          Write-Host "Product version: $($info.ProductVersion)"
+          Write-Host "Description: $($info.FileDescription)"
+          Write-Host "Authenticode: $($signature.Status)"
+
+          $listing = & $sevenZip l -slt $installer 2>&1
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $root '7zip-listing.txt') -Encoding utf8
+          Write-Host "7-Zip listing exit code: $listExit"
+          if ($listExit -eq 0) {
+            $listing | Select-Object -Last 80 | ForEach-Object { Write-Host $_ }
+            & $sevenZip t $installer
+            if ($LASTEXITCODE -eq 0) {
+              $extract = Join-Path $root 'extracted'
+              New-Item -ItemType Directory -Path $extract -Force | Out-Null
+              & $sevenZip x -y "-o$extract" $installer
+              if ($LASTEXITCODE -ne 0) { throw 'Foldo 7-Zip SFX extraction failed.' }
+              $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
+              Write-Host "Extracted installer payload file count: $($files.Count)"
+              foreach ($item in $files | Where-Object { $_.Extension -in @('.exe','.msi','.7z','.zip') } | Select-Object -First 80) {
+                Write-Host "PAYLOAD: $([IO.Path]::GetRelativePath($extract,$item.FullName)) | $($item.Length) bytes"
+              }
+            }
+          } else {
+            Write-Host '7-Zip does not recognize Foldo Setup as an SFX/archive; it was not executed.'
+          }
+
+          $summary = @(
+            '## Foldo installer inspection'
+            "- SHA-256: $actual"
+            "- Product version: $($info.ProductVersion)"
+            "- File description: $($info.FileDescription)"
+            "- Authenticode: $($signature.Status)"
+            "- 7-Zip listing exit code: $listExit"
+            '- No application or installer was executed.'
+          )
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
