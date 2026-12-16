@@ -103,23 +103,23 @@ jobs:
           print(f"Already present / duplicate name skipped: {len(skipped)}")
           print(f"Invalid JSON skipped: {len(invalid)}")
           if invalid:
-              print("\\n".join(invalid))
+              print("\n".join(invalid))
               raise SystemExit("Stopped: one or more source manifests were invalid JSON.")
 
           summary_path = Path(os.environ["RUNNER_TEMP"]) / "official-manifest-sync-summary.txt"
           if added or not summary_path.exists():
               with summary_path.open("w", encoding="utf-8") as report:
-                  report.write("Sources: ScoopInstaller/Main and ScoopInstaller/Extras\\n")
-                  report.write(f"Added in this run: {len(added)}\\n")
-                  report.write(f"  Main: {sum(item.startswith('Main/') for item in added)}\\n")
-                  report.write(f"  Extras: {sum(item.startswith('Extras/') for item in added)}\\n")
-                  report.write(f"Skipped source entries: {len(skipped)}\\n")
-                  report.write("Source precedence for duplicate names: Main before Extras\\n")
-                  report.write("\\nAdded manifests:\\n")
-                  report.write("\\n".join(added))
-                  report.write("\\n\\nSkipped entries:\\n")
-                  report.write("\\n".join(skipped))
-                  report.write("\\n")
+                  report.write("Sources: ScoopInstaller/Main and ScoopInstaller/Extras\n")
+                  report.write(f"Added in this run: {len(added)}\n")
+                  report.write(f"  Main: {sum(item.startswith('Main/') for item in added)}\n")
+                  report.write(f"  Extras: {sum(item.startswith('Extras/') for item in added)}\n")
+                  report.write(f"Skipped source entries: {len(skipped)}\n")
+                  report.write("Source precedence for duplicate names: Main before Extras\n")
+                  report.write("\nAdded manifests:\n")
+                  report.write("\n".join(added))
+                  report.write("\n\nSkipped entries:\n")
+                  report.write("\n".join(skipped))
+                  report.write("\n")
           PY
 
       - name: Commit and push imported manifests
@@ -147,13 +147,13 @@ jobs:
           entry_file="$RUNNER_TEMP/official-manifest-sync-entry.md"
 
           {
-            printf '%s\\n' "$marker"
-            printf '> Workflow run: %s\\n' "$GITHUB_RUN_ID"
-            printf '> Archive date (Africa/Cairo): %s\\n\\n' "$archive_date"
-            printf '## Official Scoop Main and Extras sync\\n\\n'
-            printf '\x60\x60\x60text\\n'
+            printf '%s\n' "$marker"
+            printf '> Workflow run: %s\n' "$GITHUB_RUN_ID"
+            printf '> Archive date (Africa/Cairo): %s\n\n' "$archive_date"
+            printf '## Official Scoop Main and Extras sync\n\n'
+            printf '\x60\x60\x60text\n'
             cat "$RUNNER_TEMP/official-manifest-sync-summary.txt"
-            printf '\\n\x60\x60\x60\\n'
+            printf '\n\x60\x60\x60\n'
           } > "$entry_file"
 
           git -C .support-archive config user.name "github-actions[bot]"
@@ -170,13 +170,13 @@ jobs:
                 exit 0
               fi
             else
-              printf '# Manifest logs — %s\\n' "$archive_date" > "$daily_path"
+              printf '# Manifest logs — %s\n' "$archive_date" > "$daily_path"
             fi
 
             {
-              printf '\\n\\n---\\n\\n'
+              printf '\n\n---\n\n'
               cat "$entry_file"
-              printf '\\n'
+              printf '\n'
             } >> "$daily_path"
 
             git -C .support-archive add -- "$relative_path"
