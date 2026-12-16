@@ -124,7 +124,7 @@ jobs:
 
           if (-not $archiveDate) { $archiveDate = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Egypt Standard Time').ToString('yyyy-MM-dd') }
           $reportText = $report -join [Environment]::NewLine
-          $reportText = [regex]::Replace($reportText, '(?m)^(#{1,5})(?=\\s)', '$1#')
+          $reportText = [regex]::Replace($reportText, '(?m)^(#{1,5})(?=\s)', '$1#')
           $entryPath = Join-Path $env:RUNNER_TEMP 'oo-products-static-inspection-entry.md'
           $entry = "<!-- workflow-run:$($env:GITHUB_RUN_ID) -->`n> Workflow run: $($env:GITHUB_RUN_ID)`n> Archive date (Africa/Cairo): $archiveDate`n`n$reportText`n"
           Set-Content -LiteralPath $entryPath -Value $entry -Encoding utf8
