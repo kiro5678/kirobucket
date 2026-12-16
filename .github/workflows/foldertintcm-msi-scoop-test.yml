@@ -1,0 +1,105 @@
+name: FolderTintCM MSI Scoop install test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/foldertintcm.json"
+      - ".github/workflows/foldertintcm-msi-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Checkver, MSI install, Explorer registration, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-foldertintcm-test'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          scoop config aria2-enabled false
+
+      - name: Validate metadata, SHA-256, checkver, and autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'foldertintcm-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\foldertintcm.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.architecture.'64bit'.hash -notmatch '^[0-9a-f]{64}$') { throw 'Invalid SHA-256.' }
+          Copy-Item -LiteralPath $manifestPath -Destination $manifestDir
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver foldertintcm $manifestDir -ForceUpdate -ThrowError
+
+      - name: Install FolderTintCM through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\foldertintcm.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop install failed.' }
+
+          $appDir = Join-Path $env:SCOOP 'apps\foldertintcm\current'
+          $exe = Join-Path $appDir 'foldertintcm.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing application: $exe" }
+
+          $installInfo = Get-ItemProperty -LiteralPath 'HKCU:\Software\FolderTintCM' -ErrorAction Stop
+          $versionDir = Join-Path $env:SCOOP 'apps\foldertintcm\0.3.1'
+          $expectedDir = (Resolve-Path -LiteralPath $versionDir).Path.TrimEnd('\')
+          $actualDir = ([string]$installInfo.InstallDir).TrimEnd('\')
+          if (-not [string]::Equals($actualDir, $expectedDir, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "MSI installed outside Scoop. Actual: $actualDir; expected: $expectedDir"
+          }
+
+          $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\FolderTintCM.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath)) { throw 'Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          try {
+            $shortcut = $shell.CreateShortcut($shortcutPath)
+            if ($shortcut.TargetPath -ne $exe) { throw "Shortcut target mismatch: $($shortcut.TargetPath)" }
+          }
+          finally {
+            if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
+          }
+
+          $searchRoots = @('HKCU:\Software\Classes\Directory\shell', 'HKCU:\Software\Classes\Directory\Background\shell')
+          $entries = foreach ($root in $searchRoots) {
+            if (Test-Path -LiteralPath $root) {
+              Get-ChildItem -LiteralPath $root -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match 'FolderTintCM' }
+            }
+          }
+          if (-not $entries) { throw 'FolderTintCM Explorer context-menu registration was not found.' }
+
+      - name: Uninstall through Scoop and verify cleanup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall foldertintcm
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          if (Test-Path (Join-Path $env:SCOOP 'apps\foldertintcm')) { throw 'Scoop app directory remains after uninstall.' }
+          if (Test-Path 'HKCU:\Software\FolderTintCM') { throw 'FolderTintCM application settings key remains after uninstall.' }
+
+          @(
+            '# FolderTintCM MSI Scoop test'
+            ''
+            '- GitHub release checkver and autoupdate validation passed.'
+            '- Scoop installed the official per-user MSI into its version directory.'
+            '- The executable, Start Menu shortcut, recorded install location, and Explorer context menu were verified.'
+            '- Scoop uninstalled the MSI and verified cleanup.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
