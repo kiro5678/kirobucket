@@ -7,9 +7,7 @@
     "url": "https://github.com/DahSidiAbdallah/PCTX/releases/download/v1.2.3/PCTX-1.2.3-Windows-Portable.zip",
     "hash": "e8a476f006bd3b5a86cffc800a23ce986ca4a040fa8b8e7191685f6a99f20892",
     "extract_dir": "PCTX",
-    "persist": [
-        "PCTX.ini"
-    ],
+    "persist": "PCTX.ini",
     "shortcuts": [
         [
             "PCTX.exe",
