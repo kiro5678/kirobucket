@@ -58,11 +58,17 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path $targetDocs | Out-Null
           Get-ChildItem -LiteralPath $sourceDocs -Force | Copy-Item -Destination $targetDocs -Recurse -Force
-          $categorySource = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories/categories.md"
-          if (-not (Test-Path -LiteralPath $categorySource -PathType Leaf)) {
-              throw "Canonical categories file not found in kirobucket-logs@main: $categorySource"
+          $canonicalCategories = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories"
+          foreach ($requiredCategoryFile in @(
+              "categories.md",
+              "manifest-portability.md",
+              "manifest-portability-nonportable.md"
+          )) {
+              $requiredCategoryPath = Join-Path $canonicalCategories $requiredCategoryFile
+              if (-not (Test-Path -LiteralPath $requiredCategoryPath -PathType Leaf)) {
+                  throw "Canonical categories file not found in kirobucket-logs@main: $requiredCategoryPath"
+              }
           }
-          Copy-Item -LiteralPath $categorySource -Destination (Join-Path $targetDocs "categories.md") -Force
 
           $reviewSource = Join-Path $targetDocs "Manifest Review and Unavailable Projects.md"
           if (-not (Test-Path -LiteralPath $reviewSource -PathType Leaf)) {
@@ -71,9 +77,6 @@ jobs:
           Copy-Item -LiteralPath $reviewSource -Destination (Join-Path $targetDocs "manifest-review.md") -Force
 
           foreach ($requiredFile in @(
-              "categories.md",
-              "manifest-portability.md",
-              "manifest-portability-nonportable.md",
               "manifest-review.md"
           )) {
               $requiredPath = Join-Path $targetDocs $requiredFile
@@ -92,9 +95,9 @@ jobs:
           $start = "<!-- KIROBUCKET-MANIFEST-TABLE-START -->"
           $end = "<!-- KIROBUCKET-MANIFEST-TABLE-END -->"
 
-          # Use docs/categories.md as the single source of truth for functional categories.
+          # Use the canonical category index in kirobucket-logs/categories/.
           $categoryMap = @{}
-          $categoryDocumentPath = Join-Path $env:GITHUB_WORKSPACE "docs/categories.md"
+          $categoryDocumentPath = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories/categories.md"
           if (-not (Test-Path -LiteralPath $categoryDocumentPath -PathType Leaf)) {
               throw "Canonical category document not found: $categoryDocumentPath"
           }
@@ -128,14 +131,14 @@ jobs:
               if ($line -match '(?i)^\|\s*\[[^\]]+\]\((?:\.\./|https://github\.com/kiro5678/kirobucket/blob/master/)bucket/(?<file>[^)]+\.json)\)\s*\|') {
                   $manifestName = [System.IO.Path]::GetFileNameWithoutExtension($Matches.file)
                   if ($categoryMap.ContainsKey($manifestName)) {
-                      throw "Manifest '$manifestName' appears in more than one functional category in docs/categories.md."
+                      throw "Manifest '$manifestName' appears in more than one functional category in categories/categories.md."
                   }
                   $categoryMap[$manifestName] = $currentCategory
               }
           }
 
           if ($categoryMap.Count -eq 0) {
-              throw "No functional category mappings were parsed from docs/categories.md."
+              throw "No functional category mappings were parsed from categories/categories.md."
           }
 
           $bucketDirectory = Join-Path $env:GITHUB_WORKSPACE "bucket"
@@ -158,7 +161,7 @@ jobs:
               Write-Warning "Ignoring stale category mappings that have no matching bucket manifest: $($staleMappings -join ', ')."
           }
 
-          Write-Host "Loaded $($categoryMap.Count) functional category mappings for $($manifestFiles.Count) bucket manifests from docs/categories.md. Missing mappings: $($missingMappings.Count); these will use 'Other Utilities'." {
+          Write-Host "Loaded $($categoryMap.Count) functional category mappings for $($manifestFiles.Count) bucket manifests from categories/categories.md. Missing mappings: $($missingMappings.Count); these will use 'Other Utilities'." {
               param([object]$Value)
               if ($null -eq $Value -or [string]::IsNullOrWhiteSpace([string]$Value)) {
                   return ""
@@ -930,14 +933,14 @@ jobs:
 
           # Build a complete installer-type inventory from every manifest currently in bucket/.
           # This is regenerated with the same $manifests data used by all generated manifest views.
-          $portabilityPath = Join-Path $docsPath "manifest-portability.md"
+          $portabilityPath = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories/manifest-portability.md"
           $portabilityContent = [System.IO.File]::ReadAllText($portabilityPath)
           $lineBreak = [string][char]10
           $portabilityContent = [regex]::Replace($portabilityContent, "\r\n|\r", $lineBreak)
 
           # Read Nonportable classifications from a stable source file, never from generated output.
           # This prevents concurrent documentation runs from erasing the classifications.
-          $nonportableSourcePath = Join-Path $env:GITHUB_WORKSPACE "docs/manifest-portability-nonportable.md"
+          $nonportableSourcePath = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories/manifest-portability-nonportable.md"
           if (-not (Test-Path -LiteralPath $nonportableSourcePath -PathType Leaf)) {
               throw "Canonical Nonportable source file not found: $nonportableSourcePath"
           }
@@ -1002,7 +1005,7 @@ jobs:
           $summaryStartIndex = $portabilityContent.IndexOf($summaryStartMarker, [System.StringComparison]::Ordinal)
           $summaryEndIndex = $portabilityContent.IndexOf($summaryEndMarker, [System.StringComparison]::Ordinal)
           if ($summaryStartIndex -lt 0 -or $summaryEndIndex -le $summaryStartIndex) {
-              throw "Portability summary markers are missing or out of order in docs/manifest-portability.md."
+              throw "Portability summary markers are missing or out of order in categories/manifest-portability.md."
           }
           $summaryLines = @(
               $summaryStartMarker
@@ -1175,7 +1178,7 @@ jobs:
           $installerTypeStartIndex = $portabilityContent.IndexOf($installerTypeStart, [System.StringComparison]::Ordinal)
           $installerTypeEndIndex = $portabilityContent.IndexOf($installerTypeEnd, [System.StringComparison]::Ordinal)
           if ($installerTypeStartIndex -lt 0 -or $installerTypeEndIndex -le $installerTypeStartIndex) {
-              throw "Installer-type table markers are missing or out of order in docs/manifest-portability.md."
+              throw "Installer-type table markers are missing or out of order in categories/manifest-portability.md."
           }
 
           $installerTypeBlock = $installerTypeStart + $lineBreak +
@@ -1246,12 +1249,12 @@ jobs:
           git -C .support-archive config user.name "github-actions[bot]"
           git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if git -C .support-archive diff --quiet -- docs; then
+          if git -C .support-archive diff --quiet -- docs categories/manifest-portability.md; then
             echo "Canonical archive documentation is already up to date."
             exit 0
           fi
 
-          git -C .support-archive add docs
+          git -C .support-archive add docs categories/manifest-portability.md
           git -C .support-archive commit -m "docs: update manifest views"
 
           for attempt in 1 2 3; do
