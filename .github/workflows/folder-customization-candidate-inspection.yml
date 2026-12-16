@@ -107,16 +107,20 @@ jobs:
               $relative = [IO.Path]::GetRelativePath($extractDir, $exe.FullName).Replace('\','/')
               $fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).FileVersion
               Write-Host "  $relative | $($exe.Length) bytes | $fileVersion"
-              $summary.Add("- EXE: `$relative` ($($exe.Length) bytes; FileVersion=$fileVersion)")
+              $summary.Add('- EXE: ' + $relative + ' (' + $exe.Length + ' bytes; FileVersion=' + $fileVersion + ')')
             }
             if ($target.RequiredExe) {
               $required = @($executables | Where-Object { $_.Name -ieq $target.RequiredExe })
               if ($required.Count -ne 1) { throw "$($target.Name): required executable '$($target.RequiredExe)' not found exactly once." }
               Write-Host "PASS: required executable $($target.RequiredExe)"
-              $summary.Add("- Required executable: `$($target.RequiredExe)`")
+              $summary.Add('- Required executable: ' + $target.RequiredExe)
             }
-            if ($target.Name -eq 'Insight Folder Icon' -and $executables.Count -eq 1) {
-              $summary.Add("- Main executable candidate: `$([IO.Path]::GetRelativePath($extractDir,$executables[0].FullName).Replace('\','/'))`")
+            if ($target.Name -eq 'Insight Folder Icon' -and $executables.Count -gt 0) {
+              $mainCandidates = @($executables | Where-Object { $_.Name -match '(?i)insight|folder|icon' })
+              foreach ($candidate in $mainCandidates) {
+                $candidatePath = [IO.Path]::GetRelativePath($extractDir, $candidate.FullName).Replace('\','/')
+                $summary.Add('- Candidate executable: ' + $candidatePath)
+              }
             }
             $summary.Add('')
           }
