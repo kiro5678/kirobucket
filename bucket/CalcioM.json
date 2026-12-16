@@ -19,13 +19,9 @@
             "url": "https://api.github.com/repos/FabianZettl/calciom/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name == 'calciom-v$version-windows-x86_64.zip')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
-        }
+        },
+        "extract_dir": "calciom-v$version-windows-x86_64"
     },
     "notes": "The publisher has not yet tested the Windows build on a real PC.",
-    "pre_install": [
-        "$archiveRoot = Join-Path $dir ('calciom-v' + $version + '-windows-x86_64')",
-        "if (-not (Test-Path -LiteralPath (Join-Path $archiveRoot 'calciom.exe') -PathType Leaf)) { throw ('Expected CalcioM payload folder was not extracted: ' + $archiveRoot) }",
-        "Get-ChildItem -LiteralPath $archiveRoot -Force | Move-Item -Destination $dir",
-        "Remove-Item -LiteralPath $archiveRoot -Recurse -Force"
-    ]
+    "extract_dir": "calciom-v1.7.0-windows-x86_64"
 }
