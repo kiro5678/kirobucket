@@ -129,9 +129,13 @@
     "checkver": {
         "url": "https://api.github.com/repos/webadderallorg/Recordly/releases?per_page=100",
         "script": [
-            "$releases = $page | ConvertFrom-Json",
-            "$release = $releases | Where-Object { $_.assets.name -contains 'Recordly-windows-x64.zip' } | Select-Object -First 1",
-            "if (-not $release) { throw 'No Windows ZIP asset found in GitHub releases.' }",
+            "$ErrorActionPreference = 'Stop'",
+            "$ProgressPreference = 'SilentlyContinue'",
+            "$headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'kirobucket-checkver' }",
+            "if (-not [string]::IsNullOrWhiteSpace($env:SCOOP_GH_TOKEN)) { $headers.Authorization = \"Bearer $env:SCOOP_GH_TOKEN\" }",
+            "$releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/webadderallorg/Recordly/releases?per_page=100' -Headers $headers -TimeoutSec 30",
+            "$release = $releases | Where-Object { @($_.assets | ForEach-Object { $_.name }) -contains 'Recordly-windows-x64.zip' } | Select-Object -First 1",
+            "if (-not $release) { throw 'No GitHub release with the Recordly Windows x64 ZIP asset was found.' }",
             "$release.tag_name"
         ],
         "regex": "^v(?<version>[\\d.]+(?:-[\\w.]+)?)$"
