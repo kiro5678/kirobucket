@@ -211,7 +211,9 @@ jobs:
             @{ App = 'ComfyUI'; Path = 'ComfyUI\custom_nodes' },
             @{ App = 'ComfyUI'; Path = 'ComfyUI\user' },
             @{ App = 'DesktopShepherd'; Path = 'data' },
-            @{ App = 'ardia'; Path = 'data' }
+            @{ App = 'ardia'; Path = 'data' },
+            @{ App = 'flow-desktop'; Path = 'data' },
+            @{ App = 'flow-desktop'; Path = 'Downloads' }
           )
           $markerFiles = @(
             foreach ($marker in $persistMarkers) {
