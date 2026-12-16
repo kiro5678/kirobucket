@@ -1,9 +1,9 @@
 {
-    "version": "0.0.18",
+    "version": "1.0.2",
     "description": "AI text assistant for Windows with actions at the cursor.",
-    "homepage": "https://orbit-sandy-two-36.vercel.app",
-    "license": "Unknown",
-    "notes": "Settings are stored under %APPDATA%\\orbit, outside Scoop.",
+    "homepage": "https://github.com/Yasine8710/orbit",
+    "license": "MIT",
+    "notes": "The portable build stores settings, history, and API keys in the persisted data folder next to orbit.exe.",
     "architecture": {
         "64bit": {
             "url": "https://github.com/Yasine8710/orbit-releases/releases/download/v0.0.18/Orbit-Setup-0.0.18.exe#/dl.7z",
@@ -21,17 +21,40 @@
         }
     },
     "checkver": {
-        "github": "https://github.com/Yasine8710/orbit-releases"
+        "script": [
+            "$ErrorActionPreference = 'Stop'",
+            "$ProgressPreference = 'SilentlyContinue'",
+            "$headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'kirobucket-checkver' }",
+            "if (-not [string]::IsNullOrWhiteSpace($env:SCOOP_GH_TOKEN)) { $headers.Authorization = \"Bearer $env:SCOOP_GH_TOKEN\" }",
+            "$releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/Yasine8710/orbit/releases?per_page=100' -Headers $headers -TimeoutSec 30",
+            "$release = $null",
+            "foreach ($candidate in $releases) {",
+            "    $versionMatch = [regex]::Match([string]$candidate.tag_name, '^rs-v(?<version>\\d+(?:\\.\\d+)+)$')",
+            "    if (-not $versionMatch.Success) { continue }",
+            "    $assetName = \"Orbit-Portable-$($versionMatch.Groups['version'].Value).zip\"",
+            "    if (@($candidate.assets | ForEach-Object { $_.name }) -contains $assetName) { $release = $candidate; break }",
+            "}",
+            "if ($null -eq $release) { throw 'No Orbit release with a Windows portable ZIP was found.' }",
+            "$release.tag_name"
+        ],
+        "regex": "^rs-v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "architecture": {
-            "64bit": {
-                "url": "https://github.com/Yasine8710/orbit-releases/releases/download/v$version/Orbit-Setup-$version.exe#/dl.7z",
-                "hash": {
-                    "url": "$baseurl/latest.yml",
-                    "regex": "sha512:\\s+$base64"
-                }
-            }
+        "url": "https://github.com/Yasine8710/orbit/releases/download/rs-v$version/Orbit-Portable-$version.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/Yasine8710/orbit/releases/tags/rs-v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
-    }
+    },
+    "url": "https://github.com/Yasine8710/orbit/releases/download/rs-v1.0.2/Orbit-Portable-1.0.2.zip",
+    "hash": "928b2ed1d136e43e3cce65979ef81d3b08fe14029faac1e84df0c5efa579d685",
+    "persist": "data",
+    "bin": "orbit.exe",
+    "shortcuts": [
+        [
+            "orbit.exe",
+            "Orbit"
+        ]
+    ]
 }
