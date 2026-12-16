@@ -1,0 +1,198 @@
+name: Requested folder and device tools Scoop test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/folderheat.json"
+      - "bucket/folderhighlight.json"
+      - "bucket/folder-colorizer.json"
+      - "bucket/libens-iconchanger.json"
+      - "bucket/folder-icon-maker-mohammadjafari-dev.json"
+      - "bucket/icon-picker.json"
+      - "bucket/cromaleta.json"
+      - "bucket/sidelight.json"
+      - "bucket/rclone-explorer.json"
+      - ".github/workflows/requested-folder-icon-tools-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Checkver, extraction, installation, and shortcuts
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-folder-device-tools'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate JSON, pinned SHA-256, checkver, and autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'folderheat',
+            'folderhighlight',
+            'folder-colorizer',
+            'libens-iconchanger',
+            'folder-icon-maker-mohammadjafari-dev',
+            'icon-picker',
+            'cromaleta',
+            'sidelight',
+            'rclone-explorer'
+          )
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-folder-device-tools-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Expected manifest is missing: $source"
+            }
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'architecture', 'shortcuts', 'checkver', 'autoupdate')) {
+              if ($null -eq $manifest.$field) {
+                throw "Required manifest field '$field' is missing in $name."
+              }
+            }
+            $hash = [string]$manifest.architecture.'64bit'.hash
+            if ($hash -notmatch '^[0-9a-fA-F]{64}$') {
+              throw "The pinned SHA-256 is invalid in $name."
+            }
+            if ($null -eq $manifest.autoupdate.hash) {
+              throw "Autoupdate hash retrieval is missing in $name."
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install manifests using Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'folderheat',
+            'folderhighlight',
+            'folder-colorizer',
+            'libens-iconchanger',
+            'folder-icon-maker-mohammadjafari-dev',
+            'icon-picker',
+            'cromaleta',
+            'sidelight',
+            'rclone-explorer'
+          )
+          foreach ($name in $names) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifestPath"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted files and Start Menu shortcut targets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='folderheat'; Exe='FolderHeat.exe'; Shortcut='FolderHeat' },
+            @{ Name='folderhighlight'; Exe='FolderHighlight.exe'; Shortcut='FolderHighlight' },
+            @{ Name='folder-colorizer'; Exe='FolderColorizer.exe'; Shortcut='Folder Colorizer' },
+            @{ Name='libens-iconchanger'; Exe='essential\LIBENS IconChanger.exe'; Shortcut='LIBENS IconChanger' },
+            @{ Name='folder-icon-maker-mohammadjafari-dev'; Exe='FolderIconMaker.exe'; Shortcut='Folder Icon Maker' },
+            @{ Name='icon-picker'; Exe='IconPicker.exe'; Shortcut='Icon Picker' },
+            @{ Name='cromaleta'; Exe='Cromaleta.exe'; Shortcut='Cromaleta' },
+            @{ Name='sidelight'; Exe='Sidelight.exe'; Shortcut='Sidelight' },
+            @{ Name='rclone-explorer'; Exe='Rclone Explorer.exe'; Shortcut='Rclone Explorer' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          try {
+            foreach ($check in $checks) {
+              $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+              if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+                throw "Scoop current directory was not created for $($check.Name): $appDir"
+              }
+              $exe = Join-Path $appDir $check.Exe
+              if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+                $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                  Select-Object -First 60 -ExpandProperty FullName) -join '; '
+                throw "$($check.Name): expected executable '$($check.Exe)' was not extracted. Files: $files"
+              }
+
+              $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.BaseName -eq $check.Shortcut } |
+                Select-Object -First 1
+              if ($null -eq $shortcutFile) {
+                throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+              }
+              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+              if ($shortcut.TargetPath -ne $exe) {
+                throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
+              }
+              Write-Host "PASS: $($check.Name) executable and shortcut verified."
+            }
+          }
+          finally {
+            if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
+          }
+
+          @(
+            '# Requested folder and device tools Scoop test'
+            ''
+            '- Forced checkver/autoupdate validation passed.'
+            '- Scoop verified pinned SHA-256 values and installed each release package.'
+            '- Extracted executable paths and Start Menu shortcut targets were verified.'
+            '- Applications were not launched; no installer was executed.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @(
+            'folderheat',
+            'folderhighlight',
+            'folder-colorizer',
+            'libens-iconchanger',
+            'folder-icon-maker-mohammadjafari-dev',
+            'icon-picker',
+            'cromaleta',
+            'sidelight',
+            'rclone-explorer'
+          )) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; the runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message); the runner is ephemeral."
+            }
+          }
