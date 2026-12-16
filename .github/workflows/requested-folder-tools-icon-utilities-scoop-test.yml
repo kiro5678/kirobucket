@@ -74,9 +74,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checks = @(
-            @{Name='icona'; Exe='icona.exe'; Shortcut='icona'; Installer=$false},
-            @{Name='folderhue'; Exe='FolderHue.exe'; Shortcut='FolderHue'; Installer=$true},
-            @{Name='iconmorph'; Exe='IconMorph.exe'; Shortcut='IconMorph'; Installer=$true}
+            @{Name='icona'; Version='1.3.0'; Exe='icona.exe'; Shortcut='icona'; Installer=$false},
+            @{Name='folderhue'; Version='0.3.0'; Exe='FolderHue.exe'; Shortcut='FolderHue'; Installer=$true},
+            @{Name='iconmorph'; Version='0.2.1'; Exe='IconMorph.exe'; Shortcut='IconMorph'; Installer=$true}
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shell = New-Object -ComObject WScript.Shell
@@ -96,9 +96,13 @@ jobs:
               if ($null -eq $shortcutFile) { throw "$($check.Name): missing Start Menu shortcut." }
               $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
               $actual = [IO.Path]::GetFullPath($shortcut.TargetPath)
-              $expected = [IO.Path]::GetFullPath($exe)
+              $versionDir = Join-Path (Split-Path $appDir -Parent) $check.Version
+              $expected = [IO.Path]::GetFullPath((Join-Path $versionDir $check.Exe))
               if (-not [string]::Equals($actual, $expected, [StringComparison]::OrdinalIgnoreCase)) {
-                throw "$($check.Name): shortcut target mismatch: $actual"
+                throw "$($check.Name): shortcut target mismatch. Actual: $actual; expected version target: $expected"
+              }
+              if (-not (Test-Path -LiteralPath $actual -PathType Leaf)) {
+                throw "$($check.Name): shortcut target does not exist: $actual"
               }
 
               if ($check.Installer -and -not (Test-Path -LiteralPath (Join-Path $appDir 'uninstall.exe'))) {
