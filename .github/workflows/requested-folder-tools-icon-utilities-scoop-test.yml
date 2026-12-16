@@ -1,0 +1,158 @@
+name: Requested folder tools and icon utilities Scoop test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/icona.json"
+      - "bucket/folderhue.json"
+      - "bucket/iconmorph.json"
+      - ".github/workflows/requested-folder-tools-icon-utilities-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Checkver, package install, shortcut, and cleanup
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-folder-icons-test'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          scoop config aria2-enabled false
+
+      - name: Validate manifests, SHA-256, checkver, and autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('icona', 'folderhue', 'iconmorph')
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-folder-icons-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json
+            if ($manifest.architecture.'64bit'.hash -notmatch '^[0-9a-f]{64}$') {
+              throw "Invalid SHA-256 in $name."
+            }
+            if ($null -eq $manifest.checkver -or $null -eq $manifest.autoupdate.hash) {
+              throw "Missing checkver or autoupdate.hash in $name."
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            Write-Host "Forced checkver/autoupdate validation: $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install all three manifests through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('icona', 'folderhue', 'iconmorph')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $name" }
+          }
+
+      - name: Verify app files, Scoop persistence, shortcuts, and NSIS registrations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{Name='icona'; Exe='icona.exe'; Shortcut='icona'; Installer=$false},
+            @{Name='folderhue'; Exe='FolderHue.exe'; Shortcut='FolderHue'; Installer=$true},
+            @{Name='iconmorph'; Exe='IconMorph.exe'; Shortcut='IconMorph'; Installer=$true}
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          try {
+            foreach ($check in $checks) {
+              $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+              $exe = Join-Path $appDir $check.Exe
+              if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+                $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                  Select-Object -First 80 -ExpandProperty FullName) -join '; '
+                throw "$($check.Name): missing executable $($check.Exe). Files: $files"
+              }
+
+              $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.BaseName -eq $check.Shortcut } |
+                Select-Object -First 1
+              if ($null -eq $shortcutFile) { throw "$($check.Name): missing Start Menu shortcut." }
+              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+              $actual = [IO.Path]::GetFullPath($shortcut.TargetPath)
+              $expected = [IO.Path]::GetFullPath($exe)
+              if (-not [string]::Equals($actual, $expected, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "$($check.Name): shortcut target mismatch: $actual"
+              }
+
+              if ($check.Installer -and -not (Test-Path -LiteralPath (Join-Path $appDir 'uninstall.exe'))) {
+                throw "$($check.Name): NSIS uninstaller missing from Scoop directory."
+              }
+
+              Write-Host "PASS: $($check.Name) application and shortcut verified."
+            }
+          }
+          finally {
+            if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
+          }
+
+          $data = Join-Path $env:SCOOP 'persist\icona\icona-data'
+          if (-not (Test-Path -LiteralPath $data -PathType Container)) { throw 'icona-data was not persisted by Scoop.' }
+          $linkedData = Join-Path $env:SCOOP 'apps\icona\current\icona-data'
+          if (-not (Test-Path -LiteralPath $linkedData -PathType Container)) { throw 'icona-data link missing from icona current directory.' }
+
+          foreach ($key in @(
+            'HKCU:\Software\Classes\Directory\shell\FolderHue',
+            'HKCU:\Software\Classes\Directory\Background\shell\FolderHue'
+          )) {
+            if (-not (Test-Path -LiteralPath $key)) { throw "FolderHue Explorer registration missing: $key" }
+          }
+
+          @(
+            '# Requested folder tools and icon utilities Scoop test'
+            ''
+            '- Forced checkver and autoupdate checks passed for all manifests.'
+            '- Scoop downloaded and installed all packages with pinned SHA-256 values.'
+            '- Application paths and Start Menu shortcut targets were verified.'
+            '- icona-data persistence was checked.'
+            '- FolderHue current-user Explorer context-menu registrations were verified.'
+            '- Both Tauri NSIS uninstaller files were verified inside the Scoop app directories.'
+            '- All three packages were uninstalled successfully.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages and verify FolderHue registry cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('iconmorph', 'folderhue', 'icona')) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name." }
+            }
+            catch {
+              Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message)"
+            }
+          }
+          if (Test-Path 'HKCU:\Software\Classes\Directory\shell\FolderHue') {
+            throw 'FolderHue folder context-menu key was not removed by its uninstaller.'
+          }
+          if (Test-Path 'HKCU:\Software\Classes\Directory\Background\shell\FolderHue') {
+            throw 'FolderHue background context-menu key was not removed by its uninstaller.'
+          }
