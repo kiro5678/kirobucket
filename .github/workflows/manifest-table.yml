@@ -14,7 +14,7 @@ on:
       - bucket/**
 
 concurrency:
-  group: manifest-table-${{ github.ref }}
+  group: manifest-table-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 permissions:
