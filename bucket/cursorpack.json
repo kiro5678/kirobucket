@@ -5,7 +5,7 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Clawovercrochet/CursorPack-Win11ThemeSwitcher/releases/download/cursorpack-v$version/CursorPack.zip",
+            "url": "https://github.com/Clawovercrochet/CursorPack-Win11ThemeSwitcher/releases/download/cursorpack-v1.1/CursorPack.zip",
             "hash": "dd6d9629399b4f2328502d7d3537f4b040c5079d842c04bbb599f266b13b899b"
         }
     },
