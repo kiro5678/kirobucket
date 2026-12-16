@@ -1,0 +1,124 @@
+name: FolderSkin Scoop installation test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/folderskin.json"
+      - ".github/workflows/folderskin-scoop-test.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/folderskin.json"
+      - ".github/workflows/folderskin-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Checkver, NSIS install location, shortcut, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@v4
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-folderskin-test'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate manifest and forced Checkver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\folderskin.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          foreach ($field in @('version', 'description', 'homepage', 'license', 'architecture', 'installer', 'uninstaller', 'shortcuts', 'checkver', 'autoupdate')) {
+            if ($null -eq $manifest.$field) { throw "FolderSkin is missing required field: $field" }
+          }
+          if ($manifest.architecture.'64bit'.hash -notmatch '^[a-f0-9]{64}$') {
+            throw 'FolderSkin manifest SHA-256 is invalid.'
+          }
+          if ($manifest.autoupdate.hash.mode -ne 'github') {
+            throw 'FolderSkin must use the GitHub-published release digest for updates.'
+          }
+
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'folderskin-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath $manifestPath -Destination $manifestDir
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver 'folderskin' $manifestDir -ForceUpdate -ThrowError
+          $checked = Get-Content -LiteralPath (Join-Path $manifestDir 'folderskin.json') -Raw | ConvertFrom-Json
+          if ($checked.version -ne '0.1.14') { throw "Unexpected FolderSkin version: $($checked.version)" }
+          if ($checked.architecture.'64bit'.url -ne 'https://github.com/prajwal-svm/folderskin/releases/download/v0.1.14/FolderSkin_0.1.14_x64-setup.exe') {
+            throw 'Forced Checkver generated an unexpected FolderSkin URL.'
+          }
+          Write-Host 'PASS: manifest fields, pinned SHA-256, forced Checkver, and autoupdate template.'
+
+      - name: Install FolderSkin through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\folderskin.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed with exit code $LASTEXITCODE." }
+
+      - name: Verify Scoop install directory and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appDir = Join-Path $env:SCOOP 'apps\folderskin\current'
+          $exe = Join-Path $appDir 'FolderSkin.exe'
+          $uninstaller = Join-Path $appDir 'uninstall.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            $files = Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 80 -ExpandProperty FullName
+            throw "FolderSkin.exe was not installed inside Scoop. Files: $($files -join '; ')"
+          }
+          if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+            throw 'FolderSkin NSIS uninstaller is missing from the Scoop version directory.'
+          }
+
+          $externalInstall = Join-Path $env:LOCALAPPDATA 'Programs\FolderSkin'
+          if (Test-Path -LiteralPath $externalInstall) {
+            throw "FolderSkin installed outside Scoop: $externalInstall"
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'FolderSkin.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'FolderSkin Start Menu shortcut is missing.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $link = $shell.CreateShortcut($shortcut.FullName)
+          $expected = @(
+            [IO.Path]::GetFullPath($exe),
+            [IO.Path]::GetFullPath((Join-Path (Split-Path $appDir -Parent) '0.1.14\FolderSkin.exe'))
+          )
+          $actual = [IO.Path]::GetFullPath($link.TargetPath)
+          if ($expected -notcontains $actual -or -not (Test-Path -LiteralPath $actual -PathType Leaf)) {
+            throw "FolderSkin shortcut target is invalid: $actual"
+          }
+          Write-Host 'PASS: FolderSkin executable and uninstaller are inside Scoop; shortcut target is valid.'
+
+      - name: Verify Scoop uninstall cleanup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall folderskin
+          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed with exit code $LASTEXITCODE." }
+          $appRoot = Join-Path $env:SCOOP 'apps\folderskin'
+          if (Test-Path -LiteralPath $appRoot) { throw "Scoop left the FolderSkin app directory behind: $appRoot" }
+          $externalInstall = Join-Path $env:LOCALAPPDATA 'Programs\FolderSkin'
+          if (Test-Path -LiteralPath $externalInstall) { throw "FolderSkin left files outside Scoop: $externalInstall" }
+          Write-Host 'PASS: FolderSkin uninstalled cleanly with no application files left outside Scoop.'
