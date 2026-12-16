@@ -1,0 +1,135 @@
+name: SideWidget and Windows Folder Icon Tool manifest tests
+
+on:
+  pull_request:
+    paths:
+      - "bucket/sidewidget.json"
+      - "bucket/windows-folder-icon-tool.json"
+      - ".github/workflows/sidewidget-manifest-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-lifecycle:
+    name: Check versions, install archives, and uninstall cleanly
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = 'D:\kirobucket-scoop'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install 7-Zip for archive extraction tests.' }
+
+      - name: Validate Checkver for both manifests
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in @('sidewidget', 'windows-folder-icon-tool')) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Checking $name"
+            & $checkver -App $manifest -ThrowError
+            if (-not $?) { throw "Checkver failed for $name." }
+          }
+
+      - name: Install SideWidget and verify extracted files and shortcut
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\sidewidget.json'
+          scoop install $manifest
+          if (-not $?) { throw 'Scoop installation failed for SideWidget.' }
+
+          $prefix = (& scoop prefix sidewidget | Out-String).Trim()
+          $exe = Join-Path $prefix 'SideWidget.exe'
+          $appDirectory = Join-Path $prefix 'App'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "SideWidget.exe was not extracted at the expected archive root: $exe"
+          }
+          if (-not (Test-Path -LiteralPath $appDirectory -PathType Container)) {
+            throw "The SideWidget App directory is missing: $appDirectory"
+          }
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'SideWidget.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcut) { throw 'SideWidget Start Menu shortcut was not created.' }
+
+          $shell = New-Object -ComObject WScript.Shell
+          $link = $shell.CreateShortcut($shortcut.FullName)
+          $target = [IO.Path]::GetFullPath($link.TargetPath).TrimEnd('\')
+          $expected = [IO.Path]::GetFullPath($exe).TrimEnd('\')
+          if (-not [string]::Equals($target, $expected, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "SideWidget shortcut target is incorrect: $target"
+          }
+          Write-Host 'PASS: SideWidget archive, executable, App directory, and shortcut.'
+
+          scoop uninstall sidewidget
+          if (-not $?) { throw 'Scoop uninstall failed for SideWidget.' }
+          if (Test-Path -LiteralPath $prefix) { throw "SideWidget version directory remains: $prefix" }
+          if (Get-ChildItem -LiteralPath $startMenu -Filter 'SideWidget.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
+            throw 'SideWidget Start Menu shortcut remains after uninstall.'
+          }
+          Write-Host 'PASS: SideWidget uninstall removed the version directory and shortcut.'
+
+      - name: Install Windows Folder Icon Tool and verify Explorer integration
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\windows-folder-icon-tool.json'
+          scoop install $manifest
+          if (-not $?) { throw 'Scoop installation failed for Windows Folder Icon Tool.' }
+
+          $prefix = (& scoop prefix windows-folder-icon-tool | Out-String).Trim()
+          foreach ($file in @('Set-FolderIcon.ps1', 'Install.ps1', 'Uninstall.ps1', 'assets\icon.ico')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $prefix $file) -PathType Leaf)) {
+              throw "Expected release file is missing: $file"
+            }
+          }
+
+          $menuRoot = 'HKCU:\Software\Classes\Directory\shell'
+          $setKey = Join-Path $menuRoot 'SetFolderIcon'
+          $resetKey = Join-Path $menuRoot 'ResetFolderIcon'
+          foreach ($key in @($setKey, $resetKey)) {
+            if (-not (Test-Path -LiteralPath $key)) { throw "Explorer context-menu key was not registered: $key" }
+          }
+
+          $commandPath = Join-Path $setKey 'command'
+          $command = (Get-ItemProperty -LiteralPath $commandPath -Name '(default)').'(default)'
+          if ($command -notmatch '(?i)-File\s+"([^"]*Set-FolderIcon\.ps1)"') {
+            throw "Set Folder Icon command does not point to Set-FolderIcon.ps1: $command"
+          }
+          if (-not (Test-Path -LiteralPath $Matches[1] -PathType Leaf)) {
+            throw "Registered context-menu script path does not exist: $($Matches[1])"
+          }
+          Write-Host 'PASS: Windows Folder Icon Tool files and both per-user Explorer entries.'
+
+          scoop uninstall windows-folder-icon-tool
+          if (-not $?) { throw 'Scoop uninstall failed for Windows Folder Icon Tool.' }
+          if (Test-Path -LiteralPath $prefix) { throw "Folder Icon Tool version directory remains: $prefix" }
+          foreach ($key in @($setKey, $resetKey)) {
+            if (Test-Path -LiteralPath $key) { throw "Explorer context-menu key remains after uninstall: $key" }
+          }
+          Write-Host 'PASS: Windows Folder Icon Tool uninstall removed its registry entries and files.'
