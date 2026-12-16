@@ -218,3 +218,12 @@ jobs:
               Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message); the runner is ephemeral."
             }
           }
+
+          $cursorPackDataPath = Join-Path $env:LOCALAPPDATA 'CursorPack'
+          $cursorPackPersistPath = Join-Path $env:SCOOP 'persist\cursorpack\CursorPack'
+          if (Test-Path -LiteralPath $cursorPackDataPath -PathType Container) {
+            $cursorPackData = Get-Item -LiteralPath $cursorPackDataPath -Force
+            if ($cursorPackData.LinkType -eq 'Junction' -and ([string]$cursorPackData.Target).TrimEnd('\\') -ieq $cursorPackPersistPath.TrimEnd('\\')) {
+              throw 'CursorPack pre_uninstall left its LocalAppData junction behind.'
+            }
+          }
