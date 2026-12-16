@@ -9,7 +9,7 @@
             "hash": "405954c0c6a1d236bc4eeb34adc85444604e8bb9965cbe48073404abbcf6aa45"
         }
     },
-    "pre_install": "if (!(Test-Path -LiteralPath \"$persist_dir\\portable.flag\")) { New-Item -ItemType File -Path \"$persist_dir\\portable.flag\" | Out-Null }",
+    "pre_install": "New-Item -ItemType Directory -Force -Path \"$persist_dir\" | Out-Null; if (!(Test-Path -LiteralPath \"$persist_dir\\portable.flag\")) { New-Item -ItemType File -Path \"$persist_dir\\portable.flag\" | Out-Null }",
     "persist": [
         "portable.flag",
         "data"

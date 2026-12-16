@@ -24,7 +24,9 @@
         "mirrors.json",
         "mirror_history.json"
     ],
-    "checkver": "github",
+    "checkver": {
+        "github": "https://github.com/Jackpison/RcloneExplorer"
+    },
     "autoupdate": {
         "architecture": {
             "64bit": {

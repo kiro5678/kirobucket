@@ -193,6 +193,6 @@ jobs:
               }
             }
             catch {
-              Write-Warning "Cleanup failed for $name: $($_.Exception.Message); the runner is ephemeral."
+              Write-Warning "Cleanup failed for ${name}: $($_.Exception.Message); the runner is ephemeral."
             }
           }
