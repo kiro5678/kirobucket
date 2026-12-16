@@ -66,6 +66,42 @@ if ($requestedNames.Count -gt 0) {
     )
 }
 
+if ($env:GITHUB_EVENT_NAME -eq 'schedule') {
+    $scheduleShards = @{
+        '20 0,4,8,12,16,20 * * *' = 0
+        '50 0,4,8,12,16,20 * * *' = 1
+        '20 1,5,9,13,17,21 * * *' = 2
+        '50 1,5,9,13,17,21 * * *' = 3
+        '20 2,6,10,14,18,22 * * *' = 4
+        '50 2,6,10,14,18,22 * * *' = 5
+        '20 3,7,11,15,19,23 * * *' = 6
+        '50 3,7,11,15,19,23 * * *' = 7
+    }
+    $scheduleCron = [string]$env:SCHEDULE_CRON
+    if (-not $scheduleShards.ContainsKey($scheduleCron)) {
+        throw "Unknown Excavator schedule '$scheduleCron'; refusing to run an unsharded full scan."
+    }
+
+    $shardIndex = [int]$scheduleShards[$scheduleCron]
+    $shardCount = 8
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $shardFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+        foreach ($manifestFile in $manifestFiles) {
+            $nameBytes = [System.Text.Encoding]::UTF8.GetBytes($manifestFile.BaseName.ToLowerInvariant())
+            $digest = $sha256.ComputeHash($nameBytes)
+            if (($digest[0] % $shardCount) -eq $shardIndex) {
+                $shardFiles.Add($manifestFile)
+            }
+        }
+        $manifestFiles = @($shardFiles | Sort-Object Name)
+    } finally {
+        $sha256.Dispose()
+    }
+
+    Write-Host "Scheduled shard $($shardIndex + 1)/$shardCount selected $($manifestFiles.Count) manifest(s) from the full bucket."
+}
+
 Write-Host "Sequential Scoop Checkver scan: $($manifestFiles.Count) manifest file(s)."
 Write-Host 'Each manifest is checked in a separate official Checkver invocation to avoid parallel GitHub request bursts.'
 
@@ -76,13 +112,52 @@ $invocationErrors = 0
 foreach ($manifestFile in $manifestFiles) {
     $appName = $manifestFile.BaseName
 
+    $temporaryHashBootstrap = $false
+    $originalManifestContent = $null
+    $temporaryHashSentinel = ('0' * 64)
+
     try {
-        $manifest = Get-Content -LiteralPath $manifestFile.FullName -Raw -Encoding utf8 |
-            ConvertFrom-Json -ErrorAction Stop
+        $originalManifestContent = Get-Content -LiteralPath $manifestFile.FullName -Raw -Encoding utf8
+        $manifest = $originalManifestContent | ConvertFrom-Json -ErrorAction Stop
 
         if (-not $manifest.checkver) {
             $skipped++
             continue
+        }
+
+        # Scoop's upstream autoupdate.ps1 assumes that a manifest without a root
+        # hash has an architecture object. Global manifests with neither property
+        # otherwise fail inside Get-Member. Bootstrap a temporary root hash and
+        # a download-based hash extractor; restore the exact original file unless
+        # Checkver successfully replaces the sentinel with a real SHA-256 hash.
+        $hasRootHash = $null -ne $manifest.PSObject.Properties['hash']
+        $hasArchitecture = $null -ne $manifest.PSObject.Properties['architecture']
+        if (-not $hasRootHash -and -not $hasArchitecture -and $manifest.autoupdate -and $manifest.autoupdate.url) {
+            $rootOpening = [regex]::Match($originalManifestContent, '^\s*\{')
+            $autoupdateOpening = [regex]::Match($originalManifestContent, '(?i)"autoupdate"\s*:\s*\{')
+            if (-not $rootOpening.Success -or -not $autoupdateOpening.Success) {
+                throw "Could not prepare a temporary hash bootstrap for bucket/$appName.json."
+            }
+
+            $workingManifestContent = $originalManifestContent.Insert(
+                $rootOpening.Index + $rootOpening.Length,
+                ([Environment]::NewLine + '    "hash": "' + $temporaryHashSentinel + '",')
+            )
+
+            if ($null -eq $manifest.autoupdate.PSObject.Properties['hash']) {
+                $autoupdateOpening = [regex]::Match($workingManifestContent, '(?i)"autoupdate"\s*:\s*\{')
+                $workingManifestContent = $workingManifestContent.Insert(
+                    $autoupdateOpening.Index + $autoupdateOpening.Length,
+                    ([Environment]::NewLine + '        "hash": { "mode": "download" },')
+                )
+            }
+
+            [System.IO.File]::WriteAllText(
+                $manifestFile.FullName,
+                $workingManifestContent,
+                [System.Text.UTF8Encoding]::new($false)
+            )
+            $temporaryHashBootstrap = $true
         }
 
         $checked++
@@ -113,6 +188,27 @@ foreach ($manifestFile in $manifestFiles) {
             Start-Sleep -Seconds 90
         } else {
             Start-Sleep -Milliseconds 1200
+        }
+    } finally {
+        if ($temporaryHashBootstrap) {
+            $restoreOriginal = $true
+            try {
+                $afterCheckver = Get-Content -LiteralPath $manifestFile.FullName -Raw -Encoding utf8 |
+                    ConvertFrom-Json -ErrorAction Stop
+                if ([string]$afterCheckver.hash -ne $temporaryHashSentinel) {
+                    $restoreOriginal = $false
+                }
+            } catch {
+                $restoreOriginal = $true
+            }
+
+            if ($restoreOriginal) {
+                [System.IO.File]::WriteAllText(
+                    $manifestFile.FullName,
+                    $originalManifestContent,
+                    [System.Text.UTF8Encoding]::new($false)
+                )
+            }
         }
     }
 }
