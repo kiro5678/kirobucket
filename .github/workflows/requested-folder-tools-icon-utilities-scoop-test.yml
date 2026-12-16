@@ -90,19 +90,33 @@ jobs:
                 throw "$($check.Name): missing executable $($check.Exe). Files: $files"
               }
 
-              $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
-                Where-Object { $_.BaseName -eq $check.Shortcut } |
-                Select-Object -First 1
-              if ($null -eq $shortcutFile) { throw "$($check.Name): missing Start Menu shortcut." }
-              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
-              $actual = [IO.Path]::GetFullPath($shortcut.TargetPath)
+              $shortcutFiles = @(Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.BaseName -eq $check.Shortcut })
+              if (-not $shortcutFiles) { throw "$($check.Name): missing Start Menu shortcut." }
+
               $versionDir = Join-Path (Split-Path $appDir -Parent) $check.Version
-              $expected = [IO.Path]::GetFullPath((Join-Path $versionDir $check.Exe))
-              if (-not [string]::Equals($actual, $expected, [StringComparison]::OrdinalIgnoreCase)) {
-                throw "$($check.Name): shortcut target mismatch. Actual: $actual; expected version target: $expected"
+              $validTargets = @(
+                [IO.Path]::GetFullPath($exe),
+                [IO.Path]::GetFullPath((Join-Path $versionDir $check.Exe))
+              )
+              $validShortcut = $false
+              $targets = foreach ($shortcutFile in $shortcutFiles) {
+                $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+                try {
+                  $actual = [IO.Path]::GetFullPath($shortcut.TargetPath)
+                  if (($validTargets | Where-Object { [string]::Equals($_, $actual, [StringComparison]::OrdinalIgnoreCase) }) -and
+                      (Test-Path -LiteralPath $actual -PathType Leaf)) {
+                    $validShortcut = $true
+                  }
+                  $actual
+                }
+                finally {
+                  [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut)
+                  $shortcut = $null
+                }
               }
-              if (-not (Test-Path -LiteralPath $actual -PathType Leaf)) {
-                throw "$($check.Name): shortcut target does not exist: $actual"
+              if (-not $validShortcut) {
+                throw "$($check.Name): none of the matching shortcuts targets the Scoop current/version executable. Targets: $($targets -join '; ')"
               }
 
               if ($check.Installer -and -not (Test-Path -LiteralPath (Join-Path $appDir 'uninstall.exe'))) {
