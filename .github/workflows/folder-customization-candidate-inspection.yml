@@ -131,7 +131,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $false
-          $PSNativeCommandUseErrorActionPreference = $false
           $ProgressPreference = 'SilentlyContinue'
           $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
           if (-not (Test-Path -LiteralPath $sevenZip)) {
@@ -152,26 +151,39 @@ jobs:
           Write-Host "Description: $($info.FileDescription)"
           Write-Host "Authenticode: $($signature.Status)"
 
-          $listing = & $sevenZip l -slt $installer 2>&1
-          $listExit = $LASTEXITCODE
-          $listing | Set-Content -LiteralPath (Join-Path $root '7zip-listing.txt') -Encoding utf8
+          $listingPath = Join-Path $root '7zip-listing.txt'
+          $listingErrorPath = Join-Path $root '7zip-listing-error.txt'
+          $listingProcess = Start-Process -FilePath $sevenZip -ArgumentList "l -slt `"$installer`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $listingPath -RedirectStandardError $listingErrorPath
+          $listExit = $listingProcess.ExitCode
+          $listing = @()
+          if (Test-Path -LiteralPath $listingPath) { $listing += @(Get-Content -LiteralPath $listingPath) }
+          if (Test-Path -LiteralPath $listingErrorPath) { $listing += @(Get-Content -LiteralPath $listingErrorPath) }
           Write-Host "7-Zip listing exit code: $listExit"
           if ($listExit -eq 0) {
             $listing | Select-Object -Last 80 | ForEach-Object { Write-Host $_ }
-            & $sevenZip t $installer
-            if ($LASTEXITCODE -eq 0) {
+            $testOutput = Join-Path $root '7zip-test-output.txt'
+            $testError = Join-Path $root '7zip-test-error.txt'
+            $testProcess = Start-Process -FilePath $sevenZip -ArgumentList "t `"$installer`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $testOutput -RedirectStandardError $testError
+            $testExit = $testProcess.ExitCode
+            Write-Host "7-Zip test exit code: $testExit"
+            if ($testExit -eq 0) {
               $extract = Join-Path $root 'extracted'
               New-Item -ItemType Directory -Path $extract -Force | Out-Null
-              & $sevenZip x -y "-o$extract" $installer
-              if ($LASTEXITCODE -ne 0) { throw 'Foldo 7-Zip SFX extraction failed.' }
+              $extractOutput = Join-Path $root '7zip-extract-output.txt'
+              $extractError = Join-Path $root '7zip-extract-error.txt'
+              $extractProcess = Start-Process -FilePath $sevenZip -ArgumentList "x -y -o`"$extract`" `"$installer`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $extractOutput -RedirectStandardError $extractError
+              if ($extractProcess.ExitCode -ne 0) { throw "Foldo 7-Zip SFX extraction failed with exit code $($extractProcess.ExitCode)." }
               $files = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Force)
               Write-Host "Extracted installer payload file count: $($files.Count)"
               foreach ($item in $files | Where-Object { $_.Extension -in @('.exe','.msi','.7z','.zip') } | Select-Object -First 80) {
                 Write-Host "PAYLOAD: $([IO.Path]::GetRelativePath($extract,$item.FullName)) | $($item.Length) bytes"
               }
+            } else {
+              Write-Warning "7-Zip listed Foldo Setup but could not test it (exit code $testExit); skipping extraction."
             }
           } else {
-            Write-Host '7-Zip does not recognize Foldo Setup as an SFX/archive; it was not executed.'
+            Write-Host '7-Zip does not recognize Foldo Setup as an SFX/archive; this is an inspection result, not a workflow failure. The installer was not executed.'
+            $listing | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }
           }
 
           $summary = @(
@@ -205,7 +217,118 @@ jobs:
 
           $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers $headers -TimeoutSec 60
           $asset = $release.assets |
-            Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip } |
+            Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip |
+            Select-Object -First 1
+          if (-not $asset) { throw "No Windows x64 portable Detect It Easy archive found in release $($release.tag_name)." }
+
+          $root = Join-Path $env:RUNNER_TEMP 'foldo-die'
+          $archive = Join-Path $root $asset.name
+          $toolDir = Join-Path $root 'tool'
+          New-Item -ItemType Directory -Path $toolDir -Force | Out-Null
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 300
+          if ($asset.digest -match '^sha256:(?<expected>[0-9a-fA-F]{64})
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy SHA-256 mismatch: $actual" }
+            Write-Host "DIE SHA-256: $actual"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in the official portable archive.' }
+
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Foldo Setup SHA-256: $hash"
+          Write-Host "Detect It Easy: $($release.tag_name)"
+          Write-Host 'Static scan only: the installer will not be executed.'
+          $scanOutput = @(& $diec.FullName -d -u -b -a $installer 2>&1 | ForEach-Object { "$_" })
+          $scanExitCode = $LASTEXITCODE
+          $scanOutput | ForEach-Object { Write-Host $_ }
+          if ($scanOutput.Count -eq 0) { throw 'Detect It Easy returned no output.' }
+          if ($scanExitCode -ne 0) { throw "Detect It Easy exited with code $scanExitCode." }
+
+          @(
+            '## Foldo installer technology identification'
+            ''
+            "- Target SHA-256: $hash"
+            "- Detect It Easy release: $($release.tag_name)"
+            "- Scan exit code: $scanExitCode"
+            ''
+            '### Static identification output'
+            $scanOutput
+            ''
+            '- The installer was not executed.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+ } |
+            Select-Object -First 1
+          if (-not $asset) { throw "No Windows x64 portable Detect It Easy archive found in release $($release.tag_name)." }
+
+          $root = Join-Path $env:RUNNER_TEMP 'foldo-die'
+          $archive = Join-Path $root $asset.name
+          $toolDir = Join-Path $root 'tool'
+          New-Item -ItemType Directory -Path $toolDir -Force | Out-Null
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 300
+          if ($asset.digest -match '^sha256:(?<expected>[0-9a-fA-F]{64})) {
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy SHA-256 mismatch: $actual" }
+            Write-Host "DIE SHA-256: $actual"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in the official portable archive.' }
+
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Foldo Setup SHA-256: $hash"
+          Write-Host "Detect It Easy: $($release.tag_name)"
+          Write-Host 'Static scan only: the installer will not be executed.'
+          $scanOutput = @(& $diec.FullName -d -u -b -a $installer 2>&1 | ForEach-Object { "$_" })
+          $scanExitCode = $LASTEXITCODE
+          $scanOutput | ForEach-Object { Write-Host $_ }
+          if ($scanOutput.Count -eq 0) { throw 'Detect It Easy returned no output.' }
+          if ($scanExitCode -ne 0) { throw "Detect It Easy exited with code $scanExitCode." }
+
+          @(
+            '## Foldo installer technology identification'
+            ''
+            "- Target SHA-256: $hash"
+            "- Detect It Easy release: $($release.tag_name)"
+            "- Scan exit code: $scanExitCode"
+            ''
+            '### Static identification output'
+            $scanOutput
+            ''
+            '- The installer was not executed.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+) {
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy SHA-256 mismatch: $actual" }
+            Write-Host "DIE SHA-256: $actual"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in the official portable archive.' }
+
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Foldo Setup SHA-256: $hash"
+          Write-Host "Detect It Easy: $($release.tag_name)"
+          Write-Host 'Static scan only: the installer will not be executed.'
+          $scanOutput = @(& $diec.FullName -d -u -b -a $installer 2>&1 | ForEach-Object { "$_" })
+          $scanExitCode = $LASTEXITCODE
+          $scanOutput | ForEach-Object { Write-Host $_ }
+          if ($scanOutput.Count -eq 0) { throw 'Detect It Easy returned no output.' }
+          if ($scanExitCode -ne 0) { throw "Detect It Easy exited with code $scanExitCode." }
+
+          @(
+            '## Foldo installer technology identification'
+            ''
+            "- Target SHA-256: $hash"
+            "- Detect It Easy release: $($release.tag_name)"
+            "- Scan exit code: $scanExitCode"
+            ''
+            '### Static identification output'
+            $scanOutput
+            ''
+            '- The installer was not executed.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+ } |
             Select-Object -First 1
           if (-not $asset) { throw "No Windows x64 portable Detect It Easy archive found in release $($release.tag_name)." }
 
