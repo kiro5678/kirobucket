@@ -77,7 +77,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'requested-windows-manifests-local'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')
+          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork')
           foreach ($name in $names) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
           }
@@ -100,7 +100,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')) {
+          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork')) {
             Write-Host "Scoop install $name"
             scoop install "requested-windows-test/$name"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
@@ -192,7 +192,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           if (Get-Command scoop -ErrorAction SilentlyContinue) {
-            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia')) {
+            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork')) {
               if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
                 scoop uninstall $name
                 if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
