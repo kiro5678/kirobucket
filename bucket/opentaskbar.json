@@ -1,16 +1,16 @@
 {
-    "version": "0.3.4",
+    "version": "0.3.6",
     "description": "A customizable Windows desktop dock.",
     "homepage": "https://github.com/alztrk/opentaskbar",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/alztrk/opentaskbar/releases/download/v0.3.4/OpenTaskbar-v0.3.4-win-x64.zip",
-            "hash": "d5f3781adfd1dd1bfb04ebc662ed6fd325d25699ce3ae884e38ec73f713d79bb"
+            "url": "https://github.com/alztrk/opentaskbar/releases/download/v0.3.6-stable/OpenTaskbar-x64-portable.zip",
+            "hash": "d2de8269b7840cf5c1f5dedb69e8f9ed931dc386b47a1ab89332f1ed63c752fa"
         },
         "32bit": {
-            "url": "https://github.com/alztrk/opentaskbar/releases/download/v0.3.4/OpenTaskbar-v0.3.4-win-x86.zip",
-            "hash": "17fbfac761015569500989201a8eda09c790b86c971ff7947d110c11bef2d754"
+            "url": "https://github.com/alztrk/opentaskbar/releases/download/v0.3.6-stable/OpenTaskbar-x86-portable.zip",
+            "hash": "303eb0c5e654e8997159dfd9d289f51af6e8148c3a4f40fe860d70e405f26638"
         }
     },
     "bin": "OpenTaskBar.exe",
@@ -73,14 +73,27 @@
         "    }",
         "}"
     ],
-    "checkver": "github",
+    "checkver": {
+        "github": "https://github.com/alztrk/opentaskbar",
+        "regex": "v(?<version>[\\d.]+)-stable"
+    },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/alztrk/opentaskbar/releases/download/v$version/OpenTaskbar-v$version-win-x64.zip"
+                "url": "https://github.com/alztrk/opentaskbar/releases/download/v$version-stable/OpenTaskbar-x64-portable.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/alztrk/opentaskbar/releases/tags/v$version-stable",
+                    "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+                }
             },
             "32bit": {
-                "url": "https://github.com/alztrk/opentaskbar/releases/download/v$version/OpenTaskbar-v$version-win-x86.zip"
+                "url": "https://github.com/alztrk/opentaskbar/releases/download/v$version-stable/OpenTaskbar-x86-portable.zip",
+                "hash": {
+                    "mode": "json",
+                    "url": "https://api.github.com/repos/alztrk/opentaskbar/releases/tags/v$version-stable",
+                    "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+                }
             }
         }
     },
