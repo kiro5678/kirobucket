@@ -61,7 +61,6 @@ jobs:
           Copy-Item -LiteralPath $manifestPath -Destination $manifestDir
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           & $checkver 'folderskin' $manifestDir -ForceUpdate -ThrowError
-          if ($LASTEXITCODE -ne 0) { throw 'Scoop Checkver failed for FolderSkin.' }
           $checked = Get-Content -LiteralPath (Join-Path $manifestDir 'folderskin.json') -Raw | ConvertFrom-Json
           if ($checked.version -ne '0.1.14') { throw "Unexpected FolderSkin version: $($checked.version)" }
           if ($checked.architecture.'64bit'.url -ne 'https://github.com/prajwal-svm/folderskin/releases/download/v0.1.14/FolderSkin_0.1.14_x64-setup.exe') {
