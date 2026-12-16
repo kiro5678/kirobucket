@@ -1,0 +1,132 @@
+name: Inspect remaining Windows folder icon packages
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - ".github/workflows/folder-icon-package-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Download, hash, test, and extract candidate packages
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download and inspect official packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) {
+            $sevenZip = (Get-Command '7z.exe' -ErrorAction Stop).Source
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'folder-icon-package-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $targets = @(
+            @{
+              Name = 'FolderSkin MSI'
+              Url = 'https://github.com/prajwal-svm/folderskin/releases/download/v0.1.14/FolderSkin_0.1.14_x64_en-US.msi'
+              Sha256 = '371784019c52715cc14951ede0a69764feed09614040bac4f843b80c1e5e962e'
+              Password = ''
+            },
+            @{
+              Name = 'INSIGHT Folder Icon ZIP'
+              Url = 'https://github.com/alarifi/Insight-Folder-Icon/releases/download/v1.13/Insight-Folder-Icon-v1.13-Windows.zip'
+              Sha256 = '503efe428a92c3642617407f0a1cf5932dd767d0197c41ba1863e2511826fe84'
+              Password = ''
+            },
+            @{
+              Name = 'CursorPack ZIP'
+              Url = 'https://github.com/Clawovercrochet/CursorPack-Win11ThemeSwitcher/releases/download/cursorpack-v1.1/CursorPack.zip'
+              Sha256 = ''
+              Password = ''
+            },
+            @{
+              Name = 'RCFI Tools ZIP'
+              Url = 'https://github.com/ramdany7/RightClick-Folder-Icon-Tools/releases/download/v0.5/RCFI.Tools.v0.5.x64.zip'
+              Sha256 = ''
+              Password = '1234'
+            }
+          )
+
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add('# Folder icon candidate package inspection')
+          foreach ($target in $targets) {
+            Write-Host ''
+            Write-Host ('=' * 80)
+            Write-Host $target.Name
+            $name = $target.Name -replace '[^A-Za-z0-9_-]', '-'
+            $packageDir = Join-Path $root $name
+            $extractDir = Join-Path $packageDir 'extracted'
+            New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+            $fileName = [IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath)
+            $archive = Join-Path $packageDir $fileName
+            Invoke-WebRequest -Uri $target.Url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1800
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Host "SHA-256: $actual"
+            $summary.Add("## $($target.Name)")
+            $summary.Add("- Asset: $fileName")
+            $summary.Add("- Size: $((Get-Item -LiteralPath $archive).Length) bytes")
+            $summary.Add("- SHA-256: $actual")
+            if ($target.Sha256 -and $actual -ne $target.Sha256) {
+              throw "$($target.Name): SHA-256 mismatch. Expected $($target.Sha256), got $actual."
+            }
+
+            if ($target.Password) {
+              & $sevenZip t "-p$($target.Password)" $archive
+            } else {
+              & $sevenZip t $archive
+            }
+            if ($LASTEXITCODE -ne 0) { throw "$($target.Name): archive integrity test failed." }
+
+            if ($target.Password) {
+              & $sevenZip x -y "-p$($target.Password)" "-o$extractDir" $archive
+            } else {
+              & $sevenZip x -y "-o$extractDir" $archive
+            }
+            if ($LASTEXITCODE -ne 0) { throw "$($target.Name): extraction failed." }
+
+            $files = @(Get-ChildItem -LiteralPath $extractDir -File -Recurse -Force)
+            if (-not $files) { throw "$($target.Name): extraction returned no files." }
+            $executables = @($files | Where-Object { $_.Extension -ieq '.exe' })
+            Write-Host "Files extracted: $($files.Count)"
+            Write-Host "Executables found: $($executables.Count)"
+            foreach ($file in $files | Sort-Object FullName | Select-Object -First 100) {
+              $relative = [IO.Path]::GetRelativePath($extractDir, $file.FullName).Replace('\','/')
+              Write-Host ("{0} | {1} bytes" -f $relative, $file.Length)
+            }
+            $summary.Add("- Files extracted: $($files.Count)")
+            $summary.Add("- Executables: $($executables.Count)")
+            foreach ($exe in $executables) {
+              $relative = [IO.Path]::GetRelativePath($extractDir, $exe.FullName).Replace('\','/')
+              $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).FileVersion
+              Write-Host "EXE: $relative | FileVersion=$version"
+              $summary.Add("- EXE: $relative (FileVersion=$version)")
+            }
+
+            if ($target.Name -eq 'FolderSkin MSI') {
+              $product = Get-ChildItem -LiteralPath $extractDir -Filter '*.exe' -File -Recurse |
+                Where-Object { $_.Name -match 'FolderSkin' } | Select-Object -First 1
+              if (-not $product) { throw 'FolderSkin MSI extraction did not expose a FolderSkin executable.' }
+            }
+            if ($target.Name -eq 'INSIGHT Folder Icon ZIP') {
+              $main = @($executables | Where-Object { $_.Name -match '(?i)insight|folder|icon' })
+              if (-not $main) { throw 'INSIGHT ZIP did not expose a clearly named application executable.' }
+              $runtimeConfigs = @(Get-ChildItem -LiteralPath $extractDir -Filter '*.runtimeconfig.json' -File -Recurse)
+              $deps = @(Get-ChildItem -LiteralPath $extractDir -Filter '*.deps.json' -File -Recurse)
+              $summary.Add("- runtimeconfig.json files: $($runtimeConfigs.Count)")
+              $summary.Add("- deps.json files: $($deps.Count)")
+            }
+            if ($target.Name -eq 'CursorPack ZIP' -and -not ($executables | Where-Object { $_.Name -ieq 'CursorPack.exe' })) {
+              throw 'CursorPack.zip did not contain the documented CursorPack.exe.'
+            }
+            $summary.Add('')
+          }
+          $summary | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
