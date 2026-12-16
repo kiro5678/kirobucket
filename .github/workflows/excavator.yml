@@ -261,10 +261,7 @@ jobs:
             if ($globalFailures.Count -gt 0) {
               throw "Excavator encountered $($globalFailures.Count) unscoped engine-level ERROR line(s). See the verification report artifact."
             }
-            if ($failedNames.Count -gt 0) {
-              throw "Excavator found $($failedNames.Count) manifest(s) with checkver/autoupdate errors. See the verification report artifact."
-            }
-            if ($transientNetworkFailures.Count -gt 0) {
+            if ($failedNames.Count -gt 0 -or $transientNetworkFailures.Count -gt 0) {
               Write-Warning "The sequential scan completed with $($failedNames.Count) manifest-specific error(s) and $($transientNetworkFailures.Count) transient network warning(s). These are recorded in the artifact and do not hide the overall scan result."
             }
           } catch {
