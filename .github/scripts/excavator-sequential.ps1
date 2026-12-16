@@ -66,7 +66,8 @@ if ($requestedNames.Count -gt 0) {
     )
 }
 
-if ($env:GITHUB_EVENT_NAME -eq 'schedule') {
+$scheduleCron = [string]$env:SCHEDULE_CRON
+if (-not [string]::IsNullOrWhiteSpace($scheduleCron)) {
     $scheduleShards = @{
         '20 0,4,8,12,16,20 * * *' = 0
         '50 0,4,8,12,16,20 * * *' = 1
@@ -76,8 +77,8 @@ if ($env:GITHUB_EVENT_NAME -eq 'schedule') {
         '50 2,6,10,14,18,22 * * *' = 5
         '20 3,7,11,15,19,23 * * *' = 6
         '50 3,7,11,15,19,23 * * *' = 7
+        'manual' = 0
     }
-    $scheduleCron = [string]$env:SCHEDULE_CRON
     if (-not $scheduleShards.ContainsKey($scheduleCron)) {
         throw "Unknown Excavator schedule '$scheduleCron'; refusing to run an unsharded full scan."
     }
@@ -99,7 +100,7 @@ if ($env:GITHUB_EVENT_NAME -eq 'schedule') {
         $sha256.Dispose()
     }
 
-    Write-Host "Scheduled shard $($shardIndex + 1)/$shardCount selected $($manifestFiles.Count) manifest(s) from the full bucket."
+    Write-Host "Scan shard $($shardIndex + 1)/$shardCount selected $($manifestFiles.Count) manifest(s) from the full bucket."
 }
 
 Write-Host "Sequential Scoop Checkver scan: $($manifestFiles.Count) manifest file(s)."
