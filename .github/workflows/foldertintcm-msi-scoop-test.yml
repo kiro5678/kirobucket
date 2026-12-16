@@ -65,12 +65,19 @@ jobs:
             throw "MSI installed outside Scoop. Actual: $actualDir; expected: $expectedDir"
           }
 
-          $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\FolderTintCM.lnk'
-          if (-not (Test-Path -LiteralPath $shortcutPath)) { throw 'Start Menu shortcut was not created.' }
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction Stop |
+            Where-Object { $_.BaseName -eq 'FolderTintCM' } |
+            Select-Object -First 1
+          if ($null -eq $shortcutFile) { throw 'Start Menu shortcut was not created.' }
           $shell = New-Object -ComObject WScript.Shell
           try {
-            $shortcut = $shell.CreateShortcut($shortcutPath)
-            if ($shortcut.TargetPath -ne $exe) { throw "Shortcut target mismatch: $($shortcut.TargetPath)" }
+            $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+            $shortcutTarget = [IO.Path]::GetFullPath($shortcut.TargetPath)
+            $expectedTarget = [IO.Path]::GetFullPath($exe)
+            if (-not [string]::Equals($shortcutTarget, $expectedTarget, [StringComparison]::OrdinalIgnoreCase)) {
+              throw "Shortcut target mismatch: $shortcutTarget"
+            }
           }
           finally {
             if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
