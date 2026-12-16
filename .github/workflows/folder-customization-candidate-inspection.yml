@@ -130,6 +130,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
           $ProgressPreference = 'SilentlyContinue'
           $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
           if (-not (Test-Path -LiteralPath $sevenZip)) {
@@ -182,3 +183,64 @@ jobs:
             '- No application or installer was executed.'
           )
           $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Identify Foldo installer technology with Detect It Easy
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $ProgressPreference = 'SilentlyContinue'
+          $installer = Join-Path (Join-Path $env:RUNNER_TEMP 'foldo-installer-inspection') 'Foldo-Setup.exe'
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Foldo Setup file not found: $installer" }
+
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-folder-installer-inspection'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers $headers -TimeoutSec 60
+          $asset = $release.assets |
+            Where-Object { $_.name -eq "die_win64_$($release.tag_name).zip" -or $_.name -match '^die_win64_portable_[0-9.]+_x64[.]zip } |
+            Select-Object -First 1
+          if (-not $asset) { throw "No Windows x64 portable Detect It Easy archive found in release $($release.tag_name)." }
+
+          $root = Join-Path $env:RUNNER_TEMP 'foldo-die'
+          $archive = Join-Path $root $asset.name
+          $toolDir = Join-Path $root 'tool'
+          New-Item -ItemType Directory -Path $toolDir -Force | Out-Null
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 300
+          if ($asset.digest -match '^sha256:(?<expected>[0-9a-fA-F]{64})) {
+            $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if ($actual -ine $Matches.expected) { throw "Detect It Easy SHA-256 mismatch: $actual" }
+            Write-Host "DIE SHA-256: $actual"
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -File -Recurse | Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in the official portable archive.' }
+
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Foldo Setup SHA-256: $hash"
+          Write-Host "Detect It Easy: $($release.tag_name)"
+          Write-Host 'Static scan only: the installer will not be executed.'
+          $scanOutput = @(& $diec.FullName -d -u -b -a $installer 2>&1 | ForEach-Object { "$_" })
+          $scanExitCode = $LASTEXITCODE
+          $scanOutput | ForEach-Object { Write-Host $_ }
+          if ($scanOutput.Count -eq 0) { throw 'Detect It Easy returned no output.' }
+          if ($scanExitCode -ne 0) { throw "Detect It Easy exited with code $scanExitCode." }
+
+          @(
+            '## Foldo installer technology identification'
+            ''
+            "- Target SHA-256: $hash"
+            "- Detect It Easy release: $($release.tag_name)"
+            "- Scan exit code: $scanExitCode"
+            ''
+            '### Static identification output'
+            $scanOutput
+            ''
+            '- The installer was not executed.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
