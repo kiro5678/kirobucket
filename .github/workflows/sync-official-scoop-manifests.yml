@@ -136,31 +136,57 @@ jobs:
           git commit -m "Add missing manifests from Scoop Main and Extras"
           git push origin HEAD:master
 
-      - name: Archive sync report in kirobucket-logs
+      - name: Append sync report to daily log archive
         shell: bash
         run: |
           set -euo pipefail
-          archive_path=".support-archive/manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
-          mkdir -p "$(dirname "$archive_path")"
-          cp "$RUNNER_TEMP/official-manifest-sync-summary.txt" "$archive_path"
+          archive_date="$(TZ=Africa/Cairo date +%F)"
+          relative_path="manifests/${archive_date}-logs.md"
+          daily_path=".support-archive/${relative_path}"
+          marker="<!-- workflow-run:${GITHUB_RUN_ID} -->"
+          entry_file="$RUNNER_TEMP/official-manifest-sync-entry.md"
+
+          {
+            printf '%s\\n' "$marker"
+            printf '> Workflow run: %s\\n' "$GITHUB_RUN_ID"
+            printf '> Archive date (Africa/Cairo): %s\\n\\n' "$archive_date"
+            printf '## Official Scoop Main and Extras sync\\n\\n'
+            printf '\x60\x60\x60text\\n'
+            cat "$RUNNER_TEMP/official-manifest-sync-summary.txt"
+            printf '\\n\x60\x60\x60\\n'
+          } > "$entry_file"
+
           git -C .support-archive config user.name "github-actions[bot]"
           git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C .support-archive add -- "manifests/runs/${GITHUB_RUN_ID}/official-manifest-sync-summary.txt"
-          if git -C .support-archive diff --cached --quiet; then
-            echo "Sync report is already archived."
-            exit 0
-          fi
-          git -C .support-archive commit -m "logs: archive official manifest sync run ${GITHUB_RUN_ID}"
           max_attempts=5
           for attempt in $(seq 1 "$max_attempts"); do
             git -C .support-archive fetch origin main
-            git -C .support-archive rebase FETCH_HEAD
+            git -C .support-archive reset --hard FETCH_HEAD
+            mkdir -p "$(dirname "$daily_path")"
+
+            if [[ -f "$daily_path" ]]; then
+              if grep -Fq "$marker" "$daily_path"; then
+                echo "This workflow run is already present in the daily log."
+                exit 0
+              fi
+            else
+              printf '# Manifest logs — %s\\n' "$archive_date" > "$daily_path"
+            fi
+
+            {
+              printf '\\n\\n---\\n\\n'
+              cat "$entry_file"
+              printf '\\n'
+            } >> "$daily_path"
+
+            git -C .support-archive add -- "$relative_path"
+            git -C .support-archive commit -m "logs: append $relative_path run $GITHUB_RUN_ID"
             if git -C .support-archive push origin HEAD:main; then
-              echo "Archived sync report to kirobucket-logs@main (attempt $attempt)."
+              echo "Archived sync report in $relative_path (attempt $attempt)."
               break
             fi
             if [[ "$attempt" -eq "$max_attempts" ]]; then
-              echo "::error::Could not push the sync report after $max_attempts attempts."
+              echo "::error::Could not push the daily sync report after $max_attempts attempts."
               exit 1
             fi
             sleep $((attempt * 2))
