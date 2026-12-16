@@ -14,7 +14,6 @@ on:
       - "bucket/fit-steam-importer.json"
       - "bucket/estudio-de-widgets.json"
       - "bucket/WallpaperEngineWorkshopDownloader.json"
-      - "docs/categories.md"
       - ".github/workflows/requested-scoop-candidate-extraction-test.yml"
 
 permissions:
