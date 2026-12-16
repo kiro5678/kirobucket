@@ -14,6 +14,7 @@ on:
       - "bucket/cromaleta.json"
       - "bucket/sidelight.json"
       - "bucket/rclone-explorer.json"
+      - "bucket/cursorpack.json"
       - ".github/workflows/requested-folder-icon-tools-scoop-test.yml"
   workflow_dispatch:
 
@@ -56,7 +57,8 @@ jobs:
             'icon-picker',
             'cromaleta',
             'sidelight',
-            'rclone-explorer'
+            'rclone-explorer',
+            'cursorpack'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-folder-device-tools-checkver'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
@@ -75,8 +77,14 @@ jobs:
             if ($hash -notmatch '^[0-9a-fA-F]{64}$') {
               throw "The pinned SHA-256 is invalid in $name."
             }
-            if ($null -eq $manifest.autoupdate.hash) {
+            if ($name -ne 'cursorpack' -and $null -eq $manifest.autoupdate.hash) {
               throw "Autoupdate hash retrieval is missing in $name."
+            }
+            if ([string]::IsNullOrWhiteSpace([string]$manifest.autoupdate.architecture.'64bit'.url)) {
+              throw "64-bit autoupdate URL is missing in $name."
+            }
+            if ($name -eq 'cursorpack' -and $null -eq $manifest.autoupdate.hash) {
+              Write-Warning 'CursorPack upstream does not publish a checksum asset; the current release SHA-256 is pinned and verified during installation.'
             }
             Copy-Item -LiteralPath $source -Destination $manifestDir
           }
@@ -103,7 +111,8 @@ jobs:
             'icon-picker',
             'cromaleta',
             'sidelight',
-            'rclone-explorer'
+            'rclone-explorer',
+            'cursorpack'
           )
           foreach ($name in $names) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -127,7 +136,8 @@ jobs:
             @{ Name='icon-picker'; Exe='IconPicker.exe'; Shortcut='Icon Picker' },
             @{ Name='cromaleta'; Exe='Cromaleta.exe'; Shortcut='Cromaleta' },
             @{ Name='sidelight'; Exe='Sidelight.exe'; Shortcut='Sidelight' },
-            @{ Name='rclone-explorer'; Exe='Rclone Explorer.exe'; Shortcut='Rclone Explorer' }
+            @{ Name='rclone-explorer'; Exe='Rclone Explorer.exe'; Shortcut='Rclone Explorer' },
+            @{ Name='cursorpack'; Exe='CursorPack.exe'; Shortcut='CursorPack Theme Switcher'; DataPath='CursorPack' }
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shell = New-Object -ComObject WScript.Shell
@@ -153,6 +163,17 @@ jobs:
               $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
               if ($shortcut.TargetPath -ne $exe) {
                 throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
+              }
+              if ($check.DataPath) {
+                $dataPath = Join-Path $env:LOCALAPPDATA $check.DataPath
+                $persistPath = Join-Path $env:SCOOP "persist\$($check.Name)\$($check.DataPath)"
+                if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) {
+                  throw "$($check.Name): expected LocalAppData persistence junction was not created."
+                }
+                $dataItem = Get-Item -LiteralPath $dataPath -Force
+                if ($dataItem.LinkType -ne 'Junction' -or ([string]$dataItem.Target).TrimEnd('\\') -ine $persistPath.TrimEnd('\\')) {
+                  throw "$($check.Name): LocalAppData persistence path is not linked into Scoop persist."
+                }
               }
               Write-Host "PASS: $($check.Name) executable and shortcut verified."
             }
@@ -184,7 +205,8 @@ jobs:
             'icon-picker',
             'cromaleta',
             'sidelight',
-            'rclone-explorer'
+            'rclone-explorer',
+            'cursorpack'
           )) {
             try {
               scoop uninstall $name 2>&1 | Write-Host
