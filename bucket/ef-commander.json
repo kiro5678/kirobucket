@@ -36,7 +36,10 @@
         "architecture": {
             "64bit": {
                 "url": "https://www.efsoftware.com/_64/cw",
-                "extract_dir": "ef_commander_64"
+                "extract_dir": "ef_commander_64",
+                "hash": {
+                    "mode": "download"
+                }
             }
         }
     }
