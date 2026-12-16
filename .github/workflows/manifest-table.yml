@@ -41,6 +41,7 @@ jobs:
           persist-credentials: true
           sparse-checkout: |
             docs
+            categories
             tests
 
       - name: Load canonical docs from main branch
@@ -57,6 +58,18 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path $targetDocs | Out-Null
           Get-ChildItem -LiteralPath $sourceDocs -Force | Copy-Item -Destination $targetDocs -Recurse -Force
+          $categorySource = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories/categories.md"
+          if (-not (Test-Path -LiteralPath $categorySource -PathType Leaf)) {
+              throw "Canonical categories file not found in kirobucket-logs@main: $categorySource"
+          }
+          Copy-Item -LiteralPath $categorySource -Destination (Join-Path $targetDocs "categories.md") -Force
+
+          $reviewSource = Join-Path $targetDocs "Manifest Review and Unavailable Projects.md"
+          if (-not (Test-Path -LiteralPath $reviewSource -PathType Leaf)) {
+              throw "Canonical manifest review document not found: $reviewSource"
+          }
+          Copy-Item -LiteralPath $reviewSource -Destination (Join-Path $targetDocs "manifest-review.md") -Force
+
           foreach ($requiredFile in @(
               "categories.md",
               "manifest-portability.md",
