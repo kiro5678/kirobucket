@@ -8,7 +8,7 @@
         "extras/resource-hacker"
     ],
     "url": "https://github.com/TriptoAfsin/win-11-folder-colors/archive/c36e37bca6ebf620bad036b739d5fa7b81a00491.zip",
-    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "f09bd9ab16853126a37e92246d83193fc3de39f1170c81ee73e156b210ae9e00",
     "extract_dir": "win-11-folder-colors-c36e37bca6ebf620bad036b739d5fa7b81a00491",
     "installer": {
         "script": [
@@ -30,7 +30,7 @@
             "New-Item -ItemType Directory -Path $pythonLibs -Force | Out-Null",
             "& $pythonExe -m pip install --disable-pip-version-check --no-warn-script-location --no-cache-dir --only-binary=:all: --target $pythonLibs -r (Join-Path $dir 'requirements.txt')",
             "if ($LASTEXITCODE -ne 0) { abort \"Folder Colors dependency installation failed with exit code $LASTEXITCODE.\" }",
-            "$pythonScript = Join-Path $dir 'folder_colors.py'",
+            "$pythonScript = Join-Path $dir 'folder_colors.py'\n$pythonSource = [IO.File]::ReadAllText($pythonScript)\nif ($pythonSource -notmatch '(?m)^import sys\\r?$') { abort 'Could not find the Python import section in folder_colors.py.' }\nif ($pythonSource -notmatch [regex]::Escape(\"'python-libs'\")) {\n  $pythonSource = [regex]::Replace($pythonSource, '(?m)^import sys\\r?$', \"import sys`r`nsys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'python-libs'))\", 1)\n}\nSet-Content -LiteralPath $pythonScript -Value $pythonSource -Encoding UTF8",
             "$pythonSource = [IO.File]::ReadAllText($pythonScript)",
             "$pythonAnchor = 'HERE = os.path.dirname(os.path.abspath(__file__))'",
             "if (-not $pythonSource.Contains($pythonAnchor)) { abort 'Could not locate the folder_colors.py dependency path insertion point.' }",
@@ -82,5 +82,9 @@
             "mode": "download"
         }
     },
-    "notes": "Applying a color replaces the protected Windows imageres.dll.mun and restarts Explorer; run Restore before uninstalling."
+    "notes": "Applying a color replaces the protected Windows imageres.dll.mun and restarts Explorer; run Restore before uninstalling.",
+    "pre_install": [
+        "New-Item -ItemType Directory -Path (Join-Path $dir 'backup') -Force | Out-Null",
+        "Set-Content -LiteralPath (Join-Path $dir 'state.json') -Value '{\"color\":\"yellow\",\"patchedHash\":\"\",\"appliedAt\":\"\"}' -Encoding UTF8"
+    ]
 }
