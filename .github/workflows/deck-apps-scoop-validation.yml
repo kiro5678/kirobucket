@@ -1,0 +1,210 @@
+name: Deck Apps Scoop Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/NumpadControl.json"
+      - "bucket/StreamNumDeck.json"
+      - "bucket/BindBoard.json"
+      - "bucket/NumberDeck.json"
+      - "bucket/DroidDeck.json"
+      - ".github/workflows/deck-apps-scoop-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-install:
+    name: Validate, extract and install requested deck apps
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-deck-apps-validation'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install the 7-Zip archive helper.' }
+
+      - name: Validate manifest fields and calculate the NumberDeck release hash
+        id: source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('NumpadControl', 'StreamNumDeck', 'BindBoard', 'NumberDeck', 'DroidDeck')
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            if (-not $manifest.version -or -not $manifest.homepage -or -not $manifest.architecture.'64bit'.url) {
+              throw "$name is missing version, homepage or 64-bit download URL."
+            }
+            $hash = [string]$manifest.architecture.'64bit'.hash
+            if ($hash -notmatch '^[a-fA-F0-9]{64}$') { throw "$name does not contain a valid 64-character SHA-256." }
+            Write-Host "PASS: $name $($manifest.version), SHA-256 format."
+          }
+
+          $numberDeckPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\NumberDeck.json'
+          $numberDeck = Get-Content -LiteralPath $numberDeckPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          $numberDeckUrl = ([string]$numberDeck.architecture.'64bit'.url).Replace('$version', [string]$numberDeck.version)
+          $numberDeckZip = Join-Path $env:RUNNER_TEMP 'NumberDeck-release.zip'
+          Invoke-WebRequest -Uri $numberDeckUrl -OutFile $numberDeckZip -MaximumRedirection 10 -TimeoutSec 300
+          $actualHash = (Get-FileHash -LiteralPath $numberDeckZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedHash = ([string]$numberDeck.architecture.'64bit'.hash).ToLowerInvariant()
+          "NUMBERDECK_ACTUAL_SHA256=$actualHash" >> $env:GITHUB_ENV
+          @(
+            '## NumberDeck release checksum'
+            ''
+            "- Release asset: $numberDeckUrl"
+            "- Downloaded SHA-256: $actualHash"
+            "- Manifest SHA-256: $expectedHash"
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          if ($actualHash -eq $expectedHash) {
+            "NUMBERDECK_HASH_MATCHES=true" >> $env:GITHUB_ENV
+            Write-Host "PASS: NumberDeck release SHA-256 $actualHash"
+          } else {
+            "NUMBERDECK_HASH_MATCHES=false" >> $env:GITHUB_ENV
+            Write-Warning "NumberDeck SHA-256 mismatch. Update bucket/NumberDeck.json to: $actualHash"
+          }
+
+      - name: Run Scoop Checkver and exercise autoupdate hash extraction
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'deck-apps-autoupdate'
+          New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+
+          foreach ($name in @('NumpadControl', 'StreamNumDeck', 'BindBoard', 'NumberDeck', 'DroidDeck')) {
+            $sourcePath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $copyPath = Join-Path $testRoot "$name.json"
+            Copy-Item -LiteralPath $sourcePath -Destination $copyPath -Force
+
+            Write-Host "Checking upstream release for $name"
+            & $checkver -App $sourcePath -ThrowError
+            if (-not $?) { throw "Scoop Checkver failed for $name." }
+
+            Write-Host "Testing autoupdate URL and SHA-256 for $name"
+            & $checkver -App $copyPath -Update -ForceUpdate -ThrowError
+            if (-not $?) { throw "Scoop autoupdate failed for $name." }
+            $updated = Get-Content -LiteralPath $copyPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            $updatedHash = [string]$updated.architecture.'64bit'.hash
+            if ($updatedHash -notmatch '^[a-fA-F0-9]{64}$') {
+              throw "$name autoupdate did not produce a valid SHA-256."
+            }
+            if ($name -eq 'NumberDeck' -and $updatedHash -eq ('0' * 64)) {
+              throw 'NumberDeck autoupdate left the placeholder hash unchanged.'
+            }
+            Write-Host "PASS: $name autoupdate generated a valid 64-character SHA-256."
+          }
+
+      - name: Install portable manifests with verified hashes
+        id: install
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('NumpadControl', 'StreamNumDeck', 'BindBoard', 'DroidDeck')
+          if ($env:NUMBERDECK_HASH_MATCHES -eq 'true') {
+            $names += 'NumberDeck'
+          } else {
+            Write-Warning 'NumberDeck install is skipped until its exact release SHA-256 is pinned in the manifest.'
+          }
+
+          foreach ($name in $names) {
+            Write-Host "Installing $name"
+            scoop install (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json")
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
+          }
+          "INSTALLED_DECK_APPS=$($names -join ',')" >> $env:GITHUB_ENV
+
+      - name: Verify extracted application files and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'NumpadControl'; Exe = 'python\pythonw.exe'; Required = @('numpad-control.pyw', 'assets\numpad-control.ico', 'numpadctl') },
+            @{ Name = 'StreamNumDeck'; Exe = 'StreamNumDeck.exe'; Required = @('LICENSE.md', 'THIRD-PARTY-NOTICES.md') },
+            @{ Name = 'BindBoard'; Exe = 'BindBoard.exe'; Required = @() },
+            @{ Name = 'DroidDeck'; Exe = 'DroidDeck.exe'; Required = @('wwwroot') }
+          )
+          if ($env:NUMBERDECK_HASH_MATCHES -eq 'true') {
+            $checks += @{ Name = 'NumberDeck'; Exe = 'numberdeck.exe'; Required = @() }
+          }
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($app in $checks) {
+            $prefix = (& scoop prefix $app.Name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) { throw "Scoop prefix is missing: $prefix" }
+
+            $exePath = Join-Path $prefix $app.Exe
+            if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
+              $inventory = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | ForEach-Object { $_.FullName.Substring($prefix.Length + 1) })
+              throw "Executable not found for $($app.Name): $($app.Exe). Extracted files: $($inventory -join '; ')"
+            }
+            foreach ($relative in $app.Required) {
+              if (-not (Test-Path -LiteralPath (Join-Path $prefix $relative))) {
+                throw "$($app.Name) required payload is missing: $relative"
+              }
+            }
+
+            $shortcutName = switch ($app.Name) {
+              'NumpadControl' { 'NumpadControl.lnk' }
+              default { "$($app.Name).lnk" }
+            }
+            $shortcutFile = Get-ChildItem -LiteralPath $startMenu -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $shortcutFile) { throw "Start Menu shortcut missing: $shortcutName" }
+            $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+            if (-not (Test-Path -LiteralPath $shortcut.TargetPath -PathType Leaf)) {
+              throw "Broken shortcut for $($app.Name): $($shortcut.TargetPath)"
+            }
+            Write-Host "PASS: $($app.Name) payload and shortcut verified."
+          }
+
+          $numpadInstall = Join-Path $env:LOCALAPPDATA 'Programs\NumpadControl'
+          if (Test-Path -LiteralPath $numpadInstall) {
+            throw "NumpadControl was installed by a vendor setup outside Scoop: $numpadInstall"
+          }
+          if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NumpadControl') {
+            throw 'NumpadControl vendor uninstall registration was created; this manifest must extract, not run Inno Setup.'
+          }
+          Write-Host 'PASS: NumpadControl was extracted into Scoop without running vendor setup.'
+
+      - name: Uninstall tested applications and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $names = @('NumberDeck', 'DroidDeck', 'BindBoard', 'StreamNumDeck', 'NumpadControl')
+          foreach ($name in $names) {
+            scoop uninstall $name 2>&1 | ForEach-Object { Write-Host $_ }
+          }
+
+          foreach ($name in $names) {
+            $prefix = (& scoop prefix $name 2>$null | Out-String).Trim()
+            if ($prefix -and (Test-Path -LiteralPath $prefix)) {
+              throw "Scoop left an application directory after uninstall: $prefix"
+            }
+          }
+          Write-Host 'Deck application uninstall cleanup completed.'
