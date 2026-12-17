@@ -207,10 +207,19 @@ jobs:
             scoop uninstall $name 2>&1 | ForEach-Object { Write-Host $_ }
           }
 
+          $versions = @{
+            NumberDeck = '1.1'
+            DroidDeck = '1.16.0'
+            BindBoard = '1.0.8'
+            StreamNumDeck = '1.4.5'
+            NumpadControl = '1.0.4'
+          }
           foreach ($name in $names) {
-            $prefix = (& scoop prefix $name 2>$null | Out-String).Trim()
-            if ($prefix -and (Test-Path -LiteralPath $prefix)) {
-              throw "Scoop left an application directory after uninstall: $prefix"
+            $appRoot = Join-Path $env:SCOOP "apps\$name"
+            foreach ($path in @((Join-Path $appRoot 'current'), (Join-Path $appRoot $versions[$name]))) {
+              if (Test-Path -LiteralPath $path) {
+                throw "Scoop left an application version or current link after uninstall: $path"
+              }
             }
           }
-          Write-Host 'Deck application uninstall cleanup completed.'
+          Write-Host 'PASS: all five Scoop version directories and current links were removed.'
