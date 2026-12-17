@@ -1,0 +1,73 @@
+{
+    "version": "1.1.2-beta.1",
+    "description": "Generates custom folder icons and restores them through Windows Explorer context-menu commands.",
+    "homepage": "https://github.com/Malasuerte94/fast-folder-icon",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Malasuerte94/fast-folder-icon/releases/download/v1.1.2-beta.1/FastFolderIcon-1.1.2-beta.1-win-x64.zip",
+            "hash": "524ea2b218137ea0975412f1054c2fbe42aec7dcfc3e039a8965abdc7d3eb146"
+        }
+    },
+    "persist": [
+        "userdata"
+    ],
+    "post_install": [
+        "$ErrorActionPreference = 'Stop'",
+        "$exe = Get-ChildItem -LiteralPath $dir -Filter 'FastFolderIcon.exe' -File -Recurse | Select-Object -First 1",
+        "if (-not $exe) { abort 'FastFolderIcon.exe was not found in the official ZIP.' }",
+        "$relative = $exe.FullName.Substring($dir.TrimEnd('\\').Length).TrimStart('\\')",
+        "$stableExe = Join-Path (Join-Path (Split-Path $dir -Parent) 'current') $relative",
+        "$data = Join-Path $env:LOCALAPPDATA 'FastFolderIcon'",
+        "$target = Join-Path $persist_dir 'userdata'",
+        "New-Item -ItemType Directory -Path $target -Force | Out-Null",
+        "if (Test-Path -LiteralPath $data) { $item = Get-Item -LiteralPath $data -Force; if ($item.LinkType -eq 'Junction' -and ([string]$item.Target).TrimEnd('\\') -ieq $target.TrimEnd('\\')) { Remove-Item -LiteralPath $data -Force } elseif ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { abort 'A different reparse point already exists at %LOCALAPPDATA%\\FastFolderIcon.' } else { Get-ChildItem -LiteralPath $data -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force }; Remove-Item -LiteralPath $data -Recurse -Force } }",
+        "New-Item -ItemType Junction -Path $data -Target $target | Out-Null",
+        "$root = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes\\Directory\\shell\\FastFolderIcon.Kirobucket')",
+        "$root.SetValue('MUIVerb', 'Custom Icon')",
+        "$root.SetValue('Icon', ('\"' + $stableExe + '\",0'))",
+        "$command = $root.CreateSubKey('command')",
+        "$command.SetValue('', ('\"' + $stableExe + '\" /apply \"%1\"'))",
+        "$command.Dispose(); $root.Dispose()",
+        "$restore = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes\\Directory\\shell\\FastFolderIconRestore.Kirobucket')",
+        "$restore.SetValue('MUIVerb', 'Restore default icon')",
+        "$restoreCommand = $restore.CreateSubKey('command')",
+        "$restoreCommand.SetValue('', ('\"' + $stableExe + '\" /restore \"%1\"'))",
+        "$restoreCommand.Dispose(); $restore.Dispose()",
+        "$shortcutDir = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Scoop Apps'",
+        "New-Item -ItemType Directory -Path $shortcutDir -Force | Out-Null",
+        "$ws = New-Object -ComObject WScript.Shell",
+        "$link = $ws.CreateShortcut((Join-Path $shortcutDir 'Fast Folder Icon.lnk'))",
+        "$link.TargetPath = $stableExe; $link.Arguments = '/manage'; $link.WorkingDirectory = Split-Path $stableExe -Parent; $link.Save()",
+        "[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($link); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($ws)"
+    ],
+    "uninstaller": {
+        "script": [
+            "$ErrorActionPreference = 'SilentlyContinue'",
+            "foreach ($key in @('HKCU:\\Software\\Classes\\Directory\\shell\\FastFolderIcon.Kirobucket','HKCU:\\Software\\Classes\\Directory\\shell\\FastFolderIconRestore.Kirobucket')) { if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Recurse -Force } }",
+            "$shortcut = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Scoop Apps\\Fast Folder Icon.lnk'",
+            "if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut -Force }",
+            "$data = Join-Path $env:LOCALAPPDATA 'FastFolderIcon'; $target = Join-Path $persist_dir 'userdata'",
+            "if (Test-Path -LiteralPath $data) { $item = Get-Item -LiteralPath $data -Force; if ($item.LinkType -eq 'Junction' -and ([string]$item.Target).TrimEnd('\\') -ieq $target.TrimEnd('\\')) { Remove-Item -LiteralPath $data -Force } }"
+        ]
+    },
+    "checkver": {
+        "github": "https://github.com/Malasuerte94/fast-folder-icon",
+        "regex": "^v(?<version>[\\d.]+(?:-[0-9A-Za-z.]+)?)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Malasuerte94/fast-folder-icon/releases/download/v$version/FastFolderIcon-$version-win-x64.zip"
+            }
+        },
+        "hash": {
+            "mode": "github"
+        }
+    },
+    "notes": [
+        "This prerelease ZIP is used without running its self-installing entrypoint.",
+        "The manifest registers current-user classic Explorer commands for apply and restore. The modern MSIX shell package and machine-level development-certificate trust are not installed; on Windows 11 the commands may be under Show more options.",
+        "The app's family data is linked to Scoop persist and retained after uninstall."
+    ]
+}
