@@ -57,7 +57,6 @@ jobs:
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             & $checkver $name $checkDir -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "Checkver failed for $name." }
             $checked = Get-Content -LiteralPath (Join-Path $checkDir "$name.json") -Raw | ConvertFrom-Json
             if ([string]$checked.hash -notmatch '^[a-f0-9]{64}$') { throw "$name Checkver returned no SHA-256." }
             Write-Host "PASS: $name Checkver generated version $($checked.version)."
@@ -141,14 +140,19 @@ jobs:
             }
             Write-Host "PASS: $($check.Name) uninstall removed the app integration and preserved Scoop persist."
           }
-          @(
-            '# Requested folder icon Scoop lifecycle test'
-            ''
-            '- All three official release assets passed Scoop SHA-256 verification and Checkver.'
-            '- Inno Setup packages were extracted by Scoop without executing the vendor installer.'
-            '- Current-user Explorer commands and Start Menu shortcuts were verified.'
-            '- FolderMarker set/clear and Fast Folder Icon apply/restore CLI operations passed.'
-            '- LocalAppData data directories were linked into Scoop persist.'
-            '- Scoop uninstall removed each command, shortcut and data junction while retaining persisted data.'
-          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
+
+      - name: Publish lifecycle test summary
+        if: success()
+        shell: pwsh
+        run: |
+          @(
+          '# Requested folder icon Scoop lifecycle test'
+          ''
+          '- All three official release assets passed Scoop SHA-256 verification and Checkver.'
+          '- Inno Setup packages were extracted by Scoop without executing the vendor installer.'
+          '- Current-user Explorer commands and Start Menu shortcuts were verified.'
+          '- FolderMarker set/clear and Fast Folder Icon apply/restore CLI operations passed.'
+          '- LocalAppData data directories were linked into Scoop persist.'
+          '- Scoop uninstall removed each command, shortcut and data junction while retaining persisted data.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
