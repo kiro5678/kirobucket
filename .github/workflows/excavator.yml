@@ -164,7 +164,7 @@ jobs:
                   }
                   $manifestFailures[$name].Add($line.Trim())
                 }
-              } elseif ($line -match '(?i)^\s*ERROR\s+(?<message>.+)                if (-not [string]::IsNullOrWhiteSpace($currentManifest)) {
+              } elseif ($line -match '(?i)^\s*ERROR\s+(?<message>.+)$') {
                   if (-not $manifestFailures.ContainsKey($currentManifest)) {
                     $manifestFailures[$currentManifest] = [System.Collections.Generic.List[string]]::new()
                   }
