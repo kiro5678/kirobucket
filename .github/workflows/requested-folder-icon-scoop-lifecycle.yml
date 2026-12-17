@@ -7,7 +7,6 @@ on:
     paths:
       - "bucket/foldermarker.json"
       - "bucket/foldicon.json"
-      - "bucket/fast-folder-icon.json"
       - ".github/workflows/requested-folder-icon-scoop-lifecycle.yml"
 
 permissions:
@@ -85,8 +84,7 @@ jobs:
 
           $checks = @(
             @{ Name='foldermarker'; Exe='FolderMarker.exe'; LocalData='FolderMarker'; Persist='appdata'; Menu='HKCU:\Software\Classes\Directory\shell\FolderMarker.Kirobucket'; Shortcut='FolderMarker.lnk' },
-            @{ Name='foldicon'; Exe='Foldicon.exe'; LocalData='Foldicon'; Persist='userdata'; Menu='HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'; Shortcut='Foldicon.lnk' },
-            @{ Name='fast-folder-icon'; Exe='FastFolderIcon.exe'; LocalData='FastFolderIcon'; Persist='userdata'; Menu='HKCU:\Software\Classes\Directory\shell\FastFolderIcon.Kirobucket'; Shortcut='Fast Folder Icon.lnk' }
+            @{ Name='foldicon'; Exe='Foldicon.exe'; LocalData='Foldicon'; Persist='userdata'; Menu='HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'; Shortcut='Foldicon.lnk' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
           foreach ($check in $checks) {
@@ -126,7 +124,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $checks = @(
             @{ Name='foldermarker'; LocalData='FolderMarker'; Keys=@('HKCU:\Software\Classes\Directory\shell\FolderMarker.Kirobucket'); Shortcut='FolderMarker.lnk'; Persist='appdata' },
-            @{ Name='foldicon'; LocalData='Foldicon'; Keys=@('HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'); Shortcut='Foldicon.lnk'; Persist='userdata' },
+            @{ Name='foldicon'; LocalData='Foldicon'; Keys=@('HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'); Shortcut='Foldicon.lnk'; Persist='userdata' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
           foreach ($check in $checks) {
