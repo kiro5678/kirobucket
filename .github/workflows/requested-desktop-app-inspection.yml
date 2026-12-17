@@ -192,3 +192,52 @@ jobs:
             }
 
           $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+
+      - name: Test Scoop Inno Setup extraction for MaGrouper Classic
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'ma-grouper-scoop-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+          $manifest = @{
+            version = '2.1.99'
+            description = 'Taskbar groups for Windows 11 (Classic free edition)'
+            homepage = 'https://github.com/npd1987/MaGrouper-Windows-Taskbar-Groups'
+            license = 'Proprietary'
+            url = 'https://github.com/npd1987/MaGrouper-Windows-Taskbar-Groups/releases/download/v2.1.99/MaGrouperSetup.exe'
+            hash = '60db2c98ec3e276209613da8e13a7a8aee5be30d5db90dc73c182bcdaa34aff3'
+            innosetup = $true
+          }
+          $manifestPath = Join-Path $env:RUNNER_TEMP 'MaGrouper.json'
+          [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 10), [Text.UTF8Encoding]::new($false))
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop Inno Setup extraction failed for MaGrouper Classic." }
+
+          $appDir = Join-Path $env:SCOOP 'apps\magrouper\current'
+          if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+            throw "Scoop did not create the MaGrouper app directory: $appDir"
+          }
+          $executables = @(Get-ChildItem -LiteralPath $appDir -File -Recurse -Filter '*.exe' |
+            ForEach-Object { $_.FullName.Substring($appDir.Length).TrimStart('\') })
+          if ($executables.Count -eq 0) { throw 'No EXE files were extracted from MaGrouperSetup.exe.' }
+
+          Write-Host "Extracted MaGrouper EXE files:"
+          $executables | ForEach-Object { Write-Host "  $_" }
+          @(
+            '## MaGrouper Classic Scoop extraction'
+            ''
+            "Scoop version: $(scoop --version)"
+            "Extracted EXE files:"
+            $executables | ForEach-Object { "- $_" }
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
