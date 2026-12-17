@@ -8,7 +8,7 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/nikartom/StreamNumDeck/releases/download/v$version/StreamNumDeck-$version-portable.zip",
+            "url": "https://github.com/nikartom/StreamNumDeck/releases/download/v1.4.5/StreamNumDeck-1.4.5-portable.zip",
             "hash": "7638a3273cfa0401755a405689c0938215f2cf34afa151f9b9ef58052a1bbbb1",
             "extract_dir": "StreamNumDeck"
         }
