@@ -6,7 +6,6 @@
     "url": "https://github.com/coros-hq/inkwell/releases/download/v3.3.0/inkwell_v3.3.0_x64-portable.zip",
     "hash": "9d010b22efe01c2889e75662de05a0db43550f8aeb2c10b6a2398fd45bcdac2e",
     "extract_dir": "inkwell-portable",
-    "persist": "data",
     "shortcuts": [
         [
             "inkwell.exe",
