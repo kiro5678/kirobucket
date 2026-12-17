@@ -1,0 +1,86 @@
+name: Inspect Dosye and Win 11 Folder Colors source archives
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/dosye.json"
+      - "bucket/win-11-folder-colors.json"
+      - ".github/workflows/requested-folder-colors-inspection.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Verify official source archives and calculate SHA-256
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Download, hash, test, and inspect upstream archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) { $sevenZip = (Get-Command '7z.exe' -ErrorAction Stop).Source }
+          $root = Join-Path $env:RUNNER_TEMP 'requested-folder-colors'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $targets = @(
+            @{
+              Name = 'Dosye 1.1.0 source'
+              Url = 'https://github.com/cleitinhodev/dosye/archive/refs/tags/v1.1.0.zip'
+              Required = @('pyproject.toml', 'requirements.txt', 'src/dosye/app.py', 'src/dosye/__init__.py')
+            },
+            @{
+              Name = 'Win 11 Folder Colors c36e37b'
+              Url = 'https://github.com/TriptoAfsin/win-11-folder-colors/archive/c36e37bca6ebf620bad036b739d5fa7b81a00491.zip'
+              Required = @('README.md', 'requirements.txt', 'setup.ps1', 'folder_colors.py', 'apply.ps1')
+            }
+          )
+
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add('# Folder customization source archive inspection')
+          foreach ($target in $targets) {
+            $name = $target.Name
+            Write-Host ''
+            Write-Host ('=' * 72)
+            Write-Host $name
+            $safe = $name -replace '[^A-Za-z0-9_-]', '-'
+            $work = Join-Path $root $safe
+            $extract = Join-Path $work 'extracted'
+            New-Item -ItemType Directory -Path $extract -Force | Out-Null
+            $archive = Join-Path $work 'source.zip'
+            Invoke-WebRequest -Uri $target.Url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 1200
+            $sha = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            Write-Host "SOURCE_SHA256 $name = $sha"
+            $summary.Add("## $name")
+            $summary.Add("- URL: $($target.Url)")
+            $summary.Add("- Size: $((Get-Item -LiteralPath $archive).Length) bytes")
+            $summary.Add("- SHA-256: $sha")
+
+            & $sevenZip t $archive
+            if ($LASTEXITCODE -ne 0) { throw "${name}: 7-Zip archive test failed." }
+            & $sevenZip x -y "-o$extract" $archive
+            if ($LASTEXITCODE -ne 0) { throw "${name}: source archive extraction failed." }
+
+            $top = @(Get-ChildItem -LiteralPath $extract -Directory)
+            if ($top.Count -ne 1) { throw "${name}: expected one top-level source directory; found $($top.Count)." }
+            $sourceRoot = $top[0].FullName
+            foreach ($relative in $target.Required) {
+              $path = Join-Path $sourceRoot ($relative.Replace('/','\'))
+              if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "${name}: required source file is missing: $relative" }
+              Write-Host "PASS $relative"
+              $summary.Add("- Verified file: $relative")
+            }
+            Write-Host "Extracted source directory: $($top[0].Name)"
+            $summary.Add("- Extracted directory: $($top[0].Name)")
+            $summary.Add('')
+          }
+
+          $summary | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

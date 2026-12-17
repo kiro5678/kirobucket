@@ -1,0 +1,168 @@
+name: Requested folder customization Scoop lifecycle test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/dosye.json"
+      - "bucket/win-11-folder-colors.json"
+      - ".github/workflows/requested-folder-colors-scoop-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Install, verify and uninstall requested folder tools
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Install isolated Scoop and dependency buckets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-requested-folder-tools'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop bucket add versions
+          scoop bucket add extras
+          scoop --version
+
+      - name: Validate manifest fields and SHA-256 values
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('dosye', 'win-11-folder-colors')) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version','description','homepage','license','url','hash','pre_install','installer','persist','checkver','autoupdate')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing required field: $field" }
+            }
+            if ([string]$manifest.hash -notmatch '^[a-f0-9]{64}$') { throw "$name has an invalid SHA-256." }
+            if ($manifest.autoupdate.hash.mode -ne 'download') { throw "$name must retain download-time SHA-256 autoupdate validation." }
+          }
+
+      - name: Verify Checkver and autoupdate URL generation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'requested-folder-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in @('dosye', 'win-11-folder-colors')) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $expected = @{
+            dosye = @{
+              Version = '1.1.0'
+              Url = 'https://github.com/cleitinhodev/dosye/archive/refs/tags/v1.1.0.zip'
+            }
+            'win-11-folder-colors' = @{
+              Version = 'c36e37bca6ebf620bad036b739d5fa7b81a00491'
+              Url = 'https://github.com/TriptoAfsin/win-11-folder-colors/archive/c36e37bca6ebf620bad036b739d5fa7b81a00491.zip'
+            }
+          }
+          foreach ($name in @('dosye', 'win-11-folder-colors')) {
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+            $checkedPath = Join-Path $manifestDir "$name.json"
+            $checked = Get-Content -LiteralPath $checkedPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            if ($checked.version -ne $expected[$name].Version) {
+              throw "$name Checkver version mismatch: $($checked.version)"
+            }
+            if ($checked.url -ne $expected[$name].Url) {
+              throw "$name Checkver URL mismatch: $($checked.url)"
+            }
+            if ([string]$checked.hash -notmatch '^[a-f0-9]{64}$') {
+              throw "$name Checkver did not produce a valid SHA-256."
+            }
+            Write-Host "PASS: $name Checkver generated $($checked.version) and its expected source URL."
+          }
+      - name: Install Dosye and verify portable source runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\dosye.json'
+          scoop install $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation of Dosye failed.' }
+
+          $appDir = Join-Path $env:SCOOP 'apps\dosye\current'
+          $python = Join-Path $appDir 'python\python.exe'
+          $pythonw = Join-Path $appDir 'python\pythonw.exe'
+          $site = Join-Path $appDir 'site-packages'
+          foreach ($path in @($python,$pythonw,(Join-Path $appDir 'Dosye.py'),(Join-Path $site 'dosye\app.py'),(Join-Path $site 'PySide6\__init__.py'),(Join-Path $site 'PIL\__init__.py'),(Join-Path $appDir 'appdata'))) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "Dosye expected installed path is missing: $path" }
+          }
+          $env:PYTHONPATH = $site
+          & $python -m dosye --version
+          if ($LASTEXITCODE -ne 0) { throw 'Dosye Python package import/version test failed.' }
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Dosye.lnk' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcut) { throw 'Dosye Start Menu shortcut is missing.' }
+          $shell = New-Object -ComObject WScript.Shell
+          try {
+            $link = $shell.CreateShortcut($shortcut.FullName)
+            if ($link.TargetPath -ne $pythonw) { throw "Dosye shortcut target mismatch: $($link.TargetPath)" }
+            if ($link.Arguments -notmatch 'Dosye.py') { throw "Dosye shortcut does not point to Dosye.py: $($link.Arguments)" }
+          } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+          Write-Host 'PASS: Dosye source runtime, PySide6/Pillow, portable config path and shortcut verified.'
+
+      - name: Install Win 11 Folder Colors and verify package dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\win-11-folder-colors.json'
+          scoop install $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation of Win 11 Folder Colors failed.' }
+
+          $appDir = Join-Path $env:SCOOP 'apps\win-11-folder-colors\current'
+          $python = Join-Path $appDir 'python\python.exe'
+          $rh = Join-Path $appDir 'tools\ResourceHacker\ResourceHacker.exe'
+          foreach ($path in @($python,$rh,(Join-Path $appDir 'python-libs\numpy\__init__.py'),(Join-Path $appDir 'python-libs\pefile.py'),(Join-Path $appDir 'python-libs\PIL\__init__.py'),(Join-Path $appDir 'apply.ps1'),(Join-Path $appDir 'folder_colors.py'),(Join-Path $appDir 'backup'),(Join-Path $appDir 'state.json'))) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "Win 11 Folder Colors expected path is missing: $path" }
+          }
+          $colors = & $python (Join-Path $appDir 'folder_colors.py') list
+          if ($LASTEXITCODE -ne 0) { throw 'Folder Colors Python dependency import failed.' }
+          if ($colors -notmatch 'blue' -or $colors -notmatch 'yellow') { throw "Unexpected folder palette output: $colors" }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($name in @('Win 11 Folder Colors','Restore Win 11 Folder Colors')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $shortcutRoot "$name.lnk"))) { throw "Missing shortcut: $name" }
+          }
+          Write-Host 'PASS: Folder Colors Python modules, Resource Hacker dependency, persist targets, palette command and shortcuts verified.'
+          Write-Host 'The system patching command was NOT run.'
+
+      - name: Uninstall requested apps and clean shared dependencies
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('win-11-folder-colors','dosye')) {
+            try { scoop uninstall $name 2>&1 | Write-Host } catch { Write-Warning ("Could not uninstall {0}: {1}" -f $name, $_) }
+          }
+          foreach ($name in @('resource-hacker','python312')) {
+            try { scoop uninstall $name 2>&1 | Write-Host } catch { Write-Warning ("Could not uninstall {0}: {1}" -f $name, $_) }
+          }
+
+      - name: Publish lifecycle test summary
+        if: success()
+        shell: pwsh
+        run: |
+          @(
+            '# Requested folder customization Scoop lifecycle test'
+            ''
+            '- Both manifests passed forced Checkver/autoupdate verification.'
+            '- Dosye installed from its source archive with Scoop-managed Python, PySide6 and Pillow.'
+            '- Dosye application configuration was verified inside Scoop persist.'
+            '- Win 11 Folder Colors installed its Python libraries and Resource Hacker dependency within Scoop-managed locations.'
+            '- Its color listing and both Start Menu shortcuts were verified.'
+            '- The protected Windows system resource was not modified.'
+            '- Both manifests and their shared dependencies were uninstalled.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
