@@ -83,7 +83,7 @@
             }
         },
         "hash": {
-            "mode": "github"
+            "mode": "download"
         }
     },
     "notes": [
