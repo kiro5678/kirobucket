@@ -51,7 +51,8 @@
         ]
     },
     "checkver": {
-        "github": "https://github.com/ZetlHNem/FolderMarker",
+        "url": "https://api.github.com/repos/ZetlHNem/FolderMarker/releases/latest",
+        "jsonpath": "$.tag_name",
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
