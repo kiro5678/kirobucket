@@ -1,4 +1,5 @@
 name: Requested Desktop App Installer Inspection
+# Uses the current Windows x64 CLI release asset name from Detect It Easy 4.x.
 
 on:
   pull_request:
