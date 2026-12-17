@@ -68,7 +68,7 @@ jobs:
 
           # The test removes installer hooks and launch declarations so it tests
           # only Scoop's own forced 7-Zip extraction of the upstream NSIS EXE.
-          foreach ($field in @('installer', 'uninstaller', 'bin', 'shortcuts', 'persist', 'pre_install', 'post_install', 'pre_uninstall', 'post_uninstall')) {
+          foreach ($field in @('installer', 'uninstaller')) {
             $manifest.Remove($field)
           }
 
@@ -141,6 +141,19 @@ jobs:
           }
 
           $relativeMainExe = [IO.Path]::GetRelativePath($current, $mainExe.FullName).Replace('\', '/')
+          if ($relativeMainExe -ine 'rquickshare.exe') {
+            throw "Unexpected main executable path: $relativeMainExe"
+          }
+          foreach ($leftover in @((Join-Path $current '$PLUGINSDIR'), (Join-Path $current 'uninstall.exe'))) {
+            if (Test-Path -LiteralPath $leftover) {
+              throw "NSIS installer residue remains after Scoop post_install cleanup: $leftover"
+            }
+          }
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          $shortcutPath = Join-Path $shortcutRoot 'RQuickShare.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) {
+            throw "Scoop Start Menu shortcut was not created: $shortcutPath"
+          }
           "main_exe=$relativeMainExe" >> $env:GITHUB_OUTPUT
           @(
             '# rquickshare Scoop dl.7z extraction test'
@@ -152,6 +165,8 @@ jobs:
             "- Extracted files: $($files.Count)"
             "- Extracted EXE files: $($exeFiles.Count)"
             "- Main executable: $relativeMainExe"
+            '- NSIS $PLUGINSDIR and uninstall.exe removed by post_install: PASS'
+            '- Scoop Start Menu shortcut: PASS'
             ''
             'The upstream NSIS installer was not executed. Scoop installed the test manifest using its #/dl.7z extraction route.'
           ) | Set-Content -LiteralPath (Join-Path $logRoot 'summary.md') -Encoding utf8
