@@ -149,6 +149,14 @@ jobs:
                 } elseif ($message -match '(?i)No such host is known|Name or service not known|Temporary failure in name resolution|The remote name could not be resolved|DNS name does not exist') {
                   $transientNetworkFailures.Add("$($name): $message")
                 }
+              } elseif (-not [string]::IsNullOrWhiteSpace($currentManifest) -and $line -match "(?i)^\s*(?:couldn't\s+(?:match|find|retrieve)|checkver expects|could not retrieve content|URL https?://\S+ is not valid|The remote server returned an error:\s*\((?:403|404)\))") {
+                # Scoop often prints the manifest name on one line and its Checkver
+                # failure on the following line. Attribute that continuation to the
+                # active Checkver section instead of silently missing it.
+                if (-not $manifestFailures.ContainsKey($currentManifest)) {
+                  $manifestFailures[$currentManifest] = [System.Collections.Generic.List[string]]::new()
+                }
+                $manifestFailures[$currentManifest].Add($line.Trim())
               } elseif ($line -match '(?i)^\s*WARNING:\s*(?<name>[a-zA-Z0-9][a-zA-Z0-9._+-]*)\s+(?:encountered|triggered).*rate-limit response') {
                 $name = $Matches.name
                 $rateLimitFailures[$name] = $true
