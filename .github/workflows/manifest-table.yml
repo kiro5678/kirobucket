@@ -1214,7 +1214,7 @@ jobs:
           $manifestPage = @(
               "# KiroBucket Manifest Inventory"
               ""
-              "This page contains the complete manifest inventory generated from the JSON files in `bucket/`."
+              'This page contains the complete manifest inventory generated from the JSON files in `bucket/`.'
               ""
               "Manifest Added is the date a manifest first entered this bucket's Git history; later edits or repairs do not change it. Program Update uses the latest published upstream release date when available, falling back to the download asset's Last-Modified date. A dash means a date was unavailable."
               ""
