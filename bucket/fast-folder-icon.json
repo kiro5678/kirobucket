@@ -52,7 +52,8 @@
         ]
     },
     "checkver": {
-        "github": "https://github.com/Malasuerte94/fast-folder-icon",
+        "url": "https://api.github.com/repos/Malasuerte94/fast-folder-icon/releases?per_page=100",
+        "jsonpath": "$[0].tag_name",
         "regex": "^v(?<version>[\\d.]+(?:-[0-9A-Za-z.]+)?)$"
     },
     "autoupdate": {
