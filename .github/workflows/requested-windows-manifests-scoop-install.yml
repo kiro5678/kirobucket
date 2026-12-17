@@ -17,6 +17,11 @@ on:
       - "bucket/phone-backup.json"
       - "bucket/audiofork.json"
       - "bucket/flow-desktop.json"
+      - "bucket/OurWallpaper.json"
+      - "bucket/MaGrouper.json"
+      - "bucket/DiyarDesk.json"
+      - "bucket/muse-wrapper.json"
+      - "bucket/wingetix.json"
       - ".github/workflows/requested-windows-manifests-scoop-install.yml"
 
 permissions:
@@ -54,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')
+          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop', 'OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -78,7 +83,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'requested-windows-manifests-local'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')
+          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop', 'OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')
           foreach ($name in $names) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
           }
@@ -97,11 +102,11 @@ jobs:
           scoop bucket add requested-windows-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local candidate bucket.' }
 
-      - name: Install all eleven applications without launching them
+      - name: Install all sixteen applications without launching them
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')) {
+          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop', 'OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')) {
             Write-Host "Scoop install $name"
             scoop install "requested-windows-test/$name"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
@@ -123,7 +128,12 @@ jobs:
             @{ Name = 'iActivator'; App = 'iActivator'; File = 'iActivator.exe'; Required = ''; Shortcut = 'iActivator.lnk' },
             @{ Name = 'Phone Backup'; App = 'phone-backup'; File = 'PhoneBackup.exe'; Required = ''; Shortcut = 'Phone Backup.lnk' },
             @{ Name = 'AudioFork'; App = 'audiofork'; File = 'audiofork.exe'; Required = ''; Shortcut = 'AudioFork.lnk' },
-            @{ Name = 'Flow Desktop Nightly'; App = 'flow-desktop'; File = 'Flow.exe'; Required = 'portable'; Shortcut = 'Flow Nightly.lnk' }
+            @{ Name = 'Flow Desktop Nightly'; App = 'flow-desktop'; File = 'Flow.exe'; Required = 'portable'; Shortcut = 'Flow Nightly.lnk' },
+            @{ Name = 'OurWallpaper'; App = 'OurWallpaper'; File = 'ourwallpaper.exe'; Required = ''; Shortcut = 'OurWallpaper.lnk' },
+            @{ Name = 'MaGrouper'; App = 'MaGrouper'; File = 'TaskbarGroups.App.exe'; Required = ''; Shortcut = 'MaGrouper.lnk' },
+            @{ Name = 'DiyarDesk'; App = 'DiyarDesk'; File = 'host\bin\DiyarDesk.exe'; Required = ''; Shortcut = 'DiyarDesk.lnk' },
+            @{ Name = 'Rusty Muse'; App = 'muse-wrapper'; File = 'muse-wrapper.exe'; Required = ''; Shortcut = 'Rusty Muse.lnk' },
+            @{ Name = 'Wingetix'; App = 'wingetix'; File = 'Wingetix.exe'; Required = ''; Shortcut = 'Wingetix.lnk' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
 
@@ -174,7 +184,7 @@ jobs:
           }
 
           @(
-            'Scoop installed the eleven requested applications without launching them.'
+            'Scoop installed the sixteen requested applications without launching them.'
             'Verified ComfyUI embedded Python and main.py.'
             'Verified DesktopShepherd.exe and its portable marker.'
             'Verified RustApp extracted whatrust.exe from the official MSI.'
@@ -187,7 +197,12 @@ jobs:
             'Verified audiofork.exe extracted from the official MSI.'
             'Verified Flow.exe, the portable marker and the Flow Nightly shortcut.'
             'Verified Flow Nightly data and Downloads persist targets.'
-            'Verified all eleven Start Menu shortcuts.'
+            'Verified OurWallpaper portable ZIP and shortcut.',
+            'Verified MaGrouper Classic extracted from the Inno Setup payload by Scoop.',
+            'Verified DiyarDesk NSIS install, executable and shortcut in the Scoop-managed path.',
+            'Verified Rusty Muse NSIS install and shortcut in the Scoop-managed path.',
+            'Verified Wingetix embedded NSIS/7z portable payload and shortcut.',
+            'Verified all sixteen Start Menu shortcuts.'
             'Verified ComfyUI models/custom_nodes/user, DesktopShepherd data and Ardia data persist targets.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
@@ -198,7 +213,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           if (Get-Command scoop -ErrorAction SilentlyContinue) {
-            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')) {
+            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop', 'OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')) {
               if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
                 scoop uninstall $name
                 if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
