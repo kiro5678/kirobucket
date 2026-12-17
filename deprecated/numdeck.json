@@ -1,0 +1,22 @@
+{
+    "version": "3.2.0",
+    "description": "Turns a physical numeric keypad into a customizable Windows shortcut and macro controller.",
+    "homepage": "https://github.com/Naveen-io/NumDeck",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://api.github.com/repos/Naveen-io/NumDeck/actions/artifacts/15305965559/zip",
+            "hash": "4bc0f172ded559146ca9ce6e89f31e75ace845002b555e9b13a5d605c91914b3"
+        }
+    },
+    "shortcuts": [
+        [
+            "NumDeck-Windows-Portable.exe",
+            "NumDeck"
+        ]
+    ],
+    "notes": [
+        "Archived GitHub Actions build from 2026-11-29. The ZIP contains the Portable EXE, MSI, and Setup EXE; this manifest launches the Portable EXE.",
+        "The source artifact expires on 2027-02-27. Its download endpoint is temporary and may not work with Scoop's current GitHub API downloader; this manifest is retained for reference in deprecated."
+    ]
+}
