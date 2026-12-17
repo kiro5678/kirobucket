@@ -1,0 +1,41 @@
+{
+    "version": "1.26.310.12",
+    "description": "Google Quick Share client for sending files, text, and links between Android and Windows 11.",
+    "homepage": "https://github.com/asulwer/rquickshare",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/asulwer/rquickshare/releases/download/v1.26.310.12/r-quick-share-main_v1.26.310.12_x64-setup.exe",
+            "hash": "bb9fca9e0f03293a8cdd47b7f183a693380da4a70bd3c97f40cbfbee4b949b57"
+        }
+    },
+    "installer": {
+        "args": [
+            "/S",
+            "/CurrentUser",
+            "/D=$dir"
+        ]
+    },
+    "uninstaller": {
+        "file": "uninstall.exe",
+        "args": [
+            "/S",
+            "/CurrentUser"
+        ]
+    },
+    "bin": "rquickshare.exe",
+    "checkver": {
+        "github": "https://github.com/asulwer/rquickshare"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/asulwer/rquickshare/releases/download/v$version/r-quick-share-main_v$version_x64-setup.exe"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    },
+    "notes": "Uses the upstream NSIS installer, which may request administrator approval. Settings and logs remain in the Windows user profile."
+}
