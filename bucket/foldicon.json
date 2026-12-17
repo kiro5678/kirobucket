@@ -62,8 +62,11 @@
             "$release = $null",
             "foreach ($candidate in $releases) {",
             "    $tagMatch = [regex]::Match([string]$candidate.tag_name, '^v(?<version>\\d+(?:\\.\\d+)+)$')",
+            "    if (-not $tagMatch.Success -or $candidate.draft) { continue }",
             "    $assetNames = @($candidate.assets | ForEach-Object { $_.name })",
-            "    if ($assetNames -contains $assetName -or $assetNames -contains (\"Foldicon-Setup-\" + $tagMatch.Groups['version'].Value + \"-arm64.exe\")) { $release = $candidate; break }",
+            "    $x64Name = \"Foldicon-Setup-$($tagMatch.Groups['version'].Value)-x64.exe\"",
+            "    $arm64Name = \"Foldicon-Setup-$($tagMatch.Groups['version'].Value)-arm64.exe\"",
+            "    if ($assetNames -contains $x64Name -or $assetNames -contains $arm64Name) { $release = $candidate; break }",
             "}",
             "if ($null -eq $release) { throw 'No matching Windows release asset was found.' }",
             "Write-Output $release.tag_name"
