@@ -1,0 +1,205 @@
+name: Full Scoop Install Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "Manifest path or name, e.g. bucket/rquickshare.json"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scoop-full-install-${{ github.ref }}-${{ inputs.manifest }}
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Install manifest with the full Scoop lifecycle
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Resolve manifest
+        id: manifest
+        shell: pwsh
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $value = [string]$env:MANIFEST_INPUT
+          $value = $value.Trim().Replace('\\', '/')
+          if ($value -notmatch '(?i)^(?:bucket/)?(?<name>[^/]+\\.json)$') {
+            throw "Provide one root-level manifest name or bucket/name.json. Received: $value"
+          }
+          $name = $Matches.name
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\\$name"
+          if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+            throw "Manifest does not exist: bucket/$name"
+          }
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
+          if (-not $manifest.version -or -not $manifest.url -and -not $manifest.architecture) {
+            throw "Manifest is missing version or download URL data: bucket/$name"
+          }
+          "manifest_name=$([IO.Path]::GetFileNameWithoutExtension($name))" >> $env:GITHUB_OUTPUT
+          "manifest_path=bucket/$name" >> $env:GITHUB_OUTPUT
+          "manifest_version=$($manifest.version)" >> $env:GITHUB_OUTPUT
+          Write-Host "Testing bucket/$name version $($manifest.version)"
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-full-install-scoop'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0 -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop bootstrap failed.'
+          }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip through Scoop.' }
+          if (-not (Get-Command 7z.exe -ErrorAction SilentlyContinue)) {
+            throw '7-Zip was installed by Scoop but 7z.exe is not available on PATH.'
+          }
+          Write-Host "Isolated Scoop root: $env:SCOOP"
+          scoop --version
+
+      - name: Register a local copy of the complete bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sourceBucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-full-install-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          $manifests = @(Get-ChildItem -LiteralPath $sourceBucket -Filter '*.json' -File)
+          if ($manifests.Count -eq 0) { throw 'The checked-out bucket contains no root-level JSON manifests.' }
+          Copy-Item -LiteralPath $manifests.FullName -Destination $manifestDir
+
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Create isolated full-install test bucket'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+          }
+          finally {
+            Pop-Location
+          }
+
+          $bucketUrl = 'file:///' + $localBucket.Replace('\\', '/')
+          scoop bucket add kirobucket-full-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+          Write-Host "Registered local bucket containing $($manifests.Count) manifests."
+
+      - name: Run the actual Scoop install command
+        id: install
+        shell: pwsh
+        env:
+          APP_NAME: ${{ steps.manifest.outputs.manifest_name }}
+          MANIFEST_PATH: ${{ steps.manifest.outputs.manifest_path }}
+          MANIFEST_VERSION: ${{ steps.manifest.outputs.manifest_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $reportRoot = Join-Path $env:RUNNER_TEMP 'scoop-full-install-report'
+          New-Item -ItemType Directory -Path $reportRoot -Force | Out-Null
+          $installLog = Join-Path $reportRoot 'scoop-install.log'
+          $appName = [string]$env:APP_NAME
+          $qualifiedName = "kirobucket-full-test/$appName"
+          Write-Host "Executing: scoop install $qualifiedName"
+          $output = & scoop install $qualifiedName 2>&1
+          $exitCode = $LASTEXITCODE
+          $output | ForEach-Object { "$_" } | Tee-Object -FilePath $installLog
+          if ($exitCode -ne 0) {
+            throw "The full Scoop install failed for $qualifiedName (exit code $exitCode)."
+          }
+
+          $appRoot = Join-Path $env:SCOOP "apps\\$appName"
+          $current = Join-Path $appRoot 'current'
+          if (-not (Test-Path -LiteralPath $current -PathType Container)) {
+            throw "Scoop returned success but did not create the current app directory: $current"
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $current -File -Recurse -Force -ErrorAction Stop)
+          if ($files.Count -eq 0) {
+            throw "Scoop installed $qualifiedName but the current directory contains no files."
+          }
+
+          $inventory = @($files | ForEach-Object {
+            [PSCustomObject]@{
+              Path = [IO.Path]::GetRelativePath($current, $_.FullName).Replace('\\', '/')
+              Size = $_.Length
+              SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          })
+          $inventory | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $reportRoot 'installed-files.json') -Encoding utf8
+
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE ($env:MANIFEST_PATH -replace '/', '\\')
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Scoop Apps'
+          $shortcutCount = 0
+          if ($manifest.shortcuts) {
+            $shortcuts = @(Get-ChildItem -LiteralPath $shortcutRoot -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue)
+            $shortcutCount = $shortcuts.Count
+            if ($shortcutCount -eq 0) {
+              throw 'The manifest declares shortcuts, but Scoop created no Start Menu shortcut.'
+            }
+          }
+
+          $shimCount = 0
+          if ($manifest.bin) {
+            $shimRoot = Join-Path $env:SCOOP 'shims'
+            $shims = @(Get-ChildItem -LiteralPath $shimRoot -File -ErrorAction SilentlyContinue)
+            $shimCount = $shims.Count
+            if ($shimCount -eq 0) {
+              throw 'The manifest declares bin entries, but Scoop created no shims.'
+            }
+          }
+
+          $summary = @(
+            '# Full Scoop installation test'
+            ''
+            "- Manifest: $env:MANIFEST_PATH"
+            "- Version: $env:MANIFEST_VERSION"
+            "- Scoop command: scoop install $qualifiedName"
+            '- Full Scoop install: PASS'
+            "- Installed files under current: $($files.Count)"
+            "- Installed file inventory: installed-files.json"
+            "- Start Menu shortcuts present: $shortcutCount"
+            "- Scoop shims present: $shimCount"
+            ''
+            'Scoop performed the normal install lifecycle, including extraction, manifest hooks, installer handling, current linking, shims, shortcuts, persistence setup, and post-install processing where declared.'
+            'The application executable was not launched.'
+          )
+          $summary | Set-Content -LiteralPath (Join-Path $reportRoot 'summary.md') -Encoding utf8
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          "installed_file_count=$($files.Count)" >> $env:GITHUB_OUTPUT
+          Write-Host "PASS: $qualifiedName installed by Scoop with $($files.Count) files."
+
+      - name: Upload full installation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scoop-full-install-${{ steps.manifest.outputs.manifest_name || 'manifest' }}
+          path: ${{ runner.temp }}/scoop-full-install-report/
+          if-no-files-found: warn
+          retention-days: 14
