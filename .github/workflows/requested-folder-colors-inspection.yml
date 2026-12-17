@@ -65,16 +65,16 @@ jobs:
             $summary.Add("- SHA-256: $sha")
 
             & $sevenZip t $archive
-            if ($LASTEXITCODE -ne 0) { throw "$name: 7-Zip archive test failed." }
+            if ($LASTEXITCODE -ne 0) { throw "${name}: 7-Zip archive test failed." }
             & $sevenZip x -y "-o$extract" $archive
-            if ($LASTEXITCODE -ne 0) { throw "$name: source archive extraction failed." }
+            if ($LASTEXITCODE -ne 0) { throw "${name}: source archive extraction failed." }
 
             $top = @(Get-ChildItem -LiteralPath $extract -Directory)
-            if ($top.Count -ne 1) { throw "$name: expected one top-level source directory; found $($top.Count)." }
+            if ($top.Count -ne 1) { throw "${name}: expected one top-level source directory; found $($top.Count)." }
             $sourceRoot = $top[0].FullName
             foreach ($relative in $target.Required) {
               $path = Join-Path $sourceRoot ($relative.Replace('/','\'))
-              if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "$name: required source file is missing: $relative" }
+              if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "${name}: required source file is missing: $relative" }
               Write-Host "PASS $relative"
               $summary.Add("- Verified file: $relative")
             }
