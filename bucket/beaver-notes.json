@@ -1,17 +1,17 @@
 {
-    "version": "5.0.1",
+    "version": "5.0.2",
     "description": "A privacy-focused note-taking application",
     "homepage": "https://beavernotes.com/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.1/Beaver.Notes_5.0.1_x64-setup.exe#/dl.7z",
-            "hash": "2116267290c1fa0ceae4e992070618a46a53dd5188ed3345c36c1277825d6147",
+            "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.2/Beaver.Notes_5.0.2_x64-setup.exe#/dl.7z",
+            "hash": "586dd9d96d2a3d98c06bede2ed3288d0d9483c3da5e44910ffe735456011a1a6",
             "pre_install": "Expand-7zipArchive -Path \"$dir\\`$PLUGINSDIR\\app-64.7z\" -DestinationPath \"$dir\""
         },
         "arm64": {
-            "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.1/Beaver.Notes_5.0.1_arm64-setup.exe#/dl.7z",
-            "hash": "f16397974b944aa0192b02f6216c8fca345f206eafa7b416bc8215a6b9e76f18",
+            "url": "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.2/Beaver.Notes_5.0.2_arm64-setup.exe#/dl.7z",
+            "hash": "52f313e9addecca069c68721f1c3077144422fb4765fdb6e570aa63a0f26641b",
             "pre_install": "Expand-7zipArchive -Path \"$dir\\`$PLUGINSDIR\\app-arm64.7z\" -DestinationPath \"$dir\""
         }
     },
