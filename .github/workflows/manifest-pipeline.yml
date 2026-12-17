@@ -194,7 +194,8 @@ jobs:
           function Start-And-WaitWorkflow {
             param(
               [Parameter(Mandatory)][string]$WorkflowFile,
-              [hashtable]$Inputs = @{}
+              [hashtable]$Inputs = @{},
+              [int]$TimeoutMinutes = 45
             )
 
             Write-Host ""
@@ -212,7 +213,7 @@ jobs:
 
             Invoke-RestMethod -Method Post -Uri "$apiRoot/actions/workflows/$WorkflowFile/dispatches" -Headers $headers -ContentType 'application/json' -Body $payload -TimeoutSec 30 -ErrorAction Stop | Out-Null
 
-            $deadline = [DateTimeOffset]::UtcNow.AddMinutes(45)
+            $deadline = [DateTimeOffset]::UtcNow.AddMinutes($TimeoutMinutes)
             $childRun = $null
             while ([DateTimeOffset]::UtcNow -lt $deadline) {
               Start-Sleep -Seconds 8
@@ -246,7 +247,7 @@ jobs:
               return
             }
 
-            throw "Timed out waiting for $WorkflowFile to complete within 45 minutes."
+            throw "Timed out waiting for $WorkflowFile to complete within $TimeoutMinutes minutes."
           }
 
           # Each GitHub Actions step runs in a separate PowerShell process.
@@ -309,6 +310,12 @@ jobs:
             Start-Or-WaitWorkflow -WorkflowFile 'format-manifests.yml' -Inputs @{ manifest = $env:MANIFEST_PATH }
             Start-And-WaitWorkflow -WorkflowFile 'scoop-checkver-validation.yml' -Inputs @{ manifest = $env:MANIFEST_PATH }
             Start-And-WaitWorkflow -WorkflowFile 'validate-manifest-archives.yml' -Inputs @{ manifest = $env:MANIFEST_PATH }
+
+            # Run a real Scoop install after static/archive checks. This executes the
+            # manifest's normal install lifecycle in an isolated Windows runner.
+            Start-And-WaitWorkflow -WorkflowFile 'scoop-full-install-validation.yml' -Inputs @{
+              manifest = $env:MANIFEST_PATH
+            } -TimeoutMinutes 100
 
             if ($env:MANIFEST_PATH -ieq 'bucket/airbridge.json') {
               Start-Or-WaitWorkflow -WorkflowFile 'pull_request.yml'
