@@ -1,0 +1,167 @@
+name: rquickshare NSIS Scoop Extraction Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/rquickshare.json"
+      - ".github/workflows/rquickshare-nsis-extraction-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rquickshare-nsis-extraction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    name: Install rquickshare through Scoop using dl.7z
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'rquickshare-dl7z-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop bootstrap did not create the scoop command.'
+          }
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip through Scoop.' }
+          if (-not (Get-Command 7z.exe -ErrorAction SilentlyContinue)) {
+            throw 'Scoop installed 7-Zip but 7z.exe is not available on PATH.'
+          }
+          Write-Host "Scoop root: $env:SCOOP"
+          Write-Host "7-Zip: $((Get-Command 7z.exe).Source)"
+
+      - name: Build a test-only dl.7z manifest and install it with Scoop
+        id: test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sourceManifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\rquickshare.json'
+          if (-not (Test-Path -LiteralPath $sourceManifest -PathType Leaf)) {
+            throw "rquickshare manifest not found: $sourceManifest"
+          }
+
+          $manifest = Get-Content -LiteralPath $sourceManifest -Raw | ConvertFrom-Json -AsHashtable
+          $sourceUrl = [string]$manifest.architecture['64bit'].url
+          $testUrl = $sourceUrl -replace '#/dl\.7z$', ''
+          $testUrl += '#/dl.7z'
+          $manifest.architecture['64bit'].url = $testUrl
+
+          # The test removes installer hooks and launch declarations so it tests
+          # only Scoop's own forced 7-Zip extraction of the upstream NSIS EXE.
+          foreach ($field in @('installer', 'uninstaller', 'bin', 'shortcuts', 'persist', 'pre_install', 'post_install', 'pre_uninstall', 'post_uninstall')) {
+            $manifest.Remove($field)
+          }
+
+          $testBucket = Join-Path $env:RUNNER_TEMP 'rquickshare-dl7z-test-bucket'
+          $testManifestDir = Join-Path $testBucket 'bucket'
+          New-Item -ItemType Directory -Path $testManifestDir -Force | Out-Null
+          $testManifestPath = Join-Path $testManifestDir 'rquickshare.json'
+          $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testManifestPath -Encoding utf8
+
+          Push-Location $testBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the temporary test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket/rquickshare.json
+            git commit -m 'Add temporary rquickshare dl.7z test manifest'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the temporary test manifest.' }
+          }
+          finally {
+            Pop-Location
+          }
+
+          $bucketUrl = 'file:///' + $testBucket.Replace('\', '/')
+          scoop bucket add rquickshare-dl7z-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the temporary local test bucket.' }
+
+          $logRoot = Join-Path $env:RUNNER_TEMP 'rquickshare-dl7z-report'
+          New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
+          $installLog = Join-Path $logRoot 'scoop-install.log'
+          Write-Host "Testing URL: $testUrl"
+          Write-Host 'Running the real Scoop install command against the temporary manifest.'
+          $installOutput = & scoop install 'rquickshare-dl7z-test/rquickshare' 2>&1
+          $installExit = $LASTEXITCODE
+          $installOutput | Tee-Object -FilePath $installLog
+          if ($installExit -ne 0) {
+            throw "Scoop install with #/dl.7z failed (exit code $installExit)."
+          }
+
+          $current = Join-Path $env:SCOOP 'apps\rquickshare\current'
+          if (-not (Test-Path -LiteralPath $current -PathType Container)) {
+            throw "Scoop did not create the rquickshare current directory: $current"
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $current -File -Recurse -Force)
+          $exeFiles = @($files | Where-Object { $_.Extension -ieq '.exe' })
+          $inventory = @($files | ForEach-Object {
+            [PSCustomObject]@{
+              Path = [IO.Path]::GetRelativePath($current, $_.FullName).Replace('\', '/')
+              Size = $_.Length
+              SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          })
+          $inventory | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $logRoot 'extracted-files.json') -Encoding utf8
+
+          Write-Host ''
+          Write-Host "Extracted files: $($files.Count)"
+          Write-Host "Extracted EXE files: $($exeFiles.Count)"
+          foreach ($file in $exeFiles) {
+            Write-Host "EXE: $([IO.Path]::GetRelativePath($current, $file.FullName).Replace('\', '/')) [$($file.Length) bytes]"
+          }
+          if ($exeFiles.Count -eq 0) {
+            throw 'Scoop completed the dl.7z installation but the extracted payload contains no EXE files.'
+          }
+
+          $mainExe = $exeFiles | Where-Object { $_.Name -ieq 'rquickshare.exe' } | Select-Object -First 1
+          if ($null -eq $mainExe) {
+            $names = ($exeFiles | ForEach-Object { $_.Name }) -join ', '
+            throw "The expected rquickshare.exe was not found. Extracted executable names: $names"
+          }
+
+          $relativeMainExe = [IO.Path]::GetRelativePath($current, $mainExe.FullName).Replace('\', '/')
+          "main_exe=$relativeMainExe" >> $env:GITHUB_OUTPUT
+          @(
+            '# rquickshare Scoop dl.7z extraction test'
+            ''
+            "- Source version: $($manifest.version)"
+            "- Source URL: $sourceUrl"
+            "- Test URL: $testUrl"
+            "- Installed through Scoop: PASS"
+            "- Extracted files: $($files.Count)"
+            "- Extracted EXE files: $($exeFiles.Count)"
+            "- Main executable: $relativeMainExe"
+            ''
+            'The upstream NSIS installer was not executed. Scoop installed the test manifest using its #/dl.7z extraction route.'
+          ) | Set-Content -LiteralPath (Join-Path $logRoot 'summary.md') -Encoding utf8
+          Get-Content -LiteralPath (Join-Path $logRoot 'summary.md') | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload extraction inventory and install log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rquickshare-dl7z-extraction-report
+          path: ${{ runner.temp }}/rquickshare-dl7z-report/
+          if-no-files-found: warn
+          retention-days: 14
