@@ -53,8 +53,21 @@
         ]
     },
     "checkver": {
-        "url": "https://api.github.com/repos/EasyXploit/Foldicon/releases/latest",
-        "jsonpath": "$.tag_name",
+        "script": [
+            "$ErrorActionPreference = 'Stop'",
+            "$ProgressPreference = 'SilentlyContinue'",
+            "$headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'kirobucket-checkver' }",
+            "if (-not [string]::IsNullOrWhiteSpace($env:SCOOP_GH_TOKEN)) { $headers.Authorization = \"Bearer $env:SCOOP_GH_TOKEN\" } elseif (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) { $headers.Authorization = \"Bearer $env:GITHUB_TOKEN\" }",
+            "$releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/EasyXploit/Foldicon/releases?per_page=100' -Headers $headers -TimeoutSec 30 -ErrorAction Stop",
+            "$release = $null",
+            "foreach ($candidate in $releases) {",
+            "    $tagMatch = [regex]::Match([string]$candidate.tag_name, '^v(?<version>\\d+(?:\\.\\d+)+)$')",
+            "    $assetNames = @($candidate.assets | ForEach-Object { $_.name })",
+            "    if ($assetNames -contains $assetName -or $assetNames -contains (\"Foldicon-Setup-\" + $tagMatch.Groups['version'].Value + \"-arm64.exe\")) { $release = $candidate; break }",
+            "}",
+            "if ($null -eq $release) { throw 'No matching Windows release asset was found.' }",
+            "Write-Output $release.tag_name"
+        ],
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
