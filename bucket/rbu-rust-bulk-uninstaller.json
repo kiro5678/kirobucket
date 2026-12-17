@@ -10,7 +10,7 @@
         },
         "arm64": {
             "url": "https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/download/v0.5.1/rbu-0.5.1-aarch64-pc-windows-msvc.zip",
-            "hash": ""
+            "hash": "b6ae0a0db6dcd5451b646afbaac1bcb290c9504dbbd6e696f547a8690df63619"
         }
     },
     "bin": "rbu.exe",
