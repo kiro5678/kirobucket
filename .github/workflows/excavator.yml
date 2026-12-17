@@ -247,7 +247,11 @@ jobs:
               foreach ($failure in $manifestFailures[$name]) {
                 $annotationMessage = ($name + ': ' + $failure)
                 $annotationMessage = $annotationMessage.Replace('%', '%25').Replace([string][char]13, '%0D').Replace([string][char]10, '%0A')
-                Write-Output "::warning title=Manifest check failed::$annotationMessage"
+                if ($failure -match "(?i)couldn't\s+match") {
+                  Write-Output "::warning title=Checkver couldn't match::$annotationMessage"
+                } else {
+                  Write-Output "::warning title=Manifest check failed::$annotationMessage"
+                }
               }
             }
             foreach ($warning in $transientNetworkFailures) {
