@@ -191,6 +191,12 @@ jobs:
           }
           Write-Host 'PASS: NumpadControl was extracted into Scoop without running vendor setup.'
 
+      - name: Require NumberDeck checksum to match
+        if: env.NUMBERDECK_HASH_MATCHES != 'true'
+        shell: pwsh
+        run: |
+          throw "Update bucket/NumberDeck.json with the verified release SHA-256: $env:NUMBERDECK_ACTUAL_SHA256"
+
       - name: Uninstall tested applications and verify cleanup
         if: always()
         shell: pwsh
