@@ -5,7 +5,7 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Mark-mark-228/BindBoard/releases/download/v$version/BindBoard-v$version.zip",
+            "url": "https://github.com/Mark-mark-228/BindBoard/releases/download/v1.0.8/BindBoard-v1.0.8.zip",
             "hash": "05853e5ac7355545825be38120b8b61576b03dcad4d04111151f00dbf49ac8e8",
             "extract_dir": "BindBoard"
         }
