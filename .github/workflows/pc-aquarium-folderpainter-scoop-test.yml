@@ -1,6 +1,13 @@
 name: PC Aquarium and FolderPainter Scoop Test
 
 on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/pc-aquarium.json"
+      - "bucket/folderpainter-sizwinz.json"
+      - ".github/workflows/pc-aquarium-folderpainter-scoop-test.yml"
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -50,17 +57,317 @@ jobs:
               throw "Expected manifest is missing: $source"
             }
             $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json
-            foreach ($field in @('version', 'description', 'homepage', 'license', 'url', 'hash', 'shortcuts', 'checkver', 'autoupdate')) {
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'shortcuts', 'checkver', 'autoupdate')) {
               if ($null -eq $manifest.$field) {
                 throw "Required manifest field '$field' is missing in $name."
               }
             }
-            if ($manifest.hash -notmatch '^[0-9a-fA-F]{64}$') {
-              throw "The pinned SHA-256 is invalid in $name."
+
+            $asset = if ($manifest.architecture -and $manifest.architecture.'64bit') {
+              $manifest.architecture.'64bit'
+            } else {
+              $manifest
+            }
+            if ([string]::IsNullOrWhiteSpace($asset.url) -or $asset.hash -notmatch '^[0-9a-fA-F]{64}
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install both manifests through Scoop extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # FolderPainter must be installed from its portable ZIP, not an MSI or setup executable.
+          foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifestPath"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted executables and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='pc-aquarium'; Exe='pc-aquarium.exe'; Shortcut='PC Aquarium'; Arguments='--wallpaper' },
+            @{ Name='folderpainter-sizwinz'; Exe='folderpainter.exe'; Shortcut='FolderPainter - sizwinz'; Arguments='' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory was not created for $($check.Name): $appDir"
+            }
+            $exe = Join-Path $appDir $check.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 40 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): $($check.Exe) was not extracted in the app root. Files: $files"
+            }
+
+            $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcutFile) {
+              throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+            }
+
+            $shell = New-Object -ComObject WScript.Shell
+            try {
+              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+              if ($shortcut.TargetPath -ne $exe) {
+                throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
+              }
+              if ($shortcut.Arguments -ne $check.Arguments) {
+                throw "$($check.Name): shortcut arguments mismatch: $($shortcut.Arguments)"
+              }
+              Write-Host "PASS: $($check.Name) executable and shortcut verified."
+            }
+            finally {
+              if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
+          }
+
+          @(
+            '# PC Aquarium and FolderPainter Scoop test'
+            ''
+            '- Forced checkver and autoupdate passed for both manifests.'
+            '- Scoop verified each pinned SHA-256 and extracted the ZIP packages into their app directories.'
+            '- Executable files and Start Menu shortcut targets/arguments were verified.'
+            '- FolderPainter was installed from its portable ZIP; no MSI or setup installer was executed.'
+            '- Applications were not launched.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; the runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for $($name): $($_.Exception.Message); the runner is ephemeral."
+            }
+          }
+) {
+              throw "A valid download URL and pinned SHA-256 are required in $name."
             }
             if ($manifest.autoupdate.hash.mode -ne 'github') {
               throw "GitHub release hash lookup is not configured for $name."
             }
+
+            if ($name -eq 'folderpainter-sizwinz') {
+              $autoAsset = $manifest.autoupdate.architecture.'64bit'
+              if ($asset.url -notmatch '-portable\.zip
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install both manifests through Scoop extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Preserve the FolderPainter MSI administrative extraction layout; do not guess extract_dir.
+          foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifestPath"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted executables and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='pc-aquarium'; Exe='pc-aquarium.exe'; Shortcut='PC Aquarium'; Arguments='--wallpaper' },
+            @{ Name='folderpainter-sizwinz'; Exe='folderpainter.exe'; Shortcut='FolderPainter - sizwinz'; Arguments='' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory was not created for $($check.Name): $appDir"
+            }
+            $exe = Join-Path $appDir $check.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 40 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): $($check.Exe) was not extracted in the app root. Files: $files"
+            }
+
+            $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcutFile) {
+              throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+            }
+
+            $shell = New-Object -ComObject WScript.Shell
+            try {
+              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+              if ($shortcut.TargetPath -ne $exe) {
+                throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
+              }
+              if ($shortcut.Arguments -ne $check.Arguments) {
+                throw "$($check.Name): shortcut arguments mismatch: $($shortcut.Arguments)"
+              }
+              Write-Host "PASS: $($check.Name) executable and shortcut verified."
+            }
+            finally {
+              if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
+          }
+
+          @(
+            '# PC Aquarium and FolderPainter Scoop test'
+            ''
+            '- Forced checkver and autoupdate passed for both manifests.'
+            '- Scoop verified each pinned SHA-256 and extracted the ZIP/MSI packages into their app directories.'
+            '- Executable files and Start Menu shortcut targets/arguments were verified.'
+            '- Applications were not launched and installers were not executed.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; the runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for $($name): $($_.Exception.Message); the runner is ephemeral."
+            }
+          }
+ -or $autoAsset.url -notmatch '-portable\.zip
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Running forced checkver/autoupdate verification for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install both manifests through Scoop extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Preserve the FolderPainter MSI administrative extraction layout; do not guess extract_dir.
+          foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifestPath"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted executables and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='pc-aquarium'; Exe='pc-aquarium.exe'; Shortcut='PC Aquarium'; Arguments='--wallpaper' },
+            @{ Name='folderpainter-sizwinz'; Exe='folderpainter.exe'; Shortcut='FolderPainter - sizwinz'; Arguments='' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory was not created for $($check.Name): $appDir"
+            }
+            $exe = Join-Path $appDir $check.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $files = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 40 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): $($check.Exe) was not extracted in the app root. Files: $files"
+            }
+
+            $shortcutFile = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcutFile) {
+              throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+            }
+
+            $shell = New-Object -ComObject WScript.Shell
+            try {
+              $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+              if ($shortcut.TargetPath -ne $exe) {
+                throw "$($check.Name): shortcut target mismatch: $($shortcut.TargetPath)"
+              }
+              if ($shortcut.Arguments -ne $check.Arguments) {
+                throw "$($check.Name): shortcut arguments mismatch: $($shortcut.Arguments)"
+              }
+              Write-Host "PASS: $($check.Name) executable and shortcut verified."
+            }
+            finally {
+              if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
+          }
+
+          @(
+            '# PC Aquarium and FolderPainter Scoop test'
+            ''
+            '- Forced checkver and autoupdate passed for both manifests.'
+            '- Scoop verified each pinned SHA-256 and extracted the ZIP/MSI packages into their app directories.'
+            '- Executable files and Start Menu shortcut targets/arguments were verified.'
+            '- Applications were not launched and installers were not executed.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($name in @('pc-aquarium', 'folderpainter-sizwinz')) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name; the runner is ephemeral."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for $($name): $($_.Exception.Message); the runner is ephemeral."
+            }
+          }
+) {
+                throw 'FolderPainter must use the portable ZIP for both the current version and autoupdate.'
+              }
+              if ($manifest.PSObject.Properties.Name -contains 'extract_dir') {
+                throw 'FolderPainter portable ZIP must not retain the MSI-specific extract_dir.'
+              }
+            }
+
             Copy-Item -LiteralPath $source -Destination $manifestDir
           }
 
