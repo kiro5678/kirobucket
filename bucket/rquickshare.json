@@ -5,37 +5,34 @@
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/asulwer/rquickshare/releases/download/v1.26.310.12/r-quick-share-main_v1.26.310.12_x64-setup.exe",
+            "url": "https://github.com/asulwer/rquickshare/releases/download/v1.26.310.12/r-quick-share-main_v1.26.310.12_x64-setup.exe#/dl.7z",
             "hash": "bb9fca9e0f03293a8cdd47b7f183a693380da4a70bd3c97f40cbfbee4b949b57"
         }
     },
-    "installer": {
-        "args": [
-            "/S",
-            "/CurrentUser",
-            "/D=$dir"
-        ]
-    },
-    "uninstaller": {
-        "file": "uninstall.exe",
-        "args": [
-            "/S",
-            "/CurrentUser"
-        ]
-    },
+    "post_install": [
+        "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR') -Recurse -Force -ErrorAction SilentlyContinue",
+        "Remove-Item -LiteralPath (Join-Path $dir 'uninstall.exe') -Force -ErrorAction SilentlyContinue"
+    ],
     "bin": "rquickshare.exe",
+    "shortcuts": [
+        [
+            "rquickshare.exe",
+            "RQuickShare"
+        ]
+    ],
     "checkver": {
         "github": "https://github.com/asulwer/rquickshare"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/asulwer/rquickshare/releases/download/v$version/r-quick-share-main_v$version_x64-setup.exe"
+                "url": "https://github.com/asulwer/rquickshare/releases/download/v$version/r-quick-share-main_v$version_x64-setup.exe#/dl.7z"
             }
         },
         "hash": {
-            "url": "$baseurl/SHA256SUMS"
+            "url": "$baseurl/SHA256SUMS",
+            "regex": "$sha256\\s+\\*?$basename"
         }
     },
-    "notes": "Uses the upstream NSIS installer, which may request administrator approval. Settings and logs remain in the Windows user profile."
+    "notes": "Scoop extracts the NSIS package with 7-Zip; the vendor installer and uninstaller are not run. Settings and logs remain in the Windows user profile."
 }
