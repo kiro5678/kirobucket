@@ -53,7 +53,8 @@
         ]
     },
     "checkver": {
-        "github": "https://github.com/EasyXploit/Foldicon",
+        "url": "https://api.github.com/repos/EasyXploit/Foldicon/releases/latest",
+        "jsonpath": "$.tag_name",
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
