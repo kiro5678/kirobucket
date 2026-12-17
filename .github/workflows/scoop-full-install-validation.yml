@@ -34,12 +34,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $value = [string]$env:MANIFEST_INPUT
-          $value = $value.Trim().Replace('\\', '/')
-          if ($value -notmatch '(?i)^(?:bucket/)?(?<name>[^/]+\\.json)$') {
+          $value = $value.Trim().Replace('\', '/')
+          if ($value -notmatch '(?i)^(?:bucket/)?(?<name>[^/]+\.json)$') {
             throw "Provide one root-level manifest name or bucket/name.json. Received: $value"
           }
           $name = $Matches.name
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\\$name"
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name"
           if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
             throw "Manifest does not exist: bucket/$name"
           }
@@ -104,7 +104,7 @@ jobs:
             Pop-Location
           }
 
-          $bucketUrl = 'file:///' + $localBucket.Replace('\\', '/')
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
           scoop bucket add kirobucket-full-test $bucketUrl
           if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
           Write-Host "Registered local bucket containing $($manifests.Count) manifests."
@@ -124,6 +124,10 @@ jobs:
           $installLog = Join-Path $reportRoot 'scoop-install.log'
           $appName = [string]$env:APP_NAME
           $qualifiedName = "kirobucket-full-test/$appName"
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          $shimRoot = Join-Path $env:SCOOP 'shims'
+          $beforeShortcuts = @(Get-ChildItem -LiteralPath $shortcutRoot -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+          $beforeShims = @(Get-ChildItem -LiteralPath $shimRoot -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
           Write-Host "Executing: scoop install $qualifiedName"
           $output = & scoop install $qualifiedName 2>&1
           $exitCode = $LASTEXITCODE
@@ -132,7 +136,7 @@ jobs:
             throw "The full Scoop install failed for $qualifiedName (exit code $exitCode)."
           }
 
-          $appRoot = Join-Path $env:SCOOP "apps\\$appName"
+          $appRoot = Join-Path $env:SCOOP "apps\$appName"
           $current = Join-Path $appRoot 'current'
           if (-not (Test-Path -LiteralPath $current -PathType Container)) {
             throw "Scoop returned success but did not create the current app directory: $current"
@@ -145,33 +149,33 @@ jobs:
 
           $inventory = @($files | ForEach-Object {
             [PSCustomObject]@{
-              Path = [IO.Path]::GetRelativePath($current, $_.FullName).Replace('\\', '/')
+              Path = [IO.Path]::GetRelativePath($current, $_.FullName).Replace('\', '/')
               Size = $_.Length
               SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
           })
           $inventory | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $reportRoot 'installed-files.json') -Encoding utf8
 
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE ($env:MANIFEST_PATH -replace '/', '\\')
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE ($env:MANIFEST_PATH -replace '/', '\')
           $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
 
-          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Scoop Apps'
           $shortcutCount = 0
           if ($manifest.shortcuts) {
             $shortcuts = @(Get-ChildItem -LiteralPath $shortcutRoot -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue)
-            $shortcutCount = $shortcuts.Count
+            $newShortcuts = @($shortcuts | Where-Object { $beforeShortcuts -notcontains $_.FullName })
+            $shortcutCount = $newShortcuts.Count
             if ($shortcutCount -eq 0) {
-              throw 'The manifest declares shortcuts, but Scoop created no Start Menu shortcut.'
+              throw 'The manifest declares shortcuts, but this Scoop install created no new Start Menu shortcut.'
             }
           }
 
           $shimCount = 0
           if ($manifest.bin) {
-            $shimRoot = Join-Path $env:SCOOP 'shims'
             $shims = @(Get-ChildItem -LiteralPath $shimRoot -File -ErrorAction SilentlyContinue)
-            $shimCount = $shims.Count
+            $newShims = @($shims | Where-Object { $beforeShims -notcontains $_.Name })
+            $shimCount = $newShims.Count
             if ($shimCount -eq 0) {
-              throw 'The manifest declares bin entries, but Scoop created no shims.'
+              throw 'The manifest declares bin entries, but this Scoop install created no new shim.'
             }
           }
 
