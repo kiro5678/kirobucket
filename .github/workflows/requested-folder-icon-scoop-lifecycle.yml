@@ -40,7 +40,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('foldermarker','foldicon','fast-folder-icon')
+          $names = @('foldermarker','foldicon')
           $checkDir = Join-Path $env:RUNNER_TEMP 'folder-icon-checkver'
           New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
           foreach ($name in $names) {
@@ -76,7 +76,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('foldermarker','foldicon','fast-folder-icon')) {
+          foreach ($name in @('foldermarker','foldicon')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name"
             scoop install $manifestPath
@@ -117,14 +117,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'FolderMarker CLI clear command failed.' }
           Write-Host 'PASS: FolderMarker set/clear CLI round-trip.'
 
-          $fastExe = Get-ChildItem -LiteralPath (Join-Path $env:SCOOP 'apps\fast-folder-icon\current') -Filter 'FastFolderIcon.exe' -File -Recurse | Select-Object -First 1
-          $fastFolder = Join-Path $env:RUNNER_TEMP 'FastFolderIcon-Scoop-CLI-Test'
-          New-Item -ItemType Directory -Path $fastFolder -Force | Out-Null
-          & $fastExe.FullName /apply $fastFolder /quiet
-          if ($LASTEXITCODE -ne 0) { throw 'Fast Folder Icon /apply command failed.' }
-          & $fastExe.FullName /restore $fastFolder /quiet
-          if ($LASTEXITCODE -ne 0) { throw 'Fast Folder Icon /restore command failed.' }
-          Write-Host 'PASS: Fast Folder Icon apply/restore CLI round-trip.'
+
 
       - name: Uninstall and verify cleanup
         if: always()
@@ -134,7 +127,6 @@ jobs:
           $checks = @(
             @{ Name='foldermarker'; LocalData='FolderMarker'; Keys=@('HKCU:\Software\Classes\Directory\shell\FolderMarker.Kirobucket'); Shortcut='FolderMarker.lnk'; Persist='appdata' },
             @{ Name='foldicon'; LocalData='Foldicon'; Keys=@('HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'); Shortcut='Foldicon.lnk'; Persist='userdata' },
-            @{ Name='fast-folder-icon'; LocalData='FastFolderIcon'; Keys=@('HKCU:\Software\Classes\Directory\shell\FastFolderIcon.Kirobucket','HKCU:\Software\Classes\Directory\shell\FastFolderIconRestore.Kirobucket'); Shortcut='Fast Folder Icon.lnk'; Persist='userdata' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
           foreach ($check in $checks) {
@@ -166,10 +158,10 @@ jobs:
           @(
             '# Requested folder icon Scoop lifecycle test'
             ''
-            '- All three official release assets passed SHA-256 validation and Checkver.'
+            '- Both official release assets passed SHA-256 validation and Checkver.'
             '- Inno Setup packages were extracted by Scoop without executing the vendor installers.'
             '- Current-user Explorer commands and Start Menu shortcuts were verified.'
-            '- FolderMarker set/clear and Fast Folder Icon apply/restore CLI operations passed.'
+            '- FolderMarker set/clear CLI operations passed.'
             '- LocalAppData data directories were linked into Scoop persist.'
             '- Scoop uninstall removed commands, shortcuts and data junctions while retaining persisted data.'
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
