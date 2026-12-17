@@ -1,12 +1,12 @@
 {
-    "version": "1.8.20.6239",
+    "version": "1.8.24.6331",
     "description": "Android emulator for Windows (NX main engine)",
     "homepage": "https://www.mumuplayer.com/",
     "license": "Freeware",
     "architecture": {
         "64bit": {
-            "url": "https://a11.gdl.easebar.com/MuMu-setup-nxmain-V1.8.20.6239-overseas-1203165727.exe",
-            "hash": "93ed3296f6a54bd84a7ae14320a15b9474998d9fe100021af4f7ce730087f574"
+            "url": "https://a11.gdl.easebar.com/MuMu-setup-nxmain-V1.8.24.6331-overseas-1216224210.exe",
+            "hash": "f3390c9d36b42a453b84a62cc0cff0b6c128b43e67374473c08901e99586238c"
         }
     },
     "pre_install": [
