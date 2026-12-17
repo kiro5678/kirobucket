@@ -61,6 +61,7 @@ jobs:
           $canonicalCategories = Join-Path $env:GITHUB_WORKSPACE ".support-archive/categories"
           foreach ($requiredCategoryFile in @(
               "categories.md",
+              "categories Developer Index.md",
               "manifest-portability.md",
               "manifest-portability-nonportable.md"
           )) {
@@ -68,6 +69,18 @@ jobs:
               if (-not (Test-Path -LiteralPath $requiredCategoryPath -PathType Leaf)) {
                   throw "Canonical categories file not found in kirobucket-logs@main: $requiredCategoryPath"
               }
+          }
+
+          foreach ($categoryDocument in @(
+              @{ Source = "categories.md"; Destination = "categories.md" },
+              @{ Source = "categories Developer Index.md"; Destination = "categories-developer-index.md" },
+              @{ Source = "manifest-portability-nonportable.md"; Destination = "manifest-portability-nonportable.md" }
+          )) {
+              $sourcePath = Join-Path $canonicalCategories $categoryDocument.Source
+              if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+                  throw "Canonical category document not found: $sourcePath"
+              }
+              Copy-Item -LiteralPath $sourcePath -Destination (Join-Path $targetDocs $categoryDocument.Destination) -Force
           }
 
           $reviewSource = Join-Path $targetDocs "Manifest Review and Unavailable Projects.md"
@@ -1195,6 +1208,7 @@ jobs:
               [System.Text.UTF8Encoding]::new($false)
           )
           Write-Host "Generated portability inventory grouped by installer type. Portable: $portableCount; Nonportable: $nonportableCount; Review: $reviewCount; Total: $totalCount."
+          Copy-Item -LiteralPath $portabilityPath -Destination (Join-Path $docsPath "manifest-portability.md") -Force
 
           Set-Content -Path (Join-Path $docsPath "manifests-newest.md") -Value (New-View "Newest first" $newest) -Encoding utf8NoBOM
           Set-Content -Path (Join-Path $docsPath "manifests-oldest.md") -Value (New-View "Oldest first" $oldest) -Encoding utf8NoBOM
@@ -1246,15 +1260,31 @@ jobs:
           mkdir -p .support-archive/docs
           cp -a docs/. .support-archive/docs/
 
+          category_view_files=(
+            "manifests.md"
+            "manifests-newest.md"
+            "manifests-oldest.md"
+            "manifests-added-newest.md"
+            "manifests-added-oldest.md"
+            "manifests-name-az.md"
+            "manifests-name-za.md"
+            "manifests-category-az.md"
+            "manifests-category-za.md"
+            "manifest-portability.md"
+          )
+          for view in "${category_view_files[@]}"; do
+            cp -f ".support-archive/docs/$view" ".support-archive/categories/$view"
+          done
+
           git -C .support-archive config user.name "github-actions[bot]"
           git -C .support-archive config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if git -C .support-archive diff --quiet -- docs categories/manifest-portability.md; then
+          if git -C .support-archive diff --quiet -- docs categories/manifest-portability.md categories/manifests.md categories/manifests-newest.md categories/manifests-oldest.md categories/manifests-added-newest.md categories/manifests-added-oldest.md categories/manifests-name-az.md categories/manifests-name-za.md categories/manifests-category-az.md categories/manifests-category-za.md; then
             echo "Canonical archive documentation is already up to date."
             exit 0
           fi
 
-          git -C .support-archive add docs categories/manifest-portability.md
+          git -C .support-archive add docs categories/manifest-portability.md categories/manifests.md categories/manifests-newest.md categories/manifests-oldest.md categories/manifests-added-newest.md categories/manifests-added-oldest.md categories/manifests-name-az.md categories/manifests-name-za.md categories/manifests-category-az.md categories/manifests-category-za.md
           git -C .support-archive commit -m "docs: update manifest views"
 
           for attempt in 1 2 3; do
