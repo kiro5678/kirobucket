@@ -35,8 +35,9 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/cleitinhodev/dosye",
-        "regex": "v(?<version>[\\d.]+)"
+        "url": "https://api.github.com/repos/cleitinhodev/dosye/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
         "url": "https://github.com/cleitinhodev/dosye/archive/refs/tags/v$version.zip",
