@@ -160,7 +160,7 @@ jobs:
             'X-GitHub-Api-Version' = '2022-11-28'
           }
           $asset = $dieRelease.assets |
-            Where-Object { $_.name -match '^die_win64_portable_[\d.]+_x64\.zip$' } |
+            Where-Object { $_.name -match '^die_win64_[\d.]+\.zip$' } |
             Select-Object -First 1
           if (-not $asset) { throw "No portable Windows x64 Detect It Easy asset in $($dieRelease.tag_name)." }
 
