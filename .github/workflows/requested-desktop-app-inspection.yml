@@ -1,0 +1,193 @@
+name: Requested Desktop App Installer Inspection
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - ".github/workflows/requested-desktop-app-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Verify hashes and identify Windows package formats
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download and verify official release assets
+        id: assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) {
+            $sevenZip = (Get-Command '7z.exe' -ErrorAction Stop).Source
+          }
+
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+
+          $targets = @(
+            @{
+              Name = 'taqueria'
+              Kind = 'EXE'
+              Url = 'https://github.com/3otxe/taqueria/releases/download/v0.2.15/taqueria-setup.exe'
+              Sha256 = '5392ff984e872b0fcdf757a01fddf4d205949857cdf957b4a01299d80b9ebf65'
+            },
+            @{
+              Name = 'OurWallpaper'
+              Kind = 'ZIP'
+              Url = 'https://github.com/itsALONE/OurWallpaper/releases/download/v1.0.15/OurWallpaper-v1.0.15-win-x64.zip'
+              Sha256 = '30131cebaf28e309a52291dfbfae480994e22b5a0dab855c600471d1ea867138'
+            },
+            @{
+              Name = 'MaGrouper-Classic'
+              Kind = 'EXE'
+              Url = 'https://github.com/npd1987/MaGrouper-Windows-Taskbar-Groups/releases/download/v2.1.99/MaGrouperSetup.exe'
+              Sha256 = '60db2c98ec3e276209613da8e13a7a8aee5be30d5db90dc73c182bcdaa34aff3'
+            },
+            @{
+              Name = 'Wingetix'
+              Kind = 'EXE'
+              Url = 'https://github.com/joselyky/Wingetix/releases/download/v1.3.1/Wingetix.1.3.1.exe'
+              Sha256 = '2558b2ea107b18c82153723c6aa4df38718c8783d6ba0c23e7b8e2a8e0daa4c2'
+            },
+            @{
+              Name = 'DiyarDesk'
+              Kind = 'EXE'
+              Url = 'https://github.com/adam0307a/DiyarDesk/releases/download/v0.5.8/DiyarDesk-0.5.8-win-x64-Setup.exe'
+              Sha256 = '586f943a11f804109e64109f05580de5ae21239f6ebe51ea6e0753254795dbc9'
+            },
+            @{
+              Name = 'Rusty-Muse'
+              Kind = 'EXE'
+              Url = 'https://github.com/sameraskar/Rusty-Muse/releases/download/v1.1.6/Muse_1.1.6_x64-setup.exe'
+              Sha256 = '718953e81e52ac818580d4dff4970246d899aac33ad2f7830023e6ff007e76c0'
+            }
+          )
+
+          $summary = [System.Collections.Generic.List[string]]::new()
+          foreach ($target in $targets) {
+            Write-Host ""
+            Write-Host "=== $($target.Name) ==="
+            $folder = Join-Path $root $target.Name
+            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            $name = [IO.Path]::GetFileName(([uri]$target.Url).AbsolutePath)
+            $file = Join-Path $folder $name
+
+            Invoke-WebRequest -Uri $target.Url -OutFile $file -MaximumRedirection 10 -TimeoutSec 1200
+            $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $target.Sha256) {
+              throw "$($target.Name): SHA-256 mismatch. Expected $($target.Sha256), got $actual."
+            }
+            Write-Host "SHA256 verified: $actual"
+
+            $signature = Get-AuthenticodeSignature -LiteralPath $file
+            $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($file)
+            $summary.Add("## $($target.Name)")
+            $summary.Add("- Asset: $name")
+            $summary.Add("- Size: $((Get-Item -LiteralPath $file).Length) bytes")
+            $summary.Add("- SHA-256: $actual")
+            $summary.Add("- Authenticode: $($signature.Status)")
+            $summary.Add("- Product: $($versionInfo.ProductName)")
+            $summary.Add("- File version: $($versionInfo.FileVersion)")
+
+            $list = @(& $sevenZip l $file 2>&1 | ForEach-Object { "$_" })
+            $listExit = $LASTEXITCODE
+            $testExit = 1
+            $extractExit = 1
+            if ($listExit -eq 0) {
+              $test = @(& $sevenZip t $file 2>&1 | ForEach-Object { "$_" })
+              $testExit = $LASTEXITCODE
+              $summary.Add("- 7-Zip listing: supported")
+              $summary.Add("- 7-Zip integrity test exit code: $testExit")
+              $extract = Join-Path $folder 'extracted'
+              if ($testExit -eq 0) {
+                New-Item -ItemType Directory -Path $extract -Force | Out-Null
+                & $sevenZip x -y "-o$extract" $file | Out-Null
+                $extractExit = $LASTEXITCODE
+                $summary.Add("- 7-Zip extraction exit code: $extractExit")
+                if ($extractExit -eq 0) {
+                  $executables = @(Get-ChildItem -LiteralPath $extract -File -Recurse -Filter '*.exe' |
+                    ForEach-Object { $_.FullName.Substring($extract.Length).TrimStart('\') })
+                  $summary.Add("- Extracted EXE files: " + ($(if ($executables.Count) { $executables -join ', ' } else { '(none)' })))
+                  Write-Host "Extracted EXE files:"
+                  $executables | ForEach-Object { Write-Host "  $_" }
+                }
+              } else {
+                $summary.Add("- 7-Zip extraction: skipped because integrity test failed")
+              }
+            } else {
+              $summary.Add("- 7-Zip listing: not recognized as a directly extractable archive (exit $listExit)")
+            }
+
+            if ($target.Kind -eq 'ZIP') {
+              if ($listExit -ne 0 -or $testExit -ne 0 -or $extractExit -ne 0) {
+                throw "$($target.Name): the official portable ZIP could not be tested and extracted."
+              }
+              $main = Get-ChildItem -LiteralPath (Join-Path $folder 'extracted') -Recurse -File -Filter 'ourwallpaper.exe' |
+                Select-Object -First 1
+              if (-not $main) { throw 'OurWallpaper ZIP did not contain the documented ourwallpaper.exe.' }
+            }
+
+            $summary.Add('')
+            if ($listExit -eq 0) { $list | Select-Object -First 70 | ForEach-Object { Write-Host $_ } }
+          }
+
+          $summary | Set-Content -LiteralPath (Join-Path $root 'inspection-summary.md') -Encoding utf8
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Identify installer technology with Detect It Easy
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+
+          $root = Join-Path $env:RUNNER_TEMP 'requested-installer-inspection'
+          $dieRelease = Invoke-RestMethod -Uri 'https://api.github.com/repos/horsicq/DIE-engine/releases/latest' -Headers @{
+            Accept = 'application/vnd.github+json'
+            'User-Agent' = 'kirobucket-installer-inspection'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $asset = $dieRelease.assets |
+            Where-Object { $_.name -match '^die_win64_portable_[\d.]+_x64\.zip$' } |
+            Select-Object -First 1
+          if (-not $asset) { throw "No portable Windows x64 Detect It Easy asset in $($dieRelease.tag_name)." }
+
+          $toolZip = Join-Path $root $asset.name
+          $toolDir = Join-Path $root 'detect-it-easy'
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $toolZip -MaximumRedirection 10 -TimeoutSec 600
+          Expand-Archive -LiteralPath $toolZip -DestinationPath $toolDir -Force
+          $diec = Get-ChildItem -LiteralPath $toolDir -Filter 'diec.exe' -Recurse -File |
+            Select-Object -First 1
+          if (-not $diec) { throw 'diec.exe was not found in the Detect It Easy archive.' }
+
+          $summary = [System.Collections.Generic.List[string]]::new()
+          $summary.Add("Detect It Easy $($dieRelease.tag_name)")
+          Get-ChildItem -LiteralPath $root -File -Recurse |
+            Where-Object { $_.Extension -ieq '.exe' -and $_.FullName -notmatch '\\detect-it-easy\\' } |
+            ForEach-Object {
+              Write-Host ""
+              Write-Host "=== $($_.Name) ==="
+              $scan = @(& $diec.FullName $_.FullName 2>&1 | ForEach-Object { "$_" })
+              $exitCode = $LASTEXITCODE
+              $summary.Add("## $($_.Name)")
+              $summary.Add("- Detect It Easy exit code: $exitCode")
+              $scan | ForEach-Object {
+                Write-Host $_
+                $summary.Add("  $_")
+              }
+              $summary.Add('')
+            }
+
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
