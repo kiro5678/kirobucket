@@ -2,7 +2,10 @@
     "version": "1.6",
     "description": "Android desktop experience for controlling and mirroring Android devices.",
     "homepage": "https://github.com/Shrey113/Android-Dex",
-    "license": "Freeware",
+    "license": {
+        "identifier": "Proprietary",
+        "url": "https://github.com/Shrey113/Android-Dex/blob/main/LICENSE"
+    },
     "architecture": {
         "64bit": {
             "url": "https://github.com/Shrey113/Android-Dex/releases/download/Android-Dex-v.1.6/Android_Dex_Windows.zip",
@@ -17,8 +20,8 @@
         ]
     ],
     "checkver": {
-        "url": "https://api.github.com/repos/Shrey113/Android-Dex/releases?per_page=100",
-        "jsonpath": "$[0].tag_name",
+        "url": "https://api.github.com/repos/Shrey113/Android-Dex/releases/latest",
+        "jsonpath": "$.tag_name",
         "regex": "^Android-Dex-v\\.(?<version>[\\d.]+)$"
     },
     "autoupdate": {
@@ -26,6 +29,11 @@
             "64bit": {
                 "url": "https://github.com/Shrey113/Android-Dex/releases/download/Android-Dex-v.$version/Android_Dex_Windows.zip"
             }
+        },
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/Shrey113/Android-Dex/releases/tags/Android-Dex-v.$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
     }
 }
