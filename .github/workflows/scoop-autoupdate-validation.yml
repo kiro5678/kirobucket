@@ -136,7 +136,9 @@ jobs:
           $failures = @()
           $notExercised = @()
           $testedCount = 0
-          $failurePattern = "(?i)(couldn't\s+(retrieve|find|match)|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON|Could not update .+hash for .+ failed)"
+          # GitHub API digest lookups can be rate-limited. Those misses are allowed only
+          # when Scoop successfully downloads the asset and computes its SHA-256 below.
+          $failurePattern = "(?i)(couldn't\s+(retrieve|find|match)|URL https?://(?!api\.github\.com/).+ is not valid|Conversion from JSON failed|failed to convert JSON|Could not update .+hash for .+ failed)"
 
           foreach ($candidate in $manifestPaths) {
             $relativePath = ([string]$candidate).Trim().Replace('\', '/')
