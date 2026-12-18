@@ -32,5 +32,6 @@
                 }
             }
         }
-    }
+    },
+    "extract_dir": "GlyphHue"
 }
