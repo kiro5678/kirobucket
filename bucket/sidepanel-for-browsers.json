@@ -1,6 +1,6 @@
 {
     "version": "1.0.18",
-    "description": "Native browser sidebar for web apps with persistent WebView2 sessions.",
+    "description": "Desktop sidebar app for running web apps in persistent WebView2 sessions.",
     "homepage": "https://github.com/lucasgiusiano/SidePanel-for-Browsers",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",
@@ -16,8 +16,8 @@
     ],
     "notes": "Requires Microsoft Edge WebView2 Runtime.",
     "checkver": {
-        "github": "https://github.com/lucasgiusiano/SidePanel-for-Browsers",
-        "regex": "^v(?<version>[\\d.]+)$"
+        "url": "https://github.com/lucasgiusiano/SidePanel-for-Browsers/releases/latest",
+        "regex": "/releases/tag/v(?<version>[\\d.]+)"
     },
     "autoupdate": {
         "url": "https://github.com/lucasgiusiano/SidePanel-for-Browsers/releases/download/v$version/QuickPanel-v$version.zip",
