@@ -1,0 +1,2 @@
+This file is an installation marker for the Turkaysoft Suite Scoop meta-package.
+It contains no application binaries; the actual applications are installed through runtime dependencies.
