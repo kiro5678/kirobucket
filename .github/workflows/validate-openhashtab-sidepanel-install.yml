@@ -1,0 +1,23 @@
+name: Validate selected full Scoop installations
+
+on:
+  pull_request:
+    paths:
+      - "bucket/openhashtab-np.json"
+      - "bucket/sidepanel-for-browsers.json"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - bucket/openhashtab-np.json
+          - bucket/sidepanel-for-browsers.json
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: ${{ matrix.manifest }}
