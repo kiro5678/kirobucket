@@ -1,0 +1,35 @@
+name: Requested Manifest Scoop Installation Tests
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/BlocNote.json'
+      - 'bucket/GlyphHue.json'
+      - 'bucket/Solinear.json'
+      - 'bucket/WinGetCatalogue.json'
+      - 'bucket/openwren.json'
+      - 'bucket/swift-explorer.json'
+      - '.github/workflows/requested-manifest-lifecycle-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Scoop install — ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - bucket/BlocNote.json
+          - bucket/GlyphHue.json
+          - bucket/Solinear.json
+          - bucket/WinGetCatalogue.json
+          - bucket/openwren.json
+          - bucket/swift-explorer.json
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: ${{ matrix.manifest }}
