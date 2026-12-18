@@ -31,5 +31,6 @@
         "hash": {
             "mode": "github"
         }
-    }
+    },
+    "extract_dir": "build/bin/Release"
 }
