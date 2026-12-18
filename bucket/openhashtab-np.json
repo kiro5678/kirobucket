@@ -1,6 +1,6 @@
 {
     "version": "3.2.0",
-    "description": "Windows Explorer shell extension for calculating file hashes and verifying checksum files.",
+    "description": "Windows Explorer shell extension for calculating file hashes and verifying checksum files on Windows.",
     "homepage": "https://github.com/namazso/OpenHashTab",
     "license": "GPL-3.0",
     "architecture": {
