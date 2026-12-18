@@ -22,11 +22,10 @@
     "suggest": {
         "Microsoft .NET 8 Desktop Runtime": "versions/windowsdesktop-runtime-8.0"
     },
-    "notes": "Requires the .NET 8 Desktop Runtime. The suggested runtime manifest is in the optional Versions bucket.",
     "checkver": {
         "url": "https://api.github.com/repos/jlahijani/TaskbarIconOverlay/releases/latest",
         "jsonpath": "$.tag_name",
-        "regex": "^v(?<version>[\\\\d.]+)$"
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
         "architecture": {
