@@ -1,5 +1,5 @@
 {
-    "version": "1.0.2",
+    "version": "1.0.4",
     "description": "AI text assistant for Windows with actions at the cursor.",
     "homepage": "https://github.com/Yasine8710/orbit",
     "notes": "The portable build stores settings, history, and API keys in the persisted data folder next to orbit.exe.",
@@ -30,8 +30,8 @@
             "jsonpath": "$.assets[?(@.name == '$basename')].digest"
         }
     },
-    "url": "https://github.com/Yasine8710/orbit/releases/download/rs-v1.0.2/Orbit-Portable-1.0.2.zip",
-    "hash": "928b2ed1d136e43e3cce65979ef81d3b08fe14029faac1e84df0c5efa579d685",
+    "url": "https://github.com/Yasine8710/orbit/releases/download/rs-v1.0.4/Orbit-Portable-1.0.4.zip",
+    "hash": "854fe70579a557205e915754dbcc54a31b2355167767c447d0c38781727a5aaf",
     "persist": "data",
     "bin": "orbit.exe",
     "shortcuts": [
