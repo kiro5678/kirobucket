@@ -1,6 +1,6 @@
 {
     "version": "1.0.18",
-    "description": "Desktop sidebar app for running web apps in persistent WebView2 sessions.",
+    "description": "Desktop sidebar app for web apps with persistent Microsoft Edge WebView2 sessions.",
     "homepage": "https://github.com/lucasgiusiano/SidePanel-for-Browsers",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",
