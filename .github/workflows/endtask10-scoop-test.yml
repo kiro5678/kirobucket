@@ -85,23 +85,26 @@ jobs:
 
           $archive = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
-            $launcher = @($archive.Entries | Where-Object { $_.FullName -match '(^|/)EndTask10Launcher\.exe$' })
-            $hook = @($archive.Entries | Where-Object { $_.FullName -match '(^|/)EndTask10Hook\.dll$' })
+            $launcher = @($archive.Entries | Where-Object { ($_.FullName -replace '\\', '/') -match '(^|/)EndTask10Launcher\.exe$' })
+            $hook = @($archive.Entries | Where-Object { ($_.FullName -replace '\\', '/') -match '(^|/)EndTask10Hook\.dll$' })
             if ($launcher.Count -ne 1) {
               throw "Expected one EndTask10Launcher.exe in the official ZIP; found $($launcher.Count). Entries: $($archive.Entries.FullName -join '; ')"
             }
             if ($hook.Count -ne 1) {
               throw "Expected one EndTask10Hook.dll in the official ZIP; found $($hook.Count). Entries: $($archive.Entries.FullName -join '; ')"
             }
-            $launcherParent = [IO.Path]::GetDirectoryName($launcher[0].FullName.Replace('/', '\')).TrimEnd('\')
-            $hookParent = [IO.Path]::GetDirectoryName($hook[0].FullName.Replace('/', '\')).TrimEnd('\')
+            $launcherPath = $launcher[0].FullName -replace '\\', '/'
+            $hookPath = $hook[0].FullName -replace '\\', '/'
+            $launcherParent = [IO.Path]::GetDirectoryName($launcherPath).Replace('\', '/').Trim('/')
+            $hookParent = [IO.Path]::GetDirectoryName($hookPath).Replace('\', '/').Trim('/')
             if ($launcherParent -ne $hookParent) {
               throw "Launcher and DLL are not side by side: '$($launcher[0].FullName)' and '$($hook[0].FullName)'."
             }
-            if ($launcherParent) {
-              throw "The ZIP has a top-level folder '$launcherParent'. Add a matching extract_dir before packaging this release."
+            $expectedExtractDir = ([string]$manifest.extract_dir).Replace('\', '/').Trim('/')
+            if ($launcherParent -ne $expectedExtractDir) {
+              throw "Archive folder '$launcherParent' does not match manifest extract_dir '$expectedExtractDir'."
             }
-            Write-Host 'PASS: official archive hash matches and launcher/DLL are side by side in the ZIP root.'
+            Write-Host "PASS: official archive hash matches; both files are in '$expectedExtractDir' and match extract_dir."
           }
           finally {
             $archive.Dispose()
