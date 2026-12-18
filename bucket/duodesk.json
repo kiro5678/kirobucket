@@ -1,0 +1,52 @@
+{
+    "version": "2.5.0",
+    "description": "Cross-device workspace for sharing screens, files, clipboard, and input.",
+    "homepage": "https://github.com/0xCodez/DuoDesk",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/0xCodez/DuoDesk/releases/download/v2.5.0/DuoDesk-Setup-2.5.0.exe",
+            "hash": "800ac37d84d4d22c6ba2373284593c043dc0ebb6bea823d608c2005628cfecfb"
+        },
+        "arm64": {
+            "url": "https://github.com/0xCodez/DuoDesk/releases/download/v2.5.0/DuoDesk-Setup-2.5.0-arm64.exe",
+            "hash": "db1bb5e523baf122e18301d1da1cd76d5e3e2f72d9adefaa8e461b6ff698bb0e"
+        }
+    },
+    "installer": {
+        "script": [
+            "$setup = Get-ChildItem -LiteralPath $dir -Filter 'DuoDesk-Setup-*.exe' -File | Select-Object -First 1",
+            "if (!$setup) { abort 'DuoDesk NSIS setup was not found.' }",
+            "$p = Start-Process -FilePath $setup.FullName -ArgumentList @('/S', \"/D=$dir\") -Wait -PassThru",
+            "if ($p.ExitCode -ne 0) { abort \"DuoDesk NSIS installation failed with exit code $($p.ExitCode).\" }",
+            "Remove-Item -LiteralPath $setup.FullName -Force"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$uninstaller = Get-ChildItem -LiteralPath $dir -Filter 'Uninstall*.exe' -File | Select-Object -First 1",
+            "if (!$uninstaller) { abort 'DuoDesk NSIS uninstaller was not found.' }",
+            "$p = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/allusers', '/S') -Wait -PassThru",
+            "if ($p.ExitCode -ne 0) { abort \"DuoDesk NSIS uninstallation failed with exit code $($p.ExitCode).\" }"
+        ]
+    },
+    "notes": "The per-machine NSIS installer requires elevation, adds firewall rules, and sets the WebClient upload limit to 4 GiB; upstream uninstall does not restore that registry value.",
+    "checkver": {
+        "url": "https://api.github.com/repos/0xCodez/DuoDesk/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\\\d.]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/0xCodez/DuoDesk/releases/download/v$version/DuoDesk-Setup-$version.exe"
+            },
+            "arm64": {
+                "url": "https://github.com/0xCodez/DuoDesk/releases/download/v$version/DuoDesk-Setup-$version-arm64.exe"
+            }
+        },
+        "hash": {
+            "mode": "github"
+        }
+    }
+}
