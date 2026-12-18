@@ -17,8 +17,7 @@
         "script": [
             "$setup = Get-ChildItem -LiteralPath $dir -Filter 'DuoDesk-Setup-*.exe' -File | Select-Object -First 1",
             "if (!$setup) { abort 'DuoDesk NSIS setup was not found.' }",
-            "$p = Start-Process -FilePath $setup.FullName -ArgumentList @('/S', \"/D=$dir\") -Wait -PassThru",
-            "if ($p.ExitCode -ne 0) { abort \"DuoDesk NSIS installation failed with exit code $($p.ExitCode).\" }",
+            "Invoke-ExternalCommand $setup.FullName -ArgumentList @('/S', \"/D=$dir\") -RunAs | Out-Null",
             "Remove-Item -LiteralPath $setup.FullName -Force"
         ]
     },
@@ -26,15 +25,14 @@
         "script": [
             "$uninstaller = Get-ChildItem -LiteralPath $dir -Filter 'Uninstall*.exe' -File | Select-Object -First 1",
             "if (!$uninstaller) { abort 'DuoDesk NSIS uninstaller was not found.' }",
-            "$p = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/allusers', '/S') -Wait -PassThru",
-            "if ($p.ExitCode -ne 0) { abort \"DuoDesk NSIS uninstallation failed with exit code $($p.ExitCode).\" }"
+            "Invoke-ExternalCommand $uninstaller.FullName -ArgumentList @('/allusers', '/S') -RunAs | Out-Null"
         ]
     },
     "notes": "The per-machine NSIS installer requires elevation, adds firewall rules, and sets the WebClient upload limit to 4 GiB; upstream uninstall does not restore that registry value.",
     "checkver": {
         "url": "https://api.github.com/repos/0xCodez/DuoDesk/releases/latest",
         "jsonpath": "$.tag_name",
-        "regex": "^v(?<version>[\\\\d.]+)$"
+        "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
         "architecture": {
