@@ -12,15 +12,13 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/ginebrine-oss/LangOSD",
-        "regex": "^v(?<version>[\\d.]+)$"
+        "url": "https://github.com/ginebrine-oss/LangOSD/releases/latest",
+        "regex": "/releases/tag/v(?<version>[\\d.]+)"
     },
     "autoupdate": {
         "url": "https://github.com/ginebrine-oss/LangOSD/releases/download/v$version/langosd.exe",
         "hash": {
-            "mode": "json",
-            "url": "https://api.github.com/repos/ginebrine-oss/LangOSD/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+            "mode": "download"
         }
     }
 }
