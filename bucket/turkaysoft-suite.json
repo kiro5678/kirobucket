@@ -4,13 +4,13 @@
     "homepage": "https://github.com/turkaysoft",
     "license": "MIT",
     "depends": [
-        "astel-turkaysoft",
-        "encryphix-turkaysoft",
-        "glow-turkaysoft",
-        "vcardix-turkaysoft",
-        "vimera-turkaysoft",
-        "walpa-turkaysoft",
-        "yamira-turkaysoft",
-        "zafuse-turkaysoft"
+        "astel",
+        "encryphix",
+        "glow-system",
+        "vcardix",
+        "vimera",
+        "walpa",
+        "yamira",
+        "zafuse"
     ]
 }
