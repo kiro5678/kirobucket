@@ -18,7 +18,8 @@
     "autoupdate": {
         "url": "https://github.com/ginebrine-oss/LangOSD/releases/download/v$version/langosd.exe",
         "hash": {
-            "mode": "download"
+            "url": "https://github.com/ginebrine-oss/LangOSD/releases/download/v$version/langosd.exe.sha256",
+            "regex": "([a-fA-F0-9]{64})"
         }
     }
 }
