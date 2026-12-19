@@ -1,0 +1,36 @@
+{
+    "version": "0.1.3",
+    "description": "Free, open-source SSH, RDP, serial and SFTP workstation",
+    "homepage": "https://myxterm.org/",
+    "license": "Apache-2.0",
+    "notes": "Saved passwords stay in Windows Credential Manager.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/adramelech/MyXterm/releases/download/v0.1.3/myxterm-windows-x86_64-v0.1.3.zip",
+            "hash": "22a6a2b4e8c0495b86b565c488c8ef7094664cfd69149e4cef325e41396c06be",
+            "extract_dir": "myxterm-windows-x86_64-v0.1.3"
+        }
+    },
+    "bin": "myxterm.exe",
+    "shortcuts": [
+        [
+            "myxterm.exe",
+            "MyXterm"
+        ]
+    ],
+    "persist": "data",
+    "checkver": {
+        "github": "https://github.com/adramelech/MyXterm"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/adramelech/MyXterm/releases/download/v$version/myxterm-windows-x86_64-v$version.zip",
+                "extract_dir": "myxterm-windows-x86_64-v$version"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}
