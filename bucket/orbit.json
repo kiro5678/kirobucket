@@ -32,6 +32,7 @@
     },
     "url": "https://github.com/Yasine8710/orbit/releases/download/rs-v1.0.6/Orbit-Portable-1.0.6.zip",
     "hash": "1a6fd5fa18d5e9f80e85dcf64c3ef078a07c599d4bfa32f7088c03cf38059493",
+    "extract_dir": "Orbit",
     "persist": "data",
     "bin": "orbit.exe",
     "shortcuts": [
