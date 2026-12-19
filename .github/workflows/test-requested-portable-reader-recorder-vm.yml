@@ -179,7 +179,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ Name = 'myxterm'; File = 'myxterm.exe'; Shortcut = 'MyXterm.lnk'; Persist = 'data' },
-            @{ Name = 'tubehaus'; File = 'TubeHaus\TubeHaus.exe'; Shortcut = 'TubeHaus.lnk'; Persist = '' },
+            @{ Name = 'tubehaus'; File = 'TubeHaus.exe'; Shortcut = 'TubeHaus.lnk'; Persist = '' },
             @{ Name = 'cliprec'; File = 'cliprec.exe'; Shortcut = 'ClipRec.lnk'; Persist = '' },
             @{ Name = 'reims-go'; File = 'Reims-Go.exe'; Shortcut = 'Reims-Go.lnk'; Persist = '' },
             @{ Name = 'turbo-reader'; File = 'Turbo Reader\Turbo Reader.exe'; Shortcut = 'Turbo Reader.lnk'; Persist = 'data' }
