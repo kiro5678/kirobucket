@@ -182,7 +182,7 @@ jobs:
             @{ Name = 'tubehaus'; File = 'TubeHaus.exe'; Shortcut = 'TubeHaus.lnk'; Persist = '' },
             @{ Name = 'cliprec'; File = 'cliprec.exe'; Shortcut = 'ClipRec.lnk'; Persist = '' },
             @{ Name = 'reims-go'; File = 'Reims-Go.exe'; Shortcut = 'Reims-Go.lnk'; Persist = '' },
-            @{ Name = 'turbo-reader'; File = 'Turbo Reader\Turbo Reader.exe'; Shortcut = 'Turbo Reader.lnk'; Persist = 'data' }
+            @{ Name = 'turbo-reader'; File = 'Turbo Reader.exe'; Shortcut = 'Turbo Reader.lnk'; Persist = 'data' }
           )
           $appsRoot = Join-Path $env:SCOOP 'apps'
           $persistRoot = Join-Path $env:SCOOP 'persist'
