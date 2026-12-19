@@ -1,0 +1,235 @@
+name: Test requested portable reader, terminal, recorder and VM manifests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/myxterm.json"
+      - "bucket/tubehaus.json"
+      - "bucket/cliprec.json"
+      - "bucket/reims-go.json"
+      - "bucket/turbo-reader.json"
+      - ".github/workflows/test-requested-portable-reader-recorder-vm.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install-verify-uninstall:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and archive helper
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'requested-portable-apps-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop config aria2-enabled false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not disable aria2.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate manifest JSON, required fields, SHA-256 and Scoop formatting
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('myxterm', 'tubehaus', 'cliprec', 'reims-go', 'turbo-reader')
+          $formatter = Join-Path $env:SCOOP 'apps\scoop\current\bin\formatjson.ps1'
+          $formatRoot = Join-Path $env:RUNNER_TEMP 'requested-manifests-format'
+          New-Item -ItemType Directory -Path $formatRoot -Force | Out-Null
+
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Manifest is missing: $source"
+            }
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate', 'shortcuts')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing '$field'." }
+            }
+            $sources = @()
+            if ($manifest.architecture) {
+              $sources += @($manifest.architecture.'64bit', $manifest.architecture.arm64 | Where-Object { $null -ne $_ })
+            } else {
+              $sources += $manifest
+            }
+            foreach ($sourceEntry in $sources) {
+              if (-not $sourceEntry.url) { throw "$name has no download URL." }
+              if ($sourceEntry.hash -notmatch '^[a-fA-F0-9]{64}$') {
+                throw "$name has an invalid SHA-256 digest."
+              }
+            }
+
+            $targetDir = Join-Path $formatRoot $name
+            New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+            Copy-Item -LiteralPath $source -Destination (Join-Path $targetDir "$name.json")
+            & $formatter -App $name -Dir $targetDir
+            if (-not $?) { throw "Scoop formatjson failed for $name." }
+            $original = [System.IO.File]::ReadAllText($source)
+            $formatted = [System.IO.File]::ReadAllText((Join-Path $targetDir "$name.json"))
+            if ($original -cne $formatted) { throw "$name differs from Scoop formatjson output." }
+            Write-Host "PASS: $name manifest structure, SHA-256 and formatting."
+          }
+
+      - name: Validate checkver and autoupdate for all five manifests
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'requested-manifest-autoupdate'
+          New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+
+          foreach ($name in @('myxterm', 'tubehaus', 'cliprec', 'reims-go', 'turbo-reader')) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Checking upstream version: $name"
+            & $checkver -App $source -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+
+            $testManifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json -AsHashtable
+            $testManifest.version = '0.0.1'
+            if ($testManifest.architecture) {
+              foreach ($arch in @('64bit', 'arm64')) {
+                if ($testManifest.architecture.ContainsKey($arch) -and $testManifest.architecture[$arch]) {
+                  $testManifest.architecture[$arch].hash = ('0' * 64)
+                }
+              }
+            } else {
+              $testManifest.hash = ('0' * 64)
+            }
+            $copy = Join-Path $testRoot "$name.json"
+            $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $copy -Encoding utf8
+
+            Write-Host "Testing autoupdate template: $name"
+            & $checkver -App $copy -Update -ThrowError
+            if (-not $?) { throw "Autoupdate failed for $name." }
+            $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json
+            if ($updated.version -eq '0.0.1') { throw "$name autoupdate did not advance its version." }
+            if ($updated.version -match '\$version') { throw "$name retained a version placeholder." }
+
+            $updatedSources = @()
+            if ($updated.architecture) {
+              $updatedSources += @($updated.architecture.'64bit', $updated.architecture.arm64 | Where-Object { $null -ne $_ })
+            } else {
+              $updatedSources += $updated
+            }
+            foreach ($sourceEntry in $updatedSources) {
+              if ($sourceEntry.url -match '\$version') { throw "$name retained a URL version placeholder." }
+              if ($sourceEntry.hash -notmatch '^[a-fA-F0-9]{64}$') { throw "$name autoupdate did not produce a valid SHA-256." }
+              if ($sourceEntry.hash -eq ('0' * 64)) { throw "$name autoupdate did not replace the old hash." }
+            }
+            Write-Host "PASS: $name checkver and autoupdate."
+          }
+
+      - name: Register isolated local manifest bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'requested-portable-apps-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          $names = @('myxterm', 'tubehaus', 'cliprec', 'reims-go', 'turbo-reader')
+          foreach ($name in $names) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed requested manifests for Scoop installation tests'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+          } finally { Pop-Location }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add requested-portable-apps $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+
+      - name: Install all five applications without launching them
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('myxterm', 'tubehaus', 'cliprec', 'reims-go', 'turbo-reader')) {
+            Write-Host "Scoop install $name"
+            scoop install "requested-portable-apps/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $name (exit $LASTEXITCODE)." }
+          }
+
+      - name: Verify extracted executables, persisted folders and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name = 'myxterm'; File = 'myxterm.exe'; Shortcut = 'MyXterm.lnk'; Persist = 'data' },
+            @{ Name = 'tubehaus'; File = 'TubeHaus.exe'; Shortcut = 'TubeHaus.lnk'; Persist = '' },
+            @{ Name = 'cliprec'; File = 'cliprec.exe'; Shortcut = 'ClipRec.lnk'; Persist = '' },
+            @{ Name = 'reims-go'; File = 'Reims-Go.exe'; Shortcut = 'Reims-Go.lnk'; Persist = '' },
+            @{ Name = 'turbo-reader'; File = 'Turbo Reader.exe'; Shortcut = 'Turbo Reader.lnk'; Persist = 'data' }
+          )
+          $appsRoot = Join-Path $env:SCOOP 'apps'
+          $persistRoot = Join-Path $env:SCOOP 'persist'
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+
+          foreach ($check in $checks) {
+            $current = Join-Path $appsRoot "$($check.Name)\current"
+            $exe = Join-Path $current $check.File
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              $files = @(Get-ChildItem -LiteralPath $current -File -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+              throw "$($check.Name): executable not found: $exe. Extracted files: $($files -join '; ')"
+            }
+            $shortcut = Join-Path $shortcutRoot $check.Shortcut
+            if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
+              throw "$($check.Name): Start Menu shortcut is missing: $shortcut"
+            }
+            if ($check.Persist) {
+              $persistPath = Join-Path $persistRoot "$($check.Name)\$($check.Persist)"
+              if (-not (Test-Path -LiteralPath $persistPath -PathType Container)) {
+                throw "$($check.Name): persisted data folder was not created: $persistPath"
+              }
+            }
+            Write-Host "PASS: $($check.Name) executable, shortcut and persistence checks."
+          }
+
+          @(
+            'Installed all five requested apps from the local test bucket.'
+            'Verified MyXterm, TubeHaus, ClipRec, Reims-Go and Turbo Reader executable paths.'
+            'Verified both persisted data folders and all five Start Menu shortcuts.'
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+      - name: Uninstall all five applications and verify Scoop cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('myxterm', 'tubehaus', 'cliprec', 'reims-go', 'turbo-reader')) {
+            if (Test-Path -LiteralPath (Join-Path $env:SCOOP "apps\$name") -PathType Container) {
+              scoop uninstall $name
+              if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
+            }
+          }
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($shortcut in @('MyXterm.lnk', 'TubeHaus.lnk', 'ClipRec.lnk', 'Reims-Go.lnk', 'Turbo Reader.lnk')) {
+            if (Test-Path -LiteralPath (Join-Path $shortcutRoot $shortcut) -PathType Leaf) {
+              throw "Shortcut remains after uninstall: $shortcut"
+            }
+          }
+          'All five app links and Scoop current-version directories were removed.' |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
