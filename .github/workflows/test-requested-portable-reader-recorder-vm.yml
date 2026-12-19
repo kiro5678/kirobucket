@@ -78,7 +78,7 @@ jobs:
             New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
             Copy-Item -LiteralPath $source -Destination (Join-Path $targetDir "$name.json")
             & $formatter -App $name -Dir $targetDir
-            if ($LASTEXITCODE -ne 0) { throw "Scoop formatjson failed for $name." }
+            if (-not $?) { throw "Scoop formatjson failed for $name." }
             $original = [System.IO.File]::ReadAllText($source)
             $formatted = [System.IO.File]::ReadAllText((Join-Path $targetDir "$name.json"))
             if ($original -cne $formatted) { throw "$name differs from Scoop formatjson output." }
@@ -99,7 +99,7 @@ jobs:
             $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking upstream version: $name"
             & $checkver -App $source -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
+            if (-not $?) { throw "checkver failed for $name." }
 
             $testManifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json -AsHashtable
             $testManifest.version = '0.0.1'
@@ -117,7 +117,7 @@ jobs:
 
             Write-Host "Testing autoupdate template: $name"
             & $checkver -App $copy -Update -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "Autoupdate failed for $name." }
+            if (-not $?) { throw "Autoupdate failed for $name." }
             $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json
             if ($updated.version -eq '0.0.1') { throw "$name autoupdate did not advance its version." }
             if ($updated.version -match '\$version') { throw "$name retained a version placeholder." }
