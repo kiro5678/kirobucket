@@ -73,7 +73,7 @@
                 ],
                 "hash": [
                     {
-                        
+
                     },
                     {
                         "url": "https://api.github.com/repos/microsoft/intelligent-terminal/releases/tags/v$matchTag",
@@ -89,7 +89,7 @@
                 ],
                 "hash": [
                     {
-                        
+
                     },
                     {
                         "url": "https://api.github.com/repos/microsoft/intelligent-terminal/releases/tags/v$matchTag",
@@ -105,7 +105,7 @@
                 ],
                 "hash": [
                     {
-                        
+
                     },
                     {
                         "url": "https://api.github.com/repos/microsoft/intelligent-terminal/releases/tags/v$matchTag",
