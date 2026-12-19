@@ -1,0 +1,45 @@
+{
+    "version": "3.6.2",
+    "description": "Locally hosted PDF processing web application, distributed as a Java server archive.",
+    "homepage": "https://stirlingpdf.com",
+    "license": "MIT",
+    "suggest": {
+        "JDK": [
+            "java/temurin25-jdk",
+            "java/temurin-lts-jre"
+        ],
+        "Python": "python",
+        "QPDF": "qpdf",
+        "LibreOffice": "extras/libreoffice",
+        "Tesseract OCR": "tesseract",
+        "Weasyprint": "weasyprint"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v3.6.2/Stirling-PDF.jar#/Stirling-PDF.jar.bin",
+            "hash": "e8eaea0e4e26eeefacb9b03b94622f5f376c63177e77a9a09988da2d92eaf141"
+        }
+    },
+    "pre_install": [
+        "Move-Item -LiteralPath \"$dir\\Stirling-PDF.jar.bin\" -Destination \"$dir\\Stirling-PDF.jar\"",
+        "Set-Content -LiteralPath \"$dir\\stirling-pdf-server.cmd\" -Value '@echo off' -Encoding ASCII",
+        "Add-Content -LiteralPath \"$dir\\stirling-pdf-server.cmd\" -Value 'java -jar \"%~dp0Stirling-PDF.jar\" %*' -Encoding ASCII"
+    ],
+    "bin": "stirling-pdf-server.cmd",
+    "persist": [
+        "configs",
+        "customFiles",
+        "logs"
+    ],
+    "notes": "Requires Java 25 or a compatible JRE.",
+    "checkver": {
+        "github": "https://github.com/Stirling-Tools/Stirling-PDF"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v$version/Stirling-PDF.jar#/Stirling-PDF.jar.bin"
+            }
+        }
+    }
+}
