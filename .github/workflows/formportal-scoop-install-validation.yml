@@ -1,0 +1,81 @@
+name: FormPortal Scoop Install Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/formportal.json"
+      - ".github/workflows/formportal-scoop-install-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-installers:
+    name: Verify NSIS payload extraction (${{ matrix.arch }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            url: https://github.com/nodemode-dev/formportal/releases/download/v0.86.1/formportal-0.86.1-windows-x86_64-setup.exe
+            sha256: bd8d1006599cfddd51995d930e8e1bd508557fee65582abaf42f801c42829461
+          - arch: arm64
+            url: https://github.com/nodemode-dev/formportal/releases/download/v0.86.1/formportal-0.86.1-windows-arm64-setup.exe
+            sha256: 84ed110a79f4fa9226eed9aae98a837cd114028c1698b431bf6c5c31542f5569
+    steps:
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) { throw '7z.exe was not found.' }
+          "SEVENZIP=$sevenZip" >> $env:GITHUB_ENV
+
+      - name: Verify installer hash and extract the application
+        shell: pwsh
+        env:
+          INSTALLER_URL: ${{ matrix.url }}
+          EXPECTED_SHA256: ${{ matrix.sha256 }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP "formportal-$env:ARCH"
+          $installer = Join-Path $root 'setup.exe'
+          $payload = Join-Path $root 'payload'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          Invoke-WebRequest -Uri $env:INSTALLER_URL -OutFile $installer -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:EXPECTED_SHA256) { throw "SHA-256 mismatch for $env:ARCH setup: $actual" }
+          $listing = & $env:SEVENZIP l -slt $installer 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip could not inspect the $env:ARCH NSIS setup.`n$listing" }
+          Write-Host "7-Zip archive types:"
+          $listing -split "\r?\n" | Where-Object { $_ -match '^Type = |^Method = ' } | ForEach-Object { Write-Host $_ }
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extract = & $env:SEVENZIP x $installer "-o$payload" -y -bd 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip extraction failed for $env:ARCH.`n$extract" }
+          $executables = @(Get-ChildItem -LiteralPath $payload -Filter 'formportal.exe' -File -Recurse -ErrorAction SilentlyContinue)
+          if ($executables.Count -ne 1) {
+            $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse | ForEach-Object { [IO.Path]::GetRelativePath($payload, $_.FullName) })
+            Write-Host "Extracted files:"
+            $files | ForEach-Object { Write-Host $_ }
+            throw "Expected one formportal.exe in the extracted $env:ARCH payload; found $($executables.Count)."
+          }
+          $relative = [IO.Path]::GetRelativePath($payload, $executables[0].FullName).Replace('\','/')
+          Write-Host "Extracted executable: $relative"
+          "EXE_RELATIVE_PATH=$relative" >> $env:GITHUB_OUTPUT
+
+  scoop-install:
+    name: Install through the real Scoop lifecycle
+    needs: inspect-installers
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/formportal.json
