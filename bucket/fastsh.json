@@ -1,12 +1,12 @@
 {
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Fast native Windows shell, web extractor, and MCP server.",
     "homepage": "https://github.com/QwinkleTee/fastsh",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/QwinkleTee/fastsh/releases/download/v1.5.0/fastsh-windows-x86_64.exe",
-            "hash": "046610d0efe44779a141b7a0841a88f02cd82d963743ce61c731a7d918d3d89d",
+            "url": "https://github.com/QwinkleTee/fastsh/releases/download/v1.6.0/fastsh-windows-x86_64.exe",
+            "hash": "a92f2a183a86d854e6815aa475f57acfbc58223f5edf2ce3268e3db0db8f04ba",
             "bin": [
                 [
                     "fastsh-windows-x86_64.exe",
@@ -21,8 +21,8 @@
             ]
         },
         "arm64": {
-            "url": "https://github.com/QwinkleTee/fastsh/releases/download/v1.5.0/fastsh-windows-arm64.exe",
-            "hash": "153c1d828cb62233e84af70c5a01b8d08c96d2a15934333bcb986bc10479207b",
+            "url": "https://github.com/QwinkleTee/fastsh/releases/download/v1.6.0/fastsh-windows-arm64.exe",
+            "hash": "d091b29a552006187f960e8538b0efefa9b405bb97e65cab781e5dd27948df50",
             "bin": [
                 [
                     "fastsh-windows-arm64.exe",
