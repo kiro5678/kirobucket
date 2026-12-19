@@ -1,0 +1,28 @@
+name: Requested PDF Manifest Scoop Tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - 'bucket/MinimalPDF-Compress.json'
+      - 'bucket/qpdf.json'
+      - 'bucket/stirling-pdf.json'
+      - '.github/workflows/requested-pdf-manifest-scoop-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Scoop install - ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - bucket/MinimalPDF-Compress.json
+          - bucket/qpdf.json
+          - bucket/stirling-pdf.json
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: ${{ matrix.manifest }}
