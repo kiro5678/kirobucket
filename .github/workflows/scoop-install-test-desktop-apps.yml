@@ -5,6 +5,9 @@ on:
     branches:
       - master
     paths:
+      - "bucket/huedra-apixelsnet.json"
+      - "bucket/calculator-gabrielmfern.json"
+      - "bucket/vantel.json"
       - "bucket/stack-dock.json"
       - "bucket/stellarhub.json"
       - "bucket/litechat.json"
@@ -19,6 +22,10 @@ on:
     branches:
       - master
     paths:
+      - "bucket/huedra-apixelsnet.json"
+      - "bucket/calculator-gabrielmfern.json"
+      - "bucket/winisland-rheme18.json"
+      - "bucket/vantel.json"
       - "bucket/ctrlz.json"
       - "bucket/driverhub.json"
       - "bucket/openclaw.json"
@@ -58,7 +65,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'kirobucket-desktop-apps-test'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $manifestNames = @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')
+          $manifestNames = @('huedra-apixelsnet', 'calculator-gabrielmfern', 'vantel', 'stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')
           $sourceBucket = Join-Path $env:GITHUB_WORKSPACE 'bucket'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in @('ctrlz', 'driverhub')) {
@@ -93,7 +100,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')) {
+          foreach ($name in @('huedra-apixelsnet', 'calculator-gabrielmfern', 'vantel', 'stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')) {
             Write-Host "Installing $name"
             scoop install $name
             if ($LASTEXITCODE -ne 0) {
@@ -111,6 +118,9 @@ jobs:
             @{ Name = 'StellarHub'; App = 'stellarhub'; RelativeExe = 'StellarHub.exe'; Shortcut = 'StellarHub.lnk' },
             @{ Name = 'LiteChat'; App = 'litechat'; RelativeExe = 'litechat.exe'; Shortcut = 'LiteChat.lnk' },
             @{ Name = 'Kernel'; App = 'kernel-mindzy007'; RelativeExe = 'Kernel.exe'; Shortcut = 'Kernel.lnk' },
+            @{ Name = 'Huedra'; App = 'huedra-apixelsnet'; RelativeExe = 'huedra.exe'; Shortcut = 'Huedra.lnk'; RequiredFiles = @('portable') },
+            @{ Name = 'Calculator'; App = 'calculator-gabrielmfern'; RelativeExe = 'Calculator.exe'; Shortcut = 'Calculator.lnk' },
+            @{ Name = 'Vantel'; App = 'vantel'; RelativeExe = 'vantel.exe'; Shortcut = 'Vantel.lnk'; RequiredFiles = @('sin-actualizaciones-auto') },
             @{ Name = 'WinIsland (rheme18)'; App = 'winisland-rheme18'; RelativeExe = 'WinIsland.exe'; Shortcut = 'WinIsland (rheme18).lnk' },
             @{ Name = 'CTRL+Z'; App = 'ctrlz'; Manifest = 'ctrlz'; RequiredFiles = @('portable.flag') },
             @{ Name = 'Driver Hub'; App = 'driverhub'; Manifest = 'driverhub'; RequiredFiles = @('resources\app.asar') },
@@ -198,6 +208,11 @@ jobs:
           $stellarPersist = Join-Path $env:SCOOP 'persist\stellarhub\Data'
           Assert-Junction -Name 'StellarHub portable Data' -Path $stellarData -Target $stellarPersist
 
+          $huedraAppDir = Join-Path $env:SCOOP 'apps\huedra-apixelsnet\current'
+          $huedraData = Join-Path $huedraAppDir 'data'
+          $huedraPersist = Join-Path $env:SCOOP 'persist\huedra-apixelsnet\data'
+          Assert-Junction -Name 'Huedra portable data' -Path $huedraData -Target $huedraPersist
+
           $ctrlzAppDir = Join-Path $env:SCOOP 'apps\ctrlz\current'
           $ctrlzData = Join-Path $ctrlzAppDir 'Data'
           $ctrlzPersist = Join-Path $env:SCOOP 'persist\ctrlz\Data'
@@ -210,7 +225,8 @@ jobs:
             @{ Name = 'StackDock'; Target = $stackPersist; Link = $stackLocal },
             @{ Name = 'LiteChat'; Target = $litePersist; Link = $liteLocal },
             @{ Name = 'StellarHub'; Target = $stellarPersist; Link = $stellarData },
-            @{ Name = 'CTRL+Z'; Target = $ctrlzPersist; Link = $ctrlzData }
+            @{ Name = 'CTRL+Z'; Target = $ctrlzPersist; Link = $ctrlzData },
+            @{ Name = 'Huedra'; Target = $huedraPersist; Link = $huedraData }
           )
           foreach ($marker in $markers) {
             $file = Join-Path $marker.Target 'kirobucket-persist-test.txt'
@@ -256,7 +272,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')) {
+          foreach ($name in @('huedra-apixelsnet', 'calculator-gabrielmfern', 'vantel', 'stack-dock', 'stellarhub', 'litechat', 'kernel-mindzy007', 'winisland-rheme18', 'ctrlz', 'driverhub', 'openclaw')) {
             Write-Host "Uninstalling $name"
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) {
@@ -281,10 +297,11 @@ jobs:
             (Join-Path $env:SCOOP 'persist\stack-dock\profile\kirobucket-persist-test.txt'),
             (Join-Path $env:SCOOP 'persist\litechat\profile\kirobucket-persist-test.txt'),
             (Join-Path $env:SCOOP 'persist\stellarhub\Data\kirobucket-persist-test.txt'),
-            (Join-Path $env:SCOOP 'persist\ctrlz\Data\kirobucket-persist-test.txt')
+            (Join-Path $env:SCOOP 'persist\ctrlz\Data\kirobucket-persist-test.txt'),
+            (Join-Path $env:SCOOP 'persist\huedra-apixelsnet\data\kirobucket-persist-test.txt')
           )) {
             if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
               throw "Scoop uninstall removed persistent user data: $marker"
             }
           }
-          Write-Host 'PASS: all eight apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
+          Write-Host 'PASS: all eleven apps were uninstalled, owned LocalAppData Junctions were removed, and persisted data survived.'
