@@ -1,0 +1,55 @@
+{
+    "version": "0.86.1",
+    "description": "Desktop portal for installing, updating, opening, and rolling back Form apps.",
+    "homepage": "https://formai.studio/formportal/",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/nodemode-dev/formportal/releases/download/v0.86.1/formportal-0.86.1-windows-x86_64-setup.exe#/dl.7z",
+            "hash": "bd8d1006599cfddd51995d930e8e1bd508557fee65582abaf42f801c42829461"
+        },
+        "arm64": {
+            "url": "https://github.com/nodemode-dev/formportal/releases/download/v0.86.1/formportal-0.86.1-windows-arm64-setup.exe#/dl.7z",
+            "hash": "84ed110a79f4fa9226eed9aae98a837cd114028c1698b431bf6c5c31542f5569"
+        }
+    },
+    "bin": [
+        [
+            "formportal.exe",
+            "formportal"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "formportal.exe",
+            "FormPortal"
+        ]
+    ],
+    "persist": [
+        "data"
+    ],
+    "env_set": {
+        "FORMPORTAL_ROOT": "$persist_dir\\data"
+    },
+    "checkver": {
+        "github": "https://github.com/nodemode-dev/formportal"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/nodemode-dev/formportal/releases/download/v$version/formportal-$version-windows-x86_64-setup.exe#/dl.7z",
+                "hash": {
+                    "url": "https://github.com/nodemode-dev/formportal/releases/download/v$version/SHA256SUMS.txt",
+                    "find": "([a-fA-F0-9]{64})\\s+formportal-$version-windows-x86_64-setup\\.exe"
+                }
+            },
+            "arm64": {
+                "url": "https://github.com/nodemode-dev/formportal/releases/download/v$version/formportal-$version-windows-arm64-setup.exe#/dl.7z",
+                "hash": {
+                    "url": "https://github.com/nodemode-dev/formportal/releases/download/v$version/SHA256SUMS.txt",
+                    "find": "([a-fA-F0-9]{64})\\s+formportal-$version-windows-arm64-setup\\.exe"
+                }
+            }
+        }
+    }
+}
