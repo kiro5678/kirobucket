@@ -1,10 +1,10 @@
 {
-    "version": "3.8.8.0",
+    "version": "3.9.0.0",
     "description": "Advanced interface for managing Windows updates.",
     "homepage": "https://www.carifred.com/wau_manager/",
     "license": "Freeware",
     "url": "https://www.carifred.com/wau_manager/WAUManager.exe",
-    "hash": "b3565bc46120093a670a6ac3f718026ea0c43ae2f28872e871f4ca91111ab6fb",
+    "hash": "60d87f931115f153ae8f1fcccdf2884159726e7464c56f5afb39431435e7f4dc",
     "bin": "WAUManager.exe",
     "shortcuts": [
         [
