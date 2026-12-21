@@ -18,7 +18,8 @@
     },
     "bin": "UsnParser.exe",
     "checkver": {
-        "github": "wangfu91/UsnParser",
+        "github": "https://api.github.com/repos/wangfu91/UsnParser/releases/latest",
+        "jsonpath": "$.tag_name",
         "regex": "v([\\d.]+)"
     },
     "autoupdate": {
