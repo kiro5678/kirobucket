@@ -9,6 +9,9 @@ on:
       - "bucket/filehound.json"
       - "bucket/sediment.json"
       - "bucket/eric-mftecmd.json"
+      - "bucket/formmcp.json"
+      - "bucket/formskills.json"
+      - "bucket/formtray.json"
   workflow_dispatch:
 
 permissions:
@@ -97,6 +100,27 @@ jobs:
               File = 'PakePlus_2.2.8_x64_en-US.msi'
               Url = 'https://github.com/Sjj1024/PakePlus/releases/download/PakePlus-v2.2.8/PakePlus_2.2.8_x64_en-US.msi'
               Sha256 = '92667480ca6c274bc1e6ea46bc473dc76779e2b6985d9553da55cfa554cec155'
+              Kind = 'msi'
+            },
+            @{
+              Name = 'FormMCP'
+              File = 'formMCP-0.17.1-windows-x64.msi'
+              Url = 'https://github.com/nodemode-dev/formMCP/releases/download/v0.17.1/formMCP-0.17.1-windows-x64.msi'
+              Sha256 = '12b2779155c798d6847437c1cefc38ee9bda8239f498065e1a180b4e4c0513f4'
+              Kind = 'msi'
+            },
+            @{
+              Name = 'FormSkills'
+              File = 'formskills-0.16.0-windows-x64.msi'
+              Url = 'https://github.com/nodemode-dev/formskills/releases/download/v0.16.0/formskills-0.16.0-windows-x64.msi'
+              Sha256 = '7dae86b0a1cc0d2ae5d9cf0978ff2c736349ba812468fc77cd73daf2aa9bfba8'
+              Kind = 'msi'
+            },
+            @{
+              Name = 'FormTray'
+              File = 'formtray-0.21.0-windows-x64.msi'
+              Url = 'https://github.com/nodemode-dev/formtray/releases/download/v0.21.0/formtray-0.21.0-windows-x64.msi'
+              Sha256 = '3d2fe3d6c18348fd14734fb012707911d90f13f188a0cc2bba3cc3b58f05300e'
               Kind = 'msi'
             },
             @{
