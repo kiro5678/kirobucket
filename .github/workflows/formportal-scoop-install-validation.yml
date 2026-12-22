@@ -74,7 +74,7 @@ jobs:
           "EXE_RELATIVE_PATH=$relative" >> $env:GITHUB_OUTPUT
 
   scoop-lifecycle:
-    name: Test Scoop install, WebView persistence, and uninstall
+    name: Test Scoop install, app-data persistence, and uninstall
     needs: inspect-installers
     runs-on: windows-latest
     timeout-minutes: 90
