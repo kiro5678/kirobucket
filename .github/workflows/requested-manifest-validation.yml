@@ -1,0 +1,233 @@
+name: Requested Manifest Validation
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/Saker.json"
+      - "bucket/rust-explorer.json"
+      - "bucket/SocketSweep.json"
+      - "bucket/WinMend.json"
+      - "bucket/BatteryHub-BigTiger12688.json"
+      - "bucket/Haven-Free.json"
+      - "bucket/FastUrPal.json"
+      - ".github/workflows/requested-manifest-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify requested Scoop manifests
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
+          [Environment]::SetEnvironmentVariable('SCOOP', $env:SCOOP, 'User')
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop installation did not create the scoop command.'
+          }
+          scoop --version
+
+      - name: Add bucket and validate manifests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop bucket add requested 'https://github.com/kiro5678/kirobucket.git'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
+          $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
+          $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')
+          foreach ($app in $apps) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json") -Destination (Join-Path $bucketPath "bucket/$app.json") -Force
+          }
+          foreach ($app in $apps) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json"
+            Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -ErrorAction Stop | Out-Null
+            Write-Host "Installing $app"
+            scoop install --no-update-scoop "requested/$app"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $app" }
+
+            $appRoot = Join-Path $env:SCOOP "apps/$app/current"
+            if (-not (Test-Path -LiteralPath $appRoot -PathType Container)) {
+              throw "Scoop did not create the application directory: $app"
+            }
+
+            $files = @(Get-ChildItem -LiteralPath $appRoot -File -Recurse -Force)
+            $exeFiles = @($files | Where-Object Extension -IEQ '.exe' | ForEach-Object {
+              [IO.Path]::GetRelativePath($appRoot, $_.FullName).Replace('\\', '/')
+            })
+            Write-Host "$app executable files:"
+            $exeFiles | ForEach-Object { Write-Host "  $_" }
+
+            switch ($app) {
+              'Saker' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'saker.exe') -PathType Leaf)) {
+                  throw 'saker.exe is not at the manifest root.'
+                }
+              }
+              'rust-explorer' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'rust-explorer.exe') -PathType Leaf)) {
+                  throw 'rust-explorer.exe is missing from the installed directory.'
+                }
+              }
+              'SocketSweep' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'SocketSweep.exe') -PathType Leaf)) {
+                  throw 'SocketSweep.exe is not at the manifest root after MSI extraction.'
+                }
+              }
+              'WinMend' {
+                foreach ($name in @('WinMend-Scoop.cmd', 'WinMend-Scoop.ps1')) {
+                  if (-not (Test-Path -LiteralPath (Join-Path $appRoot $name) -PathType Leaf)) {
+                    throw "WinMend launcher file is missing: $name"
+                  }
+                }
+                $appScript = Get-ChildItem -LiteralPath $appRoot -Filter 'WinMend.py' -File -Recurse | Select-Object -First 1
+                if (-not $appScript) { throw 'WinMend.py is missing from the extracted app payload.' }
+                Write-Host "WinMend entry point: $($appScript.FullName)"
+              }
+              'BatteryHub-BigTiger12688' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'BatteryHub.exe') -PathType Leaf)) {
+                  throw 'BatteryHub.exe is missing from the installed directory.'
+                }
+              }
+              'Haven-Free' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'Haven Free.exe') -PathType Leaf)) {
+                  throw 'Haven Free.exe is missing after nested 7-Zip extraction.'
+                }
+              }
+              'FastUrPal' {
+                $externalExe = Join-Path $env:LOCALAPPDATA 'Programs/Fast urPal/Fast urPal.exe'
+                if (-not (Test-Path -LiteralPath $externalExe -PathType Leaf)) {
+                  throw 'Fast urPal.exe was not installed under LocalAppData by its official setup.'
+                }
+                $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fast urPal'
+                if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Fast urPal uninstall registration is missing.' }
+                $runKey = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Fast urPal' -ErrorAction SilentlyContinue
+                if (-not $runKey) { throw 'Fast urPal startup registration is missing.' }
+              }
+            }
+          }
+
+      - name: Verify Scoop checkver sources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
+          $checkver = Join-Path $bucketPath 'bin/checkver.ps1'
+          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')) {
+            Write-Host "Checking upstream version: $app"
+            & $checkver $app
+            if ($LASTEXITCODE -ne 0) { throw "checkver failed: $app" }
+          }
+
+          scoop uninstall requested/FastUrPal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop could not uninstall FastUrPal.' }
+          $externalDir = Join-Path $env:LOCALAPPDATA 'Programs/Fast urPal'
+          if (Test-Path -LiteralPath $externalDir) { throw 'Fast urPal install directory remains after Scoop uninstall.' }
+          if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fast urPal') {
+            throw 'Fast urPal uninstall registration remains after removal.'
+          }
+          $runKey = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Fast urPal' -ErrorAction SilentlyContinue
+          if ($runKey) { throw 'Fast urPal startup registration remains after removal.' }
+
+      - name: Upload Scoop install logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: requested-manifest-scoop-logs
+          path: |
+            ${{ runner.temp }}/scoop/apps/*/current/*.log
+            ${{ runner.temp }}/scoop/cache/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  inspect-haven-installer:
+    if: github.event_name == 'workflow_dispatch'
+    name: Identify Haven Windows setup package
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Inspect official Haven release asset without running it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/DJMarsail/haven-website/releases/download/v1.0.0/Haven-Free-Setup-1.0.0.exe'
+          $expected = '296fb2f64f261ad98b7f42b149516605970031953466b084ef0c9b10200e8ba3'
+          $path = Join-Path $env:RUNNER_TEMP 'Haven-Free-Setup-1.0.0.exe'
+          Invoke-WebRequest -Uri $url -OutFile $path -MaximumRedirection 10 -TimeoutSec 1800
+
+          $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Haven setup SHA-256 mismatch: $actual" }
+          $info = (Get-Item -LiteralPath $path).VersionInfo
+          $signature = Get-AuthenticodeSignature -FilePath $path
+          "Haven setup size: $((Get-Item -LiteralPath $path).Length)"
+          "SHA-256: $actual"
+          "File description: $($info.FileDescription)"
+          "Product name: $($info.ProductName)"
+          "Product version: $($info.ProductVersion)"
+          "Authenticode status: $($signature.Status)"
+
+          $sevenZip = @(
+            (Join-Path $env:ProgramFiles '7-Zip/7z.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} '7-Zip/7z.exe')
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $sevenZip) { throw '7-Zip is not installed on this runner.' }
+
+          $listing = & $sevenZip l -slt $path 2>&1
+          $exitCode = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'haven-7zip-listing.txt') -Encoding utf8
+          "7-Zip listing exit code: $exitCode"
+          $listing | Select-Object -First 50
+
+          $outer = Join-Path $env:RUNNER_TEMP 'haven-outer'
+          New-Item -ItemType Directory -Path $outer -Force | Out-Null
+          & $sevenZip x -y "-o$outer" $path '$PLUGINSDIR/app-64.7z' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the embedded Haven app-64.7z archive.' }
+          $inner = Join-Path $outer '$PLUGINSDIR/app-64.7z'
+          if (-not (Test-Path -LiteralPath $inner -PathType Leaf)) { throw 'Haven app-64.7z was not found after outer NSIS extraction.' }
+          $innerListing = & $sevenZip l -slt $inner 2>&1
+          $innerExitCode = $LASTEXITCODE
+          $innerListing | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'haven-app-archive-listing.txt') -Encoding utf8
+          "Embedded app archive listing exit code: $innerExitCode"
+          Write-Host 'Haven executable and application archive entries:'
+          $innerListing | Where-Object { $_ -match '\\.(exe|asar|dll|node|pak|db|dat)$' } | Select-Object -First 120
+
+          @(
+            '## Haven Windows setup inspection'
+            ''
+            "- SHA-256 verified: $actual"
+            "- NSIS/7-Zip listing exit code: $exitCode"
+            "- Embedded app archive listing exit code: $innerExitCode"
+            "- File description: $($info.FileDescription)"
+            "- Product name: $($info.ProductName)"
+            ''
+            'The setup was not executed. Review the attached listing to identify the application executable and payload layout.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Upload Haven installer listing
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: haven-installer-inspection
+          path: |
+            ${{ runner.temp }}/haven-7zip-listing.txt
+            ${{ runner.temp }}/haven-app-archive-listing.txt
+          if-no-files-found: ignore
+          retention-days: 7
