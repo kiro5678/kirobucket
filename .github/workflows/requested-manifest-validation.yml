@@ -63,7 +63,7 @@ jobs:
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json"
             Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -ErrorAction Stop | Out-Null
             Write-Host "Installing $app"
-            scoop install "requested/$app"
+            scoop install --no-update-scoop "requested/$app"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $app" }
 
             $appRoot = Join-Path $env:SCOOP "apps/$app/current"
@@ -131,6 +131,7 @@ jobs:
           retention-days: 7
 
   inspect-haven-installer:
+    if: github.event_name == 'workflow_dispatch'
     name: Identify Haven Windows setup package
     runs-on: windows-latest
     timeout-minutes: 60
