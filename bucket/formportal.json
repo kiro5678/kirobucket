@@ -26,65 +26,11 @@
         ]
     ],
     "persist": [
-        "data",
-        "webview-data"
+        "data"
     ],
     "env_set": {
         "FORMPORTAL_ROOT": "$persist_dir\\data"
     },
-    "post_install": [
-        "$ErrorActionPreference = 'Stop'",
-        "$localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)",
-        "$webviewPath = Join-Path $localAppData 'studio.formai.portal'",
-        "$legacyPath = Join-Path $localAppData 'dev.formai.portal'",
-        "$persistPath = Join-Path $persist_dir 'webview-data'",
-        "New-Item -ItemType Directory -Path $persistPath -Force | Out-Null",
-        "if (-not (Test-Path -LiteralPath $webviewPath) -and (Test-Path -LiteralPath $legacyPath)) {",
-        "    $legacy = Get-Item -LiteralPath $legacyPath -Force",
-        "    if (-not $legacy.PSIsContainer -or ($legacy.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'The legacy FormPortal WebView data path is not a normal directory; refusing to move it.' }",
-        "    $legacyItems = @(Get-ChildItem -LiteralPath $legacyPath -Force)",
-        "    $persistItems = @(Get-ChildItem -LiteralPath $persistPath -Force)",
-        "    if ($legacyItems.Count -gt 0 -and $persistItems.Count -gt 0) { throw 'Both legacy FormPortal WebView data and Scoop persist contain files; refusing to overwrite either location.' }",
-        "    if ($legacyItems.Count -gt 0) { $legacyItems | Move-Item -Destination $persistPath }",
-        "    Remove-Item -LiteralPath $legacyPath -Force",
-        "}",
-        "$existing = Get-Item -LiteralPath $webviewPath -Force -ErrorAction SilentlyContinue",
-        "$alreadyLinked = $false",
-        "if ($null -ne $existing) {",
-        "    if (($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {",
-        "        $actualTarget = [IO.Path]::GetFullPath([string](@($existing.Target)[0])).TrimEnd('\\')",
-        "        $expectedTarget = [IO.Path]::GetFullPath($persistPath).TrimEnd('\\')",
-        "        if ($existing.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) { throw 'The existing FormPortal WebView data path is an unexpected reparse point; refusing to replace it.' }",
-        "        $alreadyLinked = $true",
-        "    } else {",
-        "        if (-not $existing.PSIsContainer) { throw 'The existing FormPortal WebView data path is not a directory; refusing to replace it.' }",
-        "        $appItems = @(Get-ChildItem -LiteralPath $webviewPath -Force)",
-        "        $persistItems = @(Get-ChildItem -LiteralPath $persistPath -Force)",
-        "        if ($appItems.Count -gt 0 -and $persistItems.Count -gt 0) { throw 'Both the existing FormPortal WebView profile and Scoop persist contain files; refusing to overwrite either location.' }",
-        "        if ($appItems.Count -gt 0) { $appItems | Move-Item -Destination $persistPath }",
-        "        Remove-Item -LiteralPath $webviewPath -Force",
-        "    }",
-        "}",
-        "if (-not $alreadyLinked) { New-Item -ItemType Junction -Path $webviewPath -Target $persistPath | Out-Null }",
-        "$junction = Get-Item -LiteralPath $webviewPath -Force",
-        "$actualTarget = [IO.Path]::GetFullPath([string](@($junction.Target)[0])).TrimEnd('\\')",
-        "$expectedTarget = [IO.Path]::GetFullPath($persistPath).TrimEnd('\\')",
-        "if ($junction.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) { throw 'FormPortal WebView data persistence junction verification failed.' }"
-    ],
-    "pre_uninstall": [
-        "$localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)",
-        "$webviewPath = Join-Path $localAppData 'studio.formai.portal'",
-        "$persistPath = Join-Path $persist_dir 'webview-data'",
-        "$existing = Get-Item -LiteralPath $webviewPath -Force -ErrorAction SilentlyContinue",
-        "if ($null -ne $existing -and ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -and $existing.LinkType -eq 'Junction') {",
-        "    $actualTarget = [IO.Path]::GetFullPath([string](@($existing.Target)[0])).TrimEnd('\\')",
-        "    $expectedTarget = [IO.Path]::GetFullPath($persistPath).TrimEnd('\\')",
-        "    if ($actualTarget -ieq $expectedTarget) {",
-        "        & $env:ComSpec /d /c ('rmdir \"' + $webviewPath + '\"')",
-        "        if ($LASTEXITCODE -ne 0) { throw 'Could not remove the FormPortal WebView data junction; its target was left untouched.' }",
-        "    }",
-        "}"
-    ],
     "suggest": {
         "Microsoft Edge WebView2 Runtime": "extras/webview2"
     },
