@@ -1,7 +1,7 @@
 {
     "version": "0.70.0",
     "description": "Documents and databases in one self-hosted desktop workspace.",
-    "homepage": "https://formai.studio/formmd/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

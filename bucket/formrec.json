@@ -1,7 +1,7 @@
 {
     "version": "0.15.1",
     "description": "Recording for walkthroughs, podcasts, corporate messages and live feeds, by a person or by an agent.",
-    "homepage": "https://formai.studio/formrec/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

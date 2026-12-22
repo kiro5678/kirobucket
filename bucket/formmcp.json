@@ -1,7 +1,7 @@
 {
     "version": "0.17.1",
     "description": "Local MCP gateway connecting Claude Code, Codex, Cursor, Antigravity, and Grok to the Form app family.",
-    "homepage": "https://formmcp.formai.tools/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

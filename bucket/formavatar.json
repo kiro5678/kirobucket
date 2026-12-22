@@ -1,7 +1,7 @@
 {
     "version": "0.27.0",
     "description": "2.5D character avatars made layer by layer in FormVis: rig, animate and give them a voice.",
-    "homepage": "https://formai.studio/formavatar/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

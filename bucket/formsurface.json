@@ -1,7 +1,7 @@
 {
     "version": "0.72.1",
     "description": "Paint textures and materials straight onto 3D models.",
-    "homepage": "https://formai.studio/formsurface/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

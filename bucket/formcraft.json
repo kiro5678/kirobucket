@@ -1,7 +1,7 @@
 {
     "version": "0.14.1",
     "description": "The generation studio: AI images, video, audio, 3D and worlds in canvases, scenes and a timeline.",
-    "homepage": "https://formai.studio/formcraft/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

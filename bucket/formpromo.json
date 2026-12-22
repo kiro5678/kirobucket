@@ -1,7 +1,7 @@
 {
     "version": "2.14.1",
     "description": "Promo films from your own media, style and sourced claims: render a film or hand off an editable project.",
-    "homepage": "https://formai.studio/formpromo/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

@@ -1,7 +1,7 @@
 {
     "version": "0.21.0",
     "description": "Launcher for Form apps with switcher views, customizable hotkeys, and a system tray menu.",
-    "homepage": "https://formtray.formai.tools/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

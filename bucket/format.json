@@ -1,7 +1,7 @@
 {
     "version": "0.44.1",
     "description": "A chat and agent workspace for the Claude API, with a terminal, artifacts and documents.",
-    "homepage": "https://formai.studio/format/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

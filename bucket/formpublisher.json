@@ -1,7 +1,7 @@
 {
     "version": "0.14.1",
     "description": "Open FormWeb sites, check every route, package them and prepare them for hosts.",
-    "homepage": "https://formai.studio/formpublisher/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

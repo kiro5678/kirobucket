@@ -1,7 +1,7 @@
 {
     "version": "0.19.1",
     "description": "Reference library and citation formatting: import, organize and cite in any CSL style.",
-    "homepage": "https://formai.studio/formcite/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

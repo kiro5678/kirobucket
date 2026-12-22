@@ -1,7 +1,7 @@
 {
     "version": "0.17.2",
     "description": "Convert, compress and export media in batches, with presets.",
-    "homepage": "https://formai.studio/formencoder/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

@@ -1,7 +1,7 @@
 {
     "version": "0.15.1",
     "description": "The extension studio: make, preview, check, package and publish extensions for every Form app.",
-    "homepage": "https://formai.studio/formext/",
+    "homepage": "https://formai.studio/extensions/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

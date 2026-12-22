@@ -1,7 +1,7 @@
 {
     "version": "0.98.1",
     "description": "Animation studio: draw frame by frame, keyframe or perform live on a timeline.",
-    "homepage": "https://formai.studio/formmorpheus/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

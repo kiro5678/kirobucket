@@ -1,7 +1,7 @@
 {
     "version": "0.17.1",
     "description": "Structure drawing for molecules and reactions, with an MCP server so an agent draws in the same window you see.",
-    "homepage": "https://formai.studio/formchem/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

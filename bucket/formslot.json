@@ -1,7 +1,7 @@
 {
     "version": "0.20.0",
     "description": "Codebase memory for coding agents: what is built, where it lives and the rules it follows.",
-    "homepage": "https://formai.studio/formslot/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
