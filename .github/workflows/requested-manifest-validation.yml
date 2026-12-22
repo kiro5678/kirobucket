@@ -34,6 +34,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
           [Environment]::SetEnvironmentVariable('SCOOP', $env:SCOOP, 'User')
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
           if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
