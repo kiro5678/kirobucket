@@ -47,7 +47,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          scoop bucket add requested $env:GITHUB_WORKSPACE
+          scoop bucket add requested 'https://github.com/kiro5678/kirobucket'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
+          $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
+          $branch = if ($env:GITHUB_HEAD_REF) { $env:GITHUB_HEAD_REF } else { $env:GITHUB_REF_NAME }
+          git -C $bucketPath fetch --no-tags --depth=1 origin "refs/heads/$branch"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PR branch: $branch" }
+          git -C $bucketPath checkout --force -B $branch FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Could not switch test bucket to branch: $branch" }
           $apps = @(
             'Saker',
             'rust-explorer',
@@ -181,7 +188,33 @@ jobs:
           $innerExitCode = $LASTEXITCODE
           $innerListing | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'haven-app-archive-listing.txt') -Encoding utf8
           "Embedded app archive listing exit code: $innerExitCode"
-          $innerListing | Select-Object -First 140
+          $innerListing | Select-Object -First 100
+          Write-Host 'Haven executable and application archive entries:'
+          $innerListing | Where-Object { $_ -match '\.(exe|asar|dll|node|pak|db|dat)
+
+          @(
+            '## Haven Windows setup inspection'
+            ''
+            "- SHA-256 verified: $actual"
+            "- 7-Zip listing exit code: $exitCode"
+            "- Embedded app archive listing exit code: $innerExitCode"
+            "- File description: $($info.FileDescription)"
+            "- Product name: $($info.ProductName)"
+            ''
+            'The setup was not executed. Review the attached listing to identify the installer format and payload layout.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Upload Haven installer listing
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: haven-installer-inspection
+          path: |
+            ${{ runner.temp }}/haven-7zip-listing.txt
+            ${{ runner.temp }}/haven-app-archive-listing.txt
+          if-no-files-found: ignore
+          retention-days: 7
+ } | Select-Object -First 120
 
           @(
             '## Haven Windows setup inspection'
