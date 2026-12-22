@@ -1,7 +1,7 @@
 {
     "version": "0.16.0",
     "description": "Library for browsing, reading, editing, and installing the Form apps' released agent skills.",
-    "homepage": "https://formskills.formai.tools/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

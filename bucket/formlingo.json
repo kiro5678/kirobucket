@@ -1,7 +1,7 @@
 {
     "version": "0.15.0",
     "description": "Local first language learning and translator: lessons, review, speaking and an offline translator.",
-    "homepage": "https://formai.studio/formlingo/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
