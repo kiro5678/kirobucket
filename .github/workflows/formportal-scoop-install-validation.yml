@@ -1,0 +1,152 @@
+name: FormPortal Scoop Install Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/formportal.json"
+      - ".github/workflows/formportal-scoop-install-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-installers:
+    name: Verify NSIS payload extraction (${{ matrix.arch }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            url: https://github.com/nodemode-dev/formportal/releases/download/v0.88.0/formportal-0.88.0-windows-x86_64-setup.exe
+            sha256: b31fc01bae3fe105ad753478d08c36165dbb3c36940f05d45f2dea5b2d045150
+          - arch: arm64
+            url: https://github.com/nodemode-dev/formportal/releases/download/v0.88.0/formportal-0.88.0-windows-arm64-setup.exe
+            sha256: 542837e623ebcc2f6994f837c2cfa903a0c5ffe53400ed6b571e1ebc807766ca
+    steps:
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install 7zip.install --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip installation failed.' }
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) { throw '7z.exe was not found.' }
+          "SEVENZIP=$sevenZip" >> $env:GITHUB_ENV
+
+      - name: Verify installer hash and extract the application
+        shell: pwsh
+        env:
+          INSTALLER_URL: ${{ matrix.url }}
+          EXPECTED_SHA256: ${{ matrix.sha256 }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP "formportal-$env:ARCH"
+          $installer = Join-Path $root 'setup.exe'
+          $payload = Join-Path $root 'payload'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          Invoke-WebRequest -Uri $env:INSTALLER_URL -OutFile $installer -MaximumRedirection 10 -TimeoutSec 1200
+          $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:EXPECTED_SHA256) { throw "SHA-256 mismatch for $env:ARCH setup: $actual" }
+          $listing = & $env:SEVENZIP l -slt $installer 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip could not inspect the $env:ARCH NSIS setup.`n$listing" }
+          Write-Host "7-Zip archive types:"
+          $listing -split "\r?\n" | Where-Object { $_ -match '^Type = |^Method = ' } | ForEach-Object { Write-Host $_ }
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $extract = & $env:SEVENZIP x $installer "-o$payload" -y -bd 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip extraction failed for $env:ARCH.`n$extract" }
+          $executables = @(Get-ChildItem -LiteralPath $payload -Filter 'formportal.exe' -File -Recurse -ErrorAction SilentlyContinue)
+          if ($executables.Count -ne 1) {
+            $files = @(Get-ChildItem -LiteralPath $payload -File -Recurse | ForEach-Object { [IO.Path]::GetRelativePath($payload, $_.FullName) })
+            Write-Host "Extracted files:"
+            $files | ForEach-Object { Write-Host $_ }
+            throw "Expected one formportal.exe in the extracted $env:ARCH payload; found $($executables.Count)."
+          }
+          $relative = [IO.Path]::GetRelativePath($payload, $executables[0].FullName).Replace('\','/')
+          Write-Host "Extracted executable: $relative"
+          "EXE_RELATIVE_PATH=$relative" >> $env:GITHUB_OUTPUT
+
+  scoop-lifecycle:
+    name: Test Scoop install, app-data persistence, and uninstall
+    needs: inspect-installers
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'formportal-scoop'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0 -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) { throw 'Scoop bootstrap failed.' }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip through Scoop.' }
+
+      - name: Register local FormPortal manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'formportal-local-bucket'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket/formportal.json') -Destination $manifestDir
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Create FormPortal test bucket'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
+          } finally { Pop-Location }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\','/')
+          scoop bucket add formportal-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register local FormPortal bucket.' }
+
+      - name: Install and verify Scoop-managed paths
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install formportal-test/formportal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed.' }
+          $persistDir = Join-Path $env:SCOOP 'persist\formportal'
+          $appDir = Join-Path $env:SCOOP 'apps\formportal\current'
+          $dataDir = Join-Path $persistDir 'data'
+          if (-not (Test-Path -LiteralPath (Join-Path $appDir 'formportal.exe') -PathType Leaf)) { throw 'formportal.exe is missing from Scoop current.' }
+          if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'FormPortal data persist directory was not created.' }
+          $userRoot = [Environment]::GetEnvironmentVariable('FORMPORTAL_ROOT','User')
+          if ([string]::IsNullOrWhiteSpace($userRoot) -or [IO.Path]::GetFullPath($userRoot).TrimEnd('\') -ine [IO.Path]::GetFullPath($dataDir).TrimEnd('\')) { throw 'FORMPORTAL_ROOT does not point to the Scoop persist data directory.' }
+          Set-Content -LiteralPath (Join-Path $dataDir 'persist-test.txt') -Value 'FormPortal root persistence test' -Encoding utf8
+          Write-Host 'Scoop app files and FORMPORTAL_ROOT persistence verified. WebView2 profile is left untouched.'
+      - name: Uninstall and confirm data remains in persist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall formportal-test/formportal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          $persistDir = Join-Path $env:SCOOP 'persist\formportal'
+          $dataDir = Join-Path $persistDir 'data'
+          if (-not (Test-Path -LiteralPath (Join-Path $dataDir 'persist-test.txt') -PathType Leaf)) { throw 'FormPortal data was not preserved in Scoop persist.' }
+          if (-not [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable('FORMPORTAL_ROOT','User'))) { throw 'FORMPORTAL_ROOT was not removed during Scoop uninstall.' }
+          Write-Host 'Scoop uninstall removed the app and environment variable; FormPortal data was retained. WebView2 profile was not modified.'
+
