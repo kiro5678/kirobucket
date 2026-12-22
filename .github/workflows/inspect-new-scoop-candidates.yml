@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - ".github/workflows/inspect-new-scoop-candidates.yml"
+      - "bucket/eric-mftecmd.json"
   workflow_dispatch:
 
 permissions:
@@ -205,7 +206,7 @@ jobs:
               Name = 'Eric Zimmerman MFTECmd .NET 10'
               File = 'MFTECmd.zip'
               Url = 'https://download.ericzimmermanstools.com/net/MFTECmd.zip'
-              Sha256 = ''
+              Sha256 = '71449ed16c9c5c048a64f77f53535056fdfa660077be34b1305cce0c58a278c7'
               Kind = 'zip'
             }
           )
