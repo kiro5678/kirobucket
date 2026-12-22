@@ -7,6 +7,7 @@ on:
       - master
     paths:
       - 'bucket/linkbar.json'
+      - 'bucket/sediment.json'
       - 'bucket/opentaskbar.json'
       - 'bucket/openuu.json'
       - 'bucket/distill-web-monitor.json'
@@ -278,6 +279,7 @@ on:
       - master
     paths:
       - 'bucket/linkbar.json'
+      - 'bucket/sediment.json'
       - 'bucket/opentaskbar.json'
       - 'bucket/openuu.json'
       - 'bucket/distill-web-monitor.json'
