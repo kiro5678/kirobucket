@@ -12,12 +12,6 @@
             "WinMend"
         ]
     ],
-    "post_install": [
-        "$launcher = @'\n@echo off\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%~dp0WinMend-Scoop.ps1\" %*\n'@",
-        "Set-Content -LiteralPath (Join-Path $dir 'WinMend-Scoop.cmd') -Value $launcher -Encoding ASCII",
-        "$script = @'\n$ErrorActionPreference = 'Stop'\n$python = (Get-Command python.exe -ErrorAction Stop).Source\n$pythonw = Join-Path (Split-Path -Parent $python) 'pythonw.exe'\n$userBase = Join-Path $PSScriptRoot 'python-user'\n$env:PYTHONUSERBASE = $userBase\n$marker = Join-Path $userBase 'winmend-addons.ok'\nif (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {\n    & $python -m pip install --quiet --disable-pip-version-check --user pystray pillow psutil\n    if ($LASTEXITCODE -ne 0) { throw \"WinMend dependency installation failed with exit code $LASTEXITCODE\" }\n    New-Item -ItemType Directory -Path $userBase -Force | Out-Null\n    Set-Content -LiteralPath $marker -Value 'ok' -Encoding ASCII\n}\nif (-not (Test-Path -LiteralPath $pythonw -PathType Leaf)) { $pythonw = $python }\n$app = Join-Path $PSScriptRoot 'WinMend.py'\nStart-Process -FilePath $pythonw -ArgumentList @(('\"' + $app + '\"')) -WorkingDirectory $PSScriptRoot -Verb RunAs\n'@",
-        "Set-Content -LiteralPath (Join-Path $dir 'WinMend-Scoop.ps1') -Value $script -Encoding UTF8"
-    ],
     "checkver": {
         "github": "https://github.com/skydev1975-coder/WinMend"
     },
@@ -30,5 +24,8 @@
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
     },
-    "notes": "Requires administrator rights; repair logs and undo data are stored under %ProgramData%\\WinMend."
+    "notes": "Requires administrator rights; repair logs and undo data are stored under %ProgramData%\\WinMend.",
+    "pre_install": [
+        "$launcher = @'\n@echo off\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%~dp0WinMend-Scoop.ps1\" %*\n'@\nSet-Content -LiteralPath (Join-Path $dir 'WinMend-Scoop.cmd') -Value $launcher -Encoding ASCII\n$script = @'\n$ErrorActionPreference = 'Stop'\n$python = (Get-Command python.exe -ErrorAction Stop).Source\n$pythonw = Join-Path (Split-Path -Parent $python) 'pythonw.exe'\n$userBase = Join-Path $PSScriptRoot 'python-user'\n$env:PYTHONUSERBASE = $userBase\n$marker = Join-Path $userBase 'winmend-addons.ok'\nif (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {\n    & $python -m pip install --quiet --disable-pip-version-check --user pystray pillow psutil\n    if ($LASTEXITCODE -ne 0) { throw \"WinMend dependency installation failed with exit code $LASTEXITCODE\" }\n    New-Item -ItemType Directory -Path $userBase -Force | Out-Null\n    Set-Content -LiteralPath $marker -Value 'ok' -Encoding ASCII\n}\nif (-not (Test-Path -LiteralPath $pythonw -PathType Leaf)) { $pythonw = $python }\n$app = Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'WinMend.py' -File -Recurse | Select-Object -First 1\nif (-not $app) { throw 'WinMend.py was not found in the Scoop application directory.' }\nStart-Process -FilePath $pythonw -ArgumentList @(('\"' + $app.FullName + '\"')) -WorkingDirectory $app.DirectoryName -Verb RunAs\n'@\nSet-Content -LiteralPath (Join-Path $dir 'WinMend-Scoop.ps1') -Value $script -Encoding UTF8"
+    ]
 }
