@@ -1,7 +1,7 @@
 {
     "version": "0.19.1",
     "description": "Books for a small company: sales, purchases, payments and stock as numbered documents that post to shared ledgers, local-first.",
-    "homepage": "https://formai.studio/formledger/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

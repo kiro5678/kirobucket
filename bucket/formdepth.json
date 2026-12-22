@@ -1,7 +1,7 @@
 {
     "version": "0.10.0",
     "description": "Depth maps, masks and 3D from pictures and video, made on your own computer.",
-    "homepage": "https://formai.studio/formdepth/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

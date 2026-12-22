@@ -1,7 +1,7 @@
 {
     "version": "0.9.1",
     "description": "Social posts for your own accounts: write, review, voice and publish, from one self-hosted app.",
-    "homepage": "https://formai.studio/formsocial/",
+    "homepage": "https://formai.studio/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {

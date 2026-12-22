@@ -1,7 +1,7 @@
 {
     "version": "0.28.0",
     "description": "Brick building on the open LDraw parts library: find parts, place and snap them in 3D, colour them and save LDraw files.",
-    "homepage": "https://formai.studio/formblocks/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

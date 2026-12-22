@@ -1,7 +1,7 @@
 {
     "version": "0.24.0",
     "description": "3D product rendering: open a model, dress its parts in materials, light it and watch a physically based picture converge.",
-    "homepage": "https://formai.studio/formshot/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
