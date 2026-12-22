@@ -48,8 +48,8 @@ jobs:
             @{
               Path = 'bucket/filehound.json'
               Version = '1.4.2'
-              Hash = '9afa389e0c04ac00debb732859076f00257c048822b3160c0d2ece1addc60b61'
-              Url = 'https://github.com/Aldiharley/filehound/releases/download/v1.4.2/FileHound-v1.4.2-win-x64.zip'
+              Hash = '2eed2bc9520cf644fc5b48ea60d3ce9e6ff3585432265987a7ec4db83d896007'
+              Url = 'https://github.com/Aldiharley/filehound/releases/download/v1.4.2/FileHound-Setup-v1.4.2.exe'
             },
             @{
               Path = 'bucket/journal-trace.json'
@@ -64,6 +64,7 @@ jobs:
             if ($manifest.version -ne $check.Version) { throw "Unexpected version in $($check.Path)" }
             if ($manifest.architecture.'64bit'.hash -ne $check.Hash) { throw "Unexpected SHA-256 in $($check.Path)" }
             if ($manifest.architecture.'64bit'.url -ne $check.Url) { throw "Unexpected URL in $($check.Path)" }
+            if ($check.Path -eq 'bucket/filehound.json' -and -not $manifest.innosetup) { throw 'FileHound must use Scoop Inno Setup extraction.' }
           }
           Write-Host 'PASS: both manifest versions, URLs and SHA-256 values match the official releases.'
 
