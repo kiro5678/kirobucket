@@ -7,11 +7,11 @@
     "hash": "fe60c835677fc160aa7d3ac325336ef0cf07cfa0cebc208417ffac6290ee036a",
     "shortcuts": [
         [
-            "noteful.exe",
+            "NoteComplete.exe",
             "NoteComplete"
         ]
     ],
-    "bin": "noteful.exe",
+    "bin": "NoteComplete.exe",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/Emefedez/NoteComplete/releases/download/v$version/NoteComplete-$version-win-x64.exe#/dl.7z"
