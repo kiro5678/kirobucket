@@ -73,9 +73,92 @@ jobs:
           Write-Host "Extracted executable: $relative"
           "EXE_RELATIVE_PATH=$relative" >> $env:GITHUB_OUTPUT
 
-  scoop-install:
-    name: Install through the real Scoop lifecycle
+  scoop-lifecycle:
+    name: Test Scoop install, WebView persistence, and uninstall
     needs: inspect-installers
-    uses: ./.github/workflows/scoop-full-install-validation.yml
-    with:
-      manifest: bucket/formportal.json
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'formportal-scoop'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0 -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) { throw 'Scoop bootstrap failed.' }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip through Scoop.' }
+
+      - name: Register local FormPortal manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'formportal-local-bucket'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket/formportal.json') -Destination $manifestDir
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Create FormPortal test bucket'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
+          } finally { Pop-Location }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\','/')
+          scoop bucket add formportal-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register local FormPortal bucket.' }
+
+      - name: Install and verify Scoop-managed paths
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install formportal-test/formportal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed.' }
+          $persistDir = Join-Path $env:SCOOP 'persist\formportal'
+          $appDir = Join-Path $env:SCOOP 'apps\formportal\current'
+          $dataDir = Join-Path $persistDir 'data'
+          $profileDir = Join-Path $persistDir 'webview-data'
+          $webviewPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'studio.formai.portal'
+          if (-not (Test-Path -LiteralPath (Join-Path $appDir 'formportal.exe') -PathType Leaf)) { throw 'formportal.exe is missing from Scoop current.' }
+          if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'FormPortal data persist directory was not created.' }
+          if (-not (Test-Path -LiteralPath $profileDir -PathType Container)) { throw 'FormPortal WebView persist directory was not created.' }
+          $junction = Get-Item -LiteralPath $webviewPath -Force -ErrorAction Stop
+          $actualTarget = [IO.Path]::GetFullPath([string](@($junction.Target)[0])).TrimEnd('\')
+          $expectedTarget = [IO.Path]::GetFullPath($profileDir).TrimEnd('\')
+          if ($junction.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) { throw 'FormPortal WebView profile is not junctioned into Scoop persist.' }
+          $userRoot = [Environment]::GetEnvironmentVariable('FORMPORTAL_ROOT','User')
+          if ([IO.Path]::GetFullPath([string]$userRoot).TrimEnd('\') -ine [IO.Path]::GetFullPath($dataDir).TrimEnd('\')) { throw 'FORMPORTAL_ROOT does not point to the Scoop persist data directory.' }
+          Set-Content -LiteralPath (Join-Path $profileDir 'persist-test.txt') -Value 'FormPortal persistence test' -Encoding utf8
+          Set-Content -LiteralPath (Join-Path $dataDir 'persist-test.txt') -Value 'FormPortal root persistence test' -Encoding utf8
+          Write-Host 'Scoop app files, FORMPORTAL_ROOT, and WebView2 profile persistence verified.'
+
+      - name: Uninstall and confirm data remains in persist
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall formportal-test/formportal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          $persistDir = Join-Path $env:SCOOP 'persist\formportal'
+          $profileDir = Join-Path $persistDir 'webview-data'
+          $dataDir = Join-Path $persistDir 'data'
+          $webviewPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'studio.formai.portal'
+          if (Test-Path -LiteralPath $webviewPath) { throw 'The WebView2 junction remained after Scoop uninstall.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $profileDir 'persist-test.txt') -PathType Leaf)) { throw 'WebView2 data was not preserved in Scoop persist.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $dataDir 'persist-test.txt') -PathType Leaf)) { throw 'FormPortal data was not preserved in Scoop persist.' }
+          if (-not [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable('FORMPORTAL_ROOT','User'))) { throw 'FORMPORTAL_ROOT was not removed during Scoop uninstall.' }
+          Write-Host 'Scoop uninstall removed only the junction and app environment variable; persistent data was retained.'
