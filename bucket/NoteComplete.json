@@ -1,0 +1,19 @@
+{
+    "version": "2.1.94",
+    "description": "Cross-platform document reader and editor.",
+    "homepage": "https://github.com/Emefedez/NoteComplete",
+    "license": "MIT",
+    "url": "https://github.com/Emefedez/NoteComplete/releases/download/v2.1.94/NoteComplete-2.1.94-win-x64.exe#/dl.7z",
+    "hash": "fe60c835677fc160aa7d3ac325336ef0cf07cfa0cebc208417ffac6290ee036a",
+    "shortcuts": [
+        [
+            "noteful.exe",
+            "NoteComplete"
+        ]
+    ],
+    "bin": "noteful.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/Emefedez/NoteComplete/releases/download/v$version/NoteComplete-$version-win-x64.exe#/dl.7z"
+    }
+}
