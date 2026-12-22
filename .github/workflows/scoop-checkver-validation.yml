@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - 'bucket/eric-mftecmd.json'
+      - 'bucket/sediment.json'
       - 'bucket/magpie-search.json'
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
@@ -19,6 +20,7 @@ on:
       - master
     paths:
       - 'bucket/eric-mftecmd.json'
+      - 'bucket/sediment.json'
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
       - 'bucket/opentaskbar.json'
