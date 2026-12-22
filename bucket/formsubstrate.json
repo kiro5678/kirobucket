@@ -12,8 +12,8 @@
     "extract_dir": "Substrate",
     "shortcuts": [
         [
-            "formsubstrate.exe",
-            "FormSubstrate"
+            "Substrate.exe",
+            "Substrate"
         ]
     ],
     "suggest": {

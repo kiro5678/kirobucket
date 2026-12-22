@@ -12,8 +12,8 @@
     "extract_dir": "FormDAM",
     "shortcuts": [
         [
-            "formdam-desktop.exe",
-            "FormDAM"
+            "FormDAM.exe",
+            "Formdam"
         ]
     ],
     "suggest": {

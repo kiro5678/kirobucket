@@ -12,8 +12,8 @@
     "extract_dir": "FormRef",
     "shortcuts": [
         [
-            "formref-desktop.exe",
-            "FormRef"
+            "FormRef.exe",
+            "Formref"
         ]
     ],
     "suggest": {

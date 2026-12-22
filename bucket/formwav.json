@@ -12,8 +12,8 @@
     "extract_dir": "FormWav",
     "shortcuts": [
         [
-            "formwav-desktop.exe",
-            "FormWav"
+            "FormWav.exe",
+            "Formwav"
         ]
     ],
     "suggest": {

@@ -9,7 +9,7 @@
             "hash": "e6c123f0a3133e644f8546062eb92dcba98ab1aea2577773f3aa37ca2b89126e"
         }
     },
-    "extract_dir": "formslot-v$version-windows-x86_64",
+    "extract_dir": "formslot-v0.20.0-windows-x86_64",
     "bin": [
         [
             "formslot.exe",
@@ -30,6 +30,7 @@
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
             }
-        }
+        },
+        "extract_dir": "formslot-v$version-windows-x86_64"
     }
 }

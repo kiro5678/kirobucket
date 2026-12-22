@@ -12,8 +12,8 @@
     "extract_dir": "FormCel",
     "shortcuts": [
         [
-            "formcel-desktop.exe",
-            "FormCel"
+            "FormCel.exe",
+            "Formcel"
         ]
     ],
     "suggest": {
