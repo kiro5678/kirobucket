@@ -11,6 +11,7 @@ on:
       - "bucket/WinMend.json"
       - "bucket/BatteryHub-BigTiger12688.json"
       - "bucket/Haven-Free.json"
+      - "bucket/FastUrPal.json"
       - ".github/workflows/requested-manifest-validation.yml"
   workflow_dispatch:
 
@@ -51,7 +52,7 @@ jobs:
           scoop bucket add requested 'https://github.com/kiro5678/kirobucket.git'
           if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
           $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
-          $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free')
+          $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')
           foreach ($app in $apps) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json") -Destination (Join-Path $bucketPath "bucket/$app.json") -Force
           }
@@ -110,6 +111,16 @@ jobs:
                   throw 'Haven Free.exe is missing after nested 7-Zip extraction.'
                 }
               }
+              'FastUrPal' {
+                $externalExe = Join-Path $env:LOCALAPPDATA 'Programs/Fast urPal/Fast urPal.exe'
+                if (-not (Test-Path -LiteralPath $externalExe -PathType Leaf)) {
+                  throw 'Fast urPal.exe was not installed under LocalAppData by its official setup.'
+                }
+                $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fast urPal'
+                if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Fast urPal uninstall registration is missing.' }
+                $runKey = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Fast urPal' -ErrorAction SilentlyContinue
+                if (-not $runKey) { throw 'Fast urPal startup registration is missing.' }
+              }
             }
           }
 
@@ -117,11 +128,21 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free')) {
+          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')) {
             Write-Host "Checking upstream version: $app"
             scoop checkver $app
             if ($LASTEXITCODE -ne 0) { throw "checkver failed: $app" }
           }
+
+          scoop uninstall requested/FastUrPal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop could not uninstall FastUrPal.' }
+          $externalDir = Join-Path $env:LOCALAPPDATA 'Programs/Fast urPal'
+          if (Test-Path -LiteralPath $externalDir) { throw 'Fast urPal install directory remains after Scoop uninstall.' }
+          if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fast urPal') {
+            throw 'Fast urPal uninstall registration remains after removal.'
+          }
+          $runKey = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Fast urPal' -ErrorAction SilentlyContinue
+          if ($runKey) { throw 'Fast urPal startup registration remains after removal.' }
 
       - name: Upload Scoop install logs
         if: always()
