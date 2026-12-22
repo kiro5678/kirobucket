@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - ".github/workflows/inspect-new-scoop-candidates.yml"
+      - "bucket/filehound.json"
       - "bucket/eric-mftecmd.json"
   workflow_dispatch:
 
@@ -207,6 +208,13 @@ jobs:
               File = 'MFTECmd.zip'
               Url = 'https://download.ericzimmermanstools.com/net/MFTECmd.zip'
               Sha256 = '71449ed16c9c5c048a64f77f53535056fdfa660077be34b1305cce0c58a278c7'
+              Kind = 'zip'
+            },
+            @{
+              Name = 'FileHound v1.4.2 ZIP'
+              File = 'FileHound-v1.4.2-win-x64.zip'
+              Url = 'https://github.com/Aldiharley/filehound/releases/download/v1.4.2/FileHound-v1.4.2-win-x64.zip'
+              Sha256 = '9afa389e0c04ac00debb732859076f00257c048822b3160c0d2ece1addc60b61'
               Kind = 'zip'
             }
           )
