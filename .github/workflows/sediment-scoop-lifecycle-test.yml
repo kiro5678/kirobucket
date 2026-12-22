@@ -51,6 +51,7 @@ jobs:
           $ProgressPreference = 'SilentlyContinue'
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           scoop --version
 
       - name: Verify official release hashes and manifest metadata
@@ -75,7 +76,7 @@ jobs:
           )
 
           foreach ($check in $checks) {
-            $entry = $manifest.architecture.($check.Architecture)
+            $entry = $manifest.architecture.PSObject.Properties[$check.Architecture].Value
             if ($entry.url -ne $check.Url) { throw "Unexpected $($check.Architecture) URL." }
             if ($entry.hash -ne $check.Hash) { throw "Unexpected $($check.Architecture) SHA-256." }
           }
@@ -150,4 +151,4 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          scoop uninstall sediment
+          if (Get-Command scoop -ErrorAction SilentlyContinue) { scoop uninstall sediment }
