@@ -1,7 +1,7 @@
 {
     "version": "0.52.1",
     "description": "Spreadsheets on your own machine, with Excel files in and out.",
-    "homepage": "https://formai.studio/formcel/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

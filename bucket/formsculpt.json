@@ -1,7 +1,7 @@
 {
     "version": "1.42.1",
     "description": "3D sculpting and modeling, with a Rust engine and a command set agents can drive.",
-    "homepage": "https://formai.studio/formsculpt/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

@@ -1,7 +1,7 @@
 {
     "version": "0.41.1",
     "description": "Documents on your own machine: paginated and pageless, with .docx and .odt support.",
-    "homepage": "https://formai.studio/formtxt/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
