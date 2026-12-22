@@ -132,21 +132,12 @@ jobs:
           $persistDir = Join-Path $env:SCOOP 'persist\formportal'
           $appDir = Join-Path $env:SCOOP 'apps\formportal\current'
           $dataDir = Join-Path $persistDir 'data'
-          $profileDir = Join-Path $persistDir 'webview-data'
-          $webviewPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'studio.formai.portal'
           if (-not (Test-Path -LiteralPath (Join-Path $appDir 'formportal.exe') -PathType Leaf)) { throw 'formportal.exe is missing from Scoop current.' }
           if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'FormPortal data persist directory was not created.' }
-          if (-not (Test-Path -LiteralPath $profileDir -PathType Container)) { throw 'FormPortal WebView persist directory was not created.' }
-          $junction = Get-Item -LiteralPath $webviewPath -Force -ErrorAction Stop
-          $actualTarget = [IO.Path]::GetFullPath([string](@($junction.Target)[0])).TrimEnd('\')
-          $expectedTarget = [IO.Path]::GetFullPath($profileDir).TrimEnd('\')
-          if ($junction.LinkType -ne 'Junction' -or $actualTarget -ine $expectedTarget) { throw 'FormPortal WebView profile is not junctioned into Scoop persist.' }
           $userRoot = [Environment]::GetEnvironmentVariable('FORMPORTAL_ROOT','User')
-          if ([IO.Path]::GetFullPath([string]$userRoot).TrimEnd('\') -ine [IO.Path]::GetFullPath($dataDir).TrimEnd('\')) { throw 'FORMPORTAL_ROOT does not point to the Scoop persist data directory.' }
-          Set-Content -LiteralPath (Join-Path $profileDir 'persist-test.txt') -Value 'FormPortal persistence test' -Encoding utf8
+          if ([string]::IsNullOrWhiteSpace($userRoot) -or [IO.Path]::GetFullPath($userRoot).TrimEnd('\') -ine [IO.Path]::GetFullPath($dataDir).TrimEnd('\')) { throw 'FORMPORTAL_ROOT does not point to the Scoop persist data directory.' }
           Set-Content -LiteralPath (Join-Path $dataDir 'persist-test.txt') -Value 'FormPortal root persistence test' -Encoding utf8
-          Write-Host 'Scoop app files, FORMPORTAL_ROOT, and WebView2 profile persistence verified.'
-
+          Write-Host 'Scoop app files and FORMPORTAL_ROOT persistence verified. WebView2 profile is left untouched.'
       - name: Uninstall and confirm data remains in persist
         shell: pwsh
         run: |
@@ -154,11 +145,8 @@ jobs:
           scoop uninstall formportal-test/formportal
           if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
           $persistDir = Join-Path $env:SCOOP 'persist\formportal'
-          $profileDir = Join-Path $persistDir 'webview-data'
           $dataDir = Join-Path $persistDir 'data'
-          $webviewPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'studio.formai.portal'
-          if (Test-Path -LiteralPath $webviewPath) { throw 'The WebView2 junction remained after Scoop uninstall.' }
-          if (-not (Test-Path -LiteralPath (Join-Path $profileDir 'persist-test.txt') -PathType Leaf)) { throw 'WebView2 data was not preserved in Scoop persist.' }
           if (-not (Test-Path -LiteralPath (Join-Path $dataDir 'persist-test.txt') -PathType Leaf)) { throw 'FormPortal data was not preserved in Scoop persist.' }
           if (-not [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable('FORMPORTAL_ROOT','User'))) { throw 'FORMPORTAL_ROOT was not removed during Scoop uninstall.' }
-          Write-Host 'Scoop uninstall removed only the junction and app environment variable; persistent data was retained.'
+          Write-Host 'Scoop uninstall removed the app and environment variable; FormPortal data was retained. WebView2 profile was not modified.'
+
