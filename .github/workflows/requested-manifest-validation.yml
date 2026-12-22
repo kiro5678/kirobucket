@@ -171,11 +171,24 @@ jobs:
           "7-Zip listing exit code: $exitCode"
           $listing | Select-Object -First 100
 
+          $outer = Join-Path $env:RUNNER_TEMP 'haven-outer'
+          New-Item -ItemType Directory -Path $outer -Force | Out-Null
+          & $sevenZip x -y "-o$outer" $path '$PLUGINSDIR/app-64.7z' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Could not extract the embedded Haven app-64.7z archive.' }
+          $inner = Join-Path $outer '$PLUGINSDIR/app-64.7z'
+          if (-not (Test-Path -LiteralPath $inner -PathType Leaf)) { throw 'Haven app-64.7z was not found after outer NSIS extraction.' }
+          $innerListing = & $sevenZip l -slt $inner 2>&1
+          $innerExitCode = $LASTEXITCODE
+          $innerListing | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'haven-app-archive-listing.txt') -Encoding utf8
+          "Embedded app archive listing exit code: $innerExitCode"
+          $innerListing | Select-Object -First 140
+
           @(
             '## Haven Windows setup inspection'
             ''
             "- SHA-256 verified: $actual"
             "- 7-Zip listing exit code: $exitCode"
+            "- Embedded app archive listing exit code: $innerExitCode"
             "- File description: $($info.FileDescription)"
             "- Product name: $($info.ProductName)"
             ''
@@ -187,6 +200,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: haven-installer-inspection
-          path: ${{ runner.temp }}/haven-7zip-listing.txt
+          path: |
+            ${{ runner.temp }}/haven-7zip-listing.txt
+            ${{ runner.temp }}/haven-app-archive-listing.txt
           if-no-files-found: ignore
           retention-days: 7
