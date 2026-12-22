@@ -1,7 +1,7 @@
 {
     "version": "0.68.0",
     "description": "CAD studio: 2D drafting, parametric parts, NURBS surfaces and automation on OpenCascade.",
-    "homepage": "https://formai.studio/formcad/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

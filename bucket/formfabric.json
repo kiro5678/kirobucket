@@ -1,7 +1,7 @@
 {
     "version": "0.51.0",
     "description": "Garment pattern design and cloth simulation: draw patterns, sew, drape and export.",
-    "homepage": "https://formai.studio/formfabric/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

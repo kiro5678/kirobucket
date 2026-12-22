@@ -1,7 +1,7 @@
 {
     "version": "0.29.1",
     "description": "A code and text editor that runs Claude Code agents, each in its own git worktree.",
-    "homepage": "https://formai.studio/formsubstrate/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
