@@ -1,0 +1,153 @@
+name: Sediment Scoop Lifecycle Test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/sediment.json"
+      - ".github/workflows/sediment-scoop-lifecycle-test.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/sediment.json"
+      - ".github/workflows/sediment-scoop-lifecycle-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prepare isolated Scoop and APPDATA directories
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-sediment-test'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'sediment-test-profile\Roaming'
+          New-Item -ItemType Directory -Path $env:APPDATA -Force | Out-Null
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "APPDATA=$env:APPDATA" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          # Simulate settings and API-key preferences created by a previous non-Scoop install.
+          $legacySettings = Join-Path $env:APPDATA 'Sediment'
+          New-Item -ItemType Directory -Path $legacySettings -Force | Out-Null
+          '{"check_updates":true,"remember_keys":false,"welcomed":true}' |
+            Set-Content -LiteralPath (Join-Path $legacySettings 'settings.json') -Encoding utf8
+          'legacy-settings-marker' |
+            Set-Content -LiteralPath (Join-Path $legacySettings 'migration-marker.txt') -Encoding utf8
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          scoop --version
+
+      - name: Verify official release hashes and manifest metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/sediment.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.version -ne '0.1.1') { throw "Unexpected manifest version: $($manifest.version)" }
+
+          $checks = @(
+            @{
+              Architecture = '64bit'
+              Url = 'https://github.com/Nyanites/sediment/releases/download/v0.1.1/sediment-windows-x86_64.exe'
+              Hash = '7ad98087c9f6f0f044488e553fac3add692008805a33d2ea955af2d74e7434e8'
+            },
+            @{
+              Architecture = 'arm64'
+              Url = 'https://github.com/Nyanites/sediment/releases/download/v0.1.1/sediment-windows-arm64.exe'
+              Hash = '00a2efc3715227302c6f63adc57708937a5c9f98b585782b3230170a5b02d6ff'
+            }
+          )
+
+          foreach ($check in $checks) {
+            $entry = $manifest.architecture.($check.Architecture)
+            if ($entry.url -ne $check.Url) { throw "Unexpected $($check.Architecture) URL." }
+            if ($entry.hash -ne $check.Hash) { throw "Unexpected $($check.Architecture) SHA-256." }
+          }
+
+          $asset = Join-Path $env:RUNNER_TEMP 'sediment-windows-x86_64.exe'
+          Invoke-WebRequest -Uri $manifest.architecture.'64bit'.url -OutFile $asset
+          $actual = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $manifest.architecture.'64bit'.hash) {
+            throw "x64 checksum mismatch: $actual"
+          }
+
+          $signature = Get-AuthenticodeSignature -LiteralPath $asset
+          $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($asset)
+          Write-Host "PASS: version $($manifest.version), x64 SHA-256, and asset metadata."
+          Write-Host "Authenticode: $($signature.Status)"
+          Write-Host "Product: $($version.ProductName)"
+          Write-Host "File version: $($version.FileVersion)"
+
+      - name: Install, verify persistent settings, uninstall and reinstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/sediment.json'
+          $settingsPath = Join-Path $env:APPDATA 'Sediment'
+          $persistPath = Join-Path $env:SCOOP 'persist\sediment\config'
+          $appPath = Join-Path $env:SCOOP 'apps\sediment\current'
+          $exe = Join-Path $appPath 'sediment-windows-x86_64.exe'
+          $shim = Join-Path $env:SCOOP 'shims\sediment.exe'
+          $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\Sediment.lnk'
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Installed executable missing: $exe" }
+          if (-not (Test-Path -LiteralPath $shim -PathType Leaf)) { throw "Scoop shim missing: $shim" }
+          if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw "Start Menu shortcut missing: $shortcut" }
+
+          $link = Get-Item -LiteralPath $settingsPath -Force
+          if (($link.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+            throw "APPDATA Sediment settings path is not a junction."
+          }
+          $target = [string](@($link.Target)[0])
+          if ([IO.Path]::GetFullPath($target).TrimEnd('\') -ine [IO.Path]::GetFullPath($persistPath).TrimEnd('\')) {
+            throw "Unexpected settings junction target: $target"
+          }
+          if ((Get-Content -LiteralPath (Join-Path $persistPath 'migration-marker.txt') -Raw).Trim() -ne 'legacy-settings-marker') {
+            throw 'Existing settings were not migrated into Scoop persist.'
+          }
+          Write-Host 'PASS: executable, shim, shortcut, and settings migration.'
+
+          scoop uninstall sediment
+          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed: $LASTEXITCODE" }
+          if (Test-Path -LiteralPath $settingsPath) { throw 'APPDATA junction still exists after uninstall.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $persistPath 'migration-marker.txt'))) {
+            throw 'Persisted settings were deleted during uninstall.'
+          }
+          Write-Host 'PASS: uninstall removes only the junction and preserves settings.'
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Second Scoop install failed: $LASTEXITCODE" }
+          if (-not (Test-Path -LiteralPath $settingsPath)) { throw 'Settings junction was not recreated.' }
+          if ((Get-Content -LiteralPath (Join-Path $settingsPath 'migration-marker.txt') -Raw).Trim() -ne 'legacy-settings-marker') {
+            throw 'Persisted settings did not survive reinstall.'
+          }
+          Write-Host 'PASS: reinstall reconnects to existing persisted settings.'
+
+          scoop uninstall sediment
+          if ($LASTEXITCODE -ne 0) { throw "Final Scoop uninstall failed: $LASTEXITCODE" }
+          if (Test-Path -LiteralPath $settingsPath) { throw 'Final APPDATA junction still exists.' }
+          Write-Host 'PASS: final uninstall leaves persisted settings available.'
+
+      - name: Cleanup on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          scoop uninstall sediment
