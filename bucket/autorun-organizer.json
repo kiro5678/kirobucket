@@ -1,11 +1,11 @@
 {
     "##": "Installer Type: Inno Setup",
-    "version": "8.0",
+    "version": "8.01",
     "description": "Windows startup manager for reviewing and controlling auto-start entries",
     "homepage": "https://www.chemtable.com/autorun-organizer.htm",
     "license": "Proprietary",
     "url": "https://files.chemtable.com/ao/autorun-organizer-setup.exe",
-    "hash": "0e1c3696efd97aaa80cc3bb28f404afc2f48aed4182a40a94bbd0c22cddbc1af",
+    "hash": "e22ccef33f3cc7052c57e026cd3bdc5890a57a007640d30373cb20a93930ba33",
     "pre_install": "if (!(is_admin)) { error \"$app requires administrator rights to $cmd\"; break }",
     "installer": {
         "args": [
