@@ -1,10 +1,10 @@
 {
-    "version": "2.2.2",
+    "version": "2.2.3",
     "description": "Live network speeds, CPU/GPU stats, temperatures, and power draw on the Windows taskbar.",
     "homepage": "https://github.com/erez-c137/NetSpeedTray",
     "license": "GPL-3.0-only",
-    "url": "https://github.com/erez-c137/NetSpeedTray/releases/download/v2.2.2/NetSpeedTray-Portable-2.2.2.zip",
-    "hash": "639a71dc9af325ffc99f0d5829d531f4376c361ef74c4ded2dbd8d5c5364441b",
+    "url": "https://github.com/erez-c137/NetSpeedTray/releases/download/v2.2.3/NetSpeedTray-Portable-2.2.3.zip",
+    "hash": "28c4d1c6bb477b0e02ca50b71d6c45c3d6f74b6c40884c280722370df5bdd33d",
     "extract_dir": "NetSpeedTray",
     "bin": "NetSpeedTray.exe",
     "shortcuts": [
