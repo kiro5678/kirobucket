@@ -10,6 +10,7 @@ on:
       - "bucket/SocketSweep.json"
       - "bucket/WinMend.json"
       - "bucket/BatteryHub-BigTiger12688.json"
+      - "bucket/Haven-Free.json"
       - ".github/workflows/requested-manifest-validation.yml"
   workflow_dispatch:
 
@@ -50,7 +51,7 @@ jobs:
           scoop bucket add requested 'https://github.com/kiro5678/kirobucket.git'
           if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
           $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
-          $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688')
+          $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free')
           foreach ($app in $apps) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json") -Destination (Join-Path $bucketPath "bucket/$app.json") -Force
           }
@@ -104,6 +105,11 @@ jobs:
                   throw 'BatteryHub.exe is missing from the installed directory.'
                 }
               }
+              'Haven-Free' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'Haven Free.exe') -PathType Leaf)) {
+                  throw 'Haven Free.exe is missing after nested 7-Zip extraction.'
+                }
+              }
             }
           }
 
@@ -111,7 +117,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688')) {
+          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free')) {
             Write-Host "Checking upstream version: $app"
             scoop checkver $app
             if ($LASTEXITCODE -ne 0) { throw "checkver failed: $app" }
