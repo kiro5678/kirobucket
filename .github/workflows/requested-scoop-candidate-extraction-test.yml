@@ -14,6 +14,18 @@ on:
       - "bucket/fit-steam-importer.json"
       - "bucket/estudio-de-widgets.json"
       - "bucket/WallpaperEngineWorkshopDownloader.json"
+      - "bucket/RustPDF.json"
+      - "bucket/fluenttaskscheduler.json"
+      - "bucket/MiniMaxH3-Studio.json"
+      - "bucket/Anvil-Space.json"
+      - "bucket/Flick-akshit-bansal11.json"
+      - "bucket/GlassShell.json"
+      - "bucket/nimbra.json"
+      - "bucket/Glint-shadijhade.json"
+      - "bucket/ClipDock.json"
+      - "bucket/NoteComplete.json"
+      - "bucket/Marllers-Shake-n-Launch.json"
+      - "bucket/rustcord.json"
       - ".github/workflows/requested-scoop-candidate-extraction-test.yml"
 
 permissions:
@@ -59,7 +71,19 @@ jobs:
             'MassDesk',
             'fit-steam-importer',
             'estudio-de-widgets',
-            'WallpaperEngineWorkshopDownloader'
+            'WallpaperEngineWorkshopDownloader',
+            'RustPDF',
+            'fluenttaskscheduler',
+            'MiniMaxH3-Studio',
+            'Anvil-Space',
+            'Flick-akshit-bansal11',
+            'GlassShell',
+            'nimbra',
+            'Glint-shadijhade',
+            'ClipDock',
+            'NoteComplete',
+            'Marllers-Shake-n-Launch',
+            'rustcord'
           )
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -108,7 +132,19 @@ jobs:
             'MassDesk',
             'fit-steam-importer',
             'estudio-de-widgets',
-            'WallpaperEngineWorkshopDownloader'
+            'WallpaperEngineWorkshopDownloader',
+            'RustPDF',
+            'fluenttaskscheduler',
+            'MiniMaxH3-Studio',
+            'Anvil-Space',
+            'Flick-akshit-bansal11',
+            'GlassShell',
+            'nimbra',
+            'Glint-shadijhade',
+            'ClipDock',
+            'NoteComplete',
+            'Marllers-Shake-n-Launch',
+            'rustcord'
           )
           foreach ($name in $names) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -163,7 +199,19 @@ jobs:
             @{ Name = 'MassDesk'; Exe = 'MassDesk.exe'; Shortcut = 'MassDesk.lnk' },
             @{ Name = 'fit-steam-importer'; Exe = 'fit-steam-importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
             @{ Name = 'estudio-de-widgets'; Exe = 'EstudioWidgets.exe'; Shortcut = 'Estudio de Widgets.lnk' },
-            @{ Name = 'WallpaperEngineWorkshopDownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' }
+            @{ Name = 'WallpaperEngineWorkshopDownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' },
+            @{ Name = 'RustPDF'; Exe = 'rustpdf.exe'; Shortcut = 'RustPDF.lnk' },
+            @{ Name = 'fluenttaskscheduler'; Exe = 'FluentTaskScheduler.exe'; Shortcut = 'Fluent Task Scheduler.lnk' },
+            @{ Name = 'MiniMaxH3-Studio'; Exe = 'start.bat'; Shortcut = 'MiniMax H3 Studio.lnk' },
+            @{ Name = 'Anvil-Space'; Exe = 'Anvil Space.exe'; Shortcut = 'Anvil Space.lnk' },
+            @{ Name = 'Flick-akshit-bansal11'; Exe = 'Flick.exe'; Shortcut = 'Flick.lnk' },
+            @{ Name = 'GlassShell'; Exe = 'glass_shell.exe'; Shortcut = 'GlassShell.lnk' },
+            @{ Name = 'nimbra'; Exe = 'nimbra.exe'; Shortcut = 'Nimbra.lnk' },
+            @{ Name = 'Glint-shadijhade'; Exe = 'Glint.exe'; Shortcut = 'Glint.lnk' },
+            @{ Name = 'ClipDock'; Exe = 'ClipDock.exe'; Shortcut = 'ClipDock.lnk' },
+            @{ Name = 'NoteComplete'; Exe = 'noteful.exe'; Shortcut = 'NoteComplete.lnk' },
+            @{ Name = 'Marllers-Shake-n-Launch'; Exe = "Marller's Shake'n'Launch.exe"; Shortcut = "Marller's Shake'n'Launch.lnk" },
+            @{ Name = 'rustcord'; Exe = 'rustcord.exe'; Shortcut = 'RustCord.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           foreach ($app in $apps) {
