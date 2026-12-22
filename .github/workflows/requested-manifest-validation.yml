@@ -1,0 +1,190 @@
+name: Requested Manifest Validation
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/Saker.json"
+      - "bucket/rust-explorer.json"
+      - "bucket/SocketSweep.json"
+      - "bucket/WinMend.json"
+      - "bucket/BatteryHub-BigTiger12688.json"
+      - ".github/workflows/requested-manifest-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Install and verify requested Scoop manifests
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
+          [Environment]::SetEnvironmentVariable('SCOOP', $env:SCOOP, 'User')
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop installation did not create the scoop command.'
+          }
+          scoop --version
+
+      - name: Add bucket and validate manifests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop bucket add requested $env:GITHUB_WORKSPACE
+          $apps = @(
+            'Saker',
+            'rust-explorer',
+            'SocketSweep',
+            'WinMend',
+            'BatteryHub-BigTiger12688'
+          )
+          foreach ($app in $apps) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json"
+            Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json -ErrorAction Stop | Out-Null
+            Write-Host "Installing $app"
+            scoop install "requested/$app"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $app" }
+
+            $appRoot = Join-Path $env:SCOOP "apps/$app/current"
+            if (-not (Test-Path -LiteralPath $appRoot -PathType Container)) {
+              throw "Scoop did not create the application directory: $app"
+            }
+
+            $files = @(Get-ChildItem -LiteralPath $appRoot -File -Recurse -Force)
+            $exeFiles = @($files | Where-Object Extension -IEQ '.exe' | ForEach-Object {
+              [IO.Path]::GetRelativePath($appRoot, $_.FullName).Replace('\', '/')
+            })
+            Write-Host "$app executable files:"
+            $exeFiles | ForEach-Object { Write-Host "  $_" }
+
+            switch ($app) {
+              'Saker' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'saker.exe') -PathType Leaf)) {
+                  throw "saker.exe is not at the manifest root; inspect the archive inventory above."
+                }
+              }
+              'rust-explorer' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'rust-explorer.exe') -PathType Leaf)) {
+                  throw 'rust-explorer.exe is missing from the installed directory.'
+                }
+              }
+              'SocketSweep' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'SocketSweep.exe') -PathType Leaf)) {
+                  throw "SocketSweep.exe is not at the manifest root; MSI extraction path must be checked."
+                }
+              }
+              'WinMend' {
+                foreach ($name in @('WinMend.py', 'WinMend-Scoop.cmd', 'WinMend-Scoop.ps1')) {
+                  if (-not (Test-Path -LiteralPath (Join-Path $appRoot $name) -PathType Leaf)) {
+                    throw "WinMend launcher file is missing: $name"
+                  }
+                }
+              }
+              'BatteryHub-BigTiger12688' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'BatteryHub.exe') -PathType Leaf)) {
+                  throw 'BatteryHub.exe is missing from the installed directory.'
+                }
+              }
+            }
+          }
+
+      - name: Verify Scoop checkver sources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688')) {
+            Write-Host "Checking upstream version: $app"
+            scoop checkver $app
+            if ($LASTEXITCODE -ne 0) { throw "checkver failed: $app" }
+          }
+
+      - name: Upload Scoop install logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: requested-manifest-scoop-logs
+          path: |
+            ${{ runner.temp }}/scoop/apps/*/current/*.log
+            ${{ runner.temp }}/scoop/cache/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  inspect-haven-installer:
+    name: Identify Haven Windows setup package
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Inspect official Haven release asset without running it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/DJMarsail/haven-website/releases/download/v1.0.0/Haven-Free-Setup-1.0.0.exe'
+          $expected = '296fb2f64f261ad98b7f42b149516605970031953466b084ef0c9b10200e8ba3'
+          $path = Join-Path $env:RUNNER_TEMP 'Haven-Free-Setup-1.0.0.exe'
+          Invoke-WebRequest -Uri $url -OutFile $path -MaximumRedirection 10 -TimeoutSec 1800
+
+          $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Haven setup SHA-256 mismatch: $actual" }
+
+          $info = (Get-Item -LiteralPath $path).VersionInfo
+          $signature = Get-AuthenticodeSignature -FilePath $path
+          "Haven setup size: $((Get-Item -LiteralPath $path).Length)"
+          "SHA-256: $actual"
+          "File description: $($info.FileDescription)"
+          "Product name: $($info.ProductName)"
+          "Product version: $($info.ProductVersion)"
+          "Authenticode status: $($signature.Status)"
+          if ($signature.SignerCertificate) { "Signer: $($signature.SignerCertificate.Subject)" }
+
+          $sevenZip = @(
+            (Join-Path $env:ProgramFiles '7-Zip/7z.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} '7-Zip/7z.exe')
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+
+          if (-not $sevenZip) {
+            Write-Warning '7-Zip is not installed on this runner; static archive identification could not continue.'
+            "7-Zip: unavailable" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            exit 0
+          }
+
+          $listing = & $sevenZip l -slt $path 2>&1
+          $exitCode = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'haven-7zip-listing.txt') -Encoding utf8
+          "7-Zip listing exit code: $exitCode"
+          $listing | Select-Object -First 100
+
+          @(
+            '## Haven Windows setup inspection'
+            ''
+            "- SHA-256 verified: $actual"
+            "- 7-Zip listing exit code: $exitCode"
+            "- File description: $($info.FileDescription)"
+            "- Product name: $($info.ProductName)"
+            ''
+            'The setup was not executed. Review the attached listing to identify the installer format and payload layout.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Upload Haven installer listing
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: haven-installer-inspection
+          path: ${{ runner.temp }}/haven-7zip-listing.txt
+          if-no-files-found: ignore
+          retention-days: 7
