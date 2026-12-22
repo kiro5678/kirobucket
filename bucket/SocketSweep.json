@@ -47,5 +47,6 @@
                 }
             }
         }
-    }
+    },
+    "extract_dir": "PFiles\\SocketSweep"
 }
