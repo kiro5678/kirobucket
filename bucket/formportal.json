@@ -1,16 +1,16 @@
 {
-    "version": "0.86.1",
+    "version": "0.88.0",
     "description": "Desktop portal for installing, updating, opening, and rolling back Form apps.",
     "homepage": "https://formai.studio/formportal/",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/nodemode-dev/formportal/releases/download/v0.86.1/formportal-0.86.1-windows-x86_64-setup.exe#/dl.7z",
-            "hash": "bd8d1006599cfddd51995d930e8e1bd508557fee65582abaf42f801c42829461"
+            "url": "https://github.com/nodemode-dev/formportal/releases/download/v0.88.0/formportal-0.88.0-windows-x86_64-setup.exe#/dl.7z",
+            "hash": "b31fc01bae3fe105ad753478d08c36165dbb3c36940f05d45f2dea5b2d045150"
         },
         "arm64": {
-            "url": "https://github.com/nodemode-dev/formportal/releases/download/v0.86.1/formportal-0.86.1-windows-arm64-setup.exe#/dl.7z",
-            "hash": "84ed110a79f4fa9226eed9aae98a837cd114028c1698b431bf6c5c31542f5569"
+            "url": "https://github.com/nodemode-dev/formportal/releases/download/v0.88.0/formportal-0.88.0-windows-arm64-setup.exe#/dl.7z",
+            "hash": "542837e623ebcc2f6994f837c2cfa903a0c5ffe53400ed6b571e1ebc807766ca"
         }
     },
     "bin": [
