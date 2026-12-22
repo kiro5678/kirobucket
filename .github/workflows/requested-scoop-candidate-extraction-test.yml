@@ -83,7 +83,7 @@ jobs:
             'ClipDock',
             'NoteComplete',
             'Marllers-Shake-n-Launch',
-            'rustcord',
+            'rustcord'
           )
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -144,7 +144,7 @@ jobs:
             'ClipDock',
             'NoteComplete',
             'Marllers-Shake-n-Launch',
-            'rustcord',
+            'rustcord'
           )
           foreach ($name in $names) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
