@@ -128,9 +128,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
+          $checkver = Join-Path $bucketPath 'bin/checkver.ps1'
           foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')) {
             Write-Host "Checking upstream version: $app"
-            scoop checkver $app
+            & $checkver $app
             if ($LASTEXITCODE -ne 0) { throw "checkver failed: $app" }
           }
 
