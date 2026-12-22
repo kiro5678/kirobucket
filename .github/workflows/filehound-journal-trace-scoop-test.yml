@@ -48,8 +48,8 @@ jobs:
             @{
               Path = 'bucket/filehound.json'
               Version = '1.4.2'
-              Hash = '81098658c8610d7cfbcdbb668431775081174976af3bcbfedc8fd9119c6fe019'
-              Url = 'https://github.com/Aldiharley/filehound/releases/download/v1.4.2/FileHound.exe'
+              Hash = '9afa389e0c04ac00debb732859076f00257c048822b3160c0d2ece1addc60b61'
+              Url = 'https://github.com/Aldiharley/filehound/releases/download/v1.4.2/FileHound-v1.4.2-win-x64.zip'
             },
             @{
               Path = 'bucket/journal-trace.json'
