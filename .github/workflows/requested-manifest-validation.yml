@@ -51,10 +51,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
           $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
           $branch = if ($env:GITHUB_HEAD_REF) { $env:GITHUB_HEAD_REF } else { $env:GITHUB_REF_NAME }
-          git -C $bucketPath fetch --no-tags --depth=1 origin "refs/heads/$branch"
+          git -C $bucketPath fetch --no-tags --depth=1 origin "refs/heads/$branch:refs/remotes/origin/$branch"
           if ($LASTEXITCODE -ne 0) { throw "Could not fetch PR branch: $branch" }
-          git -C $bucketPath checkout --force -B $branch FETCH_HEAD
+          git -C $bucketPath checkout --force -B $branch "refs/remotes/origin/$branch"
           if ($LASTEXITCODE -ne 0) { throw "Could not switch test bucket to branch: $branch" }
+          git -C $bucketPath branch --set-upstream-to="origin/$branch" $branch
+          if ($LASTEXITCODE -ne 0) { throw "Could not set the requested bucket tracking branch: $branch" }
 
           $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688')
           foreach ($app in $apps) {
