@@ -5,6 +5,7 @@ on:
     branches:
       - master
     paths:
+      - 'bucket/eric-mftecmd.json'
       - 'bucket/magpie-search.json'
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
@@ -16,6 +17,7 @@ on:
     branches:
       - master
     paths:
+      - 'bucket/eric-mftecmd.json'
       - 'bucket/dainvo-pdf.json'
       - 'bucket/linkbar.json'
       - 'bucket/opentaskbar.json'
