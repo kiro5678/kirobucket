@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/inspect-new-scoop-candidates.yml"
       - "bucket/filehound.json"
+      - "bucket/sediment.json"
       - "bucket/eric-mftecmd.json"
   workflow_dispatch:
 
@@ -216,6 +217,20 @@ jobs:
               Url = 'https://github.com/Aldiharley/filehound/releases/download/v1.4.2/FileHound-v1.4.2-win-x64.zip'
               Sha256 = '9afa389e0c04ac00debb732859076f00257c048822b3160c0d2ece1addc60b61'
               Kind = 'zip'
+            },
+            @{
+              Name = 'Sediment v0.1.1 Windows x64'
+              File = 'sediment-windows-x86_64.exe'
+              Url = 'https://github.com/Nyanites/sediment/releases/download/v0.1.1/sediment-windows-x86_64.exe'
+              Sha256 = '7ad98087c9f6f0f044488e553fac3add692008805a33d2ea955af2d74e7434e8'
+              Kind = 'exe'
+            },
+            @{
+              Name = 'Sediment v0.1.1 Windows ARM64'
+              File = 'sediment-windows-arm64.exe'
+              Url = 'https://github.com/Nyanites/sediment/releases/download/v0.1.1/sediment-windows-arm64.exe'
+              Sha256 = '00a2efc3715227302c6f63adc57708937a5c9f98b585782b3230170a5b02d6ff'
+              Kind = 'exe'
             }
           )
 
