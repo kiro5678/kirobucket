@@ -90,11 +90,14 @@ jobs:
                 }
               }
               'WinMend' {
-                foreach ($name in @('WinMend.py', 'WinMend-Scoop.cmd', 'WinMend-Scoop.ps1')) {
+                foreach ($name in @('WinMend-Scoop.cmd', 'WinMend-Scoop.ps1')) {
                   if (-not (Test-Path -LiteralPath (Join-Path $appRoot $name) -PathType Leaf)) {
                     throw "WinMend launcher file is missing: $name"
                   }
                 }
+                $appScript = Get-ChildItem -LiteralPath $appRoot -Filter 'WinMend.py' -File -Recurse | Select-Object -First 1
+                if (-not $appScript) { throw 'WinMend.py is missing from the extracted app payload.' }
+                Write-Host "WinMend entry point: $($appScript.FullName)"
               }
               'BatteryHub-BigTiger12688' {
                 if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'BatteryHub.exe') -PathType Leaf)) {
