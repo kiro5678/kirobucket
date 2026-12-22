@@ -70,9 +70,9 @@ jobs:
               }
           }
 
-          $reviewSource = Join-Path $targetDocs "Manifest Review and Unavailable Projects.md"
+          $reviewSource = Join-Path $targetDocs "reviewed-github-projects.md"
           if (-not (Test-Path -LiteralPath $reviewSource -PathType Leaf)) {
-              throw "Canonical manifest review document not found: $reviewSource"
+              throw "Canonical reviewed-projects document not found: $reviewSource"
           }
           Copy-Item -LiteralPath $reviewSource -Destination (Join-Path $targetDocs "manifest-review.md") -Force
 
