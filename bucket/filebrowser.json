@@ -1,10 +1,10 @@
 {
-    "version": "2.1.0",
+    "version": "2.1.1",
     "description": "Self-hosted web-based file manager and server (FileBrowser Quantum).",
     "homepage": "https://github.com/gtsteffaniak/filebrowser",
     "license": "Apache-2.0",
-    "url": "https://github.com/gtsteffaniak/filebrowser/releases/download/v2.1.0-stable/filebrowser.exe",
-    "hash": "653637b683be14633d1fa8fb3e79d066a0d048f2fd17a5d8989649b68c57e2b4",
+    "url": "https://github.com/gtsteffaniak/filebrowser/releases/download/v2.1.1-stable/filebrowser.exe",
+    "hash": "f9165de2284990d67698702fa0166030fe57c67c5009b35bf6ea4c0bd8f43a8a",
     "bin": "filebrowser.exe",
     "persist": [
         "filebrowser.sqlite",
