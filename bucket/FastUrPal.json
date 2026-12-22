@@ -4,7 +4,7 @@
     "homepage": "https://github.com/Sh1fuIs/urPal",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Sh1fuIs/urPal/releases/download/Fast-v0.1.9/FastUrPal-Setup.exe",
+            "url": "https://github.com/Sh1fuIs/urPal/releases/download/fast-v0.1.9/FastUrPal-Setup.exe",
             "hash": "51cd5a45af8594702a046c09c1cb0977ac9ba7da1767dcc40e25f81da39b7980"
         }
     },
@@ -24,15 +24,15 @@
     "checkver": {
         "url": "https://api.github.com/repos/Sh1fuIs/urPal/releases",
         "jsonpath": "$[0].tag_name",
-        "regex": "^Fast-v(?<version>.+)$"
+        "regex": "^fast-v(?<version>.+)$"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/Sh1fuIs/urPal/releases/download/Fast-v$version/FastUrPal-Setup.exe",
+                "url": "https://github.com/Sh1fuIs/urPal/releases/download/fast-v$version/FastUrPal-Setup.exe",
                 "hash": {
                     "mode": "json",
-                    "url": "https://api.github.com/repos/Sh1fuIs/urPal/releases/tags/Fast-v$version",
+                    "url": "https://api.github.com/repos/Sh1fuIs/urPal/releases/tags/fast-v$version",
                     "jsonpath": "$.assets[?(@.name == 'FastUrPal-Setup.exe')].digest",
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
