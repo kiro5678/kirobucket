@@ -1,7 +1,7 @@
 {
     "version": "2.16.1",
     "description": "Layered image editing: layers, masks, selections, painting and export.",
-    "homepage": "https://formai.studio/formvis/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

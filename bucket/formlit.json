@@ -1,7 +1,7 @@
 {
     "version": "0.63.0",
     "description": "Photo library and raw development on your own machine.",
-    "homepage": "https://formai.studio/formlit/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

@@ -1,7 +1,7 @@
 {
     "version": "2.37.3",
     "description": "Video editing on your own machine: cut, grade, caption and export.",
-    "homepage": "https://formai.studio/formcut/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

@@ -1,7 +1,7 @@
 {
     "version": "0.98.1",
     "description": "Page layout and PDF work in one app: lay out, publish, read, sign and edit.",
-    "homepage": "https://formai.studio/formdesign/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {

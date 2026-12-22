@@ -1,7 +1,7 @@
 {
     "version": "2.48.6",
     "description": "Audio editing: record, edit, repair, mix and export.",
-    "homepage": "https://formai.studio/formwav/",
+    "homepage": "https://formai.tools/download/?utm_source=github",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
