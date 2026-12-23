@@ -1,14 +1,14 @@
 {
-    "version": "0.5.6",
+    "version": "0.5.9",
     "description": "Keyboard-driven Windows launcher with fuzzy app search, calculator, web search, shell, and CSS themes.",
     "homepage": "https://protagonistlabs.app/lume/",
     "license": "MIT",
-    "url": "https://github.com/limburatorul/lume/releases/download/v0.5.6/Lume-0.5.6-portable.exe",
-    "hash": "b3b486f2438b9eaf246431159db7100cecbd1376f56de1bbd41a58b9ee2af589",
-    "bin": "Lume-0.5.6-portable.exe",
+    "url": "https://github.com/limburatorul/lume/releases/download/v0.5.9/Lume-0.5.9-portable.exe",
+    "hash": "cbb7efd7890a6c882cce8f506f92776878586a3ba1045744f9903f8644fe8c81",
+    "bin": "Lume-0.5.9-portable.exe",
     "shortcuts": [
         [
-            "Lume-0.5.6-portable.exe",
+            "Lume-0.5.9-portable.exe",
             "Lume"
         ]
     ],
