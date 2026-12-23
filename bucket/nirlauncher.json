@@ -1,10 +1,10 @@
 {
-    "version": "1.30.27",
+    "version": "1.30.28",
     "description": "Official portable NirSoft utility bundle with individual Start Menu shortcuts for its 253 GUI applications.",
     "homepage": "https://launcher.nirsoft.net/",
     "license": "Freeware",
-    "url": "https://download.nirsoft.net/nirsoft_package_enc_1.30.27.zip#/nirsoft_package_enc_1.30.27.zip_",
-    "hash": "cd1c69778f3503b799c3ac68ab5f88f6aa38bf52944c4e5401a435b4b4e8ad06",
+    "url": "https://download.nirsoft.net/nirsoft_package_enc_1.30.28.zip#/nirsoft_package_enc_1.30.28.zip_",
+    "hash": "fc307412b28fbe96d48f2bb6c3d195a6c3fd45c667b40f71ba25aab204d66db7",
     "pre_install": "Expand-7zipArchive \"$dir\\nirsoft_package_enc_$version.zip_\" \"$dir\" -Switches '-pnirsoft9876$' -Removal",
     "shortcuts": [
         [
