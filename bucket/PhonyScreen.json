@@ -10,7 +10,7 @@
         },
         "arm64": {
             "url": "https://github.com/froglead-master/PhonyScreen/releases/download/v0.8.3/PhonyScreen-windows-arm64.zip",
-            "hash": "fa835fced288244402426390ca86ef4f337480a679e0a4a4c21c7f0ada39fbb6"
+            "hash": "fa835fced288244402426390ca86ef4f337480a679a0e4a4c21c7f0ada39fbb6"
         }
     },
     "bin": "PhonyScreen.exe",
