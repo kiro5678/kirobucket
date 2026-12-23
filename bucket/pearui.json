@@ -1,12 +1,12 @@
 {
-    "version": "1.7.0",
+    "version": "1.7.2",
     "description": "macOS-inspired Windows desktop shell with a menu bar, Dock, search, and Control Center",
     "homepage": "https://github.com/guruswarupa/PearUI",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/guruswarupa/PearUI/releases/download/v1.7.0/PearUI-Setup-1.7.0.exe",
-            "hash": "fca699510165db0e633dc2535766bf39e2f566c9c5fffec191415501f710866a"
+            "url": "https://github.com/guruswarupa/PearUI/releases/download/v1.7.2/PearUI-Setup-1.7.2.exe",
+            "hash": "4d6ce1ae3a7857b3b1f67ad33f628ae462b25d887444bab9bfaa3b1f7f26ca9a"
         }
     },
     "innosetup": true,
