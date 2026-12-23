@@ -21,5 +21,6 @@
             "jsonpath": "$.assets[?(@.name == 'Dynamic.Island_$version_x64-portable.zip')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
-    }
+    },
+    "extract_dir": "Dynamic Island"
 }

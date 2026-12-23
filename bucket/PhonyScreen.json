@@ -43,5 +43,6 @@
             }
         }
     },
-    "notes": "Requires administrator rights every time it launches."
+    "notes": "Requires administrator rights every time it launches.",
+    "extract_dir": "PhonyScreen"
 }

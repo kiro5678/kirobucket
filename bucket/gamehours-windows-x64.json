@@ -26,5 +26,6 @@
             "url": "$baseurl/gamehours-windows-x64.sha256",
             "regex": "^([a-fA-F0-9]{64})"
         }
-    }
+    },
+    "license": "Proprietary"
 }

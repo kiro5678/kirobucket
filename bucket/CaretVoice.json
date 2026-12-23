@@ -24,5 +24,6 @@
             "jsonpath": "$.assets[?(@.name == 'CaretVoice-$version-win-x64.zip')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
-    }
+    },
+    "extract_dir": "CaretVoice-Windows"
 }

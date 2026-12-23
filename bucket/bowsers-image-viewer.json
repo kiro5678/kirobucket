@@ -21,5 +21,6 @@
             "jsonpath": "$.assets[?(@.name == 'bowsers_image_viewer_standalone_win64_$version.zip')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
-    }
+    },
+    "extract_dir": "bowsers_image_viewer_standalone_win64"
 }
