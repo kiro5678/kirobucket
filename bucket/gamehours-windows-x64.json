@@ -23,10 +23,8 @@
     "autoupdate": {
         "url": "https://github.com/parth-soni-10/Game-Data/releases/download/v$version/gamehours-windows-x64.exe",
         "hash": {
-            "mode": "json",
-            "url": "https://api.github.com/repos/parth-soni-10/Game-Data/releases/tags/v$version",
-            "jsonpath": "$.assets[?(@.name == 'gamehours-windows-x64.exe')].digest",
-            "regex": "^sha256:([a-fA-F0-9]{64})$"
+            "url": "$baseurl/gamehours-windows-x64.sha256",
+            "regex": "^([a-fA-F0-9]{64})"
         }
     }
 }
