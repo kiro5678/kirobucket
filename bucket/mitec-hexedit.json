@@ -5,7 +5,7 @@
     "license": {
         "identifier": "Proprietary"
     },
-    "url": "https://www.mitec.cz/files/HEXEdit.zip",
+    "url": "https://www.mitec.cz/wp/files/HEXEdit.zip",
     "shortcuts": [
         [
             "HEXEdit.exe",
@@ -17,7 +17,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/files/HEXEdit.zip"
+        "url": "https://www.mitec.cz/wp/files/HEXEdit.zip"
     },
     "hash": "cfe264a121c560d69e2bb95512be407f374164f2f79d0ddc4ceb7a8d0a09c788"
 }

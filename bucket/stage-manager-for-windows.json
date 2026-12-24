@@ -3,8 +3,8 @@
     "description": "Windows window manager inspired by macOS Stage Manager, with per-monitor app groups.",
     "homepage": "https://github.com/e1roy/stage-manager-for-windows",
     "license": "MIT",
-    "url": "https://github.com/e1roy/stage-manager-for-windows/releases/download/0.2.23/StageManagerForWindows.Setup.0.2.23.amd64.exe",
-    "hash": "ca6154b8bdb75fc257a29d5da6ef206c3b28b6b1292f069f33f4035c3ac387e1",
+    "url": "https://github.com/e1roy/stage-manager-for-windows/releases/download/0.2.23/StageManagerForWindows.0.2.23.amd64.exe",
+    "hash": "2ea32cb58a20985d668a313c3e8549b31c20a369bc6a6cd66f78dc9227961d0e",
     "pre_install": "$binary = Get-ChildItem -LiteralPath $dir -Filter 'StageManagerForWindows.*.amd64.exe' -File | Select-Object -First 1; if ($null -eq $binary) { throw 'Stage Manager executable was not found.' }; Rename-Item -LiteralPath $binary.FullName -NewName 'StageManagerForWindows.exe'",
     "bin": "StageManagerForWindows.exe",
     "shortcuts": [
@@ -17,6 +17,6 @@
         "github": "https://github.com/e1roy/stage-manager-for-windows"
     },
     "autoupdate": {
-        "url": "https://github.com/e1roy/stage-manager-for-windows/releases/download/$version/StageManagerForWindows.Setup.$version.amd64.exe"
+        "url": "https://github.com/e1roy/stage-manager-for-windows/releases/download/$version/StageManagerForWindows.$version.amd64.exe"
     }
 }

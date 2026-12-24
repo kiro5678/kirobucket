@@ -5,7 +5,6 @@ on:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
-      - "bucket/whatnext.json"
       - "bucket/atrium-desktop.json"
       - "bucket/deskhalo.json"
       - "bucket/windows-dynamic-island-paraxyoz.json"
@@ -16,7 +15,6 @@ on:
   push:
     branches: [master]
     paths:
-      - "bucket/whatnext.json"
       - "bucket/atrium-desktop.json"
       - "bucket/deskhalo.json"
       - "bucket/windows-dynamic-island-paraxyoz.json"
@@ -64,7 +62,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'whatnext',
             'atrium-desktop',
             'deskhalo',
             'windows-dynamic-island-paraxyoz',
@@ -90,7 +87,7 @@ jobs:
             & $checkver -App $path -ThrowError
             if (-not $?) { throw "Scoop checkver failed for $name." }
           }
-          Write-Host 'PASS: all seven manifests are valid JSON, declare release hashes, and pass checkver.'
+          Write-Host 'PASS: all six manifests are valid JSON, declare release hashes, and pass checkver.'
 
       - name: Inspect DeskHalo portable archive layout
         shell: pwsh
@@ -115,14 +112,13 @@ jobs:
           foreach ($exe in $executables) {
             Write-Host "DeskHalo executable path: $([IO.Path]::GetRelativePath($extract, $exe.FullName))"
           }
-      - name: Install all seven manifests without launching applications
+      - name: Install all six manifests without launching applications
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'whatnext',
             'atrium-desktop',
             'deskhalo',
             'windows-dynamic-island-paraxyoz',
@@ -142,7 +138,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checks = @(
-            @{ Name = 'whatnext'; Exe = 'whatNext-windows-x86_64.exe'; Shortcut = 'whatNext.lnk' },
             @{ Name = 'atrium-desktop'; Exe = 'Atrium.exe'; Shortcut = 'Atrium.lnk' },
             @{ Name = 'deskhalo'; Exe = 'Island.exe'; Shortcut = 'DeskHalo.lnk' },
             @{ Name = 'windows-dynamic-island-paraxyoz'; Exe = 'WindowsDynamicIsland.exe'; Shortcut = 'Windows Dynamic Island (paraxyoz).lnk' },
@@ -193,8 +188,7 @@ jobs:
             'islet',
             'windows-dynamic-island-paraxyoz',
             'deskhalo',
-            'atrium-desktop',
-            'whatnext'
+            'atrium-desktop'
           )
           foreach ($name in $names) {
             Write-Host "Cleaning up $name"

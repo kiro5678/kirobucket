@@ -3,7 +3,7 @@
     "description": "Reads offline Windows Registry hives and extracts configuration information; also provides live Registry backup.",
     "homepage": "https://www.mitec.cz/wp/mwrr/",
     "license": "Freeware",
-    "url": "https://www.mitec.cz/files/WRR.zip",
+    "url": "https://www.mitec.cz/wp/files/WRR.zip",
     "shortcuts": [
         [
             "WRR.exe",
@@ -15,7 +15,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/files/WRR.zip"
+        "url": "https://www.mitec.cz/wp/files/WRR.zip"
     },
     "hash": "bc0785fbf3184a5f1c83d791bb759363d58d47fe249e77e54ef41e5fc7cb6aa9",
     "notes": "The vendor limits freeware use to private, educational and non-commercial purposes; review the product license before commercial use."

@@ -5,7 +5,7 @@
     "license": {
         "identifier": "Proprietary"
     },
-    "url": "https://www.mitec.cz/files/EXE.zip",
+    "url": "https://www.mitec.cz/wp/files/EXE.zip",
     "shortcuts": [
         [
             "EXE.exe",
@@ -17,7 +17,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/files/EXE.zip"
+        "url": "https://www.mitec.cz/wp/files/EXE.zip"
     },
-    "hash": "d125c89e1c8d7566961b17f7c92fb2ef55caafa3bb7f87cbb416566f8de4fc40"
+    "hash": "87b3bbf80301de96b871da5f1d4ce742c38182ee2fbc4414a28a2e7133011c78"
 }

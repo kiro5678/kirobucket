@@ -5,7 +5,7 @@
     "license": {
         "identifier": "Proprietary"
     },
-    "url": "https://www.mitec.cz/files/TAPIMon.zip",
+    "url": "https://www.mitec.cz/wp/files/TAPIMon.zip",
     "shortcuts": [
         [
             "TAPIMon.exe",
@@ -17,7 +17,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/files/TAPIMon.zip"
+        "url": "https://www.mitec.cz/wp/files/TAPIMon.zip"
     },
     "hash": "3abfb30f19f3c22dec5440416fcd006a828e73dd660ea2bf59b8f2e7a5898914"
 }
