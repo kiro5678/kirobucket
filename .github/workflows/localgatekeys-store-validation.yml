@@ -42,7 +42,8 @@ jobs:
           if ($manifest.autoupdate) {
             throw 'Do not add a fictitious direct MSIX autoupdate URL; Microsoft Store manages this package.'
           }
-          if (-not ($manifest.pre_install -contains "Remove-Item -LiteralPath (Join-Path \$dir 'RELEASES.md') -Force -ErrorAction Stop")) {
+          $expectedPreInstall = 'Remove-Item -LiteralPath (Join-Path $dir ''RELEASES.md'') -Force -ErrorAction Stop'
+          if (-not ($manifest.pre_install -contains $expectedPreInstall)) {
             throw 'The downloaded release-record metadata must be removed before the Store installation.'
           }
 
