@@ -31,5 +31,14 @@
             "jsonpath": "$.assets[?(@.name == 'CheckIT-$version-portable-x64.zip')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
-    }
+    },
+    "pre_install": [
+        "$files = @('global_cfg.ini', 'config.ini', 'config.ini.bak', 'history_traffic.dat', 'error.log', 'debug.log', 'connections.log')",
+        "foreach ($name in $files) {",
+        "    $path = Join-Path $dir $name",
+        "    if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType File -Path $path -Force | Out-Null }",
+        "}",
+        "$logs = Join-Path $dir 'logs'",
+        "if (-not (Test-Path -LiteralPath $logs)) { New-Item -ItemType Directory -Path $logs -Force | Out-Null }"
+    ]
 }
