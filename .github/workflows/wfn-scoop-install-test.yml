@@ -1,0 +1,19 @@
+name: WFN Scoop Install Validation
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/wfn.json'
+      - '.github/workflows/wfn-scoop-install-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install and inspect WFN through Scoop
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/wfn.json
