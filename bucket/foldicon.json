@@ -14,9 +14,7 @@
         }
     },
     "innosetup": true,
-    "persist": [
-        "userdata"
-    ],
+    "persist": "userdata",
     "post_install": [
         "$ErrorActionPreference = 'Stop'",
         "$exe = Get-ChildItem -LiteralPath $dir -Filter 'Foldicon.exe' -File -Recurse | Select-Object -First 1",
