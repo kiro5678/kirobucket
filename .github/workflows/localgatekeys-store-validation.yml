@@ -36,8 +36,14 @@ jobs:
           if ($releaseMatch.Groups['version'].Value -ne $manifest.version) {
             throw "Manifest version $($manifest.version) differs from upstream Windows Store version $($releaseMatch.Groups['version'].Value)."
           }
-          if ($manifest.url -or $manifest.hash -or $manifest.autoupdate) {
-            throw 'The Store-only manifest must not invent a direct package URL, archive hash, or Scoop autoupdate URL.'
+          if ($manifest.url -ne 'https://raw.githubusercontent.com/LocalGateKeys/LocalGateKeys/bb7dc57588c2000411240b509f030356594ca29a/docs/RELEASES.md' -or $manifest.hash -ne 'd9a457c8f4f163e8be30a3f5c89b2986f98ca93f479f71b31a39123464da7d72') {
+            throw 'The Store-only metadata URL or SHA-256 differs from the verified upstream release record.'
+          }
+          if ($manifest.autoupdate) {
+            throw 'Do not add a fictitious direct MSIX autoupdate URL; Microsoft Store manages this package.'
+          }
+          if (-not ($manifest.pre_install -contains "Remove-Item -LiteralPath (Join-Path \$dir 'RELEASES.md') -Force -ErrorAction Stop")) {
+            throw 'The downloaded release-record metadata must be removed before the Store installation.'
           }
 
           # Microsoft Store source requires a configured two-letter region; set it only on this disposable CI runner.
@@ -71,9 +77,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\LocalGateKeys.json')
           if ($LASTEXITCODE -ne 0) { throw 'Scoop failed to invoke the Microsoft Store installation.' }
-          $installed = & winget list --id 9PNWCNLQ6597 --source msstore --accept-source-agreements --disable-interactivity 2>&1 | Out-String
-          if ($LASTEXITCODE -ne 0) { throw "WinGet could not verify the installed Store package: $installed" }
-          if ($installed -notmatch 'LocalGateKeys') { throw "LocalGateKeys was not listed as installed: $installed" }
+          $installed = Get-AppxPackage | Where-Object { $_.Name -match 'LocalGateKeys' } | Select-Object -First 1
+          if (-not $installed) { throw 'Get-AppxPackage did not find the LocalGateKeys MSIX package for the current user.' }
+          if ($installed.Version.ToString() -ne '1.6.0.0') { throw "Installed package version is $($installed.Version), expected 1.6.0.0." }
           $startApp = Get-StartApps | Where-Object { $_.Name -match 'LocalGateKeys' } | Select-Object -First 1
           if (-not $startApp) { throw 'The Microsoft Store package did not register a LocalGateKeys Start Menu entry.' }
           Write-Host "PASS: Scoop installed the Store package and Start Menu entry '$($startApp.Name)' was registered."
