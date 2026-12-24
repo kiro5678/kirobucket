@@ -678,11 +678,6 @@ jobs:
             }
           }
 
-          $storeOnlyManifests = @($manifestPaths | Where-Object { ([string]$_).Trim().Replace('\\', '/') -ieq 'bucket/LocalGateKeys.json' })
-          foreach ($storeManifest in $storeOnlyManifests) {
-            Write-Host "Skipping archive/hash inspection for $storeManifest; the Microsoft Store does not publish a direct MSIX download."
-          }
-          $manifestPaths = @($manifestPaths | Where-Object { ([string]$_).Trim().Replace('\\', '/') -ine 'bucket/LocalGateKeys.json' })
           if ($manifestPaths.Count -eq 0) {
             Write-Host 'No changed manifest JSON files; nothing to validate.'
           } else {

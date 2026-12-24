@@ -126,7 +126,8 @@ jobs:
             }
             $manifestPaths = @($changedPaths | Where-Object { $_ -match '(?i)^bucket/.+\.json$' } | Sort-Object -Unique)
             if ($manifestPaths.Count -eq 0) {
-              throw "No bucket manifests were changed in the $($env:EVENT_NAME) event."
+              Write-Host "No added or modified bucket manifests were found for this $($env:EVENT_NAME) event. Deletion-only changes do not require autoupdate validation."
+              exit 0
             }
           } else {
             $inputPath = $env:MANUAL_MANIFEST.Trim().Replace('\', '/')
@@ -136,11 +137,6 @@ jobs:
             $manifestPaths = @("bucket/$($Matches.name)")
           }
 
-          $storeOnlyManifests = @($manifestPaths | Where-Object { ([string]$_).Trim().Replace('\\', '/') -ieq 'bucket/LocalGateKeys.json' })
-          foreach ($storeManifest in $storeOnlyManifests) {
-            Write-Host "Skipping URL/hash autoupdate validation for $storeManifest; Microsoft Store manages this MSIX package."
-          }
-          $manifestPaths = @($manifestPaths | Where-Object { ([string]$_).Trim().Replace('\\', '/') -ine 'bucket/LocalGateKeys.json' })
           if ($manifestPaths.Count -eq 0) {
             Write-Host 'No manifests were supplied; nothing to validate.'
             exit 0

@@ -25,27 +25,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Detect Microsoft Store-only manifest
-        id: store_filter
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $headers = @{
-            Accept = 'application/vnd.github+json'
-            Authorization = "Bearer $env:GH_TOKEN"
-            'X-GitHub-Api-Version' = '2022-11-28'
-          }
-          $uri = "https://api.github.com/repos/$env:GH_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100"
-          $files = Invoke-RestMethod -Method Get -Uri $uri -Headers $headers -TimeoutSec 30 -ErrorAction Stop
-          $skip = @($files | Where-Object { $_.filename -eq 'bucket/LocalGateKeys.json' }).Count -gt 0
-          "skip_generic=$($skip.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-          if ($skip) { Write-Host 'LocalGateKeys uses the dedicated Microsoft Store lifecycle validator; URL/hash/autoupdate validation is not applicable.' }
       - name: Run Pull Request Handler
-        if: steps.store_filter.outputs.skip_generic != 'true'
         uses: ScoopInstaller/GithubActions@5bceeda181721d9d10a18fdcc3ddca6f33467ae6 # v3.0.0
 
   detect-requested-manifests:
