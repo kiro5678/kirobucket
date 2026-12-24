@@ -36,7 +36,9 @@
             "url": "https://api.github.com/repos/altarafiyah/Sukut/releases/tags/$matchTag",
             "jsonpath": "$.assets[?(@.name == '$matchName')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
-        }
+        },
+        "extract_dir": "Sukut-$version-r3-win-x64"
     },
-    "notes": "Sukut audio processing requires VB-CABLE, which must be installed separately. Follow the vendor's installation instructions and reboot when prompted: https://vb-audio.com/Cable/."
+    "notes": "Sukut audio processing requires VB-CABLE, which must be installed separately. Follow the vendor's installation instructions and reboot when prompted: https://vb-audio.com/Cable/.",
+    "extract_dir": "Sukut-0.6.0-r3-win-x64"
 }
