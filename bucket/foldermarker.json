@@ -10,9 +10,7 @@
         }
     },
     "innosetup": true,
-    "persist": [
-        "appdata"
-    ],
+    "persist": "appdata",
     "post_install": [
         "$ErrorActionPreference = 'Stop'",
         "$exe = Get-ChildItem -LiteralPath $dir -Filter 'FolderMarker.exe' -File -Recurse | Select-Object -First 1",
