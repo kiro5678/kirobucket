@@ -87,7 +87,7 @@ jobs:
             & $checkver -App $path -ThrowError
             if (-not $?) { throw "Scoop checkver failed for $name." }
           }
-          Write-Host 'PASS: all seven manifests are valid JSON, declare release hashes, and pass checkver.'
+          Write-Host 'PASS: all six manifests are valid JSON, declare release hashes, and pass checkver.'
 
       - name: Inspect DeskHalo portable archive layout
         shell: pwsh
@@ -112,7 +112,7 @@ jobs:
           foreach ($exe in $executables) {
             Write-Host "DeskHalo executable path: $([IO.Path]::GetRelativePath($extract, $exe.FullName))"
           }
-      - name: Install all seven manifests without launching applications
+      - name: Install all six manifests without launching applications
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -188,7 +188,7 @@ jobs:
             'islet',
             'windows-dynamic-island-paraxyoz',
             'deskhalo',
-            'atrium-desktop',
+            'atrium-desktop'
           )
           foreach ($name in $names) {
             Write-Host "Cleaning up $name"
