@@ -30,7 +30,12 @@
         "regex": "(?<version>[\\d.]+)"
     },
     "notes": [
-        "Microsoft Store only; requires WinGet and installs the signed MSIX for the current user. The Store manages updates and the Start Menu entry.",
-        "Upstream publishes no direct MSIX download, SHA-256, or Scoop autoupdate URL."
+        "Microsoft Store only; WinGet installs the signed MSIX for the current user and the Store manages updates.",
+        "The verified upstream release-record file is removed before installation; it is not the app package."
+    ],
+    "url": "https://raw.githubusercontent.com/LocalGateKeys/LocalGateKeys/bb7dc57588c2000411240b509f030356594ca29a/docs/RELEASES.md",
+    "hash": "d9a457c8f4f163e8be30a3f5c89b2986f98ca93f479f71b31a39123464da7d72",
+    "pre_install": [
+        "Remove-Item -LiteralPath (Join-Path $dir 'RELEASES.md') -Force -ErrorAction Stop"
     ]
 }
