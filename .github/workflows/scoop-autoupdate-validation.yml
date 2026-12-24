@@ -136,11 +136,6 @@ jobs:
             $manifestPaths = @("bucket/$($Matches.name)")
           }
 
-          $storeOnlyManifests = @($manifestPaths | Where-Object { ([string]$_).Trim().Replace('\\', '/') -ieq 'bucket/LocalGateKeys.json' })
-          foreach ($storeManifest in $storeOnlyManifests) {
-            Write-Host "Skipping URL/hash autoupdate validation for $storeManifest; Microsoft Store manages this MSIX package."
-          }
-          $manifestPaths = @($manifestPaths | Where-Object { ([string]$_).Trim().Replace('\\', '/') -ine 'bucket/LocalGateKeys.json' })
           if ($manifestPaths.Count -eq 0) {
             Write-Host 'No manifests were supplied; nothing to validate.'
             exit 0
