@@ -22,27 +22,27 @@
             "$tempLiteral = \"'\" + $setupTempPath.Replace(\"'\", \"''\") + \"'\"",
             "$dirLiteral = \"'\" + $dir.Replace(\"'\", \"''\") + \"'\"",
             "$sidLiteral = \"'\" + $callerSid.Replace(\"'\", \"''\") + \"'\"",
-            "$adminScript = @'
-$ErrorActionPreference = 'Stop'
-$setupPath = __SETUP_PATH__
-$setupTempPath = __SETUP_TEMP_PATH__
-$installDir = __INSTALL_DIR__
-$callerSid = __CALLER_SID__
-$icacls = Join-Path $env:SystemRoot 'System32\\icacls.exe'
-& $icacls $installDir /reset /T /C /Q | Out-Null
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Move-Item -LiteralPath $setupPath -Destination $setupTempPath -Force
-Get-ChildItem -LiteralPath $installDir -Force | Remove-Item -Recurse -Force
-$process = Start-Process -FilePath $setupTempPath -ArgumentList \"/S /D=$installDir\" -Wait -PassThru
-if ($process.ExitCode -ne 0) { exit $process.ExitCode }
-$grant = '*{0}:(OI)(CI)M' -f $callerSid
-& $icacls $installDir /grant $grant /T /C /Q | Out-Null
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$app = Join-Path $installDir 'nectarlink-desktop.exe'
-if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { exit 2 }
-Remove-Item -LiteralPath $setupTempPath -Force
-exit 0
-'@",
+            "$adminScript = [string]::Join([Environment]::NewLine, @(",
+            "    '$ErrorActionPreference = ''Stop''',",
+            "    '$setupPath = __SETUP_PATH__',",
+            "    '$setupTempPath = __SETUP_TEMP_PATH__',",
+            "    '$installDir = __INSTALL_DIR__',",
+            "    '$callerSid = __CALLER_SID__',",
+            "    '$icacls = Join-Path $env:SystemRoot ''System32\\icacls.exe''',",
+            "    '& $icacls $installDir /reset /T /C /Q | Out-Null',",
+            "    'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }',",
+            "    'Move-Item -LiteralPath $setupPath -Destination $setupTempPath -Force',",
+            "    'Get-ChildItem -LiteralPath $installDir -Force | Remove-Item -Recurse -Force',",
+            "    '$process = Start-Process -FilePath $setupTempPath -ArgumentList \"/S /D=$installDir\" -Wait -PassThru',",
+            "    'if ($process.ExitCode -ne 0) { exit $process.ExitCode }',",
+            "    '$grant = ''*{0}:(OI)(CI)M'' -f $callerSid',",
+            "    '& $icacls $installDir /grant $grant /T /C /Q | Out-Null',",
+            "    'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }',",
+            "    '$app = Join-Path $installDir ''nectarlink-desktop.exe''',",
+            "    'if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { exit 2 }',",
+            "    'Remove-Item -LiteralPath $setupTempPath -Force',",
+            "    'exit 0'",
+            "))",
             "$adminScript = $adminScript.Replace('__SETUP_PATH__', $setupLiteral).Replace('__SETUP_TEMP_PATH__', $tempLiteral).Replace('__INSTALL_DIR__', $dirLiteral).Replace('__CALLER_SID__', $sidLiteral)",
             "$encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($adminScript))",
             "$powershellPath = (Get-Process -Id $PID).Path",
@@ -62,14 +62,14 @@ exit 0
             "        $callerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value",
             "        $uninstallerLiteral = \"'\" + $uninstallerPath.Replace(\"'\", \"''\") + \"'\"",
             "        $dirLiteral = \"'\" + $dir.Replace(\"'\", \"''\") + \"'\"",
-            "        $adminScript = @'
-$ErrorActionPreference = 'Stop'
-$uninstallerPath = __UNINSTALLER_PATH__
-$installDir = __INSTALL_DIR__
-$process = Start-Process -FilePath $uninstallerPath -ArgumentList \"/S _?=$installDir\" -Wait -PassThru
-if ($process.ExitCode -ne 0) { exit $process.ExitCode }
-exit 0
-'@",
+            "        $adminScript = [string]::Join([Environment]::NewLine, @(",
+            "            '$ErrorActionPreference = ''Stop''',",
+            "            '$uninstallerPath = __UNINSTALLER_PATH__',",
+            "            '$installDir = __INSTALL_DIR__',",
+            "            '$process = Start-Process -FilePath $uninstallerPath -ArgumentList \"/S _?=$installDir\" -Wait -PassThru',",
+            "            'if ($process.ExitCode -ne 0) { exit $process.ExitCode }',",
+            "            'exit 0'",
+            "        ))",
             "        $adminScript = $adminScript.Replace('__UNINSTALLER_PATH__', $uninstallerLiteral).Replace('__INSTALL_DIR__', $dirLiteral)",
             "        $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($adminScript))",
             "        $powershellPath = (Get-Process -Id $PID).Path",
