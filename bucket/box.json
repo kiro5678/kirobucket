@@ -1,10 +1,10 @@
 {
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "Offline-first workspace for notes, tasks, calendar, and focused work.",
     "homepage": "https://github.com/pixeler/Box",
     "license": "MIT",
-    "url": "https://github.com/pixeler/Box/releases/download/v0.4.0/Box-0.4.0-win.zip",
-    "hash": "4c8cf30d9d40a5c55f24d25eff6eaf69aeb520f6dc69bb90044fbcd30aa7443a",
+    "url": "https://github.com/pixeler/Box/releases/download/v0.5.0/Box-0.5.0-win.zip",
+    "hash": "2bf8324d770f422549055cd9377059b6cff693414ca35c8d710ffa2d98be5a1c",
     "shortcuts": [
         [
             "Box.exe",
