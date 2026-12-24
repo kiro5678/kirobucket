@@ -40,5 +40,9 @@
         "}",
         "$logs = Join-Path $dir 'logs'",
         "if (-not (Test-Path -LiteralPath $logs)) { New-Item -ItemType Directory -Path $logs -Force | Out-Null }"
-    ]
+    ],
+    "license": {
+        "identifier": "LicenseRef-Anti-996-1.0-Draft",
+        "url": "https://github.com/chiefhamim/CheckIT/blob/main/LICENSE"
+    }
 }
