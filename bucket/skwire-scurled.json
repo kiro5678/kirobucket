@@ -3,5 +3,6 @@
     "description": "Batch-edit Windows shortcut (.LNK) and internet shortcut (.URL) files.",
     "homepage": "https://www.donationcoder.com/dcmembers/skwire/download/scurled/",
     "license": "Freeware (personal use)",
-    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/scurled/SCURLed.zip"
+    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/scurled/SCURLed.zip",
+    "hash": "4bef1000e9e349de732deed8e0d910ef8b9608c7c96a698770ab87ad820d87e0"
 }

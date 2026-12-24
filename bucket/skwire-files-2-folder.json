@@ -3,5 +3,6 @@
     "description": "Windows shell extension to create a folder and move selected files into it.",
     "homepage": "https://www.donationcoder.com/dcmembers/skwire/download/files-2-folder/",
     "license": "Freeware (personal use)",
-    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/files_2_folder/Files2Folder.zip"
+    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/files_2_folder/Files2Folder.zip",
+    "hash": "2c440cbeb9cbb7f1436dd70bd66fea577592bdd081c3fa26b1f300c67265a3d8"
 }

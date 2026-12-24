@@ -3,5 +3,6 @@
     "description": "Tray utility for shutdown, restart, log off, lock, sleep, and hibernate.",
     "homepage": "https://www.donationcoder.com/dcmembers/skwire/download/stray/",
     "license": "Freeware (personal use)",
-    "url": "https://www.donationcoder.com/dcmembers/skwire/_dl/453/sTray.zip"
+    "url": "https://www.donationcoder.com/dcmembers/skwire/_dl/453/sTray.zip",
+    "hash": "04310657dd944ccf12c6d8722afbb672c767d1f9c28c40476d08f9812a0bfb79"
 }
