@@ -1,9 +1,9 @@
 {
-    "version": "2.12.0-build.198",
+    "version": "2.15.0-build.209",
     "description": "Native Windows tray app that tracks game sessions and play time.",
     "homepage": "https://github.com/parth-soni-10/Game-Data",
-    "url": "https://github.com/parth-soni-10/Game-Data/releases/download/v2.12.0-build.198/gamehours-windows-x64.exe",
-    "hash": "33cc001886c9577128bfe8e8b5c832bc7d1069afd01eff186d59dd01e20a0e91",
+    "url": "https://github.com/parth-soni-10/Game-Data/releases/download/v2.15.0-build.209/gamehours-windows-x64.exe",
+    "hash": "870879a386282ad5de0697a830c98f85e121b17b05211ca8d55409bc557005c3",
     "bin": "gamehours-windows-x64.exe",
     "shortcuts": [
         [
@@ -19,7 +19,10 @@
         "window.json",
         "logs"
     ],
-    "checkver": "github",
+    "checkver": {
+        "github": "https://github.com/parth-soni-10/Game-Data",
+        "regex": "(?<version>[\\d.]+-build\\.\\d+)"
+    },
     "autoupdate": {
         "url": "https://github.com/parth-soni-10/Game-Data/releases/download/v$version/gamehours-windows-x64.exe",
         "hash": {

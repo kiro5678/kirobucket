@@ -159,7 +159,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'Yorii-Launcher', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader', 'PhaseEQ', 'LocalTelemetry')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat'), 'velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'Yorii-Launcher', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader', 'PhaseEQ', 'LocalTelemetry') {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -183,7 +183,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'Yorii-Launcher', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader', 'PhaseEQ', 'LocalTelemetry')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat'), 'velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'Yorii-Launcher', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader', 'PhaseEQ', 'LocalTelemetry') {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
@@ -226,7 +226,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat'), 'velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader') {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
