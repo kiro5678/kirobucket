@@ -3,7 +3,8 @@
     "description": "Automates batch Delphi project builds, code signing and executable version information patching.",
     "homepage": "https://www.mitec.cz/wp/pm/",
     "license": "Proprietary",
-    "url": "https://www.mitec.cz/wp/files/PMInstall.exe",
+    "url": "https://www.mitec.cz/files/PMInstall.exe",
+    "hash": "95c6a4a1ee30e23a82b62dade7d039359b317c3ccddebf16e59a25ccb130ffca",
     "shortcuts": [
         [
             "ProjectMaker.exe",
@@ -25,7 +26,7 @@
         "regex": "(?<version>\\d+\\.\\d+\\.\\d+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/wp/files/PMInstall.exe",
+        "url": "https://www.mitec.cz/files/PMInstall.exe",
         "hash": {
             "mode": "download"
         }

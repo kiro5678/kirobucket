@@ -3,7 +3,8 @@
     "description": "OLE/COM object explorer and Type Library viewer.",
     "homepage": "https://www.mitec.cz/wp/molexp/",
     "license": "Proprietary",
-    "url": "https://www.mitec.cz/wp/files/OLExp.zip",
+    "url": "https://www.mitec.cz/files/OLExp.zip",
+    "hash": "322a2d03c31b9bb995a7b176a95aa3bbfba9ba155dd9770a0e55d88fc1085769",
     "shortcuts": [
         [
             "OLExp.exe",

@@ -3,7 +3,7 @@
     "description": "Generates and decodes UUID values.",
     "homepage": "https://www.mitec.cz/wp/uuid/",
     "license": "Freeware",
-    "url": "https://www.mitec.cz/wp/files/UUID.zip",
+    "url": "https://www.mitec.cz/files/UUID.zip",
     "shortcuts": [
         [
             "UUID.exe",
@@ -15,7 +15,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/wp/files/UUID.zip"
+        "url": "https://www.mitec.cz/files/UUID.zip"
     },
     "hash": "0795838486e6a0ce15edeaeaeed978e09d510ffa9478f9f040122a4583914c80",
     "notes": "The vendor limits freeware use to private, educational and non-commercial purposes; review the product license before commercial use."
