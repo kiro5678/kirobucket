@@ -4,7 +4,6 @@
     "homepage": "https://github.com/chrismah/ClickMonitorDDC7.2",
     "license": "Freeware",
     "url": "https://raw.githubusercontent.com/chrismah/ClickMonitorDDC7.2/master/files/ClickMonitorDDC_7_2.zip",
-    "hash": "13aad46478bd8b57f411399aa6d07b74304650bb536cf470a722c6de1ddf5e61",
     "bin": "ClickMonitorDDC_7_2.exe",
     "shortcuts": [
         [
