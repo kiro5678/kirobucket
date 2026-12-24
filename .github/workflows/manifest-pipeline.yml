@@ -309,6 +309,13 @@ jobs:
 
             Start-Or-WaitWorkflow -WorkflowFile 'format-manifests.yml' -Inputs @{ manifest = $env:MANIFEST_PATH }
             Start-And-WaitWorkflow -WorkflowFile 'scoop-checkver-validation.yml' -Inputs @{ manifest = $env:MANIFEST_PATH }
+            if ($env:MANIFEST_PATH -ieq 'bucket/LocalGateKeys.json') {
+              # The Microsoft Store publishes no standalone MSIX URL or SHA-256 for Scoop to extract.
+              # Validate the Store product through WinGet instead of archive/autoupdate stages.
+              Start-Or-WaitWorkflow -WorkflowFile 'localgatekeys-store-validation.yml'
+              continue
+            }
+
             Start-And-WaitWorkflow -WorkflowFile 'validate-manifest-archives.yml' -Inputs @{ manifest = $env:MANIFEST_PATH }
 
             # Run a real Scoop install after static/archive checks. This executes the
