@@ -14,8 +14,8 @@
             "$ErrorActionPreference = 'Stop'",
             "$setup = Join-Path $dir 'LocalTelemetrySetup.exe'",
             "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Official LocalTelemetry Inno Setup executable is missing.' }",
-            "$arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', (\"/DIR=$dir\"), '/TASKS=')",
-            "$process = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru",
+            "$arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', ('/DIR=\"' + $dir + '\"'), '/TASKS=')",
+            "$process = Start-Process -FilePath $setup -ArgumentList $arguments -Verb RunAs -Wait -PassThru",
             "if ($process.ExitCode -notin @(0, 3010)) { throw \"LocalTelemetry Inno Setup installation failed with exit code $($process.ExitCode).\" }",
             "if (-not (Test-Path -LiteralPath (Join-Path $dir 'LocalTelemetry.exe') -PathType Leaf)) { throw 'LocalTelemetry.exe was not found in the Scoop version directory after Inno Setup.' }"
         ]
@@ -25,7 +25,7 @@
             "$ErrorActionPreference = 'Stop'",
             "$uninstaller = Join-Path $dir 'unins000.exe'",
             "if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'LocalTelemetry Inno Setup uninstaller is missing; refusing to leave PawnIO driver registrations behind.' }",
-            "$process = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') -Wait -PassThru",
+            "$process = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') -Verb RunAs -Wait -PassThru",
             "if ($process.ExitCode -notin @(0, 3010)) { throw \"LocalTelemetry Inno Setup uninstaller failed with exit code $($process.ExitCode).\" }"
         ]
     },
