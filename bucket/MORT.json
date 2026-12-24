@@ -9,8 +9,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/kmonkeyhead/MORT/releases/download/1.325/MORT.1.325v.-.20261123.zip",
-            "hash": "70c55bc4be810f66f972dbbb11c7d6b96d3a42e5d5990ff2e9c6e80137c77ba8"
+            "url": "https://github.com/kmonkeyhead/MORT/releases/download/1.325/MORT.1.325v.-.20261125.zip",
+            "hash": "cf61d9174ca5d0b9a3c2597c13eca6ec0cf1ff8bd9312941c9763d76fc229c8c"
         }
     },
     "bin": "MORT.exe",

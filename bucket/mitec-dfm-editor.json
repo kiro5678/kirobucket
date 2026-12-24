@@ -5,7 +5,7 @@
     "license": {
         "identifier": "Proprietary"
     },
-    "url": "https://www.mitec.cz/wp/files/DFMEdit.zip",
+    "url": "https://www.mitec.cz/files/DFMEdit.zip",
     "shortcuts": [
         [
             "Delphi 12/DFMEdit.exe",
@@ -17,7 +17,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/wp/files/DFMEdit.zip"
+        "url": "https://www.mitec.cz/files/DFMEdit.zip"
     },
     "hash": "189386a7b43e835c936d0858a7e47d0e7840d0031f991d50f4abc55d391783aa"
 }

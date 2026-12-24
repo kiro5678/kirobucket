@@ -3,7 +3,7 @@
     "description": "Viewer for certificates and digitally signed files, including executable, MSI, XML and PDF files.",
     "homepage": "https://www.mitec.cz/wp/mci/",
     "license": "Freeware",
-    "url": "https://www.mitec.cz/wp/files/CertInfo.zip",
+    "url": "https://www.mitec.cz/files/CertInfo.zip",
     "shortcuts": [
         [
             "CertInfo.exe",
@@ -15,7 +15,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/wp/files/CertInfo.zip"
+        "url": "https://www.mitec.cz/files/CertInfo.zip"
     },
     "hash": "6183172dc2277111b3019460716b4f57ad5b5f09d3bf3584620bdaff033e7c7b",
     "notes": "The vendor limits freeware use to private, educational and non-commercial purposes; review the product license before commercial use."

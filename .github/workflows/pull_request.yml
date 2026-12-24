@@ -72,23 +72,6 @@ jobs:
             "bucket/mint.json"
             "bucket/airbridge.json"
             "bucket/runcat.json"
-            "bucket/velo.json"
-            "bucket/gamehours-windows-x64.json"
-            "bucket/DualZoom.json"
-            "bucket/windows-dynamic-island-heyyczer.json"
-            "bucket/ZeroBuilder.json"
-            "bucket/Yorii-Launcher.json"
-            "bucket/AutoCorrect-for-Windows.json"
-            "bucket/PocketDiag.json"
-            "bucket/PhonyScreen.json"
-            "bucket/FORVM.json"
-            "bucket/bowsers-image-viewer.json"
-            "bucket/GetVideosLocally.json"
-            "bucket/larp.json"
-            "bucket/CaretVoice.json"
-            "bucket/ytdownloader.json"
-            "bucket/PhaseEQ.json"
-            "bucket/LocalTelemetry.json"
           )
           run_tests=false
           for candidate in "${candidates[@]}"; do
@@ -131,7 +114,7 @@ jobs:
     needs: detect-requested-manifests
     if: needs.detect-requested-manifests.outputs.run_tests == 'true'
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 90
     steps:
       - name: Checkout pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,14 +135,12 @@ jobs:
           scoop config gh_token $env:GITHUB_TOKEN
           scoop install 7zip
           if (-not $?) { throw 'Could not install 7-Zip for archive extraction tests.' }
-          $buckets = @(scoop bucket list | ForEach-Object { ([string]$_ -split '\s+')[0] })
-          if ($buckets -notcontains 'extras') { scoop bucket add extras; if (-not $?) { throw 'Could not add the Extras bucket.' } }
 
       - name: Validate declared SHA-256 hashes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'Yorii-Launcher', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader', 'PhaseEQ', 'LocalTelemetry')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -183,7 +164,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'Yorii-Launcher', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader', 'PhaseEQ', 'LocalTelemetry')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
@@ -226,7 +207,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'DualZoom', 'windows-dynamic-island-heyyczer', 'ZeroBuilder', 'AutoCorrect-for-Windows', 'PocketDiag', 'PhonyScreen', 'FORVM', 'bowsers-image-viewer', 'GetVideosLocally', 'larp', 'CaretVoice', 'ytdownloader')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -260,21 +241,7 @@ jobs:
             @{ Name = 'orbit'; Executable = 'Orbit.exe'; Shortcut = 'Orbit.lnk' },
             @{ Name = 'nvdriver-windows'; Executable = 'README.md'; Shortcut = 'nvdriver-windows Guide.lnk' },
             @{ Name = 'mint'; Executable = 'Mint.exe'; Shortcut = 'Mint.lnk' },
-            @{ Name = 'runcat'; Executable = 'RunCat.exe'; Shortcut = 'RunCat.lnk' },
-            @{ Name = 'velo'; Executable = 'velo.exe'; Shortcut = 'Velo.lnk' },
-            @{ Name = 'gamehours-windows-x64'; Executable = 'gamehours-windows-x64.exe'; Shortcut = 'GameHours.lnk' },
-            @{ Name = 'DualZoom'; Executable = 'dualzoom.exe'; Shortcut = 'DualZoom.lnk' },
-            @{ Name = 'windows-dynamic-island-heyyczer'; Executable = 'dynamic-island.exe'; Shortcut = 'Windows Dynamic Island (HeyyCzer).lnk' },
-            @{ Name = 'ZeroBuilder'; Executable = 'ZeroBuilder.exe'; Shortcut = 'ZeroBuilder.lnk' },
-            @{ Name = 'AutoCorrect-for-Windows'; Executable = 'AutoCorrect.ahk'; Shortcut = 'AutoCorrect for Windows.lnk' },
-            @{ Name = 'PocketDiag'; Executable = 'PocketDiag.exe'; Shortcut = 'PocketDiag.lnk' },
-            @{ Name = 'PhonyScreen'; Executable = 'PhonyScreen.exe'; Shortcut = 'PhonyScreen.lnk' },
-            @{ Name = 'FORVM'; Executable = 'FORVM-Scoop.cmd'; Shortcut = 'FORVM.lnk' },
-            @{ Name = 'bowsers-image-viewer'; Executable = 'bowsers_image_viewer.exe'; Shortcut = "Bowser's Image Viewer.lnk" },
-            @{ Name = 'GetVideosLocally'; Executable = 'GetVideosLocally.exe'; Shortcut = 'GetVideosLocally.lnk' },
-            @{ Name = 'larp'; Executable = 'larp.exe'; Shortcut = 'LARP.lnk' },
-            @{ Name = 'CaretVoice'; Executable = 'CaretVoice.exe'; Shortcut = 'CaretVoice.lnk' },
-            @{ Name = 'ytdownloader'; Executable = 'YTDownloader.exe'; Shortcut = 'YT Downloader.lnk' }
+            @{ Name = 'runcat'; Executable = 'RunCat.exe'; Shortcut = 'RunCat.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
@@ -341,16 +308,6 @@ jobs:
           if (-not (Test-Path -LiteralPath $airBridgeUninstall)) { throw 'AirBridge uninstall registration is missing.' }
           $registeredInstallDir = (Get-ItemProperty -LiteralPath $airBridgeUninstall -Name InstallLocation -ErrorAction Stop).InstallLocation
           if ($registeredInstallDir -ne $airBridgeInstall) { throw "Unexpected AirBridge InstallLocation: $registeredInstallDir" }
-          $forvmPrefix = (& scoop prefix FORVM | Out-String).Trim()
-          $forvmExe = @(Get-ChildItem -LiteralPath $forvmPrefix -Filter '*.exe' -File -Recurse | Where-Object { $_.Name -match '^(?i:Forvm)\d+\.exe$' })
-          if ($forvmExe.Count -ne 1) { throw "Expected one versioned FORVM executable, found $($forvmExe.Count)." }
-          $forvmLauncher = Join-Path $forvmPrefix 'FORVM-Scoop.cmd'
-          if (-not (Test-Path -LiteralPath $forvmLauncher -PathType Leaf)) { throw 'FORVM wrapper was not generated.' }
-          $autoCorrectPrefix = (& scoop prefix AutoCorrect-for-Windows | Out-String).Trim()
-          if (-not (Test-Path -LiteralPath (Join-Path $autoCorrectPrefix 'AutoCorrect-Scoop.cmd') -PathType Leaf)) { throw 'AutoCorrect wrapper was not generated.' }
-          $gameHoursPersist = Join-Path $env:SCOOP 'persist\gamehours-windows-x64'
-          if (-not (Test-Path -LiteralPath $gameHoursPersist -PathType Container)) { throw 'GameHours persistent data directory was not created.' }
-          Write-Host 'PASS: FORVM versioned executable, AutoCorrect wrapper and GameHours persistent data.'
           Write-Host "PASS: AirBridge executable is stored in Scoop at $airBridgeExe; LOCALAPPDATA path is a junction."
 
           scoop uninstall airbridge

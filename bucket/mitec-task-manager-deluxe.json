@@ -5,7 +5,7 @@
     "license": {
         "identifier": "Proprietary"
     },
-    "url": "https://www.mitec.cz/wp/files/TMX.zip",
+    "url": "https://www.mitec.cz/files/TMX.zip",
     "shortcuts": [
         [
             "TMX.exe",
@@ -17,7 +17,7 @@
         "regex": "(?is)Version History.*?(?<version>\\d+(?:\\.\\d+)+)"
     },
     "autoupdate": {
-        "url": "https://www.mitec.cz/wp/files/TMX.zip"
+        "url": "https://www.mitec.cz/files/TMX.zip"
     },
     "hash": "b417589c11103c0dcdef9f38a9f7142dc760ca084714eead23b951422663f767"
 }
