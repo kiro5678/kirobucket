@@ -1,16 +1,16 @@
 {
-    "version": "3.9.0",
+    "version": "3.9.1",
     "description": "Personal knowledge management and note-taking software.",
     "homepage": "https://github.com/siyuan-note/siyuan",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/siyuan-note/siyuan/releases/download/v3.9.0/siyuan-3.9.0-win.exe",
-            "hash": "6e6ad27ea80cce84ef106c793280817e25efe07290551e1f74da246568032d27"
+            "url": "https://github.com/siyuan-note/siyuan/releases/download/v3.9.1/siyuan-3.9.1-win.exe",
+            "hash": "46a1dbfd0e41d8b324bb5d735d0330a35d716079e545b7b102e5dde5e1d65534"
         },
         "arm64": {
-            "url": "https://github.com/siyuan-note/siyuan/releases/download/v3.9.0/siyuan-3.9.0-win-arm64.exe",
-            "hash": "6e6ad27ea80cce84ef106c793280817e25efe07290551e1f74da246568032d27"
+            "url": "https://github.com/siyuan-note/siyuan/releases/download/v3.9.1/siyuan-3.9.1-win-arm64.exe",
+            "hash": "46a1dbfd0e41d8b324bb5d735d0330a35d716079e545b7b102e5dde5e1d65534"
         }
     },
     "pre_install": "Rename-Item \"$dir\\siyuan-$version-win$(if ($architecture -eq 'arm64') { '-arm64' } else { '' }).exe\" \"siyuan.exe\"",
