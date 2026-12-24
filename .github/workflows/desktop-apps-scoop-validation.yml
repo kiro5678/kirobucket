@@ -5,7 +5,6 @@ on:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
-      - "bucket/whatnext.json"
       - "bucket/atrium-desktop.json"
       - "bucket/deskhalo.json"
       - "bucket/windows-dynamic-island-paraxyoz.json"
@@ -16,7 +15,6 @@ on:
   push:
     branches: [master]
     paths:
-      - "bucket/whatnext.json"
       - "bucket/atrium-desktop.json"
       - "bucket/deskhalo.json"
       - "bucket/windows-dynamic-island-paraxyoz.json"
@@ -64,7 +62,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'whatnext',
             'atrium-desktop',
             'deskhalo',
             'windows-dynamic-island-paraxyoz',
@@ -122,7 +119,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'whatnext',
             'atrium-desktop',
             'deskhalo',
             'windows-dynamic-island-paraxyoz',
@@ -142,7 +138,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checks = @(
-            @{ Name = 'whatnext'; Exe = 'whatNext-windows-x86_64.exe'; Shortcut = 'whatNext.lnk' },
             @{ Name = 'atrium-desktop'; Exe = 'Atrium.exe'; Shortcut = 'Atrium.lnk' },
             @{ Name = 'deskhalo'; Exe = 'Island.exe'; Shortcut = 'DeskHalo.lnk' },
             @{ Name = 'windows-dynamic-island-paraxyoz'; Exe = 'WindowsDynamicIsland.exe'; Shortcut = 'Windows Dynamic Island (paraxyoz).lnk' },
@@ -194,7 +189,6 @@ jobs:
             'windows-dynamic-island-paraxyoz',
             'deskhalo',
             'atrium-desktop',
-            'whatnext'
           )
           foreach ($name in $names) {
             Write-Host "Cleaning up $name"
