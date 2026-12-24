@@ -66,7 +66,9 @@ jobs:
           $installed = & winget list --id 9PNWCNLQ6597 --source msstore --accept-source-agreements --disable-interactivity 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0) { throw "WinGet could not verify the installed Store package: $installed" }
           if ($installed -notmatch 'LocalGateKeys') { throw "LocalGateKeys was not listed as installed: $installed" }
-          Write-Host 'PASS: Scoop installed the Store package and WinGet reports it as installed.'
+          $startApp = Get-StartApps | Where-Object { $_.Name -match 'LocalGateKeys' } | Select-Object -First 1
+          if (-not $startApp) { throw 'The Microsoft Store package did not register a LocalGateKeys Start Menu entry.' }
+          Write-Host "PASS: Scoop installed the Store package and Start Menu entry '$($startApp.Name)' was registered."
 
       - name: Uninstall LocalGateKeys through its Scoop manifest
         shell: pwsh
