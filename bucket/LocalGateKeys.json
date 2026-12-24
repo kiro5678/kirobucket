@@ -1,0 +1,35 @@
+{
+    "version": "1.6.0.0",
+    "description": "Local-first password manager and passkey vault for Windows.",
+    "homepage": "https://localgatekeys.app",
+    "license": "PolyForm-Strict-1.0.0",
+    "installer": {
+        "script": [
+            "$winget = Get-Command winget.exe -ErrorAction SilentlyContinue",
+            "if (-not $winget) { abort 'WinGet (App Installer) is required for the Microsoft Store package.' }",
+            "& $winget.Source install --id 9PNWCNLQ6597 --source msstore --accept-source-agreements --accept-package-agreements --disable-interactivity",
+            "if ($LASTEXITCODE -notin @(0, 3010)) { abort \"Microsoft Store installation failed with exit code $LASTEXITCODE.\" }"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "$winget = Get-Command winget.exe -ErrorAction SilentlyContinue",
+            "if (-not $winget) { abort 'WinGet (App Installer) is required to uninstall the Microsoft Store package.' }",
+            "& $winget.Source uninstall --id 9PNWCNLQ6597 --source msstore --exact --silent --accept-source-agreements --disable-interactivity",
+            "if ($LASTEXITCODE -notin @(0, 3010)) { abort \"Microsoft Store uninstallation failed with exit code $LASTEXITCODE.\" }"
+        ]
+    },
+    "checkver": {
+        "script": [
+            "$winget = Get-Command winget.exe -ErrorAction Stop",
+            "$output = & $winget.Source show --id 9PNWCNLQ6597 --source msstore --accept-source-agreements --disable-interactivity 2>&1 | Out-String",
+            "if ($LASTEXITCODE -ne 0) { throw $output }",
+            "Write-Output $output"
+        ],
+        "regex": "Version\\s*:\\s*([\\d.]+)"
+    },
+    "notes": [
+        "Microsoft Store only; requires WinGet and installs the signed MSIX for the current user. The Store manages updates and the Start Menu entry.",
+        "Upstream publishes no direct MSIX download, SHA-256, or Scoop autoupdate URL."
+    ]
+}
