@@ -1,12 +1,12 @@
 {
-    "version": "1.7.1",
+    "version": "1.7.2",
     "description": "Unofficial native WhatsApp desktop client for Windows, Linux, and macOS.",
     "homepage": "https://github.com/Ruchin-Audichya/velo",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Ruchin-Audichya/velo/releases/download/v1.7.1/Velo-1.7.1-x64-portable.zip",
-            "hash": "05662608f8b8ba3811b2c0d45d276e15ac770398206447f54eb413a9c6aabfa2"
+            "url": "https://github.com/Ruchin-Audichya/velo/releases/download/v1.7.2/Velo-1.7.2-x64-portable.zip",
+            "hash": "16db325593c25ce3859dfe0dbc66a7bfd4e0968d6d6c2a1ee05562ead3f618ae"
         }
     },
     "bin": [
