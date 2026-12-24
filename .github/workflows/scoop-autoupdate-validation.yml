@@ -126,7 +126,8 @@ jobs:
             }
             $manifestPaths = @($changedPaths | Where-Object { $_ -match '(?i)^bucket/.+\.json$' } | Sort-Object -Unique)
             if ($manifestPaths.Count -eq 0) {
-              throw "No bucket manifests were changed in the $($env:EVENT_NAME) event."
+              Write-Host "No added or modified bucket manifests were found for this $($env:EVENT_NAME) event. Deletion-only changes do not require autoupdate validation."
+              exit 0
             }
           } else {
             $inputPath = $env:MANUAL_MANIFEST.Trim().Replace('\', '/')
