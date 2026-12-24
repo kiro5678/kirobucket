@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/freeware/clickey.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/clickey.exe",
+    "hash": "b637a0abc4e8c3b86b8311785782ae2382b0ec051b7b0cee99aaecd831c8f050",
     "bin": "clickey.exe",
     "shortcuts": [
         [

@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/never10.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/never10.exe",
+    "hash": "b41d7fbecc87c3e846a0bba1d4752347e0af0174c3bb78429342b0390d073b3e",
     "bin": "never10.exe",
     "shortcuts": [
         [

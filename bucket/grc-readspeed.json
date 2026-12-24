@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/readspeed.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/readspeed.exe",
+    "hash": "b3e95891da99d59973e40a6ca525feb326516988297ad63918d324fc40e74813",
     "shortcuts": [
         [
             "readspeed.exe",

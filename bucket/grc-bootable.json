@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/bootable.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/bootable.zip",
+    "hash": "3a2ff42554ac1775cf53f06e734938f285ca8d72cc86b098672919ae09beaa91",
     "shortcuts": [
         [
             "bootable.exe",

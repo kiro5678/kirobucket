@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/initdisk.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/initdisk.exe",
+    "hash": "ac3e69e035643b9506e1058a503adcc54fcc1a084253e77aa7be35254cfea070",
     "bin": "initdisk.exe",
     "checkver": {
         "script": [

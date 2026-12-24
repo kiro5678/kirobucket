@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/freeware/dcom.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/DCOMbob.exe",
+    "hash": "c630e0fd7536e891c73c6c3dbfc52b9e03530bf885f8cb4815f3a67e5d81498c",
     "bin": "DCOMbob.exe",
     "shortcuts": [
         [

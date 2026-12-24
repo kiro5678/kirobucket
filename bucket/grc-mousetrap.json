@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/wmf/wmf.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/mousetrap.exe",
+    "hash": "db9a9606ba713bba69a4721c04f342026790b7986165759db2175d46f356409b",
     "shortcuts": [
         [
             "mousetrap.exe",

@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/isbootsecure.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/isbootsecure.exe",
+    "hash": "f5628d90e78d6fe9fd03aa2fd8c3e7c9c610aa05937f0834b516b524dd64d581",
     "shortcuts": [
         [
             "isbootsecure.exe",

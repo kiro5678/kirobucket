@@ -3,5 +3,6 @@
     "description": "Delete files and folders listed by their full paths in a text file.",
     "homepage": "https://www.donationcoder.com/dcmembers/skwire/download/deletist/",
     "license": "Freeware (personal use)",
-    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/deletist/Deletist.zip"
+    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/deletist/Deletist.zip",
+    "hash": "02713a314b18e885865e26e117f02796d5b71214142a7be5ef678fd234cde876"
 }

@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/wmf/wmf.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/MouseTrapCmd.exe",
+    "hash": "4ba638da509327166819a0f8532b640fcdbd61cc972c4f22f62975d4a421ba10",
     "bin": "MouseTrapCmd.exe",
     "checkver": {
         "script": [

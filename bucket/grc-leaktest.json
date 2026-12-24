@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/lt/leaktest.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/leaktest.exe",
+    "hash": "530cced6009996ce8cb99f2dc6344bc88a77f2b8c27d9f70fa071e6057a27ef1",
     "shortcuts": [
         [
             "leaktest.exe",

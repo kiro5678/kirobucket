@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/incontrol.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/incontrol.exe",
+    "hash": "0bc08fc68ae617e2254b4439d1f3fcf38941c896f76b5c597b44321249283a83",
     "bin": "incontrol.exe",
     "shortcuts": [
         [

@@ -4,6 +4,7 @@
     "homepage": "https://ericzimmerman.github.io/",
     "license": "Freeware",
     "url": "https://download.ericzimmermanstools.com/Get-ZimmermanTools.zip",
+    "hash": "40d352847d140a5a593a399888edf7287b2872a9e38a8fc26fd4b2a255f5f9e2",
     "bin": [
         [
             "Get-ZimmermanTools.ps1",

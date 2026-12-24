@@ -3,5 +3,6 @@
     "description": "Reboot Windows and automatically enter standby or hibernation after a countdown.",
     "homepage": "https://www.donationcoder.com/dcmembers/skwire/download/boot-snooze/",
     "license": "Freeware (personal use)",
-    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/boot_snooze/BootSnooze.zip"
+    "url": "https://www.donationcoder.com/dcmembers/wp-content/uploads/sites/5/apps/boot_snooze/BootSnooze.zip",
+    "hash": "69158ce55c0173aa64168e4c86fe47150d8686fd1e1ea4e9026a603635560c90"
 }

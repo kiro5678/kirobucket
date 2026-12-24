@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/wizmo/wizmo.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/wizmo.exe",
+    "hash": "74548f7fdd6688937ec097a8010755d496957f54aaff6a696356483b66ce3ec2",
     "bin": "wizmo.exe",
     "shortcuts": [
         [

@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/unpnp/unpnp.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/unpnp.exe",
+    "hash": "2c6652aec5b1730232209d904ddf1961dd6746fa7562a7f751d9b8a7b51bf1e9",
     "shortcuts": [
         [
             "unpnp.exe",

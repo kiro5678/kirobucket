@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/inspectre.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/inspectre.exe",
+    "hash": "460d8209fd28ffbdc1f951c3370e107358cdaf2ddb97f323484a55c401115448",
     "shortcuts": [
         [
             "inspectre.exe",

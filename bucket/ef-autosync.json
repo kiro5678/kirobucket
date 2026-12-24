@@ -6,6 +6,7 @@
     "architecture": {
         "64bit": {
             "url": "https://www.efsoftware.com/_64/as",
+            "hash": "937c787cabab3d0c7302322f5125683fb4ccebe0728e11fd1465131fc7967bee",
             "shortcuts": [
                 [
                     "EF_AutoSync_26.11_64.exe",

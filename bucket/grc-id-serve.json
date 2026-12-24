@@ -4,6 +4,7 @@
     "homepage": "https://www.grc.com/id/idserve.htm",
     "license": "Freeware",
     "url": "https://www.grc.com/files/idserve.exe",
+    "hash": "2eb0f534ad11bbbc0d233b03186c2d789d0194b8d0b43c972242fbc29d263083",
     "shortcuts": [
         [
             "idserve.exe",
