@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/screen-reader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/screen-reader-portable.zip?v=1.5",
-    "hash": "b8b34b5b7da8fb58c87d7aa38fb5c1a1e5255c6ecf44c810e59b047d839fadd7",
+    "hash": "3194985c4028703eccf394072f914c34c251021432069f3b39c25a645eafa75a",
     "checkver": {
         "url": "https://vovsoft.com/download/screen-reader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

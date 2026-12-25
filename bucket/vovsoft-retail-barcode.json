@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/retail-barcode/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/retail-barcode-portable.zip?v=5.8",
-    "hash": "a87b3b5b351a2a5941e1395409dd365dfbc2a0321d751c8dffc75bc0a4299d09",
+    "hash": "2ddffd024be11e308a458cd8b89c91ef2587fe0e2922f492d312909aad955b21",
     "checkver": {
         "url": "https://vovsoft.com/download/retail-barcode-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

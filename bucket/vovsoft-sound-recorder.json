@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/sound-recorder/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/sound-recorder-portable.zip?v=3.3",
-    "hash": "c5acba2859a12cb6ddced2815bf8a449d94dd553b29c07f9dff113712baa45d7",
+    "hash": "e40bc55dc71aed86d3d2ebc9272bad68346a5ec848fe845d4618947c92a3515f",
     "checkver": {
         "url": "https://vovsoft.com/download/sound-recorder-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

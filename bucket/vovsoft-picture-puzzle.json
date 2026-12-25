@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/picture-puzzle/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/picture-puzzle-portable.zip?v=1.0",
-    "hash": "a0d7f2e16fc8a8f656a45aa64dfab1cfff183ce048535ca16795ebe950079e09",
+    "hash": "c9e387b72803ee428986335680325900e317dc02ffbd6d89d71bbe36fa807057",
     "checkver": {
         "url": "https://vovsoft.com/download/picture-puzzle-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

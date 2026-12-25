@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/ram-monitor-gadget/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ram-monitor-gadget-portable.zip?v=2.0",
-    "hash": "21b3ed0f2e669e6ed47b32a305e11f5957270a05040e803bdc3630d2ce02d911",
+    "hash": "1281afc8eac8469d04939e99013103ccfa81aa45ce0af8029db56233022fdf2b",
     "checkver": {
         "url": "https://vovsoft.com/download/ram-monitor-gadget-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

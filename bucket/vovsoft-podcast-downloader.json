@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/podcast-downloader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/podcast-downloader-portable.zip?v=3.5",
-    "hash": "54951abe00d2a68b22e24934d35200cabb05c6f52e12167dd7f162f498a4856e",
+    "hash": "24b472f06f6e4e7d5222e5c62d514a17ce90ff75bc30d6e2606b93b88baeca4f",
     "checkver": {
         "url": "https://vovsoft.com/download/podcast-downloader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

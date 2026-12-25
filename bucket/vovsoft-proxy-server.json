@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/proxy-server/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/proxy-server-portable.zip?v=1.3",
-    "hash": "ad210a93de9c9cda70473d8fc8b48fc383aa77671c72b53693ac734f143cf16d",
+    "hash": "101373426d92280666c2618b905deb39a4ba43afc0aa09bab08701fd076488a5",
     "checkver": {
         "url": "https://vovsoft.com/download/proxy-server-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

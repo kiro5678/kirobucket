@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/read-mode/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/read-mode-portable.zip?v=3.0",
-    "hash": "7516076daa956810d851185a96c0e0eec5e04ee1db06f9d1f4b05a5ca23883bc",
+    "hash": "3e8fdc18445cf20b696d23952c02088f0e4fcf96bd7550c59bf18290c9190927",
     "checkver": {
         "url": "https://vovsoft.com/download/read-mode-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

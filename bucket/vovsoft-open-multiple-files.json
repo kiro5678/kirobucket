@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/open-multiple-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/open-multiple-files-portable.zip?v=3.3",
-    "hash": "1e9f117f1b2b59fbf355cbff9b43f2d7fdc23aa787b46e64978a57b0967a033c",
+    "hash": "a86c3e45240e3b4a48166f5f5cb0a3d33972926159db3e7129cc8ba32fa5cacf",
     "checkver": {
         "url": "https://vovsoft.com/download/open-multiple-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

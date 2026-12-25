@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/picture-downloader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/picture-downloader-portable.zip?v=3.4",
-    "hash": "2f0a97f8b24f01770e19fce4944d2d1990932e9b5ca6afabcec49088e0629600",
+    "hash": "2c3363dc3a3fbf7a0e8f50d569bee7ca7763984638d8fe4690c8799cb25ecee5",
     "checkver": {
         "url": "https://vovsoft.com/download/picture-downloader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

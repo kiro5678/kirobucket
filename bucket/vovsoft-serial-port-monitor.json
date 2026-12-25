@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/serial-port-monitor/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/serial-port-monitor-portable.zip?v=2.0",
-    "hash": "973876087d5018f58faa5906b51dbf2db77bcfd5b4c481f0ab9b64741aa69e7b",
+    "hash": "1ef2892a53e4c09d3f2ecc8853990f9c75a66b9898731d7c67d8bd66cb2ed5ea",
     "checkver": {
         "url": "https://vovsoft.com/download/serial-port-monitor-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/silence-remover/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/silence-remover-portable.zip?v=1.4",
-    "hash": "f5c97141c8ee0e7828e4181e457f9b7e621a242db5df0a61ef37865ee220a21b",
+    "hash": "b8505e5c8e95b6e25cfdcff95a4f8a8db03a10d66c327019108fcc0a87330b57",
     "checkver": {
         "url": "https://vovsoft.com/download/silence-remover-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

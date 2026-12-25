@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/prime-number-counter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/prime-number-counter-portable.zip?v=2.2",
-    "hash": "1941a032b79d8dc2af29826ad511c4561a45eedc26c52a20824b97995361ac91",
+    "hash": "401c3e33db4b1b88342180a6ec2897ca44c203e6deab3a84ae3e0887e45bb990",
     "checkver": {
         "url": "https://vovsoft.com/download/prime-number-counter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

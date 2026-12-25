@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/prevent-disk-sleep/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/prevent-disk-sleep-portable.zip?v=5.3",
-    "hash": "b7848a35c851927ceb5f6e01833467b5c3538d181bd1cc64aecb483de1ab8109",
+    "hash": "bea6bbe63fe2fc521c74fcc07a0dc31d9f77a543bbd7b4f7c684d6c0804490de",
     "checkver": {
         "url": "https://vovsoft.com/download/prevent-disk-sleep-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

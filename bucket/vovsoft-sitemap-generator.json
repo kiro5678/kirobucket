@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/sitemap-generator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/sitemap-generator-portable.zip?v=4.5",
-    "hash": "977ef7f6123df006d2ad5a823ffa4ca48e296751d99bc22a47f815a79c83f7dd",
+    "hash": "71300e07c924e4b512315ddeba017298bc9af69e1d422416be1fd1cc20541b3c",
     "checkver": {
         "url": "https://vovsoft.com/download/sitemap-generator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

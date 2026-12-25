@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/pdf-reader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/pdf-reader-portable.zip?v=6.0",
-    "hash": "0a4941fb30a54ad500c38a1acac7c4f1e40e64816530cbfb4a5eba371254c0aa",
+    "hash": "b582df38c2a971330ed3bbe94d2434e27e840829ca873dbe1f3c16ddf04cbce3",
     "checkver": {
         "url": "https://vovsoft.com/download/pdf-reader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

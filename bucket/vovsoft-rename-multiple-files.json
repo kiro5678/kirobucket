@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/rename-multiple-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/rename-multiple-files-portable.zip?v=2.4",
-    "hash": "a5d85f539333dd5856d3d83591fffd288d2579326ab78162c7d8da86e005fb28",
+    "hash": "ee9d0b5dd13c0b0e87643e95e8d60310c78f4121bd153bb0ce65408234d30afe",
     "checkver": {
         "url": "https://vovsoft.com/download/rename-multiple-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
