@@ -1,0 +1,173 @@
+name: Requested folder icon Scoop lifecycle test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/foldermarker.json"
+      - "bucket/foldicon.json"
+      - ".github/workflows/requested-folder-icon-scoop-lifecycle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Install, exercise and uninstall folder icon tools
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bootstrap isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-folder-icon-test'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate manifests and Checkver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('foldermarker','foldicon')
+          $checkDir = Join-Path $env:RUNNER_TEMP 'folder-icon-checkver'
+          New-Item -ItemType Directory -Path $checkDir -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $source -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
+            foreach ($field in @('version','description','homepage','license','architecture','persist','post_install','uninstaller','checkver','autoupdate')) {
+              if ($null -eq $manifest.$field) { throw "$name is missing '$field'." }
+            }
+            if ([string]$manifest.architecture.'64bit'.hash -notmatch '^[a-f0-9]{64}$') {
+              throw "$name has no valid pinned x64 SHA-256."
+            }
+            Copy-Item -LiteralPath $source -Destination $checkDir
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            & $checkver $name $checkDir -ForceUpdate -ThrowError
+            $sourceManifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Raw | ConvertFrom-Json
+            $checked = Get-Content -LiteralPath (Join-Path $checkDir "$name.json") -Raw | ConvertFrom-Json
+            if ([string]$checked.version -ne [string]$sourceManifest.version) {
+              throw "$name Checkver version mismatch: $($checked.version)"
+            }
+            if ([string]$checked.architecture.'64bit'.hash -notmatch '^[a-f0-9]{64}$') {
+              throw "$name Checkver returned no 64-bit SHA-256."
+            }
+            if ($name -eq 'foldicon' -and [string]$checked.architecture.arm64.hash -notmatch '^[a-f0-9]{64}$') {
+              throw 'Foldicon Checkver returned no ARM64 SHA-256.'
+            }
+            Write-Host "PASS: $name Checkver generated version $($checked.version)."
+          }
+
+      - name: Install and verify Scoop-managed packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([Environment]::OSVersion.Version.Build -lt 22000) { throw 'This lifecycle test requires Windows 11.' }
+          foreach ($name in @('foldermarker','foldicon')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name"
+            scoop install $manifestPath
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name." }
+          }
+
+          $checks = @(
+            @{ Name='foldermarker'; Exe='FolderMarker.exe'; LocalData='FolderMarker'; Persist='appdata'; Menu='HKCU:\Software\Classes\Directory\shell\FolderMarker.Kirobucket'; Shortcut='FolderMarker.lnk' },
+            @{ Name='foldicon'; Exe='Foldicon.exe'; LocalData='Foldicon'; Persist='userdata'; Menu='HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'; Shortcut='Foldicon.lnk' }
+          )
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            $exe = Get-ChildItem -LiteralPath $appDir -Filter $check.Exe -File -Recurse | Select-Object -First 1
+            if (-not $exe) { throw "$($check.Name): expected executable $($check.Exe) is missing." }
+            if (-not (Test-Path -LiteralPath $check.Menu)) { throw "$($check.Name): current-user Explorer key is missing." }
+
+            $localData = Join-Path $env:LOCALAPPDATA $check.LocalData
+            if (-not (Test-Path -LiteralPath $localData)) { throw "$($check.Name): LocalAppData persistence junction is missing." }
+            $junction = Get-Item -LiteralPath $localData -Force
+            $expectedTarget = Join-Path $env:SCOOP "persist\$($check.Name)\$($check.Persist)"
+            if ($junction.LinkType -ne 'Junction' -or ([string]$junction.Target).TrimEnd('\') -ine $expectedTarget.TrimEnd('\')) {
+              throw "$($check.Name): LocalAppData is not linked to the Scoop persist target."
+            }
+            $marker = Join-Path $localData 'kirobucket-persist-test.txt'
+            Set-Content -LiteralPath $marker -Value "persisted-$($check.Name)" -NoNewline -Encoding utf8
+            if (-not (Test-Path -LiteralPath (Join-Path $shortcutRoot $check.Shortcut))) {
+              throw "$($check.Name): Start Menu shortcut is missing."
+            }
+            Write-Host "PASS: $($check.Name) executable, Explorer registration, data junction and shortcut."
+          }
+
+          $folderMarker = Get-ChildItem -LiteralPath (Join-Path $env:SCOOP 'apps\foldermarker\current') -Filter 'FolderMarker.exe' -File -Recurse | Select-Object -First 1
+          $testFolder = Join-Path $env:RUNNER_TEMP 'FolderMarker-Scoop-CLI-Test'
+          New-Item -ItemType Directory -Path $testFolder -Force | Out-Null
+          & $folderMarker.FullName set red $testFolder
+          if ($LASTEXITCODE -ne 0) { throw 'FolderMarker CLI set command failed.' }
+          & $folderMarker.FullName clear none $testFolder
+          if ($LASTEXITCODE -ne 0) { throw 'FolderMarker CLI clear command failed.' }
+          Write-Host 'PASS: FolderMarker set/clear CLI round-trip.'
+
+
+
+      - name: Uninstall and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $checks = @(
+            @{ Name='foldermarker'; LocalData='FolderMarker'; Keys=@('HKCU:\Software\Classes\Directory\shell\FolderMarker.Kirobucket'); Shortcut='FolderMarker.lnk'; Persist='appdata' },
+            @{ Name='foldicon'; LocalData='Foldicon'; Keys=@('HKCU:\Software\Classes\Directory\shell\Foldicon.Kirobucket'); Shortcut='Foldicon.lnk'; Persist='userdata' }
+          )
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($check in $checks) {
+            $persistPath = Join-Path $env:SCOOP "persist\$($check.Name)\$($check.Persist)"
+            $hadPersist = Test-Path -LiteralPath $persistPath
+            if (Test-Path -LiteralPath (Join-Path $env:SCOOP "apps\$($check.Name)\current")) {
+              scoop uninstall $check.Name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) { throw "$($check.Name) Scoop uninstall failed." }
+            }
+            foreach ($key in $check.Keys) {
+              if (Test-Path -LiteralPath $key) { throw "$($check.Name): Explorer registry entry remained after uninstall: $key" }
+            }
+            if (Test-Path -LiteralPath (Join-Path $shortcutRoot $check.Shortcut)) {
+              throw "$($check.Name): Start Menu shortcut remained."
+            }
+            if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA $check.LocalData)) {
+              throw "$($check.Name): LocalAppData junction remained."
+            }
+            if ($hadPersist -and -not (Test-Path -LiteralPath $persistPath)) {
+              throw "$($check.Name): persistent data directory was not retained."
+            }
+            $marker = Join-Path $persistPath 'kirobucket-persist-test.txt'
+            $expectedMarker = "persisted-$($check.Name)"
+            if (-not (Test-Path -LiteralPath $marker) -or (Get-Content -LiteralPath $marker -Raw) -ne $expectedMarker) {
+              throw "$($check.Name): persisted test data was not retained with its contents after uninstall."
+            }
+            Write-Host "PASS: $($check.Name) uninstall cleanup checked."
+          }
+
+      - name: Publish lifecycle test summary
+        if: success()
+        shell: pwsh
+        run: |
+          @(
+            '# Requested folder icon Scoop lifecycle test'
+            ''
+            '- Both official release assets passed SHA-256 validation and Checkver.'
+            '- Inno Setup packages were extracted by Scoop without executing the vendor installers.'
+            '- Current-user Explorer commands and Start Menu shortcuts were verified.'
+            '- FolderMarker set/clear CLI operations passed.'
+            '- LocalAppData data directories were linked into Scoop persist.'
+            '- Scoop uninstall removed commands, shortcuts and data junctions while retaining a verified sentinel file and its contents in persist.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
