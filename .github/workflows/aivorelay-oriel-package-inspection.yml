@@ -7,7 +7,7 @@ on:
       - master
     paths:
       - "bucket/aivorelay.json"
-      - "bucket/oriel-notch.json"
+      - "bucket/Oriel-Niix.json"
       - ".github/workflows/aivorelay-oriel-package-inspection.yml"
   workflow_dispatch:
 
