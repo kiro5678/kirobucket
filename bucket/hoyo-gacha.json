@@ -1,16 +1,16 @@
 {
-    "version": "0.6.2",
+    "version": "0.6.4",
     "description": "Native desktop app for managing Genshin Impact, Honkai: Star Rail and Zenless Zone Zero gacha records.",
     "homepage": "https://github.com/quantulr/hoyo-gacha",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/quantulr/hoyo-gacha/releases/download/v0.6.2/hoyo-gacha-0.6.2-windows-amd64.tar.gz",
-            "hash": "a17b5f29f4b930c3c513ce1e78a5af92ec96b081dccad164382ec69d44458ddf"
+            "url": "https://github.com/quantulr/hoyo-gacha/releases/download/v0.6.4/hoyo-gacha-0.6.4-windows-amd64.tar.gz",
+            "hash": "6d37fa0e34776fa27aaa6e8e8c68a90306c2cbf93a2da59944f2e793ebfac4f0"
         },
         "arm64": {
-            "url": "https://github.com/quantulr/hoyo-gacha/releases/download/v0.6.2/hoyo-gacha-0.6.2-windows-arm64.tar.gz",
-            "hash": "f9e1afa4109ae145ed2d0e501159b8d1ace88cad9b739d5fff6576f87131ac0f"
+            "url": "https://github.com/quantulr/hoyo-gacha/releases/download/v0.6.4/hoyo-gacha-0.6.4-windows-arm64.tar.gz",
+            "hash": "2eda9ebb77521dc1f447c31dd4039cbfcf4e1e392a5b516c227259813aa34973"
         }
     },
     "bin": "Hoyo Gacha.exe",
