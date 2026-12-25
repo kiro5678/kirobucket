@@ -2,6 +2,7 @@
     "version": "0.1.0",
     "description": "Native desktop version of the 2048 number puzzle game.",
     "homepage": "https://github.com/egoist/2048",
+    "license": "Unknown",
     "url": "https://github.com/kiro5678/kirobucket/releases/download/awesome-mygo-games/2048-0.1.0-x64.zip",
     "hash": "5176324806107048be2cdc6527bdec20a413c6c79bb170769488efde02f6a084",
     "shortcuts": [

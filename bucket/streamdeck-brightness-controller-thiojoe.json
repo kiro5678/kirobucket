@@ -2,6 +2,7 @@
     "version": "1.0.1",
     "description": "Set the display brightness of an Elgato Stream Deck from the command line. Developer: ThioJoe.",
     "homepage": "https://github.com/ThioJoe/StreamDeckBrightnessController",
+    "license": "Unknown",
     "url": "https://github.com/ThioJoe/StreamDeckBrightnessController/releases/download/v1.0.1/StreamDeckBrightnessController.exe",
     "hash": "25cfb9933455acb7b7d0a86019b223e9862922502587fb31062aaca7515c19fa",
     "bin": "StreamDeckBrightnessController.exe",

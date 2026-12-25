@@ -2,6 +2,7 @@
     "version": "0.12.2",
     "description": "Windows 11 desktop assistant with Companion, Control Deck, and StandBy.",
     "homepage": "https://github.com/JustKoal/Dynamic-releases",
+    "license": "Proprietary",
     "url": "https://github.com/JustKoal/Dynamic-releases/releases/download/v0.12.2/Dynamic_0.12.2_x64-setup.exe#/dl.7z",
     "hash": "6b1f074608db948ab21083042c1da4e60451721c15fe28c2f21035f8ef67c762",
     "shortcuts": [

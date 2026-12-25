@@ -2,6 +2,7 @@
     "version": "1.16.0",
     "description": "Visual Windows file manager with instant previews and the proprietary .zex container format.",
     "homepage": "https://github.com/metalbug/Zexor",
+    "license": "Unknown",
     "url": "https://github.com/metalbug/Zexor/releases/download/v1.16.0/Zexor_1.16.0_x64-portable.zip",
     "hash": "62ae34807c6cd1a8750d3496b1eaea1ff27bae093137a5ab3aa780ee44bef92f",
     "pre_install": [

@@ -2,6 +2,7 @@
     "version": "1.0.0",
     "description": "Offline-first personal AI assistant with local models and a bundled Python runtime.",
     "homepage": "https://github.com/DJMarsail/haven-website",
+    "license": "Unknown",
     "architecture": {
         "64bit": {
             "url": "https://github.com/DJMarsail/haven-website/releases/download/v1.0.0/Haven-Free-Setup-1.0.0.exe#/dl.7z",

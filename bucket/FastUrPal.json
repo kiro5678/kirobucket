@@ -2,6 +2,7 @@
     "version": "0.4.0",
     "description": "Fast urPal desktop app with two AI agents for side-by-side website comparison.",
     "homepage": "https://github.com/Sh1fuIs/urPal",
+    "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
             "url": "https://github.com/Sh1fuIs/urPal/releases/download/fast-v0.4.0/FastUrPal-Setup.exe",
