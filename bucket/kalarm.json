@@ -1,12 +1,12 @@
 {
-    "version": "3710",
+    "version": "3738",
     "description": "Personal alarm message, command and email scheduler application",
     "homepage": "https://apps.kde.org/kalarm/",
     "license": "GPL-2.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/kalarm-master-3710-windows-cl-msvc2022-x86_64.7z",
-            "hash": "85410a35089c1378cb3a5383177e15fc703b924d59ce8b6c3c108b3d176b02f3"
+            "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/kalarm-master-3738-windows-cl-msvc2026-x86_64.7z",
+            "hash": "be915437b4951e120f60895f235e34bdfa4c8ceafe990f94685cf470f8fb5af6"
         }
     },
     "bin": "bin\\kalarm.exe",
@@ -18,14 +18,14 @@
     ],
     "checkver": {
         "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/",
-        "regex": "kalarm-master-([0-9]+)-windows-cl-msvc2022-x86_64\\.7z"
+        "regex": "kalarm-master-([0-9]+)-windows-cl-msvc[0-9]+-x86_64\\.7z"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/kalarm-master-$version-windows-cl-msvc2022-x86_64.7z",
+                "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/kalarm-master-$version-windows-cl-msvc2026-x86_64.7z",
                 "hash": {
-                    "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/kalarm-master-$version-windows-cl-msvc2022-x86_64.7z.sha256",
+                    "url": "https://cdn.kde.org/ci-builds/pim/kalarm/master/windows/kalarm-master-$version-windows-cl-msvc2026-x86_64.7z.sha256",
                     "regex": "([a-fA-F0-9]{64})"
                 }
             }
