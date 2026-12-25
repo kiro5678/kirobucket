@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/disk-monitor-gadget/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/disk-monitor-gadget-portable.zip?v=2.1",
-    "hash": "07d236a02964615d668409e6b6c00d27a922195f133ba2d42c3db87e9f8a3685",
+    "hash": "ad74af113b9149a87fa68b2a0a8bc2aeaee8a707e30ba1793d6ac82df2521a8f",
     "checkver": {
         "url": "https://vovsoft.com/download/disk-monitor-gadget-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

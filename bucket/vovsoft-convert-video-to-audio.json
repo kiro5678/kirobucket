@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/convert-video-to-audio/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/convert-video-to-audio-portable.zip?v=2.4",
-    "hash": "30ec0a1b2b8e756e99ee83871596b6a2b7668609f46e4eaf89bfdec925a1b195",
+    "hash": "2f2035765dd278acb472deef01c5edb8f954ad45bf3e221c1d61e375c68a19e1",
     "checkver": {
         "url": "https://vovsoft.com/download/convert-video-to-audio-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

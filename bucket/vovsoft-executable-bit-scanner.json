@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/executable-bit-scanner/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/executable-bit-scanner-portable.zip?v=1.0",
-    "hash": "398ad809c9099150db641b433b993b3808db492be623667bdf14710e8c48efeb",
+    "hash": "911a48516a492117c9231388af9406fea6c4369de4c549c86a3c572eeeeb8cca",
     "checkver": {
         "url": "https://vovsoft.com/download/executable-bit-scanner-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

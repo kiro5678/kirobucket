@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/document-manager/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/document-manager-portable.zip?v=2.0",
-    "hash": "b1a1178a912f0fee36ca12fcea299ea0159097ddec49cd2a772d338e7d8f4999",
+    "hash": "ef1d51237b467619b1f5b7ca6459455243de7127b8998917d43dadb3793e1253",
     "checkver": {
         "url": "https://vovsoft.com/download/document-manager-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

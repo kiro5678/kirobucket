@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/hierarchical-file-manager/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/hierarchical-file-manager-portable.zip?v=1.3",
-    "hash": "91814d0a6ab672f39df4c52bec23973acc0a1c5b417974c231cc9c2905b0d1c2",
+    "hash": "9bb51147e05353fd1f9cd79fc9b2ee007533396f37774c8da6582294ed94d057",
     "checkver": {
         "url": "https://vovsoft.com/download/hierarchical-file-manager-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

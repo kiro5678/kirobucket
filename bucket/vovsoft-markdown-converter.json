@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/markdown-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/markdown-converter-portable.zip?v=1.3",
-    "hash": "9637a2a4c30bad7cd3d3efce90fbd703d6284eee14712214966aef8b051210df",
+    "hash": "499fc3745746a2fde3f6b25befc0f331d2bcdd820c4238bf3cc51d72b7f07129",
     "checkver": {
         "url": "https://vovsoft.com/download/markdown-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

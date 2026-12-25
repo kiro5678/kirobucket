@@ -4,7 +4,7 @@
     "homepage": "https://github.com/swharden/Mystify",
     "license": "MIT",
     "url": "https://github.com/swharden/Mystify/releases/download/1.1/Mystify-Windows-x64.zip",
-    "hash": "1b81192d37b77485620604229d906a5e1e976c719cb895a4613af08a338850d5",
+    "hash": "0c6b1593fc6f6bf86c2133a3a8df2ec4fdb129803fb4875d5222c531bbae0ac0",
     "checkver": {
         "github": "https://github.com/swharden/Mystify",
         "regex": "(?<version>[\\d.]+)"

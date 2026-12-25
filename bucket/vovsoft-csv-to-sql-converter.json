@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/csv-to-sql-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/csv-to-sql-converter-portable.zip?v=2.1",
-    "hash": "320f600e21c7f09a963886396f2a4468c5c8c4a47ef5f22396cba25497a7f93d",
+    "hash": "57f8197668b3964aa9f4cef4ecad9c62b307b967930ae6db666eb4d34eef01f4",
     "checkver": {
         "url": "https://vovsoft.com/download/csv-to-sql-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

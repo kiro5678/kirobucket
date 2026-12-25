@@ -6,7 +6,7 @@
     "architecture": {
         "64bit": {
             "url": "https://deepown.app/download/DeepOwn.exe?v=1.1.4",
-            "hash": "9b5c8280ab75d5216ed6ff5179cbb99e4cabc5efee7fc4a221a2ac33e8db102e"
+            "hash": "ddd6ca6e7673685021e8657cc7611ce95d860715bec1f814c53a52de24269804"
         }
     },
     "innosetup": true,

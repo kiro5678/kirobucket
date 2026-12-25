@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/auto-mouse-clicker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/auto-mouse-clicker-portable.zip?v=3.2",
-    "hash": "97cbbb89d4ff4f3011aa52a6f991776359502cedb747890b83f74503140e5806",
+    "hash": "925028487fadf5c186fd3323c79c15cdc174ee9d90713a175b56225526ea83dd",
     "checkver": {
         "url": "https://vovsoft.com/download/auto-mouse-clicker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

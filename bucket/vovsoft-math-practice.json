@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/math-practice/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/math-practice-portable.zip?v=3.3",
-    "hash": "0c30d203250bede973538af543f7e55385df0c10371c4074a119c2f7870d8216",
+    "hash": "acaf36de347690d6b15304758ef8a19cd109fc39bb1886264fe952c90ecbac1c",
     "checkver": {
         "url": "https://vovsoft.com/download/math-practice-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

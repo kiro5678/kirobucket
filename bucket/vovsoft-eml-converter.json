@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/eml-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/eml-converter-portable.zip?v=1.3",
-    "hash": "abaa159baedf5be86df794c753557f5ae24e23eba2ad25a01ae196a57cbaaae6",
+    "hash": "c75cbe192582345c7476e8ad1571fd519fa07c6f7b1aa424b01b87094603ba31",
     "checkver": {
         "url": "https://vovsoft.com/download/eml-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

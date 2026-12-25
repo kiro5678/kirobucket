@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/file-splitter-and-joiner/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/file-splitter-and-joiner-portable.zip?v=2.1",
-    "hash": "6a73b01a61215ade8cf7dcf9885531f94c33bdf978a1f7c4958d13d738ec20dd",
+    "hash": "4475a077b2b2fd950e0e1bc9fcc0e073d019242082a262f781504eba5e17d3f6",
     "checkver": {
         "url": "https://vovsoft.com/download/file-splitter-and-joiner-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

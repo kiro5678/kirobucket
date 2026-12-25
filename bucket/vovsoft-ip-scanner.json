@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/ip-scanner/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ip-scanner-portable.zip?v=1.1",
-    "hash": "d94d86c3f2ba87063047473859210d127522d94e21992e5cda4248b0e9ebab68",
+    "hash": "df85ecbe251b4d2791ef86da582ea1578c50774d32fbdf0ea7af5433f8c84974",
     "checkver": {
         "url": "https://vovsoft.com/download/ip-scanner-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/ai-requester/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ai-requester-portable.zip?v=5.4",
-    "hash": "55ee608e44521da0849fab6e93921b1a2ce27187a07cf693761ef3d65ac37dcb",
+    "hash": "2a37da2d01ceb5879230d382b009412d28592c1f50098968782f4ce125079c59",
     "checkver": {
         "url": "https://vovsoft.com/download/ai-requester-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

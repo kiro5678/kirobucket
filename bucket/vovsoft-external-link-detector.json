@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/external-link-detector/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/external-link-detector-portable.zip?v=1.6",
-    "hash": "3917fc768628c263e3190514daba1a6234afe703cabcd0ae6d7ba76e5dff5547",
+    "hash": "f312252a5da3bef80661b951d751001bcae0d91ae2071dbc40f094c0ccfb8c1d",
     "checkver": {
         "url": "https://vovsoft.com/download/external-link-detector-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

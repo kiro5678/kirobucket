@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/html-stripper/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/html-stripper-portable.zip?v=2.6",
-    "hash": "bd1c0dc46134102df916d2d97b4a4a6831be15424cdf0adece2416969347b32e",
+    "hash": "b075d29ba8ea8389dbf704e120674ccb6222e157bdbdceaa7ad22087ca1c5199",
     "checkver": {
         "url": "https://vovsoft.com/download/html-stripper-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

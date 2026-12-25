@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/customer-tracker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/customer-tracker-portable.zip?v=1.1",
-    "hash": "0e62eaede8ee2f3840a1ee576ad7fcc9b97c6793545bd4259ae65aa9f9ade2a9",
+    "hash": "76a58ce65263c4eea457a562a6e189504a401af4e13850fced5963c1e3e967c0",
     "checkver": {
         "url": "https://vovsoft.com/download/customer-tracker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

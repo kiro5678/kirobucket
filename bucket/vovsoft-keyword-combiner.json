@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/keyword-combiner/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/keyword-combiner-portable.zip?v=1.2",
-    "hash": "69fd55577f02f821d17b343d17106954783ead912724647325143e5db64f3886",
+    "hash": "d5a164e9be0c90129ae4d8aca8d953fb81c5f870f7b93b0ce1c698e67296cb74",
     "checkver": {
         "url": "https://vovsoft.com/download/keyword-combiner-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

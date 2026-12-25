@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/container-loading-calculator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/container-loading-calculator-portable.zip?v=1.5",
-    "hash": "8ef03a240ff4b15d6eb73dfa400bdae3b89c55aa8738c35a95de99af4a3ee0ee",
+    "hash": "c3960090c14b206dd54f8892f1d8ab1bdd221bf7554a97db3ff6d87537a2785f",
     "checkver": {
         "url": "https://vovsoft.com/download/container-loading-calculator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://github.com/dotgreg/tiro-notes",
     "license": "MIT",
     "url": "https://github.com/dotgreg/tiro-notes/releases/download/0.30.3/tiro-notes-win-x64.zip",
-    "hash": "33b9989a6271a45f282068a63f316c05c30dea73430bc2c918acfed0164ce3d9",
+    "hash": "02fabbb940a1c9e1aa9ca0d4a6c8fd6f6c2aca9901eff74359d31308156ce92f",
     "pre_install": [
         "$wrapper = '@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$root = Split-Path -Parent ([Environment]::ExpandEnvironmentVariables(\\\"%~dp0\\\")); $exe = Get-ChildItem -Path $root -Recurse -File -Filter ''Tiro Notes.exe'' -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $exe) { Write-Error ''Tiro Notes.exe was not found in the installed files.''; exit 1 }; Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -ArgumentList $args\" %*'",
         "Set-Content -Path \"$dir\\tiro-notes.cmd\" -Value $wrapper -Encoding ASCII"

@@ -4,7 +4,7 @@
     "homepage": "https://github.com/ThioJoe/FastSigCheck",
     "license": "MIT",
     "url": "https://github.com/ThioJoe/FastSigCheck/releases/download/v1.0.1/FastSigCheck.exe",
-    "hash": "ed207ace4f0dc23589ccc5b0cb22bd8fa44ecf74a588b3d6d277722312c12b10",
+    "hash": "0cc5386799cec9856c696c776256614fb72cd8698bd78f195ff41197a3422267",
     "bin": "FastSigCheck.exe",
     "checkver": {
         "github": "https://github.com/ThioJoe/FastSigCheck"

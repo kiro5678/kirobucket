@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/keep-software-alive/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/keep-software-alive-portable.zip?v=3.5",
-    "hash": "c8bed063b439f22c2b27c5ed4d632d15054749693181724ad82081162a2a48b6",
+    "hash": "69fdb46bb0b62504e06980e3156dcaa558d0ba0df9bb9e8d2209e79979960e51",
     "checkver": {
         "url": "https://vovsoft.com/download/keep-software-alive-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

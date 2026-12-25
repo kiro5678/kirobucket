@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/match-pairs/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/match-pairs-portable.zip?v=2.0",
-    "hash": "aced1d404220d4d1a9e6b00ecbe02dfc2a3e0591e061c19e1f9ad1cae365d501",
+    "hash": "069a3e72b597dc2448992a733e59c35e6ef13ba237cb2bcfdebb9a1702f9c1ec",
     "checkver": {
         "url": "https://vovsoft.com/download/match-pairs-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/csv-splitter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/csv-splitter-portable.zip?v=2.0",
-    "hash": "57a5576479345e5a74a95df2d138e65048e109253261499a42d62c40c4bed39a",
+    "hash": "35ef05df7b3cf63032a04c1cbe966754b621d63efbdbae3d6e0b3b8cbeae5eb4",
     "checkver": {
         "url": "https://vovsoft.com/download/csv-splitter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

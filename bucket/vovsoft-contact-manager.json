@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/contact-manager/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/contact-manager-portable.zip?v=2.4",
-    "hash": "42b9b85abe9be378bc46ef5553906c93261fc66948d27c61444390c36f06a279",
+    "hash": "6ddaf369133d9fe7b33b0af39a460123d6fd7c73d97ccb08ec409ec38e983505",
     "checkver": {
         "url": "https://vovsoft.com/download/contact-manager-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

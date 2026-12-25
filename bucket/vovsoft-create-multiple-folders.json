@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/create-multiple-folders/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/create-multiple-folders-portable.zip?v=1.1",
-    "hash": "96f11b6f69288ed717f9c7dd07807c139c49566024aa296b3950a11a735b3901",
+    "hash": "effbe46488d0d08499395d96a30571e1e789ddc79559fac964660f486d27bd16",
     "checkver": {
         "url": "https://vovsoft.com/download/create-multiple-folders-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

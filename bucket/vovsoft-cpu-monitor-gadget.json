@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/cpu-monitor-gadget/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/cpu-monitor-gadget-portable.zip?v=1.7",
-    "hash": "f2c931cb05e4ba3925f8b775bab5b1694ca47437c77cc52dec9015cfa31a64b8",
+    "hash": "d24924890a54b4a2cfefdc99fd176975e3f512271bef386b87bcc8969c9f7ebf",
     "checkver": {
         "url": "https://vovsoft.com/download/cpu-monitor-gadget-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

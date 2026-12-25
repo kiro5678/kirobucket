@@ -6,7 +6,7 @@
     "architecture": {
         "32bit": {
             "url": "https://github.com/Jimskapt/fractus-atlas/releases/download/2.3.0/fractus-atlas-2.3.0-win-i686.exe",
-            "hash": "6cef95f879959468f8645be3c41258941d2849adde09c15f47303cfbea387b31"
+            "hash": "a2f71376d4d60eaa201547739ce937d7337e59276629386d2703235f62593ee6"
         }
     },
     "pre_install": "Rename-Item \"$dir\\fractus-atlas-2.3.0-win-i686.exe\" \"fractus-atlas.exe\"",

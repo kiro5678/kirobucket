@@ -4,7 +4,7 @@
     "homepage": "https://www.starcodec.com/en/autooff/",
     "license": "Freeware",
     "url": "https://github.com/pintosoft/AutoOff/releases/download/4.25/AutoOff_4.25.exe",
-    "hash": "d03ae11d44d372a7b688a4ff9e5aa467ea6502e40521d86c2ef4512beee5714a",
+    "hash": "f43dd2e23344f3d860e3feab566d79ad5160cefe54a1586535bb96701e062308",
     "checkver": {
         "url": "https://api.github.com/repos/pintosoft/AutoOff/releases/latest",
         "jsonpath": "$.tag_name",

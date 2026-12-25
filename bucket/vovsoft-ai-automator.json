@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/ai-automator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ai-automator-portable.zip?v=1.5",
-    "hash": "5eda30775bab44ee43dc4bbf5cc4cf9b20cc93836c073c3a46e63e2eaf9939fa",
+    "hash": "23b332a45198faba1e693296601547e6ee501030997188d112abfc422385b4a5",
     "checkver": {
         "url": "https://vovsoft.com/download/ai-automator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

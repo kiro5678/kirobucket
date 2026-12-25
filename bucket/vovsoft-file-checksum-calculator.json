@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/file-checksum-calculator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/file-checksum-calculator-portable.zip?v=2.5",
-    "hash": "77fbb4b972febb31d72a6c5608d6c00e6d319336d8767af64414050949c2e451",
+    "hash": "9282d9ee452c6dd4fa8fb75256b54490769cfec5afca7a9c5f1103b83b233f04",
     "checkver": {
         "url": "https://vovsoft.com/download/file-checksum-calculator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

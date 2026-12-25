@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/batch-image-resizer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/batch-image-resizer-portable.zip?v=2.5",
-    "hash": "717add3d12490ff2de54c21114e3f3788ee775abd03442a7b4c9505950f8ac0b",
+    "hash": "cbdcf26b28af1710db5f9fe889845fab4bcf3af866b64ee416654c305f2b700d",
     "checkver": {
         "url": "https://vovsoft.com/download/batch-image-resizer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/3d-box-maker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/3d-box-maker-portable.zip?v=1.2",
-    "hash": "767fc3cfaf8ebb6b9786b2307e9fe351c525fd313b6a37af23231023faf30595",
+    "hash": "3b3caa7e09c9eaf2e6bf9ce7b05f7d163b69543bc3d0573bfdb6b33617d01ec6",
     "checkver": {
         "url": "https://vovsoft.com/download/3d-box-maker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

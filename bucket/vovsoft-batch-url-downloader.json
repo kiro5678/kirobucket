@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/batch-url-downloader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/batch-url-downloader-portable.zip?v=6.5",
-    "hash": "a9de31efe6906186bb50d17816d6c8669dd934ce2657bcfc0b069f53b0318cd8",
+    "hash": "a6bf47c764a723d2a8e205b522e9f76dd93447863d901117c5c75beb0f654916",
     "checkver": {
         "url": "https://vovsoft.com/download/batch-url-downloader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/compare-two-texts/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/compare-two-texts-portable.zip?v=1.5",
-    "hash": "0d671e63159bbfbd28d8ecc1e71fa352c47bc6f92be1f17f44c560c63107fd6f",
+    "hash": "bbd51469a9e101f2fdbc1375018479e1fb265aec759e1b666be5089921c513df",
     "checkver": {
         "url": "https://vovsoft.com/download/compare-two-texts-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

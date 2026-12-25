@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/image-to-pdf-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/image-to-pdf-converter-portable.zip?v=3.3",
-    "hash": "efeeb5c4f15601ec2baaba45e9ca385464bee868e49cf3f27dc5fb8beee4ba47",
+    "hash": "b0a8448ac9d7ce16e21d121146d2f18ea5588683ac9d850e85fd6bc64e43d35e",
     "checkver": {
         "url": "https://vovsoft.com/download/image-to-pdf-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,7 +4,7 @@
     "homepage": "https://ruffle.rs/",
     "license": "MIT",
     "url": "https://github.com/ruffle-rs/ruffle/releases/download/nightly-2026-09-04/ruffle-nightly-2026_09_04-windows-x86_64.zip",
-    "hash": "a08ca74920f918b8c09cc9bf13fcc7a74ee7679dd37f20ce5fa630c8052e1eab",
+    "hash": "8e31edf67c51330df65defb193d7209ee5f21a2104b00debba5a56e595255e8a",
     "bin": "ruffle.exe",
     "shortcuts": [
         [
