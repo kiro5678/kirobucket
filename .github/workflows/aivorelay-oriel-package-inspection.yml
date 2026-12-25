@@ -54,13 +54,18 @@ jobs:
           $url = [string]$manifest.url
           $expectedHash = [string]$manifest.hash
           $extractDir = [string]$manifest.extract_dir
-          if ($version -ne '1.0.55') { throw "Unexpected AivoRelay version: $version" }
-          if ($url -notmatch '/aivorelay_[0-9.]+_x64_portable[.]zip$') {
-            throw "Unexpected AivoRelay portable URL: $url"
+          if ($version -notmatch '^\d+(?:\.\d+)+$') { throw "Invalid AivoRelay version in manifest: $version" }
+          $expectedUrlPattern = "/aivorelay_$([regex]::Escape($version))_x64_portable[.]zip$"
+          if ($url -notmatch $expectedUrlPattern) {
+            throw "Unexpected AivoRelay portable URL for version $($version): $url"
           }
           if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') { throw 'AivoRelay hash is not SHA-256.' }
           if ($extractDir -ne "AivoRelay_$($version)_x64_portable") {
             throw "Unexpected extract_dir: $extractDir"
+          }
+          $appExeName = [string]$manifest.bin
+          if ([string]::IsNullOrWhiteSpace($appExeName) -or [System.IO.Path]::IsPathRooted($appExeName)) {
+            throw "Invalid AivoRelay bin path in manifest: $appExeName"
           }
 
           $root = Join-Path $env:RUNNER_TEMP 'aivorelay-portable-inspection'
@@ -78,11 +83,11 @@ jobs:
           if ($exitCode -ne 0) { throw "7-Zip extraction failed with exit code $exitCode." }
 
           $appDirectory = Join-Path $extract $extractDir
-          $appExe = Join-Path $appDirectory 'AivoRelay.exe'
+          $appExe = Join-Path $appDirectory $appExeName
           if (-not (Test-Path -LiteralPath $appExe -PathType Leaf)) {
             $allExecutables = @(Get-ChildItem -LiteralPath $extract -Filter '*.exe' -File -Recurse -Force |
               ForEach-Object { [System.IO.Path]::GetRelativePath($extract, $_.FullName) })
-            throw "Manifest target not found: $extractDir/AivoRelay.exe. Found EXEs: $($allExecutables -join '; ')"
+            throw "Manifest target not found: $extractDir/$appExeName. Found EXEs: $($allExecutables -join '; ')"
           }
           $fileInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($appExe)
           $report = @(
@@ -90,7 +95,7 @@ jobs:
             "SHA-256 verified: $actualHash",
             "Archive size: $((Get-Item -LiteralPath $archive).Length) bytes",
             "Extract directory: $extractDir",
-            "Executable: $extractDir/AivoRelay.exe",
+            "Executable: $extractDir/$appExeName",
             "Product: $($fileInfo.ProductName)",
             "File description: $($fileInfo.FileDescription)",
             "Executable size: $((Get-Item -LiteralPath $appExe).Length) bytes",
@@ -108,9 +113,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $version = '1.1.1'
-          $url = "https://github.com/Niix-x/Oriel-Releases/releases/download/v$version/OrielSetup-$version.exe"
-          $expectedHash = '808ec378fcc90c8ae90ace3628596d8819ae728796a1229ff0cf5505ceb8d954'
+          $orielManifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket/Oriel-Niix.json'
+          $orielManifest = Get-Content -LiteralPath $orielManifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+          $version = [string]$orielManifest.version
+          $url = [string]$orielManifest.url
+          $expectedHash = [string]$orielManifest.hash
+          if ($version -notmatch '^\d+(?:\.\d+)+$') { throw "Invalid Oriel version in manifest: $version" }
+          if ([System.IO.Path]::GetFileName(([uri]$url).AbsolutePath) -ne "OrielSetup-$version.exe") {
+            throw "Oriel URL does not match the manifest version $($version): $url"
+          }
+          if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') { throw 'Oriel manifest hash is not SHA-256.' }
           $root = Join-Path $env:RUNNER_TEMP 'oriel-package-inspection'
           $setup = Join-Path $root "OrielSetup-$version.exe"
           New-Item -ItemType Directory -Path $root -Force | Out-Null
