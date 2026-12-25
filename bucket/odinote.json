@@ -9,7 +9,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/Neuroxcx1/Odinote/releases/download/v1.2.4/Oddinote-Setup-1.2.4.exe#/dl.7z",
-            "hash": "3b267acb17b9075f406526911368aa27e335baa8ecc47b7ac5e209f302523ce2"
+            "hash": "f2e291666ffdfb1d43a51aa8d3baeed39b8cf627d3c991393a86afbf9504dfac"
         }
     },
     "pre_install": [

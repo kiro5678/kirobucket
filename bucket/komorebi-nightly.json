@@ -13,11 +13,11 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/LGUG2Z/komorebi/releases/download/nightly/komorebi-nightly-x86_64-pc-windows-msvc.zip",
-            "hash": "cf9af77c3738f850aefcf09203844bf893742a8cf8c43a8b48dfb0bb4d845242"
+            "hash": "5bfdf44669590ac17e05097981fcd5a5bc455723fc815ad53f523b0b56c117d1"
         },
         "arm64": {
             "url": "https://github.com/LGUG2Z/komorebi/releases/download/nightly/komorebi-nightly-aarch64-pc-windows-msvc.zip",
-            "hash": "4cfb8254054d9f6631046bbe82e04c2608436acdc0bfbd3717d5e161d5cc7a0c"
+            "hash": "51a7f102f8735365869da4c748e92a3ce2c9b1002ce6ec48e3339f8b75dc2d4f"
         }
     },
     "bin": [

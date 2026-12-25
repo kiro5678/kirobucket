@@ -5,7 +5,7 @@
     "license": "MIT",
     "depends": "python",
     "url": "https://raw.githubusercontent.com/wcd6/ZeroTrack/c66d1764d87fb5606c4d858c4ed25b948537d76e/zerotrack.py",
-    "hash": "75bb2b28c88808cf31a9d65f25c0902f5f318a1677682990258653627d2d04aa",
+    "hash": "2cabd9df28d9f635bb70cd2b77c5da4023bddc53280748487a35be8c7f8e1241",
     "bin": [
         [
             "python.exe",

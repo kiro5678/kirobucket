@@ -4,7 +4,7 @@
     "homepage": "https://allplayer.com/",
     "license": "Freeware",
     "url": "https://allplayer.com/Download/ALLPlayer.exe#/ALLPlayer-setup-9.6.exe",
-    "hash": "239deb29411cffcc716718ed7fd16a2db7afa7f903c2b1ccc54b8b4bda2d8a65",
+    "hash": "6baaf757f1d52ebf74be3311a42c13fdb1f02a54944a2ab6ac1d31e91c23fd93",
     "innosetup": true,
     "bin": "ALLPlayer.exe",
     "shortcuts": [
