@@ -57,7 +57,7 @@ jobs:
           if ($version -notmatch '^\d+(?:\.\d+)+$') { throw "Invalid AivoRelay version in manifest: $version" }
           $expectedUrlPattern = "/aivorelay_$([regex]::Escape($version))_x64_portable[.]zip$"
           if ($url -notmatch $expectedUrlPattern) {
-            throw "Unexpected AivoRelay portable URL for version $version: $url"
+            throw "Unexpected AivoRelay portable URL for version $($version): $url"
           }
           if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') { throw 'AivoRelay hash is not SHA-256.' }
           if ($extractDir -ne "AivoRelay_$($version)_x64_portable") {
@@ -120,7 +120,7 @@ jobs:
           $expectedHash = [string]$orielManifest.hash
           if ($version -notmatch '^\d+(?:\.\d+)+$') { throw "Invalid Oriel version in manifest: $version" }
           if ([System.IO.Path]::GetFileName(([uri]$url).AbsolutePath) -ne "OrielSetup-$version.exe") {
-            throw "Oriel URL does not match the manifest version $version: $url"
+            throw "Oriel URL does not match the manifest version $($version): $url"
           }
           if ($expectedHash -notmatch '^[0-9a-fA-F]{64}$') { throw 'Oriel manifest hash is not SHA-256.' }
           $root = Join-Path $env:RUNNER_TEMP 'oriel-package-inspection'
