@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/merge-multiple-folders/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/merge-multiple-folders-portable.zip?v=2.4",
+    "hash": "4b85fdf77facd656178ad2086e937a609f9f971190f9e5248ce4e085f523cf48",
     "checkver": {
         "url": "https://vovsoft.com/download/merge-multiple-folders-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

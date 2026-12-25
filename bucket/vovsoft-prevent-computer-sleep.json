@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/prevent-computer-sleep/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/prevent-computer-sleep-portable.zip?v=1.3",
+    "hash": "e6148cb60c2b6314f1f5e5146d6bc50c73acfa8341e14e3cb8236bb3af824e67",
     "checkver": {
         "url": "https://vovsoft.com/download/prevent-computer-sleep-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

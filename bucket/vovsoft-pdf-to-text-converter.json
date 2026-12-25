@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/pdf-to-text-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/pdf-to-text-converter-portable.zip?v=1.7",
+    "hash": "6e7c657645df4544b04c270f2d1224c512200a310f4f9d742ac603250e293086",
     "checkver": {
         "url": "https://vovsoft.com/download/pdf-to-text-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

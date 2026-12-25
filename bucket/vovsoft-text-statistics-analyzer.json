@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/text-statistics-analyzer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/text-statistics-analyzer-portable.zip?v=4.1",
+    "hash": "ba5babf027c68a758b80000bed6d75f3e636c841d014c5f89f90a823a3f68c39",
     "checkver": {
         "url": "https://vovsoft.com/download/text-statistics-analyzer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

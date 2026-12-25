@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/regex-extractor/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/regex-extractor-portable.zip?v=3.0",
+    "hash": "889002ee330e19e275e10f1e0cc24563c947fdc6c5369395a73e95794af88c7e",
     "checkver": {
         "url": "https://vovsoft.com/download/regex-extractor-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

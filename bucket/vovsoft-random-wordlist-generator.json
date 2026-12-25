@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/random-wordlist-generator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/random-wordlist-generator-portable.zip?v=2.0",
+    "hash": "4d4e7f95b383b8fa60b118743f692f40f973c08cdcd8687651cb6dd6651332ec",
     "checkver": {
         "url": "https://vovsoft.com/download/random-wordlist-generator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

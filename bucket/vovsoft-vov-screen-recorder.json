@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/vov-screen-recorder/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vov-screen-recorder-portable.zip?v=5.2",
+    "hash": "942342641d4459fc65c8909604e14530fbdd457d97e9731e7795ae98da1d14a6",
     "checkver": {
         "url": "https://vovsoft.com/download/vov-screen-recorder-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/text-decoder-and-encoder/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/text-decoder-and-encoder-portable.zip?v=2.4",
+    "hash": "d9483c5f5559507e130cbeb8545669da0d1dbe7ec84019002eb9d6fe1aa7dfa3",
     "checkver": {
         "url": "https://vovsoft.com/download/text-decoder-and-encoder-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

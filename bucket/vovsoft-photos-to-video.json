@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/photos-to-video/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/photos-to-video-portable.zip?v=2.6",
+    "hash": "7162812d310126fc419f2c6d5cdabcf1cff333751f17bda88a8d1a9238ccc711",
     "checkver": {
         "url": "https://vovsoft.com/download/photos-to-video-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

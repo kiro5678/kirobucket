@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/vcf-editor/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vcf-editor-portable.zip?v=3.4",
+    "hash": "27fb0aa058b7f2fec821cec59e5aed0c54a287fefba06fc908471ce274b434f8",
     "checkver": {
         "url": "https://vovsoft.com/download/vcf-editor-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/resource-extractor/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/resource-extractor-portable.zip?v=1.0",
+    "hash": "8d49cceaa8ec402628dafaaf6bf154ad8f839cfd76628acccc64506dd33d5acf",
     "checkver": {
         "url": "https://vovsoft.com/download/resource-extractor-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/speech-to-text-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/speech-to-text-converter-portable.zip?v=6.2",
+    "hash": "8e36e355f830ef02baf2196eaa0322c6780411fe8d4941c024fb98140b38785f",
     "checkver": {
         "url": "https://vovsoft.com/download/speech-to-text-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

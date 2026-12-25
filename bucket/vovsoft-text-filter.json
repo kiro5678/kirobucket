@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/text-filter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/text-filter-portable.zip?v=1.1",
+    "hash": "c3e8dc63216baf72dc5738be71b506c6244cf27d46b77e2d87584949c19d111a",
     "checkver": {
         "url": "https://vovsoft.com/download/text-filter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

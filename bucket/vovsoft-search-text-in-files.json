@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/search-text-in-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/search-text-in-files-portable.zip?v=5.4",
+    "hash": "4757a5fd3629815f6ca7fed1f206638fb77b4cc68747b07fbe95ac0964ceef07",
     "checkver": {
         "url": "https://vovsoft.com/download/search-text-in-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

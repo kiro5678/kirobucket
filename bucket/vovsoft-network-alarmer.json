@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/network-alarmer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/network-alarmer-portable.zip?v=5.2",
+    "hash": "7d0e69e04dd23b808fb58e12166126c9ee0ea7ca1d82a5b44e7129c727155345",
     "checkver": {
         "url": "https://vovsoft.com/download/network-alarmer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
