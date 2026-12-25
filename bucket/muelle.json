@@ -1,12 +1,12 @@
 {
-    "version": "0.1.51",
+    "version": "0.1.52",
     "description": "macOS-inspired dock that replaces the Windows taskbar, with an optional menu bar.",
     "homepage": "https://github.com/crafter-station/Muelle",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/crafter-station/Muelle/releases/download/v0.1.51/Muelle-Setup.exe",
-            "hash": "343b1e6854e87e1598b786203c07085f3da2a34379442d604a17289f2965cec1"
+            "url": "https://github.com/crafter-station/Muelle/releases/download/v0.1.52/Muelle-Setup.exe",
+            "hash": "ca19a44a4da133269c3a0a042946cf58e2fc881b465ffaa3358cb900d5173e92"
         }
     },
     "installer": {
