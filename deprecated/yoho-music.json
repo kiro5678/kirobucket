@@ -33,5 +33,8 @@
             }
         }
     },
-    "notes": "Yoho Music is an unofficial third-party NetEase Cloud Music client. It stores login state in the Windows credential store; an internet connection is required for service access."
+    "notes": [
+        "Yoho Music is an unofficial third-party NetEase Cloud Music client. It stores login state in the Windows credential store; an internet connection is required for service access.",
+        "Deprecated 2026-12-25: the upstream repository no longer publishes the application releases. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

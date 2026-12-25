@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/webcam-motion-detector/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/webcam-motion-detector-portable.zip?v=1.0",
+    "hash": "fa3e1838a2a4a61d04bcd63972ef1308a60450505e220a796fd26edd647fdc3b",
     "checkver": {
         "url": "https://vovsoft.com/download/webcam-motion-detector-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

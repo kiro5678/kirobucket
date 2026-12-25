@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/merge-xml-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/merge-xml-files-portable.zip?v=1.5",
+    "hash": "aceb3d3f1438d3b58a1497f6ea6b424f1c1ea7e3adbef5d5a3f5f606bcb0cd23",
     "checkver": {
         "url": "https://vovsoft.com/download/merge-xml-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

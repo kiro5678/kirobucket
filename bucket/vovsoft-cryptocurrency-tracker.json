@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/cryptocurrency-tracker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/cryptocurrency-tracker-portable.zip?v=2.4",
+    "hash": "5e8ae412c06909a8ba0b25742bda04f25442964b57dfc9cb4ca9ded8259ff221",
     "checkver": {
         "url": "https://vovsoft.com/download/cryptocurrency-tracker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

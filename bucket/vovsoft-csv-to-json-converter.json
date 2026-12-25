@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/csv-to-json-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/csv-to-json-converter-portable.zip?v=1.2",
+    "hash": "1d3cc26a973dd51ddfe0aa187348676a8b44e3fc25d60478fb3cdd47f5eec5ba",
     "checkver": {
         "url": "https://vovsoft.com/download/csv-to-json-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

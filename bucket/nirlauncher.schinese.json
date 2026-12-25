@@ -21,6 +21,9 @@
         "regex": "nirsoft_package_enc_([\\d.]+)\\.zip"
     },
     "autoupdate": {
-        "url": "https://download.nirsoft.net/nirsoft_package_schinese.zip"
+        "url": "https://download.nirsoft.net/nirsoft_package_schinese.zip",
+        "hash": {
+            "mode": "download"
+        }
     }
 }

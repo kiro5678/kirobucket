@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/vov-system-uptime/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vov-system-uptime-portable.zip?v=1.8",
+    "hash": "f81b418ffbe9cc2d212f865e993d0c639a349d2f244612a1376154d7ace0129c",
     "checkver": {
         "url": "https://vovsoft.com/download/vov-system-uptime-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

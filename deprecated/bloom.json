@@ -31,6 +31,7 @@
     },
     "notes": [
         "Requires Microsoft Edge WebView2 Runtime. Install it separately only if it is missing from Windows.",
-        "Bloom enables its own Windows startup integration on first launch."
+        "Bloom enables its own Windows startup integration on first launch.",
+        "Deprecated 2026-12-25: the upstream GitHub repository returns 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
     ]
 }

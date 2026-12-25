@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/dummy-file-generator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/dummy-file-generator-portable.zip?v=2.0",
+    "hash": "7f87a919799005e224abe2a679f21640e6bc0f19b94e1c1b4700775c8f5706fa",
     "checkver": {
         "url": "https://vovsoft.com/download/dummy-file-generator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/time-sync/",
     "license": "Freeware",
     "url": "https://vovsoft.com/files/time-sync-portable.zip?v=3.2",
+    "hash": "a402733823908e4348d5cfe67fe28d9d661ea7b73ead1530123b76254f078387",
     "checkver": {
         "url": "https://vovsoft.com/download/time-sync-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -2,6 +2,7 @@
     "version": "0.1.6",
     "description": "Windows desktop catalogue for discovering and managing WinGet packages",
     "homepage": "https://github.com/patricks77/WinGetCatalogue",
+    "license": "Unknown",
     "architecture": {
         "64bit": {
             "url": "https://github.com/patricks77/WinGetCatalogue/releases/download/v0.1.6/WinGetCatalogue-0.1.6-win-x64-portable.zip",

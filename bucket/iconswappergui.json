@@ -4,6 +4,7 @@
     "homepage": "https://github.com/aj-phillips/IconSwapperGui",
     "license": "MIT",
     "url": "https://github.com/aj-phillips/IconSwapperGui/releases/download/v2.1.2/IconSwapperGui-win-Portable.zip",
+    "hash": "90e3cffc23924a3e392288d16f9c91d4eff3b8777dece9128dd4f171c501c415",
     "bin": "IconSwapperGui.exe",
     "shortcuts": [
         [

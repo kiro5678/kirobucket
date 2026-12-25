@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/proxy-switcher/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/proxy-switcher-portable.zip?v=1.0",
+    "hash": "637b81569fec617892d043f4a41c680e9bb0b4162864f2be275d8c6acb39e6be",
     "checkver": {
         "url": "https://vovsoft.com/download/proxy-switcher-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

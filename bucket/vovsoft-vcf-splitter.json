@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/vcf-splitter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vcf-splitter-portable.zip?v=1.0",
+    "hash": "fd3b1072fdc64606578d9e23470cdf13938e687a07bb09b5085e87c18e814b2f",
     "checkver": {
         "url": "https://vovsoft.com/download/vcf-splitter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/xls-to-csv-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/xls-to-csv-converter-portable.zip?v=2.3",
+    "hash": "8336142a80660986314b73b53c6356ee13ecd022ac461a7d923195cb700f8eb0",
     "checkver": {
         "url": "https://vovsoft.com/download/xls-to-csv-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

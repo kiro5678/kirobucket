@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/image-pixelator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/image-pixelator-portable.zip?v=1.2",
+    "hash": "bef9d6fbfe6b5c7b7199e42bf521760029692fc358f8a7ed599ee785ad228b20",
     "checkver": {
         "url": "https://vovsoft.com/download/image-pixelator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

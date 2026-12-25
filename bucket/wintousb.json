@@ -5,7 +5,7 @@
     "homepage": "https://www.easyuefi.com/wintousb/",
     "license": "Proprietary",
     "url": "https://www.easyuefi.com/wintousb/downloads/WinToUSB_Free.exe",
-    "hash": "504fd3af5f5d886f838b76bedfc34ddad5135508698344b29a4d65d58b2cdc1d",
+    "hash": "635e7412ea4fc8b02d6b59d9f72d76757221f89b90f3f698731344a68c5c95f4",
     "pre_install": "if (!(is_admin)) { error \"$app requires administrator rights to $cmd\"; break }",
     "installer": {
         "args": [

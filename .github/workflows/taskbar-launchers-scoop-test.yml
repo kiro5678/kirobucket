@@ -5,13 +5,13 @@ on:
     branches:
       - master
     paths:
-      - "bucket/taskfolder-rod-trent.json"
-      - "bucket/flex-taskbar.json"
+      - "bucket/TaskFolder.json"
+      - "bucket/FlexTaskbar.json"
       - "bucket/grouptasker.json"
       - "bucket/appstack.json"
       - "bucket/appgroup.json"
       - "bucket/taskbar-groups.json"
-      - "bucket/taskbar-groups-fluent.json"
+      - "bucket/TaskbarGroupsFluent.json"
       - ".github/workflows/taskbar-launchers-scoop-test.yml"
 
 permissions:

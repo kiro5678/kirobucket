@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/hex-viewer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/hex-viewer-portable.zip?v=1.6",
+    "hash": "6105b9f6a0636fcb2adad576ffeead3a1e0fd319c97e386e9b140cbc70e8ad6e",
     "checkver": {
         "url": "https://vovsoft.com/download/hex-viewer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

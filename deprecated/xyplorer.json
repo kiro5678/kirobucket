@@ -15,5 +15,8 @@
             "XYplorer"
         ]
     ],
-    "persist": "Data"
+    "persist": "Data",
+    "notes": [
+        "Deprecated 2026-12-25: XYplorerFree was discontinued in 2017 and both official download URLs now return 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

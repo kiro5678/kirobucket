@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/create-image-gallery/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/create-image-gallery-portable.zip?v=2.0",
+    "hash": "a30d349284f39fefb471fbec86d958a53bff842126cfa348c35be46032754f02",
     "checkver": {
         "url": "https://vovsoft.com/download/create-image-gallery-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

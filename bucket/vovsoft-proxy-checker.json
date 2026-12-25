@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/proxy-checker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/proxy-checker-portable.zip?v=1.3",
+    "hash": "f592e9e29709b1c1b42ae029810ac3adf231910b9986053f603cfaedb4963d1a",
     "checkver": {
         "url": "https://vovsoft.com/download/proxy-checker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

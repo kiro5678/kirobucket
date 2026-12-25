@@ -32,5 +32,8 @@
             }
         }
     },
-    "notes": "Notes, boards and other local data are stored under %LOCALAPPDATA%\\Khaoyu Note, outside the Scoop app directory."
+    "notes": [
+        "Notes, boards and other local data are stored under %LOCALAPPDATA%\\Khaoyu Note, outside the Scoop app directory.",
+        "Deprecated 2026-12-25: the upstream repository publishes no releases any more. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

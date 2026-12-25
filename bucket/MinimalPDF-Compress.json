@@ -2,6 +2,7 @@
     "version": "1.9.8",
     "description": "Portable PDF compressor and PDF utility with image optimization, merging, splitting, repair and conversion tools.",
     "homepage": "https://github.com/deminimis/minimalpdfcompress",
+    "license": "AGPL-3.0-only",
     "architecture": {
         "64bit": {
             "url": "https://github.com/deminimis/minimalpdfcompress/releases/download/v1.9.8/MinimalPDF-Compress-v1.9.8-win-x64.zip",

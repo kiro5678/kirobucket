@@ -26,7 +26,8 @@
     ],
     "notes": [
         "Requires Windows 11 22H2 or newer. While running, WacOS hides the Windows taskbar and adjusts the desktop work area; it restores them when the shell exits. Use Ctrl+Alt+Shift+F12 to exit or Ctrl+Alt+Shift+F11 for emergency exit.",
-        "User settings are stored by the upstream app in %APPDATA%\\Shell; they are not redirected into Scoop persist."
+        "User settings are stored by the upstream app in %APPDATA%\\Shell; they are not redirected into Scoop persist.",
+        "Deprecated 2026-12-25: the upstream GitHub repository returns 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
     ],
     "checkver": {
         "url": "https://api.github.com/repos/renzyxx/WacOS/releases/latest",

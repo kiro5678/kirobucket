@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/vcf-merger/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vcf-merger-portable.zip?v=1.0",
+    "hash": "b362375feb82531bb51c24387cb37e2be2fb6086442749bebdfa13f1b1465ea3",
     "checkver": {
         "url": "https://vovsoft.com/download/vcf-merger-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

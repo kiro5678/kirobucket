@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/filename-lister/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/filename-lister-portable.zip?v=5.4",
+    "hash": "e591be996f1de7ca27c9c07e9ea545c3ba33bf1978d247789fba4d0b46149e74",
     "checkver": {
         "url": "https://vovsoft.com/download/filename-lister-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

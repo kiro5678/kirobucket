@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/log-analyzer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/log-analyzer-portable.zip?v=3.0",
+    "hash": "d0713615e9261bd3c5c980facde097f87bad448cc46ba9d7a7afda2d733bd9d5",
     "checkver": {
         "url": "https://vovsoft.com/download/log-analyzer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

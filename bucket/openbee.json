@@ -5,10 +5,10 @@
     "license": "AGPL-3.0-only",
     "url": "https://github.com/theopenbee/openbee/releases/download/v1.0.23/openbee-desktop-1.0.23-windows-amd64.exe",
     "hash": "1540db50d7843a9dfe0fd72e5b4b45a7b9f848afefc2e79ebb36bef511cd0bd3",
-    "bin": "openbee-desktop-1.0.6-windows-amd64.exe",
+    "bin": "openbee-desktop.exe",
     "shortcuts": [
         [
-            "openbee-desktop-1.0.6-windows-amd64.exe",
+            "openbee-desktop.exe",
             "OpenBee"
         ]
     ],
@@ -23,5 +23,6 @@
             "jp": "$.assets[?(@.name == 'openbee-desktop-$version-windows-amd64.exe')].digest"
         }
     },
-    "notes": "Requires one of Claude Code, Codex, or pi CLI installed and signed in. The Windows release is unsigned and may trigger SmartScreen on first launch."
+    "notes": "Requires one of Claude Code, Codex, or pi CLI installed and signed in. The Windows release is unsigned and may trigger SmartScreen on first launch.",
+    "pre_install": "Rename-Item -LiteralPath \"$dir\\openbee-desktop-$version-windows-amd64.exe\" -NewName 'openbee-desktop.exe'"
 }

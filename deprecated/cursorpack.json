@@ -38,5 +38,8 @@
                 "url": "https://github.com/Clawovercrochet/CursorPack-Win11ThemeSwitcher/releases/download/cursorpack-v$version/CursorPack.zip"
             }
         }
-    }
+    },
+    "notes": [
+        "Deprecated 2026-12-25: the upstream GitHub repository returns 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/auto-change-wallpapers/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/auto-change-wallpapers-portable.zip?v=1.4",
+    "hash": "8eab4e96223a4d9670d2227456c55d4f33b87168a0050f8f4b261042cd325faa",
     "checkver": {
         "url": "https://vovsoft.com/download/auto-change-wallpapers-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

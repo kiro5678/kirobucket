@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/download-mailbox-emails/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/download-mailbox-emails-portable.zip?v=2.2",
+    "hash": "71f877177322496fe690f281cae12af543725a651e544538d34794165a54e0ea",
     "checkver": {
         "url": "https://vovsoft.com/download/download-mailbox-emails-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

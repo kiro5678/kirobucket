@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/broken-link-detector/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/broken-link-detector-portable.zip?v=4.3",
+    "hash": "60f6154a66ec1e140d6c5df8b61c03df326f7ae00d785cf406a64e9503e5a44e",
     "checkver": {
         "url": "https://vovsoft.com/download/broken-link-detector-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

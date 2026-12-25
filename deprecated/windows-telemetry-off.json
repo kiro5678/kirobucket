@@ -22,7 +22,8 @@
     },
     "notes": [
         "Interactive cmd.exe utility, not a GUI. Run as Administrator and review the Safe, Balanced, or Pro profile before applying.",
-        "The previous-state file, log, and saved configuration are persisted. Scoop uninstall does not undo Windows changes; use the utility's Restore option first if you intend to revert them."
+        "The previous-state file, log, and saved configuration are persisted. Scoop uninstall does not undo Windows changes; use the utility's Restore option first if you intend to revert them.",
+        "Deprecated 2026-12-25: the upstream GitHub repository returns 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
     ],
     "pre_install": [
         "foreach ($file in @('Windows_Telemetry_OFF_State.txt', 'Windows_Telemetry_OFF_Log.txt', 'Windows-Telemetry-OFF.cfg')) {",

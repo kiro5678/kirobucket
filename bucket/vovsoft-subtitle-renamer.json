@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/subtitle-renamer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/subtitle-renamer-portable.zip?v=1.7",
+    "hash": "10dd52b89638fad3c211b6bbdc45e13c462f66e90163352d79bf4511f52a11b4",
     "checkver": {
         "url": "https://vovsoft.com/download/subtitle-renamer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

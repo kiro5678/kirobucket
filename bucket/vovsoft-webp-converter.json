@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/webp-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/webp-converter-portable.zip?v=2.1",
+    "hash": "1c45971d679ec56cd5fa83b42b72f9386355cf38ba9b70a78f7dfc3dde4321ce",
     "checkver": {
         "url": "https://vovsoft.com/download/webp-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

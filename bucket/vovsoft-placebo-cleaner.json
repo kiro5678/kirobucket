@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/placebo-cleaner/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/placebo-cleaner-portable.zip?v=1.2",
+    "hash": "93869a288d0860a7f8d8447376b5ab4604832993d8af131b96f8d3d5cbbc892b",
     "checkver": {
         "url": "https://vovsoft.com/download/placebo-cleaner-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

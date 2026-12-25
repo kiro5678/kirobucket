@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/qr-code-and-barcode-reader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/qr-code-and-barcode-reader-portable.zip?v=1.7",
+    "hash": "aeee17273f858cd8735737b2d21c628a2b751b9da80696619d37f69b13168ad4",
     "checkver": {
         "url": "https://vovsoft.com/download/qr-code-and-barcode-reader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

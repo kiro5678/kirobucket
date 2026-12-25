@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/xml-to-csv-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/xml-to-csv-converter-portable.zip?v=1.4",
+    "hash": "dafef0e9cefdcd1b23a45dd1653a0667494e541f07f1385823bd41640846a6ce",
     "checkver": {
         "url": "https://vovsoft.com/download/xml-to-csv-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

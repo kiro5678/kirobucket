@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/visual-notes/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/visual-notes-portable.zip?v=1.6",
+    "hash": "fcfcf9761224ff505e0fdc8e9e03fbfc15dea536549a143b276ac4438f686331",
     "checkver": {
         "url": "https://vovsoft.com/download/visual-notes-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

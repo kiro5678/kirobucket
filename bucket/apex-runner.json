@@ -2,6 +2,7 @@
     "version": "0.1.0",
     "description": "Windows game environment switcher for keyboard, IME and audio settings.",
     "homepage": "https://github.com/wan-kong/apex-helper",
+    "license": "Unknown",
     "url": "https://github.com/kiro5678/kirobucket/releases/download/awesome-mygo-games/apex-runner-0.1.0-x64.zip",
     "hash": "d62309a440a6fb386408e8276b546c1da956321f031124b73157541b3466f1f5",
     "shortcuts": [

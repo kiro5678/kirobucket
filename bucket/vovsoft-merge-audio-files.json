@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/merge-audio-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/merge-audio-files-portable.zip?v=1.5",
+    "hash": "a8df6188a81ae14c3da7a1fdf708c659d23efee9d2569040dd20629944ba5711",
     "checkver": {
         "url": "https://vovsoft.com/download/merge-audio-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

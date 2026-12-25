@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/keyboard-lights/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/keyboard-lights-portable.zip?v=5.4",
+    "hash": "882f4036d6dd80bf7a7422900b7cdf15142e2311b07290403f916f85dc9bd535",
     "checkver": {
         "url": "https://vovsoft.com/download/keyboard-lights-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

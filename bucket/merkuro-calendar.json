@@ -1,15 +1,12 @@
 {
-    "version": "6943",
+    "version": "7068",
     "description": "Calendar application for managing tasks and events",
     "homepage": "https://apps.kde.org/merkuro.calendar/",
     "license": "GPL-3.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-6943-windows-cl-msvc2022-x86_64.7z",
-            "hash": {
-                "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-4602-windows-cl-msvc2022-x86_64.7z.sha256",
-                "regex": "([a-f0-9]{64})"
-            }
+            "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-7068-windows-cl-msvc2026-x86_64.7z",
+            "hash": "9b75a66783f6edeaaee70c751bd04d837f4939d37f2256fdde3ac9ec9a2a6a4e"
         }
     },
     "bin": "bin\\merkuro-calendar.exe",
@@ -21,14 +18,14 @@
     ],
     "checkver": {
         "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/",
-        "regex": "merkuro-master-([0-9]+)-windows-cl-msvc2022-x86_64\\.7z"
+        "regex": "merkuro-master-([0-9]+)-windows-cl-msvc[0-9]+-x86_64\\.7z"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-$version-windows-cl-msvc2022-x86_64.7z",
+                "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-$version-windows-cl-msvc2026-x86_64.7z",
                 "hash": {
-                    "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-$version-windows-cl-msvc2022-x86_64.7z.sha256",
+                    "url": "https://cdn.kde.org/ci-builds/pim/merkuro/master/windows/merkuro-master-$version-windows-cl-msvc2026-x86_64.7z.sha256",
                     "regex": "([a-f0-9]{64})"
                 }
             }

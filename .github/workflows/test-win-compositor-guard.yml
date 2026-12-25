@@ -5,13 +5,13 @@ on:
     branches:
       - master
     paths:
-      - "bucket/win-compositor-guard.json"
+      - "bucket/WinCompositorGuard.json"
       - ".github/workflows/test-win-compositor-guard.yml"
   pull_request:
     branches:
       - master
     paths:
-      - "bucket/win-compositor-guard.json"
+      - "bucket/WinCompositorGuard.json"
       - ".github/workflows/test-win-compositor-guard.yml"
   workflow_dispatch:
 
@@ -45,7 +45,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\win-compositor-guard.json'
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\WinCompositorGuard.json'
           scoop install $manifest
           if ($LASTEXITCODE -ne 0) { throw 'Scoop failed to install WinCompositorGuard.' }
 

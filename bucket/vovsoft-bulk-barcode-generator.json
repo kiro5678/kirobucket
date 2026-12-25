@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/bulk-barcode-generator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/bulk-barcode-generator-portable.zip?v=1.2",
+    "hash": "042ce369b114103345e2ee7b80811909bf30664ae9b66f47ddb94d96161344e5",
     "checkver": {
         "url": "https://vovsoft.com/download/bulk-barcode-generator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -2,6 +2,7 @@
     "version": "1.0.0",
     "description": "Windows text and Markdown editor with side-by-side preview and document annotations",
     "homepage": "https://github.com/patricks77/BlocNote",
+    "license": "Unknown",
     "architecture": {
         "64bit": {
             "url": "https://github.com/patricks77/BlocNote/releases/download/v1.0.0/BlocNote-win-x64-portable.zip",

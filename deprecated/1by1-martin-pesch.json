@@ -27,6 +27,9 @@
     "autoupdate": {
         "url": "https://codecsdownload.com/download_4c6df74c1b633f5f81f55a19e9c26270/1by1_$cleanVersion.exe#/dl.7z"
     },
-    "notes": "The shim and Start Menu shortcut use /localini, keeping settings in the persisted 1by1.ini file.",
+    "notes": [
+        "The shim and Start Menu shortcut use /localini, keeping settings in the persisted 1by1.ini file.",
+        "Deprecated 2026-12-25: the download host in the manifest (codecsdownload.com) returns 404 and the vendor page only links to third-party mirrors. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ],
     "pre_install": "if (!(Test-Path \"$dir\\1by1.ini\")) { New-Item -ItemType File -Path \"$dir\\1by1.ini\" -Force | Out-Null }"
 }

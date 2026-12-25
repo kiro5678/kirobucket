@@ -4,7 +4,7 @@
     "homepage": "https://github.com/emillvl/Naturalizer",
     "license": "MIT",
     "url": "https://raw.githubusercontent.com/emillvl/Naturalizer/v1.5.1/naturalizer.ps1",
-    "hash": "6732c1aea87db9647bd00addf68d4b0919204a55e67fb116b5c2f6825f87243b",
+    "hash": "97e50a1af179e97ae668c24a3ba24a22488f84c8eb50c4f1b90d257d7bbd7efa",
     "bin": [
         [
             "naturalizer.ps1",

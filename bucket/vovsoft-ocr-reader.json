@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/ocr-reader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ocr-reader-portable.zip?v=4.3",
+    "hash": "752a9daaf30d5e753c09bfd06d0b21b726166f0da769c246f98d7d3f4dca2978",
     "checkver": {
         "url": "https://vovsoft.com/download/ocr-reader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

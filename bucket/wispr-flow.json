@@ -14,9 +14,11 @@
     "checkver": {
         "url": "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/w/WisprFlow/WisprFlow",
         "script": [
-            "$versions = @(ConvertFrom-Json -InputObject $page | Where-Object { $_.type -eq 'dir' -and $_.name -match '^\\d+(?:\\.\\d+)+$' } | ForEach-Object { [version]$_.name })",
-            "if ($versions.Count -eq 0) { throw 'No Wispr Flow versions were found in the WinGet manifests.' }",
-            "($versions | Sort-Object -Descending | Select-Object -First 1).ToString()"
+            "$text = if ($page -is [string]) { $page } else { $page | ConvertTo-Json -Depth 10 }",
+            "$items = @($text | ConvertFrom-Json)",
+            "$names = @($items | ForEach-Object { $_.name } | Where-Object { $_ -match '^\\d+(?:\\.\\d+)+$' })",
+            "if ($names.Count -eq 0) { throw 'No Wispr Flow versions were found in the WinGet manifests.' }",
+            "($names | Sort-Object { [version]$_ } -Descending | Select-Object -First 1)"
         ],
         "regex": "(?<version>\\d+\\.\\d+\\.\\d+)"
     },

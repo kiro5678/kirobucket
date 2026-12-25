@@ -32,8 +32,9 @@
                 "url": "https://www.softwareok.com/Download/Monitor.Turn.Off.Timer.OK.zip"
             }
         },
-        "hash": {
-
-        }
-    }
+        "hash": {}
+    },
+    "notes": [
+        "Deprecated 2026-12-25: the vendor no longer publishes this download (404, and the app is no longer in the site download index). Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

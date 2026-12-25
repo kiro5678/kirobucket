@@ -26,5 +26,8 @@
         }
     },
     "innosetup": true,
-    "notes": "The Windows release is published as an Inno Setup package. Scoop extracts it with innounp; the installer is not executed."
+    "notes": [
+        "The Windows release is published as an Inno Setup package. Scoop extracts it with innounp; the installer is not executed.",
+        "Deprecated 2026-12-25: the upstream GitHub repository returns 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

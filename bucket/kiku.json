@@ -2,6 +2,7 @@
     "version": "1.0.7",
     "description": "Local-first notes app with Markdown, Excalidraw whiteboards, SQLite databases, and AI agent CLI.",
     "homepage": "https://github.com/iad1tya/Kiku",
+    "license": "MIT",
     "url": "https://github.com/iad1tya/Kiku/releases/download/v1.0.7/kiku-1.0.7-windows-x64-setup.exe",
     "hash": "9d55214a69417af04f2807689c4e64709e9ed8602dccf10001b3f8f84044ea80",
     "innosetup": true,

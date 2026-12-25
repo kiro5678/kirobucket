@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/diagram-maker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/diagram-maker-portable.zip?v=1.1",
+    "hash": "052b1cc1aa87eab1590f74f9e6ebee86d7a1637cf43055e5fb9fd7e3899a728a",
     "checkver": {
         "url": "https://vovsoft.com/download/diagram-maker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

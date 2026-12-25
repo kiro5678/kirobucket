@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/domain-checker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/domain-checker-portable.zip?v=10.5",
+    "hash": "81b78315a97381a16cd296b1132c0dfa7894408350fdcb249db510470bc97bd9",
     "checkver": {
         "url": "https://vovsoft.com/download/domain-checker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
