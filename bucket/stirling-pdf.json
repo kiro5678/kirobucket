@@ -1,5 +1,5 @@
 {
-    "version": "3.6.2",
+    "version": "3.6.3",
     "description": "Locally hosted PDF processing web application, distributed as a Java server archive.",
     "homepage": "https://stirlingpdf.com",
     "license": "MIT",
@@ -16,8 +16,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v3.6.2/Stirling-PDF.jar#/Stirling-PDF.jar.bin",
-            "hash": "e8eaea0e4e26eeefacb9b03b94622f5f376c63177e77a9a09988da2d92eaf141"
+            "url": "https://github.com/Stirling-Tools/Stirling-PDF/releases/download/v3.6.3/Stirling-PDF.jar#/Stirling-PDF.jar.bin",
+            "hash": "06622c23ca4604a27022fc91b97a252a1a730241410bd990841cf4d9f6047cc6"
         }
     },
     "pre_install": [
