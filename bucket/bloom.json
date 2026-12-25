@@ -1,14 +1,14 @@
 {
     "version": "3.11.0",
     "description": "Windows notch and dock with media controls, quick settings, system status, and desktop productivity features.",
-    "homepage": "https://github.com/SehajveerSingh2005/bloom",
+    "homepage": "https://github.com/little-systems/bloom",
     "license": {
         "identifier": "GPL-3.0-only",
         "url": "https://github.com/SehajveerSingh2005/bloom/blob/main/LICENSE"
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/SehajveerSingh2005/bloom/releases/download/v3.11.0/bloom_3.11.0_x64-setup.exe#/dl.7z",
+            "url": "https://github.com/little-systems/bloom/releases/download/v3.11.0/bloom_3.11.0_x64-setup.exe#/dl.7z",
             "hash": "267790a55fda9182f61cbad12023e56b5d9717a0d97ea35ea9ad797424c4d5a3"
         }
     },
@@ -20,12 +20,12 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/SehajveerSingh2005/bloom"
+        "github": "https://github.com/little-systems/bloom"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/SehajveerSingh2005/bloom/releases/download/v$version/bloom_$version_x64-setup.exe#/dl.7z"
+                "url": "https://github.com/little-systems/bloom/releases/download/v$version/bloom_$version_x64-setup.exe#/dl.7z"
             }
         }
     },
