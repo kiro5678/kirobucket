@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/batch-translator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/batch-translator-portable.zip?v=5.0",
+    "hash": "1c22bceda31b3bcce50849778dc3d4f56b4fed86a54461805cd1d30b17a3d49e",
     "checkver": {
         "url": "https://vovsoft.com/download/batch-translator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

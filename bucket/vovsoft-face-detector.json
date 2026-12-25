@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/face-detector/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/face-detector-portable.zip?v=1.1",
+    "hash": "91c579d871859061031c4e77597529a855bb909f6f45e9db5e76625dd0736e9d",
     "checkver": {
         "url": "https://vovsoft.com/download/face-detector-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

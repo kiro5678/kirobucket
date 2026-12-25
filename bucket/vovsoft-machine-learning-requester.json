@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/machine-learning-requester/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/machine-learning-requester-portable.zip?v=1.7",
+    "hash": "c5ff886c6c33fcde910833104ad06ce36bed7e1cbe07052b0c0a169544449133",
     "checkver": {
         "url": "https://vovsoft.com/download/machine-learning-requester-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

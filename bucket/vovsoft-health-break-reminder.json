@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/health-break-reminder/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/health-break-reminder-portable.zip?v=2.8",
+    "hash": "6bbaf4f14819168d3a42dd2c2379456f17ea7cf617744d55ac191d4a275d7bff",
     "checkver": {
         "url": "https://vovsoft.com/download/health-break-reminder-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

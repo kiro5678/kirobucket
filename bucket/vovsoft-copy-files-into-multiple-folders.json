@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/copy-files-into-multiple-folders/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/copy-files-into-multiple-folders-portable.zip?v=7.6",
+    "hash": "6eba78f0a4eb590bb641fd4890a05c7db6fba2b4dd140b3f8c9eb151877ab5cd",
     "checkver": {
         "url": "https://vovsoft.com/download/copy-files-into-multiple-folders-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

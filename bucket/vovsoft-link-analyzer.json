@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/link-analyzer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/link-analyzer-portable.zip?v=2.2",
+    "hash": "f891541bfe16bc6edc3023cddf1e9d1c000b0affcdc8562287263b60f895ff6f",
     "checkver": {
         "url": "https://vovsoft.com/download/link-analyzer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

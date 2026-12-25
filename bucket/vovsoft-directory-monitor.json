@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/directory-monitor/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/directory-monitor-portable.zip?v=2.2",
+    "hash": "8a0583d4843563e2322c5b155de4a99f0ed786cb901f34111757ae2e535a96df",
     "checkver": {
         "url": "https://vovsoft.com/download/directory-monitor-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

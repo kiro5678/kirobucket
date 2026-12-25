@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/auto-change-screensavers/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/auto-change-screensavers-portable.zip?v=2.2",
+    "hash": "a3e44ecc6b3acfceef30382a59140915ec3a6d00a24551760658a8ff8d02fac6",
     "checkver": {
         "url": "https://vovsoft.com/download/auto-change-screensavers-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

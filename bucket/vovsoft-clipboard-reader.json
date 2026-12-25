@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/clipboard-reader/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/clipboard-reader-portable.zip?v=1.4",
+    "hash": "2a425ead18bc5986f703b9cd0029a453106481729600d4d1f0c5e6daf886d7cd",
     "checkver": {
         "url": "https://vovsoft.com/download/clipboard-reader-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

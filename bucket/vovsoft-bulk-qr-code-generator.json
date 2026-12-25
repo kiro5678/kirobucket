@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/bulk-qr-code-generator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/bulk-qr-code-generator-portable.zip?v=2.6",
+    "hash": "8595b108d062dae0de7653b45f4028a800102c8a4a805bb13db54b5d946e331d",
     "checkver": {
         "url": "https://vovsoft.com/download/bulk-qr-code-generator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

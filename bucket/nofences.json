@@ -4,6 +4,7 @@
     "homepage": "https://github.com/Twometer/NoFences",
     "license": "MIT",
     "url": "https://github.com/Twometer/NoFences/releases/download/v1.8/NoFences.exe",
+    "hash": "e0be9a8621421856fd83def02b99b5975aa59c00ecca64d44c7a1b4931c007f4",
     "bin": "NoFences.exe",
     "shortcuts": [
         [

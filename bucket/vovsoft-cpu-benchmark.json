@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/cpu-benchmark/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/cpu-benchmark-portable.zip?v=1.0",
+    "hash": "28c3113ccb9f9a152775e675756deead5e1dd5ffa9cc6d97a73655b8c81d47d3",
     "checkver": {
         "url": "https://vovsoft.com/download/cpu-benchmark-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

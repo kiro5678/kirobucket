@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/map-chart-creator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/map-chart-creator-portable.zip?v=1.1",
+    "hash": "3f70aa0ca2d90342c2481f1006c5be6fc0bec364ab5fb38da967b946a75d7a7f",
     "checkver": {
         "url": "https://vovsoft.com/download/map-chart-creator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

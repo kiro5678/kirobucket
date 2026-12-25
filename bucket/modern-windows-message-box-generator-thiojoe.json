@@ -1,26 +1,27 @@
 {
-  "version": "1.2.1",
-  "description": "Generate customizable modern Windows message boxes and Task Dialogs. Developer: ThioJoe.",
-  "homepage": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator",
-  "license": "GPL-3.0",
-  "url": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator/releases/download/v1.2.1/Modern-Message-Box-Generator_1.2.1_x86-SelfContained.exe",
-  "shortcuts": [
-    [
-      "Modern-Message-Box-Generator_1.2.1_x86-SelfContained.exe",
-      "Modern Windows Message Box Generator - ThioJoe"
-    ]
-  ],
-  "checkver": {
-    "github": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator"
-  },
-  "autoupdate": {
-    "url": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator/releases/download/v$version/Modern-Message-Box-Generator_$version_x86-SelfContained.exe",
+    "version": "1.2.1",
+    "description": "Generate customizable modern Windows message boxes and Task Dialogs. Developer: ThioJoe.",
+    "homepage": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator",
+    "license": "GPL-3.0",
+    "url": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator/releases/download/v1.2.1/Modern-Message-Box-Generator_1.2.1_x86-SelfContained.exe",
+    "hash": "6951edf4910932de8e524e5ea1aad156157be7917a46d294468f8a5b257a9ec4",
     "shortcuts": [
-      [
-        "Modern-Message-Box-Generator_$version_x86-SelfContained.exe",
-        "Modern Windows Message Box Generator - ThioJoe"
-      ]
-    ]
-  },
-  "notes": "Uses the upstream x86 self-contained build, so a separate .NET runtime installation is not required."
+        [
+            "Modern-Message-Box-Generator_1.2.1_x86-SelfContained.exe",
+            "Modern Windows Message Box Generator - ThioJoe"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator"
+    },
+    "autoupdate": {
+        "url": "https://github.com/ThioJoe/Modern-Windows-Message-Box-Generator/releases/download/v$version/Modern-Message-Box-Generator_$version_x86-SelfContained.exe",
+        "shortcuts": [
+            [
+                "Modern-Message-Box-Generator_$version_x86-SelfContained.exe",
+                "Modern Windows Message Box Generator - ThioJoe"
+            ]
+        ]
+    },
+    "notes": "Uses the upstream x86 self-contained build, so a separate .NET runtime installation is not required."
 }

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/image-to-cartoon-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/image-to-cartoon-converter-portable.zip?v=1.1",
+    "hash": "b15ba4caca6ba654e4157be4d2ba7999bf780b58cc04c3ea70e885ad3449dba6",
     "checkver": {
         "url": "https://vovsoft.com/download/image-to-cartoon-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

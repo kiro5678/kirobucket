@@ -1,28 +1,30 @@
 {
-  "version": "1.02",
-  "description": "Command-line utility for smoother JPEG decoding and restoration. Developer: ThioJoe.",
-  "homepage": "https://github.com/ThioJoe/jpeg2png",
-  "license": "GPL-3.0",
-  "architecture": {
-    "64bit": {
-      "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v1.02/jpeg2png_1.02_x64.exe#/jpeg2png.exe"
-    },
-    "32bit": {
-      "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v1.02/jpeg2png_1.02_x86.exe#/jpeg2png.exe"
-    }
-  },
-  "bin": "jpeg2png.exe",
-  "checkver": {
-    "github": "https://github.com/ThioJoe/jpeg2png"
-  },
-  "autoupdate": {
+    "version": "1.02",
+    "description": "Command-line utility for smoother JPEG decoding and restoration. Developer: ThioJoe.",
+    "homepage": "https://github.com/ThioJoe/jpeg2png",
+    "license": "GPL-3.0",
     "architecture": {
-      "64bit": {
-        "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v$version/jpeg2png_$version_x64.exe#/jpeg2png.exe"
-      },
-      "32bit": {
-        "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v$version/jpeg2png_$version_x86.exe#/jpeg2png.exe"
-      }
+        "64bit": {
+            "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v1.02/jpeg2png_1.02_x64.exe#/jpeg2png.exe",
+            "hash": "26dd550012dc2856eaf41ae3ba1342cf2634a296752b97d76c8c9ee6cf7205f4"
+        },
+        "32bit": {
+            "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v1.02/jpeg2png_1.02_x86.exe#/jpeg2png.exe",
+            "hash": "20e72d204569be40e22643129e41354d4f1125ebb54d6e479743a827bc5e3c3d"
+        }
+    },
+    "bin": "jpeg2png.exe",
+    "checkver": {
+        "github": "https://github.com/ThioJoe/jpeg2png"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v$version/jpeg2png_$version_x64.exe#/jpeg2png.exe"
+            },
+            "32bit": {
+                "url": "https://github.com/ThioJoe/jpeg2png/releases/download/v$version/jpeg2png_$version_x86.exe#/jpeg2png.exe"
+            }
+        }
     }
-  }
 }

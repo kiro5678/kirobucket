@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/battery-alert/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/battery-alert-portable.zip?v=1.3",
+    "hash": "3a3a41cad6e0ef9207fc6e8460ab295114e5321c2b210c55eef6d8c12149d931",
     "checkver": {
         "url": "https://vovsoft.com/download/battery-alert-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

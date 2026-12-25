@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/batch-audio-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/batch-audio-converter-portable.zip?v=2.1",
+    "hash": "c5b508b77dfca27ea7055e7ae0005c7c6c5643ff56d341f82e24ebf875b4550b",
     "checkver": {
         "url": "https://vovsoft.com/download/batch-audio-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

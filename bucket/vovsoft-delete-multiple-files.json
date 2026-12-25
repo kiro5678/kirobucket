@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/delete-multiple-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/delete-multiple-files-portable.zip?v=2.0",
+    "hash": "640c018f40af6e2b693a107eee1b58fc600e0fbb8b07b4fc861aaca8572a6213",
     "checkver": {
         "url": "https://vovsoft.com/download/delete-multiple-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

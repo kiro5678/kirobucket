@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/compare-two-lists/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/compare-two-lists-portable.zip?v=1.7",
+    "hash": "f394b6a9cba5afdb83bbb74936499af9a5dc11e11e007e04d139be83efb2d75c",
     "checkver": {
         "url": "https://vovsoft.com/download/compare-two-lists-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

@@ -4,6 +4,7 @@
     "homepage": "https://github.com/setsumi/stimesync",
     "license": "GPL-3.0-only",
     "url": "https://github.com/setsumi/stimesync/releases/download/v1.0.1/stimesync-v1.0.1.7z",
+    "hash": "4052e9677b47136f2eeb5d5b44d7834e9a962377c42959e3be1048b6f49de813",
     "bin": "stimesync.exe",
     "shortcuts": [
         [

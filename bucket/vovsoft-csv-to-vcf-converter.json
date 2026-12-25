@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/csv-to-vcf-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/csv-to-vcf-converter-portable.zip?v=3.6",
+    "hash": "3d7a49d5fdfcee1ed95cf6eec65d1cf872571468d360f980f4aa469a7c980bd3",
     "checkver": {
         "url": "https://vovsoft.com/download/csv-to-vcf-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

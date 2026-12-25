@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/batch-video-upscaler/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/batch-video-upscaler-portable.zip?v=1.2",
+    "hash": "dafc219f6d4c7c1fce70cec13ade008cfa07894d8649377f8c11f1e04f879ca4",
     "checkver": {
         "url": "https://vovsoft.com/download/batch-video-upscaler-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

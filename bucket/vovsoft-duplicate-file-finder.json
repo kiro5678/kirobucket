@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/duplicate-file-finder/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/duplicate-file-finder-portable.zip?v=2.1",
+    "hash": "65bf88edd7b3d59040e8673fcde9b251ea5405b9627f882c9dcc476f3563fc97",
     "checkver": {
         "url": "https://vovsoft.com/download/duplicate-file-finder-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

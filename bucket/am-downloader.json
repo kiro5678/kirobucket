@@ -4,6 +4,7 @@
     "homepage": "https://github.com/antikmozib/AM-Downloader",
     "license": "GPL-3.0-only",
     "url": "https://github.com/antikmozib/AM-Downloader/releases/download/v1.3.3/AMDownloader-1.3.3.0-portable.zip",
+    "hash": "dd4e73a1d726b197c8a0c5d67af6395bd8241d77ee8e2bcd8384843a7b39502f",
     "bin": "AM Downloader.exe",
     "shortcuts": [
         [

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/find-and-replace-multiple-files/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/find-and-replace-multiple-files-portable.zip?v=2.3",
+    "hash": "019c66e51cdbde987758c154b3ba76b75101ad243f5260ce33cf5ad655a4ed02",
     "checkver": {
         "url": "https://vovsoft.com/download/find-and-replace-multiple-files-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

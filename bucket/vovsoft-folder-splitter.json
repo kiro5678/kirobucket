@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/folder-splitter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/folder-splitter-portable.zip?v=1.3",
+    "hash": "6b6a1896b971b2930686ca23965a619e57dff931429e96501c46ae5cf3e9bf2a",
     "checkver": {
         "url": "https://vovsoft.com/download/folder-splitter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

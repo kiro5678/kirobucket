@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/image-splitter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/image-splitter-portable.zip?v=1.4",
+    "hash": "2c673e4bfe9a0557598a7d474534d45314732e6cfb77f35d8e119eac18a0e264",
     "checkver": {
         "url": "https://vovsoft.com/download/image-splitter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
