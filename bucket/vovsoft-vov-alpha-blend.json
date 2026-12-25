@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/vov-alpha-blend/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vov-alpha-blend-portable.zip?v=2.3",
-    "hash": "7da7a1f6753ca8df32635edb71a6f97a33d680f919868420225c2e052f844fd4",
+    "hash": "40931f57d7a8d2c80ebc6f7aa5985423f9969165441d8dc9f6cb252e893cbf12",
     "checkver": {
         "url": "https://vovsoft.com/download/vov-alpha-blend-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

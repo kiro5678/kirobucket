@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/website-file-collector/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/website-file-collector-portable.zip?v=1.8",
-    "hash": "47a03ea3e2ab7afaba9febc8330a394d4b8ab24cfdac1e3c9ca7c2469a4804b0",
+    "hash": "b018e59249bcfb1336793a22bc54d2e2ae146f94b84aa26fff1717770bc2125d",
     "checkver": {
         "url": "https://vovsoft.com/download/website-file-collector-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

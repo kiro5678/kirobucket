@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/vov-stop-start/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vov-stop-start-portable.zip?v=2.0",
-    "hash": "acf1afeba8e912262e040bcb39a07988ea393713c8f049f9a2c5df7a84612775",
+    "hash": "0fb5a303d652756b98338fb9be9abb07220fa615761cbdcd92bedc5a82d30ee3",
     "checkver": {
         "url": "https://vovsoft.com/download/vov-stop-start-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

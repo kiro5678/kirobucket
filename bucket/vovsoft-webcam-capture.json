@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/webcam-capture/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/webcam-capture-portable.zip?v=3.4",
-    "hash": "618a979e177074914e321545f934501cb5ecba752d9a930ceb4b0d762c2754d7",
+    "hash": "3c8abfee32255d3dbbf35052de26d75d0ad840ebd71aca5892372737bdbfea53",
     "checkver": {
         "url": "https://vovsoft.com/download/webcam-capture-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

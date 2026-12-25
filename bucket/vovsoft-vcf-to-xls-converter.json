@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/vcf-to-xls-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vcf-to-xls-converter-portable.zip?v=3.2",
-    "hash": "19f51368a62c28dda92eb11b1d6d5cf41c78317a9f318af883ba1db9b5e89f54",
+    "hash": "684766ff3f829a469dcb1725d899dadbc6c0f6836c429d8f46797ce7baf7bd40",
     "checkver": {
         "url": "https://vovsoft.com/download/vcf-to-xls-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

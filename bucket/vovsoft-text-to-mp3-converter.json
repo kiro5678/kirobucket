@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/text-to-mp3-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/text-to-mp3-converter-portable.zip?v=4.7",
-    "hash": "67b2d1167af3ec583cb21ad2703ed736c0a2e50a0173377a0ec54f32f16fbc5d",
+    "hash": "e620300acea3e981e1bea3f42d2ff10517bca7bc234e801e2c9fc06dd4ab03c6",
     "checkver": {
         "url": "https://vovsoft.com/download/text-to-mp3-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

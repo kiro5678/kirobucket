@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/website-screenshot-generator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/website-screenshot-generator-portable.zip?v=2.5",
-    "hash": "2765f531c8ce46add93948230b02bc0b9da2fbed0284b0028fe884fb4eb9dfaf",
+    "hash": "2aa27b958feaeb9ed52150cc46a56c47e9692a75d24ebb47255cd5de0651e6f3",
     "checkver": {
         "url": "https://vovsoft.com/download/website-screenshot-generator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

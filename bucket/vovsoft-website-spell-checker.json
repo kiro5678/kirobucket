@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/website-spell-checker/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/website-spell-checker-portable.zip?v=1.5",
-    "hash": "7c19af75e352475645e9365739058a4a6ff1fe480600c1be6fc07ce40b4dce93",
+    "hash": "60fc957e18e386d84636999ed99b8bf23feaa476363aa7664564d5287925518b",
     "checkver": {
         "url": "https://vovsoft.com/download/website-spell-checker-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

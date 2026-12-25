@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/web-platform-identifier/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/web-platform-identifier-portable.zip?v=1.6",
-    "hash": "8f1d4951e0c922f3c380a356f818f465d7f50a7cfc722303b1f937efaa9ba4da",
+    "hash": "eb37173f963aeeff6e096065c9207f9b773c410ab33a7c3a8a443f902aa27b78",
     "checkver": {
         "url": "https://vovsoft.com/download/web-platform-identifier-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

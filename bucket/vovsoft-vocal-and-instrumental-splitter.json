@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/vocal-and-instrumental-splitter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vocal-and-instrumental-splitter-portable.zip?v=1.0",
-    "hash": "37fa66bbfb66dee2146965dee1fc5f844464a2a44df3757b36c560e8360c4495",
+    "hash": "793bea8a473700b981832ff2828b96a510074e9e1771649a5b524e7d449a43d8",
     "checkver": {
         "url": "https://vovsoft.com/download/vocal-and-instrumental-splitter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

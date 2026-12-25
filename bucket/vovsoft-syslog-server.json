@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/syslog-server/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/syslog-server-portable.zip?v=2.4",
-    "hash": "11d5b72eae466acad6a5ef2bf465559d7fbebacf5d884a4a31555381930e8160",
+    "hash": "4f90dec5bbbfa4f38ea2ccbdac3e0f2c4de8864b87b41e610ab46752126ade6d",
     "checkver": {
         "url": "https://vovsoft.com/download/syslog-server-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

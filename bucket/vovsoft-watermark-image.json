@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/watermark-image/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/watermark-image-portable.zip?v=2.1",
-    "hash": "2d4466309dd6f16d4ae6b00dd083d4c2f91c34e3b4d4e01053a34f0cc33658fc",
+    "hash": "7967f1a5a021d298cdb5a5556e1e4658831d2474586fceae464208f7cd7db23c",
     "checkver": {
         "url": "https://vovsoft.com/download/watermark-image-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

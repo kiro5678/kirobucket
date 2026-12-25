@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/vov-music-player/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vov-music-player-portable.zip?v=13.2",
-    "hash": "d3fd5fab6585d0607d925ba45fe29734259d4f2d9b9c3ad2b185d0084aecf7bc",
+    "hash": "4c73258cab7385b95b51b4b1d98567a5ad59bcac5659888513583f213086011c",
     "checkver": {
         "url": "https://vovsoft.com/download/vov-music-player-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

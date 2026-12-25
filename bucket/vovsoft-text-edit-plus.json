@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/text-edit-plus/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/text-edit-plus-portable.zip?v=16.7",
-    "hash": "9421953050274b747d35dc95b83761cafef41a13830d4b6692d9f29d43480615",
+    "hash": "0790bbf9cfdf7a56a26beb8380767dbf6e3b4e077b7180ba503234d04abefccc",
     "checkver": {
         "url": "https://vovsoft.com/download/text-edit-plus-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

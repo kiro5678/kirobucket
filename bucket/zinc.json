@@ -4,7 +4,7 @@
     "homepage": "https://zincnotes.com/",
     "license": "Unknown",
     "url": "https://zincnotes.com/release/v2.0.1/Zinc-2.0.1-win.7z",
-    "hash": "ae527fa1c4e2c666c44f452fe9edce13d8edd4a94e24f798a26f31adab2486b4",
+    "hash": "65421b774f1d4c275643ff0a765af7546bd995b592f1cc18f2af5cbc503d065b",
     "pre_install": [
         "$exe = Get-ChildItem -Path $dir -Recurse -File -Filter '*.exe' | Where-Object { $_.Name -match '^Zinc(?:\\.exe|[-_].*\\.exe)$' } | Select-Object -First 1",
         "if ($exe -and $exe.FullName -ne (Join-Path $dir 'Zinc.exe')) { Move-Item -LiteralPath $exe.FullName -Destination (Join-Path $dir 'Zinc.exe') -Force }"

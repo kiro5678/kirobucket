@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/vcf-to-txt-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/vcf-to-txt-converter-portable.zip?v=3.2",
-    "hash": "6fbce4d4a07f64d3730f07bc749a94ceedf032a90d92c49f94489989680bc01e",
+    "hash": "4099c34ad25ddcc4fc6b5405d6d9c079c4922a7aa33c04b8e6a47bd6d51bf107",
     "checkver": {
         "url": "https://vovsoft.com/download/vcf-to-txt-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

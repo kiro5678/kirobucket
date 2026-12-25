@@ -4,7 +4,7 @@
     "homepage": "https://vovsoft.com/software/website-watcher/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/website-watcher-portable.zip?v=2.3",
-    "hash": "e499d51f3f8a1e9ca48e94f427a84190b777f8278f7bc5020e3b53d3f3b8e706",
+    "hash": "de74c175c9fd2f598087f45b1a20c48403c5ed4c51f26e78e2b429205c3c4728",
     "checkver": {
         "url": "https://vovsoft.com/download/website-watcher-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
