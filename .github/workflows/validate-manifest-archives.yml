@@ -220,7 +220,7 @@ on:
       - 'bucket/win-widget-time.json'
       - 'bucket/windotra.json'
       - 'bucket/desktop-clock.json'
-      - 'bucket/deskwidgets.json'
+      - 'bucket/deskwidgets-vaticui.json'
       - 'bucket/ctrlz.json'
       - 'bucket/driverhub.json'
       - 'bucket/nvdriver-windows.json'
@@ -428,7 +428,7 @@ on:
       - 'bucket/win-widget-time.json'
       - 'bucket/windotra.json'
       - 'bucket/desktop-clock.json'
-      - 'bucket/deskwidgets.json'
+      - 'bucket/deskwidgets-vaticui.json'
       - 'bucket/ctrlz.json'
       - 'bucket/driverhub.json'
       - '.github/workflows/validate-manifest-archives.yml'
@@ -908,7 +908,12 @@ jobs:
                   $archivePath = Join-Path $env:RUNNER_TEMP "manifest-archive-$downloadCounter$extension"
                   $downloadCounter++
                   Write-Host "Downloading asset $($urlIndex + 1)/$($urls.Count) for $($archConfig.Name)..."
-                  Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath -MaximumRedirection 10 -TimeoutSec 300
+                  $downloadHeaders = @{}
+                  if ($downloadUrl -match '(?i)^https?://download\.nirsoft\.net/') {
+                    # NirSoft serves an error page unless the request carries a referer.
+                    $downloadHeaders['Referer'] = 'https://launcher.nirsoft.net/'
+                  }
+                  Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath -MaximumRedirection 10 -TimeoutSec 300 -Headers $downloadHeaders
 
                   $hashValue = $null
                   if ($hashItems.Count -eq 1) {
