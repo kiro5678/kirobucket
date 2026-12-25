@@ -1,0 +1,24 @@
+{
+    "version": "20.0.14.0.202610290704",
+    "description": "Kaspersky Virus Removal Tool",
+    "homepage": "https://www.kaspersky.com/downloads/free-virus-removal-tool",
+    "license": {
+        "identifier": "Freeware",
+        "url": "https://www.kaspersky.com/end-user-license-agreement"
+    },
+    "url": "https://github.com/kiro5678/kirobucket/releases/latest/download/KVRT.exe",
+    "hash": "4e294a9290061a342c280cdfcc34a4d57907c8e9513f0cb27b7ef09e6b6e6a8f",
+    "bin": "KVRT.exe",
+    "shortcuts": [
+        [
+            "KVRT.exe",
+            "KVRT"
+        ]
+    ],
+    "autoupdate": {
+        "url": "https://github.com/kiro5678/kirobucket/releases/latest/download/KVRT.exe"
+    },
+    "notes": [
+        "Deprecated 2026-12-25: the bucket's own release asset it pointed at is gone and Kaspersky's official endpoint refuses scripted requests (HTTP 403), so no verifiable URL and hash could be set. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
+}
