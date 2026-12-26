@@ -1,0 +1,157 @@
+name: Requested System Utility Scoop Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/devicecleanuptool.json"
+      - "bucket/RadeonSoftwareSlimmer.json"
+      - "bucket/msi-mode-utility.json"
+      - "bucket/Vuoom.json"
+      - ".github/workflows/requested-system-utility-manifest-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Checkver, extract, and verify manifests
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-system-utilities'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate manifest JSON and checkver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('devicecleanuptool', 'RadeonSoftwareSlimmer', 'msi-mode-utility', 'Vuoom')
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
+              if ($null -eq $manifest.$field -or [string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
+                throw "$name is missing required field: $field"
+              }
+            }
+            Write-Host "Checking version and autoupdate metadata: $name"
+            & $checkver -App $path -ForceUpdate -ThrowError
+            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name ($LASTEXITCODE)" }
+          }
+
+      - name: Install manifests with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @('devicecleanuptool', 'RadeonSoftwareSlimmer', 'msi-mode-utility', 'Vuoom')
+          foreach ($name in $names) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name"
+            scoop install $path
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name ($LASTEXITCODE)" }
+          }
+
+      - name: Verify extracted executables, launchers, and shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='devicecleanuptool'; Exe='DeviceCleanup.exe'; Shortcut='Device Cleanup Tool' },
+            @{ Name='RadeonSoftwareSlimmer'; Exe='RadeonSoftwareSlimmer.exe'; Shortcut='Radeon Software Slimmer' },
+            @{ Name='msi-mode-utility'; Exe='msi-mode-utility.cmd'; Shortcut='MSI Mode Utility' },
+            @{ Name='Vuoom'; Exe='Vuoom.exe'; Shortcut='Vuoom' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory is missing for $($check.Name): $appDir"
+            }
+            $exe = Get-ChildItem -LiteralPath $appDir -Filter $check.Exe -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $exe) {
+              $listing = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 60 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): expected file $($check.Exe) was not extracted. Files: $listing"
+            }
+            Write-Host "PASS application file: $($exe.FullName)"
+            $shortcut = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcut) { throw "$($check.Name): missing Start Menu shortcut '$($check.Shortcut)'." }
+            $shell = New-Object -ComObject WScript.Shell
+            $link = $null
+            try {
+              $link = $shell.CreateShortcut($shortcut.FullName)
+              if (-not (Test-Path -LiteralPath $link.TargetPath -PathType Leaf)) {
+                throw "$($check.Name): shortcut points to a missing file: $($link.TargetPath)"
+              }
+              Write-Host "PASS shortcut: $($shortcut.FullName) -> $($link.TargetPath)"
+            }
+            finally {
+              if ($link) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($link) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
+          }
+
+          $persistedScript = Join-Path $env:SCOOP 'persist\msi-mode-utility\data\msi-mode-utility.ps1'
+          if (-not (Test-Path -LiteralPath $persistedScript -PathType Leaf)) {
+            throw "MSI Mode Utility script was not placed in persist: $persistedScript"
+          }
+          $marker = Join-Path (Split-Path $persistedScript) '.kirobucket-persist-test'
+          Set-Content -LiteralPath $marker -Value 'rollback data survives uninstall'
+
+          @(
+            '# Requested system utility manifest test'
+            ''
+            '- Scoop downloaded each package and verified its SHA-256.'
+            '- Forced checkver/autoupdate checks completed.'
+            '- Main executable or script and Start Menu shortcut targets were checked.'
+            '- MSI Mode Utility rollback script and marker were placed in persist.'
+            '- No application was launched; device or driver settings were not changed.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $names = @('Vuoom', 'msi-mode-utility', 'RadeonSoftwareSlimmer', 'devicecleanuptool')
+          foreach ($name in $names) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) { Write-Warning "Cleanup returned $LASTEXITCODE for $name." }
+            } catch { Write-Warning "Cleanup failed for $name. $($_.Exception.Message)" }
+          }
+
+      - name: Verify MSI Mode Utility persist survives uninstall
+        if: success()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $persist = Join-Path $env:SCOOP 'persist\msi-mode-utility\data'
+          if (-not (Test-Path -LiteralPath (Join-Path $persist 'msi-mode-utility.ps1') -PathType Leaf)) {
+            throw 'MSI Mode Utility script did not survive uninstall.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $persist '.kirobucket-persist-test') -PathType Leaf)) {
+            throw 'MSI Mode Utility persist test marker did not survive uninstall.'
+          }
+          Write-Host 'PASS: MSI Mode Utility persist survived Scoop uninstall.'
