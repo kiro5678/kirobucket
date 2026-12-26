@@ -9,10 +9,10 @@
             "hash": "b358733662027e06776410ed13dd1dcdfb85f55122f3bb679f1549725cfa6027"
         }
     },
-    "extract_dir": "PFiles64\\Vuoom",
+    "extract_dir": "PFiles\\Vuoom",
     "shortcuts": [
         [
-            "Vuoom.exe",
+            "vuoom.exe",
             "Vuoom"
         ]
     ],
