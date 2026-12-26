@@ -79,12 +79,17 @@ jobs:
             '$bloomSource.url',
             '$winIslandSource.url',
             '$bloomManifest.bin',
-            '$winIslandManifest.bin'
+            '$winIslandManifest.bin',
+            'bucket/WinIslands-JudeKwong.json',
+            '$winIslandsManifest.version',
+            '$winIslandsSource.url',
+            '$winIslandsManifest.bin'
           )) {
             Assert-Contains -Text $notchWorkflow -Value $reference -Context 'Notch package workflow'
           }
           if ($notchWorkflow.Contains('SehajveerSingh2005/bloom') -or
-              $notchWorkflow.Contains('zHeuzy2/WinIsland/releases/download/v1.0.2')) {
+              $notchWorkflow.Contains('zHeuzy2/WinIsland/releases/download/v1.0.2') -or
+              $notchWorkflow.Contains('JudeKwong/WinIslands/releases/download/3.1.1')) {
             throw 'The notch workflow still contains a stale Bloom or WinIsland release URL.'
           }
           Write-Host 'PASS: Bloom and WinIsland extraction targets are manifest-driven.'
