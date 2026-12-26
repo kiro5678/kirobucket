@@ -1,0 +1,36 @@
+name: Manifest Filename Policy
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/**'
+      - '.github/scripts/validate-manifest-filenames.ps1'
+      - '.github/workflows/manifest-filename-policy.yml'
+      - 'manifest-filename-policy.Tests.ps1'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/**'
+      - '.github/scripts/validate-manifest-filenames.ps1'
+      - '.github/workflows/manifest-filename-policy.yml'
+      - 'manifest-filename-policy.Tests.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lowercase:
+    name: Enforce lowercase Scoop manifest filenames
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate manifest filenames
+        shell: pwsh
+        run: |
+          & .github/scripts/validate-manifest-filenames.ps1
