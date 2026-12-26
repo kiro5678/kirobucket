@@ -127,8 +127,12 @@ jobs:
           & $wintainiumExe --data $dataDir --list
           if ($LASTEXITCODE -ne 0) { throw 'Wintainium portable --data/--list smoke test failed.' }
           $appList = Join-Path $dataDir 'wintainium-apps.json'
+          $deadline = [DateTimeOffset]::UtcNow.AddSeconds(10)
+          while (-not (Test-Path -LiteralPath $appList -PathType Leaf) -and [DateTimeOffset]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 250
+          }
           if (-not (Test-Path -LiteralPath $appList -PathType Leaf)) {
-            throw 'Wintainium did not create its app list inside the Scoop-persisted Data directory.'
+            throw "Wintainium did not create its app list inside the Scoop-persisted Data directory: $appList"
           }
           scoop uninstall Wintainium
           if ($LASTEXITCODE -ne 0) { throw 'Could not uninstall Wintainium.' }
