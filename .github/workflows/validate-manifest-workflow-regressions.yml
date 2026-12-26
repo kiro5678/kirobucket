@@ -1,0 +1,156 @@
+name: Validate Manifest and Workflow Regressions
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/validate-manifest-workflow-regressions.yml"
+      - ".github/workflows/notch-package-extraction-test.yml"
+      - ".github/workflows/aivorelay-oriel-package-inspection.yml"
+      - ".github/workflows/taskbar-launchers-scoop-test.yml"
+      - ".github/workflows/test-win-compositor-guard.yml"
+      - "bucket/bloom.json"
+      - "bucket/openbee.json"
+      - "bucket/aivorelay.json"
+      - "bucket/Oriel-Niix.json"
+      - "bucket/winisland-zheuzy2.json"
+      - "bucket/WinIslands-JudeKwong.json"
+      - "bucket/TaskFolder.json"
+      - "bucket/TaskbarGroupsFluent.json"
+      - "bucket/WinCompositorGuard.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-regressions:
+    name: Verify fixes retained from PR #534 review
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate manifests and workflow references
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          function Read-Manifest {
+            param([Parameter(Mandatory)][string]$Path)
+            if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+              throw "Required manifest is missing: $Path"
+            }
+            return Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -ErrorAction Stop
+          }
+
+          function Assert-Contains {
+            param([string]$Text, [string]$Value, [string]$Context)
+            if (-not $Text.Contains($Value)) {
+              throw "$Context does not contain the required reference: $Value"
+            }
+          }
+
+          # Bloom must remain an active manifest and point to the moved upstream repository.
+          $bloom = Read-Manifest 'bucket/bloom.json'
+          $bloomRepo = 'https://github.com/little-systems/bloom'
+          if ([version]$bloom.version -lt [version]'3.11.0') {
+            throw "Bloom regressed below 3.11.0: $($bloom.version)"
+          }
+          if ($bloom.homepage -ne $bloomRepo -or $bloom.checkver.github -ne $bloomRepo) {
+            throw 'Bloom homepage/checkver must use little-systems/bloom.'
+          }
+          if (-not ([string]$bloom.architecture.'64bit'.url).StartsWith("$bloomRepo/releases/")) {
+            throw "Bloom download URL still points to an obsolete repository: $($bloom.architecture.'64bit'.url)"
+          }
+          if (Test-Path -LiteralPath 'deprecated/bloom.json' -PathType Leaf) {
+            throw 'Bloom is still present in deprecated/.'
+          }
+          Write-Host 'PASS: Bloom is active and uses the current upstream repository.'
+
+          # The notch workflow must load Bloom and WinIsland download metadata from their manifests.
+          $notchWorkflow = Get-Content -LiteralPath '.github/workflows/notch-package-extraction-test.yml' -Raw
+          foreach ($reference in @(
+            'bucket/bloom.json',
+            'bucket/winisland-zheuzy2.json',
+            'bucket/WinIslands-JudeKwong.json',
+            '$bloomSource.url',
+            '$winIslandSource.url',
+            '$bloomManifest.bin',
+            '$winIslandManifest.bin'
+          )) {
+            Assert-Contains -Text $notchWorkflow -Value $reference -Context 'Notch package workflow'
+          }
+          if ($notchWorkflow.Contains('SehajveerSingh2005/bloom') -or
+              $notchWorkflow.Contains('zHeuzy2/WinIsland/releases/download/v1.0.2')) {
+            throw 'The notch workflow still contains a stale Bloom or WinIsland release URL.'
+          }
+          Write-Host 'PASS: Bloom and WinIsland extraction targets are manifest-driven.'
+
+          # AivoRelay and Oriel tests must read version, URL, and hash from the current manifests.
+          $inspectionWorkflow = Get-Content -LiteralPath '.github/workflows/aivorelay-oriel-package-inspection.yml' -Raw
+          foreach ($reference in @(
+            'bucket/aivorelay.json',
+            'bucket/Oriel-Niix.json',
+            '$manifest.version',
+            '$manifest.url',
+            '$manifest.hash',
+            '$orielManifest.version',
+            '$orielManifest.url',
+            '$orielManifest.hash'
+          )) {
+            Assert-Contains -Text $inspectionWorkflow -Value $reference -Context 'AivoRelay/Oriel workflow'
+          }
+          if ($inspectionWorkflow.Contains("version -ne '1.0.55'") -or
+              $inspectionWorkflow.Contains("$version = '1.1.1'")) {
+            throw 'The AivoRelay/Oriel workflow contains an obsolete hardcoded release version.'
+          }
+          Write-Host 'PASS: AivoRelay and Oriel inspection use manifest metadata.'
+
+          # Every taskbar package must be referenced by its actual manifest basename.
+          $taskbarWorkflow = Get-Content -LiteralPath '.github/workflows/taskbar-launchers-scoop-test.yml' -Raw
+          $taskbarNames = @(
+            'TaskFolder',
+            'FlexTaskbar',
+            'TaskbarGroupsFluent',
+            'grouptasker',
+            'appstack',
+            'appgroup',
+            'taskbar-groups'
+          )
+          foreach ($name in $taskbarNames) {
+            [void](Read-Manifest "bucket/$name.json")
+            Assert-Contains -Text $taskbarWorkflow -Value "'$name'" -Context 'Taskbar workflow'
+          }
+          if ($taskbarWorkflow.Contains('taskfolder-rod-trent') -or
+              $taskbarWorkflow.Contains('taskbar-groups-fluent')) {
+            throw 'The taskbar workflow still references obsolete manifest/package slugs.'
+          }
+          Write-Host 'PASS: Taskbar workflow references existing manifest names.'
+
+          # WinCompositorGuard must use the manifest basename rather than a guessed kebab-case directory.
+          $winGuard = Read-Manifest 'bucket/WinCompositorGuard.json'
+          $winGuardWorkflow = Get-Content -LiteralPath '.github/workflows/test-win-compositor-guard.yml' -Raw
+          Assert-Contains -Text $winGuardWorkflow -Value 'bucket\WinCompositorGuard.json' -Context 'WinCompositorGuard workflow'
+          Assert-Contains -Text $winGuardWorkflow -Value '$appName = [System.IO.Path]::GetFileNameWithoutExtension($manifestPath)' -Context 'WinCompositorGuard workflow'
+          Assert-Contains -Text $winGuardWorkflow -Value 'apps\$appName' -Context 'WinCompositorGuard workflow'
+          if ($winGuardWorkflow.Contains('apps\win-compositor-guard')) {
+            throw 'WinCompositorGuard workflow still assumes the wrong Scoop app directory.'
+          }
+          Write-Host "PASS: WinCompositorGuard uses manifest-derived app path for version $($winGuard.version)."
+
+          # OpenBee must not regress to 1.0.23 and its bin/shortcut must match the release asset.
+          $openbee = Read-Manifest 'bucket/openbee.json'
+          if ([version]$openbee.version -lt [version]'1.0.25') {
+            throw "OpenBee regressed below 1.0.25: $($openbee.version)"
+          }
+          $openbeeAsset = [System.IO.Path]::GetFileName(([uri]$openbee.url).AbsolutePath)
+          if ($openbee.bin -ne $openbeeAsset) {
+            throw "OpenBee bin '$($openbee.bin)' does not match release asset '$openbeeAsset'."
+          }
+          if ($openbee.shortcuts[0][0] -ne $openbee.bin) {
+            throw 'OpenBee shortcut target does not match its executable.'
+          }
+          Write-Host "PASS: OpenBee remains at $($openbee.version) with matching URL, bin, and shortcut."
