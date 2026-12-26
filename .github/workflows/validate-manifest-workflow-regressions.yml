@@ -13,12 +13,12 @@ on:
       - "bucket/bloom.json"
       - "bucket/openbee.json"
       - "bucket/aivorelay.json"
-      - "bucket/Oriel-Niix.json"
+      - "bucket/oriel-niix.json"
       - "bucket/winisland-zheuzy2.json"
-      - "bucket/WinIslands-JudeKwong.json"
-      - "bucket/TaskFolder.json"
-      - "bucket/TaskbarGroupsFluent.json"
-      - "bucket/WinCompositorGuard.json"
+      - "bucket/winislands-judekwong.json"
+      - "bucket/taskfolder.json"
+      - "bucket/taskbargroupsfluent.json"
+      - "bucket/wincompositorguard.json"
   workflow_dispatch:
 
 permissions:
@@ -75,12 +75,12 @@ jobs:
           foreach ($reference in @(
             'bucket/bloom.json',
             'bucket/winisland-zheuzy2.json',
-            'bucket/WinIslands-JudeKwong.json',
+            'bucket/winislands-judekwong.json',
             '$bloomSource.url',
             '$winIslandSource.url',
             '$bloomManifest.bin',
             '$winIslandManifest.bin',
-            'bucket/WinIslands-JudeKwong.json',
+            'bucket/winislands-judekwong.json',
             '$winIslandsManifest.version',
             '$winIslandsSource.url',
             '$winIslandsManifest.bin'
@@ -98,7 +98,7 @@ jobs:
           $inspectionWorkflow = Get-Content -LiteralPath '.github/workflows/aivorelay-oriel-package-inspection.yml' -Raw
           foreach ($reference in @(
             'bucket/aivorelay.json',
-            'bucket/Oriel-Niix.json',
+            'bucket/oriel-niix.json',
             '$manifest.version',
             '$manifest.url',
             '$manifest.hash',
@@ -117,9 +117,9 @@ jobs:
           # Every taskbar package must be referenced by its actual manifest basename.
           $taskbarWorkflow = Get-Content -LiteralPath '.github/workflows/taskbar-launchers-scoop-test.yml' -Raw
           $taskbarNames = @(
-            'TaskFolder',
-            'FlexTaskbar',
-            'TaskbarGroupsFluent',
+            'taskfolder',
+            'flextaskbar',
+            'taskbargroupsfluent',
             'grouptasker',
             'appstack',
             'appgroup',
@@ -135,16 +135,16 @@ jobs:
           }
           Write-Host 'PASS: Taskbar workflow references existing manifest names.'
 
-          # WinCompositorGuard must use the manifest basename rather than a guessed kebab-case directory.
-          $winGuard = Read-Manifest 'bucket/WinCompositorGuard.json'
+          # wincompositorguard must use the manifest basename rather than a guessed kebab-case directory.
+          $winGuard = Read-Manifest 'bucket/wincompositorguard.json'
           $winGuardWorkflow = Get-Content -LiteralPath '.github/workflows/test-win-compositor-guard.yml' -Raw
-          Assert-Contains -Text $winGuardWorkflow -Value 'bucket\WinCompositorGuard.json' -Context 'WinCompositorGuard workflow'
-          Assert-Contains -Text $winGuardWorkflow -Value '$appName = [System.IO.Path]::GetFileNameWithoutExtension($manifestPath)' -Context 'WinCompositorGuard workflow'
-          Assert-Contains -Text $winGuardWorkflow -Value 'apps\$appName' -Context 'WinCompositorGuard workflow'
+          Assert-Contains -Text $winGuardWorkflow -Value 'bucket\wincompositorguard.json' -Context 'wincompositorguard workflow'
+          Assert-Contains -Text $winGuardWorkflow -Value '$appName = [System.IO.Path]::GetFileNameWithoutExtension($manifestPath)' -Context 'wincompositorguard workflow'
+          Assert-Contains -Text $winGuardWorkflow -Value 'apps\$appName' -Context 'wincompositorguard workflow'
           if ($winGuardWorkflow.Contains('apps\win-compositor-guard')) {
-            throw 'WinCompositorGuard workflow still assumes the wrong Scoop app directory.'
+            throw 'wincompositorguard workflow still assumes the wrong Scoop app directory.'
           }
-          Write-Host "PASS: WinCompositorGuard uses manifest-derived app path for version $($winGuard.version)."
+          Write-Host "PASS: wincompositorguard uses manifest-derived app path for version $($winGuard.version)."
 
           # OpenBee must not regress to 1.0.23 and its bin/shortcut must match the release asset.
           $openbee = Read-Manifest 'bucket/openbee.json'

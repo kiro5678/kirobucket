@@ -1,12 +1,12 @@
-name: Requested FoliCon, DZMAC and Scrcpy-GUI Scoop lifecycle tests
+name: Requested folicon, dzmac and Scrcpy-GUI Scoop lifecycle tests
 
 on:
   pull_request:
     branches:
       - master
     paths:
-      - "bucket/FoliCon.JSON"
-      - "bucket/DZMAC.json"
+      - "bucket/folicon.json"
+      - "bucket/dzmac.json"
       - "bucket/scrcpy-gui-georgeenglezos.json"
       - ".github/workflows/dzmac-folicon-scrcpy-gui-scoop-test.yml"
   workflow_dispatch:
@@ -52,17 +52,17 @@ jobs:
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           $specs = @(
             [pscustomobject]@{
-              Name = 'FoliCon'
-              Path = 'FoliCon.JSON'
+              Name = 'folicon'
+              Path = 'folicon.JSON'
               Version = '5.4'
-              Url = 'https://github.com/DineshSolanki/FoliCon/releases/download/v5.4/FoliCon-v5.4-x64.zip'
+              Url = 'https://github.com/DineshSolanki/folicon/releases/download/v5.4/folicon-v5.4-x64.zip'
               Hash = '41b7b20dfa8bad8e71511e461048ffa3dbcb0486041c8ac2dfa664ab4b7fcd48'
             },
             [pscustomobject]@{
-              Name = 'DZMAC'
-              Path = 'DZMAC.json'
+              Name = 'dzmac'
+              Path = 'dzmac.json'
               Version = '1.2.0.0'
-              Url = 'https://github.com/DeltaZulu-OU/dzmac/releases/download/v1.2.0.0/DZMAC.exe'
+              Url = 'https://github.com/DeltaZulu-OU/dzmac/releases/download/v1.2.0.0/dzmac.exe'
               Hash = 'd1dd2050176344a968045633b7f0e12fd02f7b029e9ae8bd8075555436196caf'
             },
             [pscustomobject]@{
@@ -104,8 +104,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $manifests = @(
-            'bucket\FoliCon.JSON',
-            'bucket\DZMAC.json',
+            'bucket\folicon.JSON',
+            'bucket\dzmac.json',
             'bucket\scrcpy-gui-georgeenglezos.json'
           )
           foreach ($manifest in $manifests) {
@@ -121,14 +121,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = @(
             [pscustomobject]@{
-              Name = 'FoliCon'
-              Exe = 'FoliCon.exe'
-              Shortcut = 'FoliCon'
+              Name = 'folicon'
+              Exe = 'folicon.exe'
+              Shortcut = 'folicon'
             },
             [pscustomobject]@{
-              Name = 'DZMAC'
-              Exe = 'DZMAC.exe'
-              Shortcut = 'DZMAC'
+              Name = 'dzmac'
+              Exe = 'dzmac.exe'
+              Shortcut = 'dzmac'
             },
             [pscustomobject]@{
               Name = 'scrcpy-gui-georgeenglezos'
@@ -169,10 +169,10 @@ jobs:
           @(
             '## Requested Scoop lifecycle tests'
             ''
-            '- Scoop checkver and forced autoupdate passed for FoliCon 5.4, DZMAC 1.2.0.0 and Scrcpy-GUI 1.7.6.'
+            '- Scoop checkver and forced autoupdate passed for folicon 5.4, dzmac 1.2.0.0 and Scrcpy-GUI 1.7.6.'
             '- Scoop validated each downloaded SHA-256 and installed the official ZIP/EXE asset.'
             '- The expected executables, command shims and Start Menu shortcuts were present.'
-            '- No application was launched; DZMAC requests administrator privileges and can change network adapter settings.'
+            '- No application was launched; dzmac requests administrator privileges and can change network adapter settings.'
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - name: Uninstall test applications
@@ -180,7 +180,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $apps = @('scrcpy-gui-georgeenglezos', 'DZMAC', 'FoliCon')
+          $apps = @('scrcpy-gui-georgeenglezos', 'dzmac', 'folicon')
           foreach ($app in $apps) {
             $appDir = Join-Path $env:SCOOP "apps\$app"
             if (Test-Path -LiteralPath $appDir -PathType Container) {

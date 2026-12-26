@@ -5,11 +5,11 @@ on:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
-      - "bucket/NumpadControl.json"
-      - "bucket/StreamNumDeck.json"
-      - "bucket/BindBoard.json"
-      - "bucket/NumberDeck.json"
-      - "bucket/DroidDeck.json"
+      - "bucket/numpadcontrol.json"
+      - "bucket/streamnumdeck.json"
+      - "bucket/bindboard.json"
+      - "bucket/numberdeck.json"
+      - "bucket/droiddeck.json"
       - ".github/workflows/deck-apps-scoop-validation.yml"
   workflow_dispatch:
 
@@ -43,12 +43,12 @@ jobs:
           scoop install 7zip
           if ($LASTEXITCODE -ne 0) { throw 'Could not install the 7-Zip archive helper.' }
 
-      - name: Validate manifest fields and calculate the NumberDeck release hash
+      - name: Validate manifest fields and calculate the numberdeck release hash
         id: source
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('NumpadControl', 'StreamNumDeck', 'BindBoard', 'NumberDeck', 'DroidDeck')
+          $names = @('numpadcontrol', 'streamnumdeck', 'bindboard', 'numberdeck', 'droiddeck')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing manifest: $path" }
@@ -61,16 +61,16 @@ jobs:
             Write-Host "PASS: $name $($manifest.version), SHA-256 format."
           }
 
-          $numberDeckPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\NumberDeck.json'
+          $numberDeckPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\numberdeck.json'
           $numberDeck = Get-Content -LiteralPath $numberDeckPath -Raw | ConvertFrom-Json -ErrorAction Stop
           $numberDeckUrl = ([string]$numberDeck.architecture.'64bit'.url).Replace('$version', [string]$numberDeck.version)
-          $numberDeckZip = Join-Path $env:RUNNER_TEMP 'NumberDeck-release.zip'
+          $numberDeckZip = Join-Path $env:RUNNER_TEMP 'numberdeck-release.zip'
           Invoke-WebRequest -Uri $numberDeckUrl -OutFile $numberDeckZip -MaximumRedirection 10 -TimeoutSec 300
           $actualHash = (Get-FileHash -LiteralPath $numberDeckZip -Algorithm SHA256).Hash.ToLowerInvariant()
           $expectedHash = ([string]$numberDeck.architecture.'64bit'.hash).ToLowerInvariant()
           "NUMBERDECK_ACTUAL_SHA256=$actualHash" >> $env:GITHUB_ENV
           @(
-            '## NumberDeck release checksum'
+            '## numberdeck release checksum'
             ''
             "- Release asset: $numberDeckUrl"
             "- Downloaded SHA-256: $actualHash"
@@ -78,10 +78,10 @@ jobs:
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           if ($actualHash -eq $expectedHash) {
             "NUMBERDECK_HASH_MATCHES=true" >> $env:GITHUB_ENV
-            Write-Host "PASS: NumberDeck release SHA-256 $actualHash"
+            Write-Host "PASS: numberdeck release SHA-256 $actualHash"
           } else {
             "NUMBERDECK_HASH_MATCHES=false" >> $env:GITHUB_ENV
-            Write-Warning "NumberDeck SHA-256 mismatch. Update bucket/NumberDeck.json to: $actualHash"
+            Write-Warning "numberdeck SHA-256 mismatch. Update bucket/numberdeck.json to: $actualHash"
           }
 
       - name: Run Scoop Checkver and exercise autoupdate hash extraction
@@ -94,7 +94,7 @@ jobs:
           $testRoot = Join-Path $env:RUNNER_TEMP 'deck-apps-autoupdate'
           New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
 
-          foreach ($name in @('NumpadControl', 'StreamNumDeck', 'BindBoard', 'NumberDeck', 'DroidDeck')) {
+          foreach ($name in @('numpadcontrol', 'streamnumdeck', 'bindboard', 'numberdeck', 'droiddeck')) {
             $sourcePath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $copyPath = Join-Path $testRoot "$name.json"
             Copy-Item -LiteralPath $sourcePath -Destination $copyPath -Force
@@ -111,8 +111,8 @@ jobs:
             if ($updatedHash -notmatch '^[a-fA-F0-9]{64}$') {
               throw "$name autoupdate did not produce a valid SHA-256."
             }
-            if ($name -eq 'NumberDeck' -and $updatedHash -eq ('0' * 64)) {
-              throw 'NumberDeck autoupdate left the placeholder hash unchanged.'
+            if ($name -eq 'numberdeck' -and $updatedHash -eq ('0' * 64)) {
+              throw 'numberdeck autoupdate left the placeholder hash unchanged.'
             }
             Write-Host "PASS: $name autoupdate generated a valid 64-character SHA-256."
           }
@@ -124,11 +124,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('NumpadControl', 'StreamNumDeck', 'BindBoard', 'DroidDeck')
+          $names = @('numpadcontrol', 'streamnumdeck', 'bindboard', 'droiddeck')
           if ($env:NUMBERDECK_HASH_MATCHES -eq 'true') {
-            $names += 'NumberDeck'
+            $names += 'numberdeck'
           } else {
-            Write-Warning 'NumberDeck install is skipped until its exact release SHA-256 is pinned in the manifest.'
+            Write-Warning 'numberdeck install is skipped until its exact release SHA-256 is pinned in the manifest.'
           }
 
           foreach ($name in $names) {
@@ -143,13 +143,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checks = @(
-            @{ Name = 'NumpadControl'; Exe = 'python\pythonw.exe'; Required = @('numpad-control.pyw', 'assets\numpad-control.ico', 'numpadctl') },
-            @{ Name = 'StreamNumDeck'; Exe = 'StreamNumDeck.exe'; Required = @('LICENSE.md', 'THIRD-PARTY-NOTICES.md') },
-            @{ Name = 'BindBoard'; Exe = 'BindBoard.exe'; Required = @() },
-            @{ Name = 'DroidDeck'; Exe = 'DroidDeck.exe'; Required = @('wwwroot') }
+            @{ Name = 'numpadcontrol'; Exe = 'python\pythonw.exe'; Required = @('numpad-control.pyw', 'assets\numpad-control.ico', 'numpadctl') },
+            @{ Name = 'streamnumdeck'; Exe = 'streamnumdeck.exe'; Required = @('LICENSE.md', 'THIRD-PARTY-NOTICES.md') },
+            @{ Name = 'bindboard'; Exe = 'bindboard.exe'; Required = @() },
+            @{ Name = 'droiddeck'; Exe = 'droiddeck.exe'; Required = @('wwwroot') }
           )
           if ($env:NUMBERDECK_HASH_MATCHES -eq 'true') {
-            $checks += @{ Name = 'NumberDeck'; Exe = 'numberdeck.exe'; Required = @() }
+            $checks += @{ Name = 'numberdeck'; Exe = 'numberdeck.exe'; Required = @() }
           }
 
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
@@ -170,7 +170,7 @@ jobs:
             }
 
             $shortcutName = switch ($app.Name) {
-              'NumpadControl' { 'NumpadControl.lnk' }
+              'numpadcontrol' { 'numpadcontrol.lnk' }
               default { "$($app.Name).lnk" }
             }
             $shortcutFile = Get-ChildItem -LiteralPath $startMenu -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -182,37 +182,37 @@ jobs:
             Write-Host "PASS: $($app.Name) payload and shortcut verified."
           }
 
-          $numpadInstall = Join-Path $env:LOCALAPPDATA 'Programs\NumpadControl'
+          $numpadInstall = Join-Path $env:LOCALAPPDATA 'Programs\numpadcontrol'
           if (Test-Path -LiteralPath $numpadInstall) {
-            throw "NumpadControl was installed by a vendor setup outside Scoop: $numpadInstall"
+            throw "numpadcontrol was installed by a vendor setup outside Scoop: $numpadInstall"
           }
-          if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NumpadControl') {
-            throw 'NumpadControl vendor uninstall registration was created; this manifest must extract, not run Inno Setup.'
+          if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\numpadcontrol') {
+            throw 'numpadcontrol vendor uninstall registration was created; this manifest must extract, not run Inno Setup.'
           }
-          Write-Host 'PASS: NumpadControl was extracted into Scoop without running vendor setup.'
+          Write-Host 'PASS: numpadcontrol was extracted into Scoop without running vendor setup.'
 
-      - name: Require NumberDeck checksum to match
+      - name: Require numberdeck checksum to match
         if: env.NUMBERDECK_HASH_MATCHES != 'true'
         shell: pwsh
         run: |
-          throw "Update bucket/NumberDeck.json with the verified release SHA-256: $env:NUMBERDECK_ACTUAL_SHA256"
+          throw "Update bucket/numberdeck.json with the verified release SHA-256: $env:NUMBERDECK_ACTUAL_SHA256"
 
       - name: Uninstall tested applications and verify cleanup
         if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $names = @('NumberDeck', 'DroidDeck', 'BindBoard', 'StreamNumDeck', 'NumpadControl')
+          $names = @('numberdeck', 'droiddeck', 'bindboard', 'streamnumdeck', 'numpadcontrol')
           foreach ($name in $names) {
             scoop uninstall $name 2>&1 | ForEach-Object { Write-Host $_ }
           }
 
           $versions = @{
-            NumberDeck = '1.1'
-            DroidDeck = '1.16.0'
-            BindBoard = '1.0.8'
-            StreamNumDeck = '1.4.5'
-            NumpadControl = '1.0.4'
+            numberdeck = '1.1'
+            droiddeck = '1.16.0'
+            bindboard = '1.0.8'
+            streamnumdeck = '1.4.5'
+            numpadcontrol = '1.0.4'
           }
           foreach ($name in $names) {
             $appRoot = Join-Path $env:SCOOP "apps\$name"

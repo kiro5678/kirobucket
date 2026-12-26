@@ -6,14 +6,14 @@ on:
     branches:
       - master
     paths:
-      - "bucket/ComfyUI.json"
-      - "bucket/DesktopShepherd.json"
-      - "bucket/RustApp.json"
+      - "bucket/comfyui.json"
+      - "bucket/desktopshepherd.json"
+      - "bucket/rustapp.json"
       - "bucket/winscreen.json"
       - "bucket/ardia.json"
-      - "bucket/CalcioM.json"
-      - "bucket/PCTX.json"
-      - "bucket/iActivator.json"
+      - "bucket/calciom.json"
+      - "bucket/pctx.json"
+      - "bucket/iactivator.json"
       - "bucket/phone-backup.json"
       - "bucket/audiofork.json"
       - "bucket/flow-desktop.json"
@@ -54,7 +54,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')
+          $names = @('comfyui', 'desktopshepherd', 'rustapp', 'winscreen', 'ardia', 'calciom', 'pctx', 'iactivator', 'phone-backup', 'audiofork', 'flow-desktop')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -78,7 +78,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'requested-windows-manifests-local'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $names = @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')
+          $names = @('comfyui', 'desktopshepherd', 'rustapp', 'winscreen', 'ardia', 'calciom', 'pctx', 'iactivator', 'phone-backup', 'audiofork', 'flow-desktop')
           foreach ($name in $names) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
           }
@@ -101,7 +101,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')) {
+          foreach ($name in @('comfyui', 'desktopshepherd', 'rustapp', 'winscreen', 'ardia', 'calciom', 'pctx', 'iactivator', 'phone-backup', 'audiofork', 'flow-desktop')) {
             Write-Host "Scoop install $name"
             scoop install "requested-windows-test/$name"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
@@ -113,14 +113,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           $checks = @(
-            @{ Name = 'ComfyUI'; App = 'ComfyUI'; File = 'python_embeded\python.exe'; Required = 'ComfyUI\main.py'; Shortcut = 'ComfyUI.lnk' },
-            @{ Name = 'DesktopShepherd'; App = 'DesktopShepherd'; File = 'DesktopShepherd.exe'; Required = 'portable.txt'; Shortcut = 'DesktopShepherd.lnk' },
-            @{ Name = 'RustApp'; App = 'RustApp'; File = 'whatrust.exe'; Required = ''; Shortcut = 'RustApp.lnk' },
+            @{ Name = 'comfyui'; App = 'comfyui'; File = 'python_embeded\python.exe'; Required = 'comfyui\main.py'; Shortcut = 'comfyui.lnk' },
+            @{ Name = 'desktopshepherd'; App = 'desktopshepherd'; File = 'desktopshepherd.exe'; Required = 'portable.txt'; Shortcut = 'desktopshepherd.lnk' },
+            @{ Name = 'rustapp'; App = 'rustapp'; File = 'whatrust.exe'; Required = ''; Shortcut = 'rustapp.lnk' },
             @{ Name = 'WinScreen'; App = 'winscreen'; File = 'WinScreen.exe'; Required = ''; Shortcut = 'WinScreen.lnk' },
             @{ Name = 'Ardia'; App = 'ardia'; File = 'Ardia.exe'; Required = 'ArdiaApp.dll'; Shortcut = 'Ardia.lnk' },
-            @{ Name = 'CalcioM'; App = 'CalcioM'; File = 'calciom.exe'; Required = ''; Shortcut = 'CalcioM.lnk' },
-            @{ Name = 'PCTX'; App = 'PCTX'; File = 'PCTX.exe'; Required = 'portable.txt'; Shortcut = 'PCTX.lnk' },
-            @{ Name = 'iActivator'; App = 'iActivator'; File = 'iActivator.exe'; Required = ''; Shortcut = 'iActivator.lnk' },
+            @{ Name = 'calciom'; App = 'calciom'; File = 'calciom.exe'; Required = ''; Shortcut = 'calciom.lnk' },
+            @{ Name = 'pctx'; App = 'pctx'; File = 'pctx.exe'; Required = 'portable.txt'; Shortcut = 'pctx.lnk' },
+            @{ Name = 'iactivator'; App = 'iactivator'; File = 'iactivator.exe'; Required = ''; Shortcut = 'iactivator.lnk' },
             @{ Name = 'Phone Backup'; App = 'phone-backup'; File = 'PhoneBackup.exe'; Required = ''; Shortcut = 'Phone Backup.lnk' },
             @{ Name = 'AudioFork'; App = 'audiofork'; File = 'audiofork.exe'; Required = ''; Shortcut = 'AudioFork.lnk' },
             @{ Name = 'Flow Desktop Nightly'; App = 'flow-desktop'; File = 'Flow.exe'; Required = 'portable'; Shortcut = 'Flow Nightly.lnk' }
@@ -148,10 +148,10 @@ jobs:
           }
 
           $persistChecks = @(
-            @{ Name = 'ComfyUI models'; App = 'ComfyUI'; Path = 'ComfyUI\models' },
-            @{ Name = 'ComfyUI custom nodes'; App = 'ComfyUI'; Path = 'ComfyUI\custom_nodes' },
-            @{ Name = 'ComfyUI user data'; App = 'ComfyUI'; Path = 'ComfyUI\user' },
-            @{ Name = 'DesktopShepherd data'; App = 'DesktopShepherd'; Path = 'data' },
+            @{ Name = 'comfyui models'; App = 'comfyui'; Path = 'comfyui\models' },
+            @{ Name = 'comfyui custom nodes'; App = 'comfyui'; Path = 'comfyui\custom_nodes' },
+            @{ Name = 'comfyui user data'; App = 'comfyui'; Path = 'comfyui\user' },
+            @{ Name = 'desktopshepherd data'; App = 'desktopshepherd'; Path = 'data' },
             @{ Name = 'Ardia data'; App = 'ardia'; Path = 'data' },
             @{ Name = 'Flow Nightly data'; App = 'flow-desktop'; Path = 'data' },
             @{ Name = 'Flow Nightly downloads'; App = 'flow-desktop'; Path = 'Downloads' }
@@ -175,20 +175,20 @@ jobs:
 
           @(
             'Scoop installed the eleven requested applications without launching them.'
-            'Verified ComfyUI embedded Python and main.py.'
-            'Verified DesktopShepherd.exe and its portable marker.'
-            'Verified RustApp extracted whatrust.exe from the official MSI.'
+            'Verified comfyui embedded Python and main.py.'
+            'Verified desktopshepherd.exe and its portable marker.'
+            'Verified rustapp extracted whatrust.exe from the official MSI.'
             'Verified WinScreen.exe.'
             'Verified Ardia.exe and ArdiaApp.dll.'
-            'Verified CalcioM.exe from the official Windows ZIP.'
-            'Verified PCTX.exe and portable.txt from the official one-folder ZIP.'
-            'Verified iActivator.exe from the official one-folder ZIP.'
+            'Verified calciom.exe from the official Windows ZIP.'
+            'Verified pctx.exe and portable.txt from the official one-folder ZIP.'
+            'Verified iactivator.exe from the official one-folder ZIP.'
             'Verified PhoneBackup.exe from the official native Windows release.'
             'Verified audiofork.exe extracted from the official MSI.'
             'Verified Flow.exe, the portable marker and the Flow Nightly shortcut.'
             'Verified Flow Nightly data and Downloads persist targets.'
             'Verified all eleven Start Menu shortcuts.'
-            'Verified ComfyUI models/custom_nodes/user, DesktopShepherd data and Ardia data persist targets.'
+            'Verified comfyui models/custom_nodes/user, desktopshepherd data and Ardia data persist targets.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Uninstall applications and verify persisted data remains
@@ -198,7 +198,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
           if (Get-Command scoop -ErrorAction SilentlyContinue) {
-            foreach ($name in @('ComfyUI', 'DesktopShepherd', 'RustApp', 'winscreen', 'ardia', 'CalcioM', 'PCTX', 'iActivator', 'phone-backup', 'audiofork', 'flow-desktop')) {
+            foreach ($name in @('comfyui', 'desktopshepherd', 'rustapp', 'winscreen', 'ardia', 'calciom', 'pctx', 'iactivator', 'phone-backup', 'audiofork', 'flow-desktop')) {
               if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
                 scoop uninstall $name
                 if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
@@ -207,10 +207,10 @@ jobs:
           }
 
           $persistMarkers = @(
-            @{ App = 'ComfyUI'; Path = 'ComfyUI\models' },
-            @{ App = 'ComfyUI'; Path = 'ComfyUI\custom_nodes' },
-            @{ App = 'ComfyUI'; Path = 'ComfyUI\user' },
-            @{ App = 'DesktopShepherd'; Path = 'data' },
+            @{ App = 'comfyui'; Path = 'comfyui\models' },
+            @{ App = 'comfyui'; Path = 'comfyui\custom_nodes' },
+            @{ App = 'comfyui'; Path = 'comfyui\user' },
+            @{ App = 'desktopshepherd'; Path = 'data' },
             @{ App = 'ardia'; Path = 'data' },
             @{ App = 'flow-desktop'; Path = 'data' },
             @{ App = 'flow-desktop'; Path = 'Downloads' }

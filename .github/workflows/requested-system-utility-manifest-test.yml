@@ -7,9 +7,9 @@ on:
       - master
     paths:
       - "bucket/devicecleanuptool.json"
-      - "bucket/RadeonSoftwareSlimmer.json"
+      - "bucket/radeonsoftwareslimmer.json"
       - "bucket/msi-mode-utility.json"
-      - "bucket/Vuoom.json"
+      - "bucket/vuoom.json"
       - ".github/workflows/requested-system-utility-manifest-test.yml"
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('devicecleanuptool', 'RadeonSoftwareSlimmer', 'msi-mode-utility', 'Vuoom')
+          $names = @('devicecleanuptool', 'radeonsoftwareslimmer', 'msi-mode-utility', 'vuoom')
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -61,7 +61,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('devicecleanuptool', 'RadeonSoftwareSlimmer', 'msi-mode-utility', 'Vuoom')
+          $names = @('devicecleanuptool', 'radeonsoftwareslimmer', 'msi-mode-utility', 'vuoom')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name"
@@ -75,9 +75,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ Name='devicecleanuptool'; Exe='DeviceCleanup.exe'; Shortcut='Device Cleanup Tool' },
-            @{ Name='RadeonSoftwareSlimmer'; Exe='RadeonSoftwareSlimmer.exe'; Shortcut='Radeon Software Slimmer' },
+            @{ Name='radeonsoftwareslimmer'; Exe='radeonsoftwareslimmer.exe'; Shortcut='Radeon Software Slimmer' },
             @{ Name='msi-mode-utility'; Exe='msi-mode-utility.cmd'; Shortcut='MSI Mode Utility' },
-            @{ Name='Vuoom'; Exe='Vuoom.exe'; Shortcut='Vuoom' }
+            @{ Name='vuoom'; Exe='vuoom.exe'; Shortcut='vuoom' }
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           foreach ($check in $checks) {
@@ -133,7 +133,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $names = @('Vuoom', 'msi-mode-utility', 'RadeonSoftwareSlimmer', 'devicecleanuptool')
+          $names = @('vuoom', 'msi-mode-utility', 'radeonsoftwareslimmer', 'devicecleanuptool')
           foreach ($name in $names) {
             try {
               scoop uninstall $name 2>&1 | Write-Host

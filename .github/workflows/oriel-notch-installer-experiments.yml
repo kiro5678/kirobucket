@@ -6,14 +6,14 @@ on:
       - experiment/oriel-notch-install-methods-20261118
     paths:
       - ".github/workflows/oriel-notch-installer-experiments.yml"
-      - "bucket/Oriel-Niix.json"
+      - "bucket/oriel-niix.json"
       - "tests/oriel/**"
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
       - ".github/workflows/oriel-notch-installer-experiments.yml"
-      - "bucket/Oriel-Niix.json"
+      - "bucket/oriel-niix.json"
       - "tests/oriel/**"
   workflow_dispatch:
 
@@ -138,7 +138,7 @@ jobs:
         include:
           - id: script-managed-external-stable
             method: "Scoop native installer.file + Checkver/autoupdate validation (interactive lifecycle not automated)"
-            manifest: "bucket/Oriel-Niix.json"
+            manifest: "bucket/oriel-niix.json"
 
     steps:
       - name: Checkout repository

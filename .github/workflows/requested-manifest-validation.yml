@@ -5,13 +5,13 @@ on:
     branches:
       - master
     paths:
-      - "bucket/Saker.json"
+      - "bucket/saker.json"
       - "bucket/rust-explorer.json"
-      - "bucket/SocketSweep.json"
-      - "bucket/WinMend.json"
-      - "bucket/BatteryHub-BigTiger12688.json"
-      - "bucket/Haven-Free.json"
-      - "bucket/FastUrPal.json"
+      - "bucket/socketsweep.json"
+      - "bucket/winmend.json"
+      - "bucket/batteryhub-bigtiger12688.json"
+      - "bucket/haven-free.json"
+      - "bucket/fasturpal.json"
       - ".github/workflows/requested-manifest-validation.yml"
   workflow_dispatch:
 
@@ -52,7 +52,7 @@ jobs:
           scoop bucket add requested 'https://github.com/kiro5678/kirobucket.git'
           if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
           $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
-          $apps = @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')
+          $apps = @('saker', 'rust-explorer', 'socketsweep', 'winmend', 'batteryhub-bigtiger12688', 'haven-free', 'fasturpal')
           foreach ($app in $apps) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json") -Destination (Join-Path $bucketPath "bucket/$app.json") -Force
           }
@@ -76,7 +76,7 @@ jobs:
             $exeFiles | ForEach-Object { Write-Host "  $_" }
 
             switch ($app) {
-              'Saker' {
+              'saker' {
                 if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'saker.exe') -PathType Leaf)) {
                   throw 'saker.exe is not at the manifest root.'
                 }
@@ -86,32 +86,32 @@ jobs:
                   throw 'rust-explorer.exe is missing from the installed directory.'
                 }
               }
-              'SocketSweep' {
-                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'SocketSweep.exe') -PathType Leaf)) {
-                  throw 'SocketSweep.exe is not at the manifest root after MSI extraction.'
+              'socketsweep' {
+                if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'socketsweep.exe') -PathType Leaf)) {
+                  throw 'socketsweep.exe is not at the manifest root after MSI extraction.'
                 }
               }
-              'WinMend' {
-                foreach ($name in @('WinMend-Scoop.cmd', 'WinMend-Scoop.ps1')) {
+              'winmend' {
+                foreach ($name in @('winmend-Scoop.cmd', 'winmend-Scoop.ps1')) {
                   if (-not (Test-Path -LiteralPath (Join-Path $appRoot $name) -PathType Leaf)) {
-                    throw "WinMend launcher file is missing: $name"
+                    throw "winmend launcher file is missing: $name"
                   }
                 }
-                $appScript = Get-ChildItem -LiteralPath $appRoot -Filter 'WinMend.py' -File -Recurse | Select-Object -First 1
-                if (-not $appScript) { throw 'WinMend.py is missing from the extracted app payload.' }
-                Write-Host "WinMend entry point: $($appScript.FullName)"
+                $appScript = Get-ChildItem -LiteralPath $appRoot -Filter 'winmend.py' -File -Recurse | Select-Object -First 1
+                if (-not $appScript) { throw 'winmend.py is missing from the extracted app payload.' }
+                Write-Host "winmend entry point: $($appScript.FullName)"
               }
-              'BatteryHub-BigTiger12688' {
+              'batteryhub-bigtiger12688' {
                 if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'BatteryHub.exe') -PathType Leaf)) {
                   throw 'BatteryHub.exe is missing from the installed directory.'
                 }
               }
-              'Haven-Free' {
+              'haven-free' {
                 if (-not (Test-Path -LiteralPath (Join-Path $appRoot 'Haven Free.exe') -PathType Leaf)) {
                   throw 'Haven Free.exe is missing after nested 7-Zip extraction.'
                 }
               }
-              'FastUrPal' {
+              'fasturpal' {
                 $externalExe = Join-Path $env:LOCALAPPDATA 'Programs/Fast urPal/Fast urPal.exe'
                 if (-not (Test-Path -LiteralPath $externalExe -PathType Leaf)) {
                   throw 'Fast urPal.exe was not installed under LocalAppData by its official setup.'
@@ -130,14 +130,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $bucketPath = Join-Path $env:SCOOP 'buckets/requested'
           $checkver = Join-Path $bucketPath 'bin/checkver.ps1'
-          foreach ($app in @('Saker', 'rust-explorer', 'SocketSweep', 'WinMend', 'BatteryHub-BigTiger12688', 'Haven-Free', 'FastUrPal')) {
+          foreach ($app in @('saker', 'rust-explorer', 'socketsweep', 'winmend', 'batteryhub-bigtiger12688', 'haven-free', 'fasturpal')) {
             Write-Host "Checking upstream version: $app"
             & $checkver $app
             if ($LASTEXITCODE -ne 0) { throw "checkver failed: $app" }
           }
 
-          scoop uninstall requested/FastUrPal
-          if ($LASTEXITCODE -ne 0) { throw 'Scoop could not uninstall FastUrPal.' }
+          scoop uninstall requested/fasturpal
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop could not uninstall fasturpal.' }
           $externalDir = Join-Path $env:LOCALAPPDATA 'Programs/Fast urPal'
           if (Test-Path -LiteralPath $externalDir) { throw 'Fast urPal install directory remains after Scoop uninstall.' }
           if (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fast urPal') {
@@ -168,9 +168,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $url = 'https://github.com/DJMarsail/haven-website/releases/download/v1.0.0/Haven-Free-Setup-1.0.0.exe'
+          $url = 'https://github.com/DJMarsail/haven-website/releases/download/v1.0.0/haven-free-Setup-1.0.0.exe'
           $expected = '296fb2f64f261ad98b7f42b149516605970031953466b084ef0c9b10200e8ba3'
-          $path = Join-Path $env:RUNNER_TEMP 'Haven-Free-Setup-1.0.0.exe'
+          $path = Join-Path $env:RUNNER_TEMP 'haven-free-Setup-1.0.0.exe'
           Invoke-WebRequest -Uri $url -OutFile $path -MaximumRedirection 10 -TimeoutSec 1800
 
           $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()

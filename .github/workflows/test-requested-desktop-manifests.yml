@@ -6,9 +6,9 @@ on:
     branches:
       - master
     paths:
-      - "bucket/OurWallpaper.json"
-      - "bucket/MaGrouper.json"
-      - "bucket/DiyarDesk.json"
+      - "bucket/ourwallpaper.json"
+      - "bucket/magrouper.json"
+      - "bucket/diyardesk.json"
       - "bucket/muse-wrapper.json"
       - "bucket/wingetix.json"
       - ".github/workflows/test-requested-desktop-manifests.yml"
@@ -52,7 +52,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $names = @('OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')
+          $names = @('ourwallpaper', 'magrouper', 'diyardesk', 'muse-wrapper', 'wingetix')
           foreach ($name in $names) {
             $path = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -76,7 +76,7 @@ jobs:
           $localBucket = Join-Path $env:RUNNER_TEMP 'requested-desktop-manifests-local'
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
-          $names = @('OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')
+          $names = @('ourwallpaper', 'magrouper', 'diyardesk', 'muse-wrapper', 'wingetix')
           foreach ($name in $names) {
             Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
           }
@@ -99,7 +99,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')) {
+          foreach ($name in @('ourwallpaper', 'magrouper', 'diyardesk', 'muse-wrapper', 'wingetix')) {
             Write-Host "Scoop install $name"
             scoop install "requested-desktop-test/$name"
             if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name (exit $LASTEXITCODE)." }
@@ -112,9 +112,9 @@ jobs:
           $apps = Join-Path $env:SCOOP 'apps'
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
           $checks = @(
-            @{ Name = 'OurWallpaper'; App = 'OurWallpaper'; File = 'ourwallpaper.exe'; Shortcut = 'OurWallpaper.lnk'; Installer = '' },
-            @{ Name = 'MaGrouper'; App = 'MaGrouper'; File = 'TaskbarGroups.App.exe'; Shortcut = 'MaGrouper.lnk'; Installer = '' },
-            @{ Name = 'DiyarDesk'; App = 'DiyarDesk'; File = 'host\bin\DiyarDesk.exe'; Shortcut = 'DiyarDesk.lnk'; Installer = 'Uninstall.exe' },
+            @{ Name = 'ourwallpaper'; App = 'ourwallpaper'; File = 'ourwallpaper.exe'; Shortcut = 'ourwallpaper.lnk'; Installer = '' },
+            @{ Name = 'magrouper'; App = 'magrouper'; File = 'TaskbarGroups.App.exe'; Shortcut = 'magrouper.lnk'; Installer = '' },
+            @{ Name = 'diyardesk'; App = 'diyardesk'; File = 'host\bin\diyardesk.exe'; Shortcut = 'diyardesk.lnk'; Installer = 'Uninstall.exe' },
             @{ Name = 'Rusty Muse'; App = 'muse-wrapper'; File = 'muse-wrapper.exe'; Shortcut = 'Rusty Muse.lnk'; Installer = 'uninstall.exe' },
             @{ Name = 'Wingetix'; App = 'wingetix'; File = 'Wingetix.exe'; Shortcut = 'Wingetix.lnk'; Installer = '' }
           )
@@ -139,9 +139,9 @@ jobs:
           }
           @(
             'All five requested manifests installed without launching the applications.'
-            'Verified OurWallpaper.exe from the portable ZIP.'
-            'Verified TaskbarGroups.App.exe extracted from MaGrouper Inno Setup by Scoop.'
-            'Verified DiyarDesk.exe and its NSIS uninstaller inside the Scoop-managed app directory.'
+            'Verified ourwallpaper.exe from the portable ZIP.'
+            'Verified TaskbarGroups.App.exe extracted from magrouper Inno Setup by Scoop.'
+            'Verified diyardesk.exe and its NSIS uninstaller inside the Scoop-managed app directory.'
             'Verified muse-wrapper.exe and its NSIS uninstaller inside the Scoop-managed app directory.'
             'Verified Wingetix.exe from the embedded NSIS/7z portable payload.'
             'Verified all five Start Menu shortcuts.'
@@ -153,19 +153,19 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $apps = Join-Path $env:SCOOP 'apps'
-          foreach ($name in @('OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')) {
+          foreach ($name in @('ourwallpaper', 'magrouper', 'diyardesk', 'muse-wrapper', 'wingetix')) {
             if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
               scoop uninstall $name
               if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
             }
           }
-          foreach ($shortcut in @('OurWallpaper.lnk', 'MaGrouper.lnk', 'DiyarDesk.lnk', 'Rusty Muse.lnk', 'Wingetix.lnk')) {
+          foreach ($shortcut in @('ourwallpaper.lnk', 'magrouper.lnk', 'diyardesk.lnk', 'Rusty Muse.lnk', 'Wingetix.lnk')) {
             $path = Join-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps') $shortcut
             if (Test-Path -LiteralPath $path -PathType Leaf) {
               throw "Scoop shortcut still exists after uninstall: $path"
             }
           }
-          foreach ($name in @('OurWallpaper', 'MaGrouper', 'DiyarDesk', 'muse-wrapper', 'wingetix')) {
+          foreach ($name in @('ourwallpaper', 'magrouper', 'diyardesk', 'muse-wrapper', 'wingetix')) {
             if (Test-Path -LiteralPath (Join-Path $apps $name) -PathType Container) {
               throw "Scoop app directory still exists after uninstall: $name"
             }

@@ -11,7 +11,7 @@ on:
       - "bucket/ghostyak-boxes.json"
       - "bucket/ghostyak-notes.json"
       - "bucket/ghostyak-slides.json"
-      - "bucket/ExplorerPatcher-np.json"
+      - "bucket/explorerpatcher-np.json"
       - "bucket/8gadgetpack-np.json"
       - ".github/workflows/requested-ghostyak-desktop-tools-test.yml"
 
@@ -54,7 +54,7 @@ jobs:
             'ghostyak-boxes',
             'ghostyak-notes',
             'ghostyak-slides',
-            'ExplorerPatcher-np',
+            'explorerpatcher-np',
             '8gadgetpack-np'
           )
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
@@ -186,8 +186,8 @@ jobs:
           }
           $targets = @(
             @{
-              Name = 'ExplorerPatcher-np'
-              Path = 'bucket\ExplorerPatcher-np.json'
+              Name = 'explorerpatcher-np'
+              Path = 'bucket\explorerpatcher-np.json'
               Url = 'https://github.com/valinet/ExplorerPatcher/releases/download/26100.9711.71.3/ep_setup.exe'
               Hash = '25de01dfb87fb98f7b41ed64e079db9d5e827f57032a307375182bbc5c6e03cc'
               Type = 'PE'

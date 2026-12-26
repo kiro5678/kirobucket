@@ -1,16 +1,16 @@
-name: EndTask10 Scoop lifecycle test
+name: endtask10 Scoop lifecycle test
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
-      - "bucket/EndTask10.json"
+      - "bucket/endtask10.json"
       - ".github/workflows/endtask10-scoop-test.yml"
   push:
     branches: [master]
     paths:
-      - "bucket/EndTask10.json"
+      - "bucket/endtask10.json"
       - ".github/workflows/endtask10-scoop-test.yml"
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-EndTask10-test'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-endtask10-test'
           "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -44,27 +44,27 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\EndTask10.json'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\endtask10.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
           foreach ($field in @('version', 'description', 'homepage', 'license', 'architecture', 'shortcuts', 'pre_uninstall', 'checkver', 'autoupdate')) {
-            if ($null -eq $manifest.$field) { throw "EndTask10 is missing required field: $field" }
+            if ($null -eq $manifest.$field) { throw "endtask10 is missing required field: $field" }
           }
           if ($manifest.version -ne '1') { throw "Unexpected pinned version: $($manifest.version)" }
           if ($manifest.architecture.'64bit'.hash -notmatch '^[a-f0-9]{64}$') {
-            throw 'EndTask10 SHA-256 is invalid.'
+            throw 'endtask10 SHA-256 is invalid.'
           }
           if ($manifest.autoupdate.hash.mode -ne 'github') {
-            throw 'EndTask10 autoupdate must retrieve the GitHub release digest.'
+            throw 'endtask10 autoupdate must retrieve the GitHub release digest.'
           }
 
           $manifestDir = Join-Path $env:RUNNER_TEMP 'endtask10-checkver'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
           Copy-Item -LiteralPath $manifestPath -Destination $manifestDir
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          & $checkver 'EndTask10' $manifestDir -ForceUpdate -ThrowError
-          $checked = Get-Content -LiteralPath (Join-Path $manifestDir 'EndTask10.json') -Raw | ConvertFrom-Json
+          & $checkver 'endtask10' $manifestDir -ForceUpdate -ThrowError
+          $checked = Get-Content -LiteralPath (Join-Path $manifestDir 'endtask10.json') -Raw | ConvertFrom-Json
           if ($checked.version -ne '1') { throw "Forced Checkver returned version $($checked.version), expected 1." }
-          if ($checked.architecture.'64bit'.url -ne 'https://github.com/mvxine/EndTask10/releases/download/v1/EndTask10-v1-x64.zip') {
+          if ($checked.architecture.'64bit'.url -ne 'https://github.com/mvxine/endtask10/releases/download/v1/endtask10-v1-x64.zip') {
             throw "Forced Checkver generated an unexpected URL: $($checked.architecture.'64bit'.url)"
           }
           Write-Host 'PASS: manifest fields, release SHA-256 format, and forced Checkver.'
@@ -74,9 +74,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $manifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\EndTask10.json') -Raw | ConvertFrom-Json
+          $manifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\endtask10.json') -Raw | ConvertFrom-Json
           $url = [string]$manifest.architecture.'64bit'.url
-          $zip = Join-Path $env:RUNNER_TEMP 'EndTask10-v1-x64.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'endtask10-v1-x64.zip'
           Invoke-WebRequest -Uri $url -OutFile $zip
           $actualHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actualHash -ne [string]$manifest.architecture.'64bit'.hash) {
@@ -110,18 +110,18 @@ jobs:
             $archive.Dispose()
           }
 
-      - name: Install EndTask10 through Scoop
+      - name: Install endtask10 through Scoop
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\EndTask10.json')
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\endtask10.json')
           if ($LASTEXITCODE -ne 0) { throw "Scoop install failed with exit code $LASTEXITCODE." }
 
       - name: Verify installed files and Start Menu shortcut
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $appDir = Join-Path $env:SCOOP 'apps\EndTask10\current'
+          $appDir = Join-Path $env:SCOOP 'apps\endtask10\current'
           foreach ($file in @('EndTask10Launcher.exe', 'EndTask10Hook.dll')) {
             $path = Join-Path $appDir $file
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -131,8 +131,8 @@ jobs:
 
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           $shortcutFile = Get-ChildItem -LiteralPath $shortcutRoot -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.BaseName -eq 'EndTask10' } | Select-Object -First 1
-          if ($null -eq $shortcutFile) { throw 'EndTask10 Start Menu shortcut was not created.' }
+            Where-Object { $_.BaseName -eq 'endtask10' } | Select-Object -First 1
+          if ($null -eq $shortcutFile) { throw 'endtask10 Start Menu shortcut was not created.' }
 
           $shell = New-Object -ComObject WScript.Shell
           try {
@@ -148,7 +148,7 @@ jobs:
           }
 
           @(
-            '# EndTask10 Scoop lifecycle test'
+            '# endtask10 Scoop lifecycle test'
             ''
             '- Forced Checkver and the official release SHA-256 passed.'
             '- Both runtime files were verified in the official ZIP and Scoop app directory.'
@@ -156,13 +156,13 @@ jobs:
             '- The launcher was not started because it injects a DLL into explorer.exe.'
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
-      - name: Uninstall EndTask10
+      - name: Uninstall endtask10
         if: always()
         shell: pwsh
         run: |
           if (Get-Command scoop -ErrorAction SilentlyContinue) {
-            scoop uninstall EndTask10 2>&1 | Write-Host
+            scoop uninstall endtask10 2>&1 | Write-Host
             if ($LASTEXITCODE -ne 0) { Write-Warning "Scoop uninstall returned exit code $LASTEXITCODE." }
           }
-          $appRoot = Join-Path $env:SCOOP 'apps\EndTask10'
-          if (Test-Path -LiteralPath $appRoot) { throw "Scoop left EndTask10 files behind: $appRoot" }
+          $appRoot = Join-Path $env:SCOOP 'apps\endtask10'
+          if (Test-Path -LiteralPath $appRoot) { throw "Scoop left endtask10 files behind: $appRoot" }

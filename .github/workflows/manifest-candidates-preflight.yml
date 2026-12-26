@@ -4,19 +4,19 @@ on:
     paths:
       - ".github/workflows/manifest-candidates-preflight.yml"
       - "bucket/windows-privacy-debloat.json"
-      - "bucket/Sincript.json"
-      - "bucket/Windows-Telemetry-Disabler.json"
-      - "bucket/WindowsTelemetryBlocker.json"
-      - "bucket/TelemetryGuard.json"
-      - "bucket/EmberDeck.json"
-      - "bucket/FIG-Light.json"
+      - "bucket/sincript.json"
+      - "bucket/windows-telemetry-disabler.json"
+      - "bucket/windowstelemetryblocker.json"
+      - "bucket/telemetryguard.json"
+      - "bucket/emberdeck.json"
+      - "bucket/fig-light.json"
       - "bucket/windows-privacy-debloat.json"
-      - "bucket/Sincript.json"
-      - "bucket/Windows-Telemetry-Disabler.json"
-      - "bucket/WindowsTelemetryBlocker.json"
-      - "bucket/TelemetryGuard.json"
-      - "bucket/EmberDeck.json"
-      - "bucket/FIG-Light.json"
+      - "bucket/sincript.json"
+      - "bucket/windows-telemetry-disabler.json"
+      - "bucket/windowstelemetryblocker.json"
+      - "bucket/telemetryguard.json"
+      - "bucket/emberdeck.json"
+      - "bucket/fig-light.json"
   workflow_dispatch:
 
 permissions:
@@ -44,33 +44,33 @@ jobs:
               Required = @('Run-All.cmd','Disable-Telemetry-Admin.ps1','Disable-Tracking-User.ps1')
             },
             @{
-              Name = 'Sincript'
-              Url = 'https://github.com/C1nderC0ated/Sincript/releases/download/v1.0-overhauled/Sincript-v1.0-overhauled.zip'
+              Name = 'sincript'
+              Url = 'https://github.com/C1nderC0ated/sincript/releases/download/v1.0-overhauled/sincript-v1.0-overhauled.zip'
               Required = @('PerfTweaks.cmd')
             },
             @{
-              Name = 'Windows-Telemetry-Disabler'
-              Url = 'https://github.com/EXLOUD/Windows-Telemetry-Disabler/archive/44ef2f4fc4f64d9829c31626aa5ce59c871c080c.zip'
+              Name = 'windows-telemetry-disabler'
+              Url = 'https://github.com/EXLOUD/windows-telemetry-disabler/archive/44ef2f4fc4f64d9829c31626aa5ce59c871c080c.zip'
               Required = @('Launcher.bat','telemetry-win.ps1','superUser64.exe','superUserA64.exe')
             },
             @{
               Name = 'Windows-Telemetry-Blocker'
-              Url = 'https://github.com/N0tHorizon/WindowsTelemetryBlocker/archive/refs/tags/1.0-prod.zip'
+              Url = 'https://github.com/N0tHorizon/windowstelemetryblocker/archive/refs/tags/1.0-prod.zip'
               Required = @('run.bat','modules/telemetry.ps1','modules/common.ps1')
             },
             @{
-              Name = 'TelemetryGuard'
+              Name = 'telemetryguard'
               Url = 'https://github.com/WallabyDesigns/windows-telemetry-guard/archive/529107cf671b11a43ea15783cccc2caaaa3aadcd.zip'
-              Required = @('TelemetryGuard.ps1','lib/Catalog.ps1','lib/Operations.ps1','lib/Backup.ps1')
+              Required = @('telemetryguard.ps1','lib/Catalog.ps1','lib/Operations.ps1','lib/Backup.ps1')
             },
             @{
-              Name = 'FIG-Light'
-              Url = 'https://github.com/larpgod-bonjour/fig-light/releases/download/v0.1.9/FIG-Light.exe'
+              Name = 'fig-light'
+              Url = 'https://github.com/larpgod-bonjour/fig-light/releases/download/v0.1.9/fig-light.exe'
               Required = @()
             },
             @{
-              Name = 'EmberDeck-Inno-Setup'
-              Url = 'https://github.com/morty8170/EmberDeck/releases/download/v0.22.0/EmberDeck-Setup-0.22.0-silent.exe'
+              Name = 'emberdeck-Inno-Setup'
+              Url = 'https://github.com/morty8170/emberdeck/releases/download/v0.22.0/emberdeck-Setup-0.22.0-silent.exe'
               Required = @()
             }
           )
@@ -112,12 +112,12 @@ jobs:
                 $archive.Dispose()
               }
             }
-            elseif ($package.Name -eq 'FIG-Light') {
+            elseif ($package.Name -eq 'fig-light') {
               $signature = Get-AuthenticodeSignature -LiteralPath $file
               $summary.Add("- Authenticode: $($signature.Status)")
-              if ((Get-Item -LiteralPath $file).Length -lt 100000) { throw 'FIG-Light executable is unexpectedly small.' }
+              if ((Get-Item -LiteralPath $file).Length -lt 100000) { throw 'fig-light executable is unexpectedly small.' }
             }
-            elseif ($package.Name -eq 'EmberDeck-Inno-Setup') {
+            elseif ($package.Name -eq 'emberdeck-Inno-Setup') {
               $sevenZip = (Get-Command 7z.exe -ErrorAction SilentlyContinue).Source
               if (-not $sevenZip) {
                 $candidates = @("$env:ProgramFiles\7-Zip\7z.exe", "Program Files\7-Zip\7z.exe")
@@ -154,11 +154,11 @@ jobs:
               $global:LASTEXITCODE = 0
               } else {
                 $appFiles = @(Get-ChildItem -LiteralPath $extract -File -Recurse)
-                $appExe = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.exe' } | Select-Object -First 1
-                if (-not $appExe) { throw 'innounp exited successfully but did not extract EmberDeck.exe.' }
+                $appExe = $appFiles | Where-Object { $_.Name -ieq 'emberdeck.exe' } | Select-Object -First 1
+                if (-not $appExe) { throw 'innounp exited successfully but did not extract emberdeck.exe.' }
                 $summary.Add("- innounp extracted $($appFiles.Count) app files.")
                 $summary.Add("- Extracted application executable: $($appExe.FullName.Substring($extract.Length + 1))")
-                $portableMarker = $appFiles | Where-Object { $_.Name -ieq 'EmberDeck.portable' } | Select-Object -First 1
+                $portableMarker = $appFiles | Where-Object { $_.Name -ieq 'emberdeck.portable' } | Select-Object -First 1
                 if ($portableMarker) {
                   $summary.Add('- Upstream portable marker found in extracted payload.')
                 } else {

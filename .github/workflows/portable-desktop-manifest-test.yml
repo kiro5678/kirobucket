@@ -9,12 +9,12 @@ on:
       - "bucket/deskreen.json"
       - "bucket/pixo.json"
       - "bucket/fluxdesk-fluxdeskk.json"
-      - "bucket/KTaskManager.json"
+      - "bucket/ktaskmanager.json"
       - "bucket/elio.json"
       - "bucket/smooth.json"
       - "bucket/winc.json"
       - "bucket/translatebookswithllms.json"
-      - "bucket/Baddel.json"
+      - "bucket/baddel.json"
       - ".github/workflows/portable-desktop-manifest-test.yml"
 
 permissions:
@@ -48,8 +48,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'KTaskManager',
-            'elio', 'smooth', 'winc', 'translatebookswithllms', 'Baddel'
+            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'ktaskmanager',
+            'elio', 'smooth', 'winc', 'translatebookswithllms', 'baddel'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-desktop-checkver'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
@@ -90,8 +90,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'KTaskManager',
-            'elio', 'smooth', 'winc', 'translatebookswithllms', 'Baddel'
+            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'ktaskmanager',
+            'elio', 'smooth', 'winc', 'translatebookswithllms', 'baddel'
           )
           foreach ($name in $names) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -110,12 +110,12 @@ jobs:
             @{ Name='deskreen'; Exe='Deskreen CE.exe'; Shortcut='Deskreen (Community Edition)' },
             @{ Name='pixo'; Exe='Pixo.exe'; Shortcut='Pixo 3' },
             @{ Name='fluxdesk-fluxdeskk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
-            @{ Name='KTaskManager'; Exe='KTaskManager-windows-x64.exe'; Shortcut='KTaskManager' },
+            @{ Name='ktaskmanager'; Exe='ktaskmanager-windows-x64.exe'; Shortcut='ktaskmanager' },
             @{ Name='elio'; Exe='elio.exe'; Shortcut='Elio' },
             @{ Name='smooth'; Exe='smooth.exe'; Shortcut='Smooth' },
             @{ Name='winc'; Exe='winc.exe'; Shortcut='Winc' },
             @{ Name='translatebookswithllms'; Exe='TranslateBook.exe'; Shortcut='Translate Books with LLMs' },
-            @{ Name='Baddel'; Exe='Baddel.exe'; Shortcut='Baddel' }
+            @{ Name='baddel'; Exe='baddel.exe'; Shortcut='baddel' }
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           foreach ($check in $checks) {
@@ -174,8 +174,8 @@ jobs:
         shell: pwsh
         run: |
           $names = @(
-            'Baddel', 'translatebookswithllms', 'winc', 'smooth', 'elio',
-            'KTaskManager', 'fluxdesk-fluxdeskk', 'pixo', 'deskreen'
+            'baddel', 'translatebookswithllms', 'winc', 'smooth', 'elio',
+            'ktaskmanager', 'fluxdesk-fluxdeskk', 'pixo', 'deskreen'
           )
           foreach ($name in $names) {
             try {

@@ -5,7 +5,7 @@ on:
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
-      - 'bucket/MinimalPDF-Compress.json'
+      - 'bucket/minimalpdf-compress.json'
       - 'bucket/qpdf.json'
       - 'bucket/stirling-pdf.json'
       - '.github/workflows/requested-pdf-manifest-scoop-test.yml'
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         manifest:
-          - bucket/MinimalPDF-Compress.json
+          - bucket/minimalpdf-compress.json
           - bucket/qpdf.json
           - bucket/stirling-pdf.json
     uses: ./.github/workflows/scoop-full-install-validation.yml

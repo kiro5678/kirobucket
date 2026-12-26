@@ -7,12 +7,12 @@ on:
       - master
     paths:
       - "bucket/windows-privacy-debloat.json"
-      - "bucket/Sincript.json"
-      - "bucket/Windows-Telemetry-Disabler.json"
-      - "bucket/WindowsTelemetryBlocker.json"
-      - "bucket/TelemetryGuard.json"
-      - "bucket/EmberDeck.json"
-      - "bucket/FIG-Light.json"
+      - "bucket/sincript.json"
+      - "bucket/windows-telemetry-disabler.json"
+      - "bucket/windowstelemetryblocker.json"
+      - "bucket/telemetryguard.json"
+      - "bucket/emberdeck.json"
+      - "bucket/fig-light.json"
       - ".github/workflows/windows-privacy-candidates-scoop-test.yml"
   workflow_dispatch:
 
@@ -48,12 +48,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $names = @(
             'windows-privacy-debloat',
-            'Sincript',
-            'Windows-Telemetry-Disabler',
-            'WindowsTelemetryBlocker',
-            'TelemetryGuard',
-            'FIG-Light',
-            'EmberDeck'
+            'sincript',
+            'windows-telemetry-disabler',
+            'windowstelemetryblocker',
+            'telemetryguard',
+            'fig-light',
+            'emberdeck'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-windows-privacy-checkver'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
@@ -96,12 +96,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $names = @(
             'windows-privacy-debloat',
-            'Sincript',
-            'Windows-Telemetry-Disabler',
-            'WindowsTelemetryBlocker',
-            'TelemetryGuard',
-            'FIG-Light',
-            'EmberDeck'
+            'sincript',
+            'windows-telemetry-disabler',
+            'windowstelemetryblocker',
+            'telemetryguard',
+            'fig-light',
+            'emberdeck'
           )
           foreach ($name in $names) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -116,12 +116,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $checks = @(
             @{ Name='windows-privacy-debloat'; File='Run-All.cmd'; Shortcut='Windows Privacy Debloat' },
-            @{ Name='Sincript'; File='PerfTweaks.cmd'; Shortcut='Sincript' },
-            @{ Name='Windows-Telemetry-Disabler'; File='Launcher.bat'; Shortcut='Windows Telemetry Disabler' },
-            @{ Name='WindowsTelemetryBlocker'; File='run.bat'; Shortcut='Windows Telemetry Blocker' },
-            @{ Name='TelemetryGuard'; File='TelemetryGuard.ps1'; Shortcut=$null },
-            @{ Name='FIG-Light'; File='FIG-Light.exe'; Shortcut='FIG Light' },
-            @{ Name='EmberDeck'; File='EmberDeck.exe'; Shortcut='EmberDeck' }
+            @{ Name='sincript'; File='PerfTweaks.cmd'; Shortcut='sincript' },
+            @{ Name='windows-telemetry-disabler'; File='Launcher.bat'; Shortcut='Windows Telemetry Disabler' },
+            @{ Name='windowstelemetryblocker'; File='run.bat'; Shortcut='Windows Telemetry Blocker' },
+            @{ Name='telemetryguard'; File='telemetryguard.ps1'; Shortcut=$null },
+            @{ Name='fig-light'; File='fig-light.exe'; Shortcut='FIG Light' },
+            @{ Name='emberdeck'; File='emberdeck.exe'; Shortcut='emberdeck' }
           )
           $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
           foreach ($check in $checks) {
@@ -143,7 +143,7 @@ jobs:
               $shell = New-Object -ComObject WScript.Shell
               try {
                 $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
-                if ($check.Name -eq 'EmberDeck') {
+                if ($check.Name -eq 'emberdeck') {
                   $packageRoot = (Join-Path $env:SCOOP "apps\$($check.Name)") + '\'
                   if (-not (Test-Path -LiteralPath $shortcut.TargetPath -PathType Leaf) -or
                     -not $shortcut.TargetPath.StartsWith($packageRoot, [StringComparison]::OrdinalIgnoreCase)) {
@@ -164,24 +164,24 @@ jobs:
           }
 
           $shimCandidates = @(
-            (Join-Path $env:SCOOP 'shims\TelemetryGuard.ps1'),
             (Join-Path $env:SCOOP 'shims\telemetryguard.ps1'),
-            (Join-Path $env:SCOOP 'shims\TelemetryGuard.cmd'),
+            (Join-Path $env:SCOOP 'shims\telemetryguard.ps1'),
+            (Join-Path $env:SCOOP 'shims\telemetryguard.cmd'),
             (Join-Path $env:SCOOP 'shims\telemetryguard.cmd')
           )
           if (-not ($shimCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })) {
-            throw 'TelemetryGuard PowerShell command shim was not generated.'
+            throw 'telemetryguard PowerShell command shim was not generated.'
           }
 
-          $emberDir = Join-Path $env:SCOOP 'apps\EmberDeck\current'
-          $marker = Join-Path $emberDir 'EmberDeck.portable'
+          $emberDir = Join-Path $env:SCOOP 'apps\emberdeck\current'
+          $marker = Join-Path $emberDir 'emberdeck.portable'
           $dataDir = Join-Path $emberDir 'data'
-          $persistData = Join-Path $env:SCOOP 'persist\EmberDeck\data'
-          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'EmberDeck.portable marker was not created.' }
-          if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'EmberDeck data directory is missing.' }
-          if (-not (Test-Path -LiteralPath $persistData -PathType Container)) { throw 'EmberDeck persist/data was not created.' }
+          $persistData = Join-Path $env:SCOOP 'persist\emberdeck\data'
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'emberdeck.portable marker was not created.' }
+          if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) { throw 'emberdeck data directory is missing.' }
+          if (-not (Test-Path -LiteralPath $persistData -PathType Container)) { throw 'emberdeck persist/data was not created.' }
           $markerFile = Join-Path $persistData 'scoop-persistence-test.txt'
-          Set-Content -LiteralPath $markerFile -Value 'EmberDeck data persistence test' -Encoding utf8
+          Set-Content -LiteralPath $markerFile -Value 'emberdeck data persistence test' -Encoding utf8
 
           @(
             '# Windows privacy candidate Scoop test'
@@ -189,28 +189,28 @@ jobs:
             '- Forced checkver/autoupdate validation passed for all seven manifests.'
             '- Scoop installed all seven packages and validated their pinned SHA-256 values.'
             '- Expected application launch files and Start Menu shortcuts were verified.'
-            '- TelemetryGuard generated a PowerShell command shim.'
-            '- EmberDeck per-user Inno Setup install succeeded; its portable marker and persist/data target were verified.'
+            '- telemetryguard generated a PowerShell command shim.'
+            '- emberdeck per-user Inno Setup install succeeded; its portable marker and persist/data target were verified.'
             '- Script-based privacy tools were not launched; system changes were not applied.'
           ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
-      - name: Verify EmberDeck persisted data across uninstall and reinstall
+      - name: Verify emberdeck persisted data across uninstall and reinstall
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $markerFile = Join-Path $env:SCOOP 'persist\EmberDeck\data\scoop-persistence-test.txt'
-          scoop uninstall EmberDeck
-          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for EmberDeck (exit code $LASTEXITCODE)." }
+          $markerFile = Join-Path $env:SCOOP 'persist\emberdeck\data\scoop-persistence-test.txt'
+          scoop uninstall emberdeck
+          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for emberdeck (exit code $LASTEXITCODE)." }
           if (-not (Test-Path -LiteralPath $markerFile -PathType Leaf)) {
-            throw 'EmberDeck data marker was removed during uninstall.'
+            throw 'emberdeck data marker was removed during uninstall.'
           }
-          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\EmberDeck.json')
-          if ($LASTEXITCODE -ne 0) { throw 'EmberDeck reinstall failed.' }
-          $restored = Join-Path $env:SCOOP 'apps\EmberDeck\current\data\scoop-persistence-test.txt'
+          scoop install (Join-Path $env:GITHUB_WORKSPACE 'bucket\emberdeck.json')
+          if ($LASTEXITCODE -ne 0) { throw 'emberdeck reinstall failed.' }
+          $restored = Join-Path $env:SCOOP 'apps\emberdeck\current\data\scoop-persistence-test.txt'
           if (-not (Test-Path -LiteralPath $restored -PathType Leaf)) {
-            throw 'EmberDeck data marker was not reattached after reinstall.'
+            throw 'emberdeck data marker was not reattached after reinstall.'
           }
-          Write-Host 'PASS: EmberDeck data survived uninstall and reinstallation.'
+          Write-Host 'PASS: emberdeck data survived uninstall and reinstallation.'
 
       - name: Uninstall test packages
         if: always()
@@ -218,12 +218,12 @@ jobs:
         shell: pwsh
         run: |
           foreach ($name in @(
-            'EmberDeck',
-            'FIG-Light',
-            'TelemetryGuard',
-            'WindowsTelemetryBlocker',
-            'Windows-Telemetry-Disabler',
-            'Sincript',
+            'emberdeck',
+            'fig-light',
+            'telemetryguard',
+            'windowstelemetryblocker',
+            'windows-telemetry-disabler',
+            'sincript',
             'windows-privacy-debloat'
           )) {
             try {

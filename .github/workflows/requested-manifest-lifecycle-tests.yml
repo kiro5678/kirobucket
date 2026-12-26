@@ -5,10 +5,10 @@ on:
     branches:
       - master
     paths:
-      - 'bucket/BlocNote.json'
-      - 'bucket/GlyphHue.json'
-      - 'bucket/Solinear.json'
-      - 'bucket/WinGetCatalogue.json'
+      - 'bucket/blocnote.json'
+      - 'bucket/glyphhue.json'
+      - 'bucket/solinear.json'
+      - 'bucket/wingetcatalogue.json'
       - 'bucket/openwren.json'
       - 'bucket/swift-explorer.json'
       - '.github/workflows/requested-manifest-lifecycle-tests.yml'
@@ -24,10 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         manifest:
-          - bucket/BlocNote.json
-          - bucket/GlyphHue.json
-          - bucket/Solinear.json
-          - bucket/WinGetCatalogue.json
+          - bucket/blocnote.json
+          - bucket/glyphhue.json
+          - bucket/solinear.json
+          - bucket/wingetcatalogue.json
           - bucket/openwren.json
           - bucket/swift-explorer.json
     uses: ./.github/workflows/scoop-full-install-validation.yml

@@ -9,22 +9,22 @@ on:
       - "bucket/ntlite.json"
       - "bucket/clicky-windows.json"
       - "bucket/stiki.json"
-      - "bucket/AltairAppStore.json"
-      - "bucket/MassDesk.json"
+      - "bucket/altairappstore.json"
+      - "bucket/massdesk.json"
       - "bucket/fit-steam-importer.json"
       - "bucket/estudio-de-widgets.json"
-      - "bucket/WallpaperEngineWorkshopDownloader.json"
-      - "bucket/RustPDF.json"
+      - "bucket/wallpaperengineworkshopdownloader.json"
+      - "bucket/rustpdf.json"
       - "bucket/fluenttaskscheduler.json"
-      - "bucket/MiniMaxH3-Studio.json"
-      - "bucket/Anvil-Space.json"
-      - "bucket/Flick-akshit-bansal11.json"
-      - "bucket/GlassShell.json"
+      - "bucket/minimaxh3-studio.json"
+      - "bucket/anvil-space.json"
+      - "bucket/flick-akshit-bansal11.json"
+      - "bucket/glassshell.json"
       - "bucket/nimbra.json"
-      - "bucket/Glint-shadijhade.json"
-      - "bucket/ClipDock.json"
-      - "bucket/NoteComplete.json"
-      - "bucket/Marllers-Shake-n-Launch.json"
+      - "bucket/glint-shadijhade.json"
+      - "bucket/clipdock.json"
+      - "bucket/notecomplete.json"
+      - "bucket/marllers-shake-n-launch.json"
       - "bucket/rustcord.json"
       - ".github/workflows/requested-scoop-candidate-extraction-test.yml"
 
@@ -67,22 +67,22 @@ jobs:
             'ntlite',
             'clicky-windows',
             'stiki',
-            'AltairAppStore',
-            'MassDesk',
+            'altairappstore',
+            'massdesk',
             'fit-steam-importer',
             'estudio-de-widgets',
-            'WallpaperEngineWorkshopDownloader',
-            'RustPDF',
+            'wallpaperengineworkshopdownloader',
+            'rustpdf',
             'fluenttaskscheduler',
-            'MiniMaxH3-Studio',
-            'Anvil-Space',
-            'Flick-akshit-bansal11',
-            'GlassShell',
+            'minimaxh3-studio',
+            'anvil-space',
+            'flick-akshit-bansal11',
+            'glassshell',
             'nimbra',
-            'Glint-shadijhade',
-            'ClipDock',
-            'NoteComplete',
-            'Marllers-Shake-n-Launch',
+            'glint-shadijhade',
+            'clipdock',
+            'notecomplete',
+            'marllers-shake-n-launch',
             'rustcord'
           )
           foreach ($name in $names) {
@@ -128,22 +128,22 @@ jobs:
             'ntlite',
             'clicky-windows',
             'stiki',
-            'AltairAppStore',
-            'MassDesk',
+            'altairappstore',
+            'massdesk',
             'fit-steam-importer',
             'estudio-de-widgets',
-            'WallpaperEngineWorkshopDownloader',
-            'RustPDF',
+            'wallpaperengineworkshopdownloader',
+            'rustpdf',
             'fluenttaskscheduler',
-            'MiniMaxH3-Studio',
-            'Anvil-Space',
-            'Flick-akshit-bansal11',
-            'GlassShell',
+            'minimaxh3-studio',
+            'anvil-space',
+            'flick-akshit-bansal11',
+            'glassshell',
             'nimbra',
-            'Glint-shadijhade',
-            'ClipDock',
-            'NoteComplete',
-            'Marllers-Shake-n-Launch',
+            'glint-shadijhade',
+            'clipdock',
+            'notecomplete',
+            'marllers-shake-n-launch',
             'rustcord'
           )
           foreach ($name in $names) {
@@ -195,22 +195,22 @@ jobs:
             @{ Name = 'ntlite'; Exe = 'NTLite.exe'; Shortcut = 'NTLite.lnk' },
             @{ Name = 'clicky-windows'; Exe = 'Clicky.exe'; Shortcut = 'Clicky.lnk' },
             @{ Name = 'stiki'; Exe = 'stiki.exe'; Shortcut = 'STIKI.lnk' },
-            @{ Name = 'AltairAppStore'; Exe = 'altair.exe'; Shortcut = 'Altair App Store.lnk' },
-            @{ Name = 'MassDesk'; Exe = 'MassDesk.exe'; Shortcut = 'MassDesk.lnk' },
+            @{ Name = 'altairappstore'; Exe = 'altair.exe'; Shortcut = 'Altair App Store.lnk' },
+            @{ Name = 'massdesk'; Exe = 'massdesk.exe'; Shortcut = 'massdesk.lnk' },
             @{ Name = 'fit-steam-importer'; Exe = 'fit-steam-importer.exe'; Shortcut = 'Fit Steam Importer.lnk' },
             @{ Name = 'estudio-de-widgets'; Exe = 'EstudioWidgets.exe'; Shortcut = 'Estudio de Widgets.lnk' },
-            @{ Name = 'WallpaperEngineWorkshopDownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' },
-            @{ Name = 'RustPDF'; Exe = 'rustpdf.exe'; Shortcut = 'RustPDF.lnk' },
+            @{ Name = 'wallpaperengineworkshopdownloader'; Exe = 'WallpaperDownloader_en.exe'; Shortcut = 'Wallpaper Engine Workshop Downloader.lnk' },
+            @{ Name = 'rustpdf'; Exe = 'rustpdf.exe'; Shortcut = 'rustpdf.lnk' },
             @{ Name = 'fluenttaskscheduler'; Exe = 'FluentTaskScheduler.exe'; Shortcut = 'Fluent Task Scheduler.lnk' },
-            @{ Name = 'MiniMaxH3-Studio'; Exe = 'start.bat'; Shortcut = 'MiniMax H3 Studio.lnk' },
-            @{ Name = 'Anvil-Space'; Exe = 'Anvil Space.exe'; Shortcut = 'Anvil Space.lnk' },
-            @{ Name = 'Flick-akshit-bansal11'; Exe = 'Flick.exe'; Shortcut = 'Flick.lnk' },
-            @{ Name = 'GlassShell'; Exe = 'glass_shell.exe'; Shortcut = 'GlassShell.lnk' },
+            @{ Name = 'minimaxh3-studio'; Exe = 'start.bat'; Shortcut = 'MiniMax H3 Studio.lnk' },
+            @{ Name = 'anvil-space'; Exe = 'Anvil Space.exe'; Shortcut = 'Anvil Space.lnk' },
+            @{ Name = 'flick-akshit-bansal11'; Exe = 'Flick.exe'; Shortcut = 'Flick.lnk' },
+            @{ Name = 'glassshell'; Exe = 'glass_shell.exe'; Shortcut = 'glassshell.lnk' },
             @{ Name = 'nimbra'; Exe = 'nimbra.exe'; Shortcut = 'Nimbra.lnk' },
-            @{ Name = 'Glint-shadijhade'; Exe = 'Glint.exe'; Shortcut = 'Glint.lnk' },
-            @{ Name = 'ClipDock'; Exe = 'ClipDock.exe'; Shortcut = 'ClipDock.lnk' },
-            @{ Name = 'NoteComplete'; Exe = 'noteful.exe'; Shortcut = 'NoteComplete.lnk' },
-            @{ Name = 'Marllers-Shake-n-Launch'; Exe = "Marller's Shake'n'Launch.exe"; Shortcut = "Marller's Shake'n'Launch.lnk" },
+            @{ Name = 'glint-shadijhade'; Exe = 'Glint.exe'; Shortcut = 'Glint.lnk' },
+            @{ Name = 'clipdock'; Exe = 'clipdock.exe'; Shortcut = 'clipdock.lnk' },
+            @{ Name = 'notecomplete'; Exe = 'noteful.exe'; Shortcut = 'notecomplete.lnk' },
+            @{ Name = 'marllers-shake-n-launch'; Exe = "Marller's Shake'n'Launch.exe"; Shortcut = "Marller's Shake'n'Launch.lnk" },
             @{ Name = 'rustcord'; Exe = 'rustcord.exe'; Shortcut = 'RustCord.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
