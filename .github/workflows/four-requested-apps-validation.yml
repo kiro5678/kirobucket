@@ -29,3 +29,4 @@ jobs:
     uses: ./.github/workflows/scoop-full-install-validation.yml
     with:
       manifest: ${{ matrix.manifest }}
+      uninstall_after: true
