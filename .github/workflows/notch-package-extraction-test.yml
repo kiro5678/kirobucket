@@ -32,6 +32,7 @@ on:
       - "bucket/windows-notch-overlay.json"
       - "bucket/bloom.json"
       - "bucket/winisland-zheuzy2.json"
+      - "bucket/WinIslands-JudeKwong.json"
   workflow_dispatch:
 
 permissions:
@@ -261,10 +262,10 @@ jobs:
             },
             @{
               Name = 'WinIslands'
-              Version = '3.1.1'
+              Version = ''
               Kind = 'Direct'
-              Url = 'https://github.com/JudeKwong/WinIslands/releases/download/3.1.1/WinIslands-3.1.1-win-x64.exe'
-              Sha256 = 'a9c73f9952c6390e42cab9aef723f6161f1597a421be1386e4cd66174454df59'
+              Url = ''
+              Sha256 = ''
               AppExe = 'WinIslands.exe'
             },
             @{
@@ -310,6 +311,23 @@ jobs:
           $winIslandTarget.Sha256 = [string]$winIslandSource.hash
           $winIslandTarget.AppExe = [string]$winIslandManifest.bin[0][0]
           Add-Report "WinIsland test target loaded from manifest: version $($winIslandTarget.Version), URL $($winIslandTarget.Url)"
+
+          # Keep the WinIslands extraction check tied to its current Scoop manifest.
+          $winIslandsManifest = Get-Content -LiteralPath 'bucket/WinIslands-JudeKwong.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $winIslandsSource = $winIslandsManifest.architecture.'64bit'
+          $winIslandsTarget = $targets | Where-Object { $_.Name -eq 'WinIslands' } | Select-Object -First 1
+          if ($null -eq $winIslandsTarget -or $null -eq $winIslandsSource) {
+            throw 'The WinIslands target or 64-bit manifest source is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$winIslandsSource.url) -or
+              [string]::IsNullOrWhiteSpace([string]$winIslandsSource.hash)) {
+            throw 'The WinIslands 64-bit manifest URL or SHA-256 is missing.'
+          }
+          $winIslandsTarget.Version = [string]$winIslandsManifest.version
+          $winIslandsTarget.Url = ([string]$winIslandsSource.url -split '#', 2)[0]
+          $winIslandsTarget.Sha256 = [string]$winIslandsSource.hash
+          $winIslandsTarget.AppExe = [string]$winIslandsManifest.bin
+          Add-Report "WinIslands test target loaded from manifest: version $($winIslandsTarget.Version), URL $($winIslandsTarget.Url)"
 
           # Keep the Quick Pill extraction check tied to the manifest under test.
           $quickPillManifest = Get-Content -LiteralPath 'bucket/quick-pill.json' -Raw | ConvertFrom-Json -ErrorAction Stop
