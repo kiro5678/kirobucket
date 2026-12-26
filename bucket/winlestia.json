@@ -13,7 +13,8 @@
         "args": [
             "/S",
             "/D=$dir\\Winlestia"
-        ]
+        ],
+        "keep": true
     },
     "uninstaller": {
         "script": [
