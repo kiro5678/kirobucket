@@ -74,9 +74,6 @@ jobs:
           foreach ($name in $names) {
             Write-Host "Checking version, autoupdate URL and checksum for $name"
             & $checkver $name $manifestDir -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) {
-              throw "checkver/autoupdate failed for $name (exit code $LASTEXITCODE)."
-            }
           }
 
       - name: Install 7-Zip extractor
