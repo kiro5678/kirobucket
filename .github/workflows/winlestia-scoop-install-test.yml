@@ -56,7 +56,7 @@ jobs:
             'Winlestia\Glass-v5\cli\winlestia.exe',
             'Winlestia\Glass-v5\Winlestia.Files.exe',
             'Winlestia\Setup\WinlestiaSetup.exe',
-            'install-manifest.txt'
+            'Winlestia\install-manifest.txt'
           )
           foreach ($relative in $required) {
             $path = Join-Path $current $relative
@@ -87,6 +87,7 @@ jobs:
           $marker = Join-Path $env:LOCALAPPDATA 'Panneaux\.kirobucket-winlestia-persist-test'
           New-Item -ItemType Directory -Force -Path (Split-Path -Parent $marker) | Out-Null
           Set-Content -LiteralPath $marker -Value 'Scoop uninstall must preserve user data.'
+          'WINLESTIA_DATA_MARKER_CREATED=true' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
           @(
             '# Winlestia Scoop lifecycle test'
@@ -129,11 +130,12 @@ jobs:
           }
 
           $marker = Join-Path $env:LOCALAPPDATA 'Panneaux\.kirobucket-winlestia-persist-test'
-          if (Test-Path -LiteralPath $marker) {
+          if ($env:WINLESTIA_DATA_MARKER_CREATED -eq 'true') {
+            if (-not (Test-Path -LiteralPath $marker)) {
+              throw 'Winlestia user data marker was not preserved.'
+            }
             Write-Host 'PASS: Winlestia user data survived Scoop uninstall.'
             Remove-Item -LiteralPath $marker -Force
-          } elseif ($LASTEXITCODE -eq 0) {
-            throw 'Winlestia user data marker was not preserved.'
           }
-
           Write-Host 'PASS: Winlestia uninstall cleaned up its registry, folder-handler integration, and Scoop link.'
+
