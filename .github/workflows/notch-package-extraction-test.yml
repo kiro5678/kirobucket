@@ -32,6 +32,7 @@ on:
       - "bucket/windows-notch-overlay.json"
       - "bucket/bloom.json"
       - "bucket/winisland-zheuzy2.json"
+      - "bucket/WinIslands-JudeKwong.json"
   workflow_dispatch:
 
 permissions:
