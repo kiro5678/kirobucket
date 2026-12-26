@@ -102,6 +102,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:SCOOP) -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Scoop setup did not complete; there is no installed Winlestia package to clean up.'
+            exit 0
+          }
           $current = Join-Path $env:SCOOP 'apps\winlestia\current'
           if (Test-Path -LiteralPath $current) {
             scoop uninstall winlestia
