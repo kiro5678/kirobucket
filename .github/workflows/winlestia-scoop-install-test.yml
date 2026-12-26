@@ -30,7 +30,20 @@ jobs:
           "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $installError = $null
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            try {
+              Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/master/install.ps1' -TimeoutSec 60 | Invoke-Expression
+              $installError = $null
+              break
+            }
+            catch {
+              $installError = $_
+              if ($attempt -eq 5) { throw "Scoop bootstrap failed after five attempts: $installError" }
+              Write-Warning "Scoop bootstrap attempt $attempt failed: $installError"
+              Start-Sleep -Seconds (5 * $attempt)
+            }
+          }
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config aria2-enabled false
           scoop --version
