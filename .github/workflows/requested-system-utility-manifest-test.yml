@@ -55,7 +55,6 @@ jobs:
             }
             Write-Host "Checking version and autoupdate metadata: $name"
             & $checkver -App $path -ForceUpdate -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name ($LASTEXITCODE)" }
           }
 
       - name: Install manifests with Scoop
