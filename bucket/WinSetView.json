@@ -1,0 +1,25 @@
+{
+    "version": "3.3.0",
+    "description": "Tool for globally configuring Windows File Explorer folder views.",
+    "homepage": "https://github.com/LesFerch/WinSetView",
+    "license": "MIT",
+    "url": "https://github.com/LesFerch/WinSetView/releases/download/3.3.0/WinSetView.zip",
+    "hash": "b1fee7a8cad674dd807be8bdaf1886efd7d43483b024bb56c34ecd9efce36a7c",
+    "shortcuts": [
+        [
+            "WinSetView.exe",
+            "WinSetView"
+        ]
+    ],
+    "persist": "AppData",
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/LesFerch/WinSetView/releases/download/$version/WinSetView.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/LesFerch/WinSetView/releases/tags/$version",
+            "jsonpath": "$.assets[?(@.name=='WinSetView.zip')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
+    }
+}
