@@ -15,6 +15,10 @@ on:
       - 'bucket/distill-web-monitor.json'
       - 'bucket/nvdriver-windows.json'
       - 'bucket/wfn.json'
+      - 'bucket/docpipe.json'
+      - 'bucket/ghost-proxifier-pro.json'
+      - 'bucket/stillvale.json'
+      - 'bucket/puw-notch.json'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -29,6 +33,10 @@ on:
       - 'bucket/distill-web-monitor.json'
       - 'bucket/nvdriver-windows.json'
       - 'bucket/wfn.json'
+      - 'bucket/docpipe.json'
+      - 'bucket/ghost-proxifier-pro.json'
+      - 'bucket/stillvale.json'
+      - 'bucket/puw-notch.json'
   workflow_dispatch:
     inputs:
       manifest:
