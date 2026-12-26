@@ -6,6 +6,7 @@ on:
     branches: [master]
     paths:
       - "bucket/winorbit.json"
+      - "bucket/winorbit.json"
       - "bucket/ghost-downloader-3.json"
       - "bucket/tools3000.json"
       - "bucket/cleanly.json"

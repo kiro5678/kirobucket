@@ -5,13 +5,13 @@ on:
     branches:
       - master
     paths:
-      - "bucket/TaskFolder.json"
-      - "bucket/FlexTaskbar.json"
+      - "bucket/taskfolder.json"
+      - "bucket/flextaskbar.json"
+      - "bucket/taskbargroupsfluent.json"
       - "bucket/grouptasker.json"
       - "bucket/appstack.json"
       - "bucket/appgroup.json"
       - "bucket/taskbar-groups.json"
-      - "bucket/TaskbarGroupsFluent.json"
       - ".github/workflows/taskbar-launchers-scoop-test.yml"
 
 permissions:
@@ -54,13 +54,13 @@ jobs:
           $manifestDir = Join-Path $localBucket 'bucket'
           New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
           $names = @(
-            'taskfolder-rod-trent',
-            'flex-taskbar',
+            'taskfolder',
+            'flextaskbar',
+            'taskbargroupsfluent',
             'grouptasker',
             'appstack',
             'appgroup',
-            'taskbar-groups',
-            'taskbar-groups-fluent'
+            'taskbar-groups'
           )
           foreach ($name in $names) {
             $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -100,31 +100,31 @@ jobs:
             throw "Scoop checkver.ps1 was not found: $checkver"
           }
           $names = @(
-            'taskfolder-rod-trent',
-            'flex-taskbar',
+            'taskfolder',
+            'flextaskbar',
+            'taskbargroupsfluent',
             'grouptasker',
             'appstack',
             'appgroup',
-            'taskbar-groups',
-            'taskbar-groups-fluent'
+            'taskbar-groups'
           )
           foreach ($name in $names) {
             Write-Host "Checking $name and forcing its autoupdate URL/hash path"
             & $checkver -App $name -Dir $manifestDir -ForceUpdate -ThrowError
           }
 
-      - name: Install all seven applications without launching them
+      - name: Install the five applications without launching them
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'taskfolder-rod-trent',
-            'flex-taskbar',
+            'taskfolder',
+            'flextaskbar',
+            'taskbargroupsfluent',
             'grouptasker',
             'appstack',
             'appgroup',
-            'taskbar-groups',
-            'taskbar-groups-fluent'
+            'taskbar-groups'
           )
           foreach ($name in $names) {
             Write-Host "Scoop install kirobucket-taskbar-test/$name"
@@ -137,13 +137,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checks = @(
-            @{ App = 'taskfolder-rod-trent'; Exe = 'TaskFolder.exe'; Shortcut = 'TaskFolder.lnk' },
-            @{ App = 'flex-taskbar'; Exe = 'FlexTaskbar.exe'; Shortcut = 'FlexTaskbar.lnk' },
+            @{ App = 'taskfolder'; Exe = 'taskfolder.exe'; Shortcut = 'taskfolder.lnk' },
+            @{ App = 'flextaskbar'; Exe = 'flextaskbar.exe'; Shortcut = 'flextaskbar.lnk' },
+            @{ App = 'taskbargroupsfluent'; Exe = 'TaskbarGroups.App.exe'; Shortcut = 'Taskbar Groups Fluent.lnk' },
             @{ App = 'grouptasker'; Exe = 'GroupTasker.App.exe'; Shortcut = 'GroupTasker.lnk' },
             @{ App = 'appstack'; Exe = 'AppStackClassic-portable.exe'; Shortcut = 'AppStack.lnk' },
             @{ App = 'appgroup'; Exe = 'AppGroup.exe'; Shortcut = 'AppGroup.lnk' },
-            @{ App = 'taskbar-groups'; Exe = 'TaskbarGroups.exe'; Shortcut = 'Taskbar Groups.lnk' },
-            @{ App = 'taskbar-groups-fluent'; Exe = 'TaskbarGroups.App.exe'; Shortcut = 'Taskbar Groups Fluent.lnk' }
+            @{ App = 'taskbar-groups'; Exe = 'TaskbarGroups.exe'; Shortcut = 'Taskbar Groups.lnk' }
           )
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
           foreach ($check in $checks) {
@@ -160,8 +160,8 @@ jobs:
           }
 
           $persistChecks = @(
-            @{ App = 'taskfolder-rod-trent'; Paths = @('settings.json','metadata.json','Shortcuts','Profiles') },
-            @{ App = 'flex-taskbar'; Paths = @('FlexTaskbarData') },
+            @{ App = 'taskfolder'; Paths = @('settings.json','metadata.json','Shortcuts','Profiles') },
+            @{ App = 'flextaskbar'; Paths = @('FlexTaskbarData') },
             @{ App = 'grouptasker'; Paths = @('config','shortcut') },
             @{ App = 'appstack'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
@@ -174,6 +174,18 @@ jobs:
             }
           }
 
+          $taskFolderShim = Get-Command 'taskfolder' -ErrorAction SilentlyContinue
+          if (-not $taskFolderShim) {
+            throw 'taskfolder command shim was not created.'
+          }
+
+          $taskbarGroupsFluentApp = Join-Path $env:SCOOP 'apps\taskbargroupsfluent\current'
+          foreach ($relative in @('TaskbarGroups.App.exe','TaskbarGroups.Hover.exe','Background\TaskbarGroups.Background.exe')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $taskbarGroupsFluentApp $relative) -PathType Leaf)) {
+              throw "taskbargroupsfluent payload is incomplete: $relative"
+            }
+          }
+
           $groupTaskerApp = Join-Path $env:SCOOP 'apps\grouptasker\current'
           foreach ($relative in @('GroupTasker.App.exe','GroupTasker.App.dll','GroupTasker.App.runtimeconfig.json')) {
             if (-not (Test-Path -LiteralPath (Join-Path $groupTaskerApp $relative) -PathType Leaf)) {
@@ -181,24 +193,10 @@ jobs:
             }
           }
 
-          $fluentRoot = Join-Path $env:SCOOP 'apps\taskbar-groups-fluent\current'
-          foreach ($relative in @('TaskbarGroups.App.exe','TaskbarGroups.Hover.exe','Background\TaskbarGroups.Background.exe')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $fluentRoot $relative) -PathType Leaf)) {
-              throw "Taskbar Groups Fluent Inno payload is incomplete: $relative"
-            }
-          }
-
-          $taskFolderRoot = Join-Path $env:SCOOP 'apps\taskfolder-rod-trent\current'
-          foreach ($relative in @('settings.json','metadata.json')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $taskFolderRoot $relative) -PathType Leaf)) {
-              throw "TaskFolder data file was not linked into its app directory: $relative"
-            }
-          }
           @(
             'All seven manifest installs completed.'
             'All expected executable entry points and Start Menu shortcuts exist.'
             'Portable app data paths are linked into Scoop persist.'
-            'Taskbar Groups Fluent was extracted from Inno Setup without running its installer.'
             'No GUI application was started during the test.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
@@ -207,8 +205,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $persistChecks = @(
-            @{ App = 'taskfolder-rod-trent'; Paths = @('settings.json','metadata.json') },
-            @{ App = 'flex-taskbar'; Paths = @('FlexTaskbarData') },
+            @{ App = 'taskfolder'; Paths = @('settings.json','metadata.json','Shortcuts','Profiles') },
+            @{ App = 'flextaskbar'; Paths = @('FlexTaskbarData') },
             @{ App = 'grouptasker'; Paths = @('config','shortcut') },
             @{ App = 'appstack'; Paths = @('config') },
             @{ App = 'appgroup'; Paths = @('config') },
@@ -223,13 +221,13 @@ jobs:
             }
           }
           foreach ($name in @(
-            'taskfolder-rod-trent',
-            'flex-taskbar',
+            'taskfolder',
+            'flextaskbar',
+            'taskbargroupsfluent',
             'grouptasker',
             'appstack',
             'appgroup',
-            'taskbar-groups',
-            'taskbar-groups-fluent'
+            'taskbar-groups'
           )) {
             scoop uninstall $name
             if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }

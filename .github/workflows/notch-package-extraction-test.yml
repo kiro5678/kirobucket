@@ -23,13 +23,16 @@ on:
       - "bucket/venu.json"
       - "bucket/windows-dynamic-island.json"
       - "bucket/windynamicisland.json"
-      - "bucket/WinIslands-JudeKwong.json"
-      - "bucket/WinIslands-JudeKwong.json"
+      - "bucket/winisland-zheuzy2.json"
+      - "bucket/winislands-judekwong.json"
       - "bucket/wnotch.json"
   pull_request:
     paths:
       - ".github/workflows/notch-package-extraction-test.yml"
       - "bucket/windows-notch-overlay.json"
+      - "bucket/bloom.json"
+      - "bucket/winisland-zheuzy2.json"
+      - "bucket/winislands-judekwong.json"
   workflow_dispatch:
 
 permissions:
@@ -107,10 +110,10 @@ jobs:
           $targets = @(
             @{
               Name = 'Bloom'
-              Version = '3.10.1'
+              Version = ''
               Kind = 'NSIS'
-              Url = 'https://github.com/SehajveerSingh2005/bloom/releases/download/v3.10.1/bloom_3.10.1_x64-setup.exe'
-              Sha256 = '5cb4d8fe87aaf26f161be61954aebfacb4c9f481b12c5bbcfc48aa6b56db7231'
+              Url = ''
+              Sha256 = ''
               AppExe = 'bloom.exe'
             },
             @{
@@ -251,18 +254,18 @@ jobs:
             },
             @{
               Name = 'WinIsland'
-              Version = '1.0.2'
+              Version = ''
               Kind = 'Zip'
-              Url = 'https://github.com/zHeuzy2/WinIsland/releases/download/v1.0.2/WinIsland-1.0.2-portable.zip'
-              Sha256 = 'fa5f49a227ab8f2a79cc9fc05fa8dc5fb9af27bb03edcd012fb304899e7af764'
+              Url = ''
+              Sha256 = ''
               AppExe = 'WinIsland.exe'
             },
             @{
               Name = 'WinIslands'
-              Version = '3.1.1'
+              Version = ''
               Kind = 'Direct'
-              Url = 'https://github.com/JudeKwong/WinIslands/releases/download/3.1.1/WinIslands-3.1.1-win-x64.exe'
-              Sha256 = 'a9c73f9952c6390e42cab9aef723f6161f1597a421be1386e4cd66174454df59'
+              Url = ''
+              Sha256 = ''
               AppExe = 'WinIslands.exe'
             },
             @{
@@ -274,6 +277,57 @@ jobs:
               AppExe = 'Notch.exe'
             }
           )
+
+          # Keep the Bloom extraction check tied to its current Scoop manifest.
+          $bloomManifest = Get-Content -LiteralPath 'bucket/bloom.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $bloomSource = $bloomManifest.architecture.'64bit'
+          $bloomTarget = $targets | Where-Object { $_.Name -eq 'Bloom' } | Select-Object -First 1
+          if ($null -eq $bloomTarget -or $null -eq $bloomSource) {
+            throw 'The Bloom target or 64-bit manifest source is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$bloomSource.url) -or
+              [string]::IsNullOrWhiteSpace([string]$bloomSource.hash)) {
+            throw 'The Bloom 64-bit manifest URL or SHA-256 is missing.'
+          }
+          $bloomTarget.Version = [string]$bloomManifest.version
+          $bloomTarget.Url = ([string]$bloomSource.url -split '#', 2)[0]
+          $bloomTarget.Sha256 = [string]$bloomSource.hash
+          $bloomTarget.AppExe = [string]$bloomManifest.bin
+          Add-Report "Bloom test target loaded from manifest: version $($bloomTarget.Version), URL $($bloomTarget.Url)"
+
+          # Keep the WinIsland extraction check tied to its current Scoop manifest.
+          $winIslandManifest = Get-Content -LiteralPath 'bucket/winisland-zheuzy2.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $winIslandSource = $winIslandManifest.architecture.'64bit'
+          $winIslandTarget = $targets | Where-Object { $_.Name -eq 'WinIsland' } | Select-Object -First 1
+          if ($null -eq $winIslandTarget -or $null -eq $winIslandSource) {
+            throw 'The WinIsland target or 64-bit manifest source is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$winIslandSource.url) -or
+              [string]::IsNullOrWhiteSpace([string]$winIslandSource.hash)) {
+            throw 'The WinIsland 64-bit manifest URL or SHA-256 is missing.'
+          }
+          $winIslandTarget.Version = [string]$winIslandManifest.version
+          $winIslandTarget.Url = ([string]$winIslandSource.url -split '#', 2)[0]
+          $winIslandTarget.Sha256 = [string]$winIslandSource.hash
+          $winIslandTarget.AppExe = [string]$winIslandManifest.bin[0][0]
+          Add-Report "WinIsland test target loaded from manifest: version $($winIslandTarget.Version), URL $($winIslandTarget.Url)"
+
+          # Keep the WinIslands extraction check tied to its current Scoop manifest.
+          $winIslandsManifest = Get-Content -LiteralPath 'bucket/winislands-judekwong.json' -Raw | ConvertFrom-Json -ErrorAction Stop
+          $winIslandsSource = $winIslandsManifest.architecture.'64bit'
+          $winIslandsTarget = $targets | Where-Object { $_.Name -eq 'WinIslands' } | Select-Object -First 1
+          if ($null -eq $winIslandsTarget -or $null -eq $winIslandsSource) {
+            throw 'The WinIslands target or 64-bit manifest source is missing.'
+          }
+          if ([string]::IsNullOrWhiteSpace([string]$winIslandsSource.url) -or
+              [string]::IsNullOrWhiteSpace([string]$winIslandsSource.hash)) {
+            throw 'The WinIslands 64-bit manifest URL or SHA-256 is missing.'
+          }
+          $winIslandsTarget.Version = [string]$winIslandsManifest.version
+          $winIslandsTarget.Url = ([string]$winIslandsSource.url -split '#', 2)[0]
+          $winIslandsTarget.Sha256 = [string]$winIslandsSource.hash
+          $winIslandsTarget.AppExe = [string]$winIslandsManifest.bin
+          Add-Report "WinIslands test target loaded from manifest: version $($winIslandsTarget.Version), URL $($winIslandsTarget.Url)"
 
           # Keep the Quick Pill extraction check tied to the manifest under test.
           $quickPillManifest = Get-Content -LiteralPath 'bucket/quick-pill.json' -Raw | ConvertFrom-Json -ErrorAction Stop
