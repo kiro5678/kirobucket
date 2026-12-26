@@ -1,0 +1,201 @@
+name: Portable Desktop Manifest Batch Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/deskreen.json"
+      - "bucket/pixo.json"
+      - "bucket/fluxdesk-fluxdeskk.json"
+      - "bucket/KTaskManager.json"
+      - "bucket/elio.json"
+      - "bucket/smooth.json"
+      - "bucket/winc.json"
+      - "bucket/translatebookswithllms.json"
+      - "bucket/Baddel.json"
+      - ".github/workflows/portable-desktop-manifest-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-install:
+    name: Check versions, extract packages, and verify shortcuts
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-desktop'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Validate JSON and checkver/autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'KTaskManager',
+            'elio', 'smooth', 'winc', 'translatebookswithllms', 'Baddel'
+          )
+          $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-desktop-checkver'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in $names) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Missing manifest: $source"
+            }
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json
+            foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
+              if ($null -eq $manifest.$field -or [string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
+                throw "$name is missing required manifest metadata: $field"
+              }
+            }
+            Copy-Item -LiteralPath $source -Destination $manifestDir
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) {
+            throw "Scoop checkver.ps1 not found: $checkver"
+          }
+          foreach ($name in $names) {
+            Write-Host "Checking version, autoupdate URL and checksum for $name"
+            & $checkver $name $manifestDir -ForceUpdate -ThrowError
+          }
+
+      - name: Install 7-Zip extractor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not install 7-Zip (exit code $LASTEXITCODE)."
+          }
+
+      - name: Install all manifests through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = @(
+            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'KTaskManager',
+            'elio', 'smooth', 'winc', 'translatebookswithllms', 'Baddel'
+          )
+          foreach ($name in $names) {
+            $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifest"
+            scoop install $manifest
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop install failed for $name (exit code $LASTEXITCODE)."
+            }
+          }
+
+      - name: Verify extracted application files and Start Menu shortcuts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checks = @(
+            @{ Name='deskreen'; Exe='Deskreen CE.exe'; Shortcut='Deskreen (Community Edition)' },
+            @{ Name='pixo'; Exe='Pixo.exe'; Shortcut='Pixo 3' },
+            @{ Name='fluxdesk-fluxdeskk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
+            @{ Name='KTaskManager'; Exe='KTaskManager-windows-x64.exe'; Shortcut='KTaskManager' },
+            @{ Name='elio'; Exe='elio.exe'; Shortcut='Elio' },
+            @{ Name='smooth'; Exe='smooth.exe'; Shortcut='Smooth' },
+            @{ Name='winc'; Exe='winc.exe'; Shortcut='Winc' },
+            @{ Name='translatebookswithllms'; Exe='TranslateBook.exe'; Shortcut='Translate Books with LLMs' },
+            @{ Name='Baddel'; Exe='Baddel.exe'; Shortcut='Baddel' }
+          )
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($check in $checks) {
+            $appDir = Join-Path $env:SCOOP "apps\$($check.Name)\current"
+            if (-not (Test-Path -LiteralPath $appDir -PathType Container)) {
+              throw "Scoop current directory is missing for $($check.Name): $appDir"
+            }
+            $exe = Get-ChildItem -LiteralPath $appDir -Filter $check.Exe -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $exe) {
+              $listing = (Get-ChildItem -LiteralPath $appDir -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 40 -ExpandProperty FullName) -join '; '
+              throw "$($check.Name): expected executable $($check.Exe) was not extracted. Files: $listing"
+            }
+            Write-Host "PASS executable: $($exe.FullName)"
+
+            $shortcut = Get-ChildItem -LiteralPath $programs -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.BaseName -eq $check.Shortcut } |
+              Select-Object -First 1
+            if ($null -eq $shortcut) {
+              throw "$($check.Name): Start Menu shortcut '$($check.Shortcut)' was not created."
+            }
+            $shell = New-Object -ComObject WScript.Shell
+            $shortcutObject = $null
+            try {
+              $shortcutObject = $shell.CreateShortcut($shortcut.FullName)
+              if (-not (Test-Path -LiteralPath $shortcutObject.TargetPath -PathType Leaf)) {
+                throw "$($check.Name): shortcut target is missing: $($shortcutObject.TargetPath)"
+              }
+              Write-Host "PASS shortcut: $($shortcut.FullName) -> $($shortcutObject.TargetPath)"
+            }
+            finally {
+              if ($shortcutObject) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcutObject) }
+              if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+            }
+          }
+
+          $persist = Join-Path $env:SCOOP 'persist\translatebookswithllms\TranslateBook_Data'
+          if (-not (Test-Path -LiteralPath $persist -PathType Container)) {
+            throw "TranslateBook_Data persist directory was not created: $persist"
+          }
+          Set-Content -LiteralPath (Join-Path $persist '.kirobucket-persist-test') -Value 'translate-book-data'
+
+          @(
+            '# Portable desktop manifest batch'
+            ''
+            '- Forced checkver/autoupdate validation completed for all nine manifests.'
+            '- Scoop verified each downloaded SHA-256 and extracted the packages.'
+            '- Main executable paths and Start Menu shortcut targets were checked.'
+            '- Applications were not launched.'
+            '- TranslateBook_Data persistence was seeded for uninstall verification.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall test packages
+        if: always()
+        shell: pwsh
+        run: |
+          $names = @(
+            'Baddel', 'translatebookswithllms', 'winc', 'smooth', 'elio',
+            'KTaskManager', 'fluxdesk-fluxdeskk', 'pixo', 'deskreen'
+          )
+          foreach ($name in $names) {
+            try {
+              scoop uninstall $name 2>&1 | Write-Host
+              if ($LASTEXITCODE -ne 0) {
+                Write-Warning "Cleanup returned exit code $LASTEXITCODE for $name."
+              }
+            }
+            catch {
+              Write-Warning "Cleanup failed for $name. $($_.Exception.Message)"
+            }
+          }
+
+      - name: Verify TranslateBook_Data survives uninstall
+        if: success()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $marker = Join-Path $env:SCOOP 'persist\translatebookswithllms\TranslateBook_Data\.kirobucket-persist-test'
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw "TranslateBook_Data did not survive Scoop uninstall: $marker"
+          }
+          Write-Host 'PASS: TranslateBook_Data survived Scoop uninstall.' -ForegroundColor Green
