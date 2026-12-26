@@ -7,12 +7,22 @@ on:
         description: "Manifest path or name, e.g. bucket/rquickshare.json"
         required: true
         type: string
+      uninstall_after:
+        description: "Run scoop uninstall after the installation checks"
+        required: false
+        default: false
+        type: boolean
   workflow_call:
     inputs:
       manifest:
         description: "Manifest path or name, e.g. bucket/rquickshare.json"
         required: true
         type: string
+      uninstall_after:
+        description: "Run scoop uninstall after the installation checks"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -204,6 +214,133 @@ jobs:
           $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           "installed_file_count=$($files.Count)" >> $env:GITHUB_OUTPUT
           Write-Host "PASS: $qualifiedName installed by Scoop with $($files.Count) files."
+
+
+      - name: Uninstall package and verify cleanup
+        if: ${{ inputs.uninstall_after }}
+        shell: pwsh
+        env:
+          APP_NAME: ${{ steps.manifest.outputs.manifest_name }}
+          MANIFEST_VERSION: ${{ steps.manifest.outputs.manifest_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appName = [string]$env:APP_NAME
+          $qualifiedName = "kirobucket-full-test/$appName"
+          $appRoot = Join-Path $env:SCOOP "apps\$appName"
+          $versionDir = Join-Path $appRoot ([string]$env:MANIFEST_VERSION)
+          $current = Join-Path $appRoot 'current'
+
+          if ($appName -eq 'stillvale') {
+            $libraryPath = Join-Path $env:LOCALAPPDATA 'studio.stillvale.desktop\library'
+            $persistLibrary = Join-Path $env:SCOOP 'persist\stillvale\library'
+            if (-not (Test-Path -LiteralPath $libraryPath -PathType Container)) {
+              throw "Stillvale LocalAppData library junction is missing: $libraryPath"
+            }
+            $libraryItem = Get-Item -LiteralPath $libraryPath -Force
+            if (($libraryItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+              throw 'Stillvale library path is not a Junction.'
+            }
+            $linkTarget = @($libraryItem.Target)[0]
+            if ([IO.Path]::GetFullPath([string]$linkTarget).TrimEnd('\') -ine [IO.Path]::GetFullPath($persistLibrary).TrimEnd('\')) {
+              throw "Stillvale library Junction points to an unexpected path: $linkTarget"
+            }
+            New-Item -ItemType Directory -Path $persistLibrary -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $persistLibrary 'kirobucket-lifecycle-retention.txt') -Value 'keep-stillvale-library' -Encoding utf8
+            Write-Host 'PASS: Stillvale library Junction targets the expected persist directory.'
+          }
+
+          if ($appName -eq 'puw-notch') {
+            $registryPath = 'Registry::HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\PuwNotch'
+            if (-not (Test-Path -LiteralPath $registryPath)) {
+              throw 'PUW Notch installer did not register its expected HKCU uninstall entry.'
+            }
+            $registration = Get-ItemProperty -LiteralPath $registryPath -Name InstallLocation -ErrorAction Stop
+            if ([IO.Path]::GetFullPath([string]$registration.InstallLocation).TrimEnd('\') -ine [IO.Path]::GetFullPath($versionDir).TrimEnd('\')) {
+              throw "PUW Notch uninstall registration points outside the Scoop version directory: $($registration.InstallLocation)"
+            }
+            Write-Host 'PASS: PUW Notch created its expected, version-scoped uninstall registration.'
+          }
+
+          if ($appName -eq 'ghost-proxifier-pro') {
+            $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='GhostProxifier'" -ErrorAction SilentlyContinue
+            if ($service) { Write-Host "GhostProxifier Watchdog service is registered before removal (state: $($service.State))." }
+            else { Write-Host 'GhostProxifier Watchdog service is not installed until first use on this test runner.' }
+          }
+
+          Write-Host "Executing: scoop uninstall $qualifiedName"
+          $uninstallOutput = & scoop uninstall $qualifiedName 2>&1
+          $uninstallExitCode = $LASTEXITCODE
+          $uninstallOutput | ForEach-Object { "$_" }
+          if ($uninstallExitCode -ne 0) {
+            throw "Scoop uninstall failed for $qualifiedName (exit code $uninstallExitCode)."
+          }
+
+          if (Test-Path -LiteralPath $versionDir) {
+            throw "Scoop uninstall left the version directory behind: $versionDir"
+          }
+          if (Test-Path -LiteralPath $current) {
+            throw "Scoop uninstall left the current Junction behind: $current"
+          }
+
+          $shimRoot = Join-Path $env:SCOOP 'shims'
+          if ($appName -eq 'docpipe' -and (Test-Path -LiteralPath (Join-Path $shimRoot 'docpipe.exe'))) {
+            throw 'DocPipe shim remains after Scoop uninstall.'
+          }
+          if ($appName -eq 'stillvale' -and (Test-Path -LiteralPath (Join-Path $shimRoot 'stillvale.exe'))) {
+            throw 'Stillvale shim remains after Scoop uninstall.'
+          }
+          if ($appName -eq 'puw-notch' -and (Test-Path -LiteralPath (Join-Path $shimRoot 'puw_notch.exe'))) {
+            throw 'PUW Notch shim remains after Scoop uninstall.'
+          }
+
+          if ($appName -eq 'stillvale') {
+            $libraryPath = Join-Path $env:LOCALAPPDATA 'studio.stillvale.desktop\library'
+            $persistMarker = Join-Path $env:SCOOP 'persist\stillvale\library\kirobucket-lifecycle-retention.txt'
+            if (Test-Path -LiteralPath $libraryPath) {
+              $libraryItem = Get-Item -LiteralPath $libraryPath -Force
+              if (($libraryItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw 'Stillvale LocalAppData Junction remains after uninstall.'
+              }
+              throw 'Stillvale LocalAppData library path still exists after the Junction cleanup.'
+            }
+            if (-not (Test-Path -LiteralPath $persistMarker -PathType Leaf)) {
+              throw 'Stillvale persist library marker was not retained after uninstall.'
+            }
+            Write-Host 'PASS: Stillvale Junction was removed and the persisted library survived uninstall.'
+          }
+
+          if ($appName -eq 'puw-notch') {
+            $registryPath = 'Registry::HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\PuwNotch'
+            if (Test-Path -LiteralPath $registryPath) {
+              throw 'PUW Notch HKCU uninstall registration remains after Scoop uninstall.'
+            }
+            $task = Get-ScheduledTask -TaskName 'PuwNotch' -ErrorAction SilentlyContinue
+            if ($task) {
+              foreach ($action in @($task.Actions)) {
+                $command = [Environment]::ExpandEnvironmentVariables([string]$action.Execute).Trim('"')
+                if (-not [string]::IsNullOrWhiteSpace($command)) {
+                  try {
+                    $commandPath = [IO.Path]::GetFullPath($command)
+                    $root = [IO.Path]::GetFullPath($appRoot).TrimEnd('\') + '\'
+                    if ($commandPath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) {
+                      throw 'PUW Notch scheduled task still points into the removed Scoop app directory.'
+                    }
+                  } catch {
+                    if ($_.Exception.Message -like 'PUW Notch scheduled task*') { throw }
+                  }
+                }
+              }
+            }
+            Write-Host 'PASS: PUW Notch uninstall registration and Scoop-owned scheduled task cleanup verified.'
+          }
+
+          if ($appName -eq 'ghost-proxifier-pro') {
+            $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='GhostProxifier'" -ErrorAction SilentlyContinue
+            if ($service) { throw 'GhostProxifier Watchdog service remains registered after MSI uninstall and cleanup.' }
+            Write-Host 'PASS: GhostProxifier Watchdog service is absent after uninstall.'
+          }
+
+          Write-Host "PASS: $qualifiedName installed and uninstalled through Scoop."
 
       - name: Upload full installation report
         if: always()
