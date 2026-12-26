@@ -10,6 +10,7 @@ on:
       - "bucket/pixo.json"
       - "bucket/fluxdesk-fluxdeskk.json"
       - "bucket/ktaskmanager.json"
+      - "bucket/frame-rust.json"
       - "bucket/elio.json"
       - "bucket/smooth.json"
       - "bucket/winc.json"
@@ -38,7 +39,20 @@ jobs:
           "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $scoopInstallError = $null
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            try {
+              Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/master/install.ps1' -TimeoutSec 60 | Invoke-Expression
+              $scoopInstallError = $null
+              break
+            }
+            catch {
+              $scoopInstallError = $_
+              if ($attempt -eq 5) { throw "Scoop bootstrap failed after five attempts: $scoopInstallError" }
+              Write-Warning "Scoop bootstrap attempt $attempt failed: $scoopInstallError"
+              Start-Sleep -Seconds (5 * $attempt)
+            }
+          }
           $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
           scoop config aria2-enabled false
           scoop --version
@@ -48,7 +62,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'ktaskmanager',
+            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'ktaskmanager', 'frame-rust',
             'elio', 'smooth', 'winc', 'translatebookswithllms', 'baddel'
           )
           $manifestDir = Join-Path $env:RUNNER_TEMP 'kirobucket-portable-desktop-checkver'
@@ -90,7 +104,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $names = @(
-            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'ktaskmanager',
+            'deskreen', 'pixo', 'fluxdesk-fluxdeskk', 'ktaskmanager', 'frame-rust',
             'elio', 'smooth', 'winc', 'translatebookswithllms', 'baddel'
           )
           foreach ($name in $names) {
@@ -111,6 +125,7 @@ jobs:
             @{ Name='pixo'; Exe='Pixo.exe'; Shortcut='Pixo 3' },
             @{ Name='fluxdesk-fluxdeskk'; Exe='FluxDesk.exe'; Shortcut='FluxDesk' },
             @{ Name='ktaskmanager'; Exe='ktaskmanager-windows-x64.exe'; Shortcut='ktaskmanager' },
+            @{ Name='frame-rust'; Exe='frame-rust.exe'; Shortcut='frame-rust' },
             @{ Name='elio'; Exe='elio.exe'; Shortcut='Elio' },
             @{ Name='smooth'; Exe='smooth.exe'; Shortcut='Smooth' },
             @{ Name='winc'; Exe='winc.exe'; Shortcut='Winc' },
@@ -162,7 +177,7 @@ jobs:
           @(
             '# Portable desktop manifest batch'
             ''
-            '- Forced checkver/autoupdate validation completed for all nine manifests.'
+            '- Forced checkver/autoupdate validation completed for all ten manifests.'
             '- Scoop verified each downloaded SHA-256 and extracted the packages.'
             '- Main executable paths and Start Menu shortcut targets were checked.'
             '- Applications were not launched.'
@@ -175,7 +190,7 @@ jobs:
         run: |
           $names = @(
             'baddel', 'translatebookswithllms', 'winc', 'smooth', 'elio',
-            'ktaskmanager', 'fluxdesk-fluxdeskk', 'pixo', 'deskreen'
+            'frame-rust', 'ktaskmanager', 'fluxdesk-fluxdeskk', 'pixo', 'deskreen'
           )
           foreach ($name in $names) {
             try {

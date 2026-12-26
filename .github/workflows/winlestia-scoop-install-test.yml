@@ -1,0 +1,155 @@
+name: Winlestia Scoop Lifecycle Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/winlestia.json"
+      - ".github/workflows/winlestia-scoop-install-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-lifecycle:
+    name: Install and uninstall Winlestia through Scoop
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-winlestia'
+          "SCOOP=$env:SCOOP" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $env:SCOOP 'shims') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          $installError = $null
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            try {
+              Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/master/install.ps1' -TimeoutSec 60 | Invoke-Expression
+              $installError = $null
+              break
+            }
+            catch {
+              $installError = $_
+              if ($attempt -eq 5) { throw "Scoop bootstrap failed after five attempts: $installError" }
+              Write-Warning "Scoop bootstrap attempt $attempt failed: $installError"
+              Start-Sleep -Seconds (5 * $attempt)
+            }
+          }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          scoop --version
+
+      - name: Install Winlestia and verify its Scoop layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\winlestia.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.version -ne '2.0.0') {
+            throw "Expected tested Winlestia version 2.0.0, found $($manifest.version)."
+          }
+
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Scoop install failed for Winlestia (exit code $LASTEXITCODE)."
+          }
+
+          $current = Join-Path $env:SCOOP 'apps\winlestia\current'
+          $required = @(
+            'Winlestia\Glass-v5\Winlestia.exe',
+            'Winlestia\Glass-v5\cli\winlestia.exe',
+            'Winlestia\Glass-v5\Winlestia.Files.exe',
+            'Winlestia\Setup\WinlestiaSetup.exe',
+            'Winlestia\install-manifest.txt'
+          )
+          foreach ($relative in $required) {
+            $path = Join-Path $current $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Required Winlestia file is missing after Scoop install: $relative"
+            }
+            Write-Host "PASS file: $relative"
+          }
+
+          $appExe = Join-Path $current 'Winlestia\Glass-v5\Winlestia.exe'
+          $productVersion = (Get-Item -LiteralPath $appExe).VersionInfo.ProductVersion
+          $productVersionBase = ([string]$productVersion -split '\+')[0]
+          if ($productVersionBase -ne '2.0.0') {
+            throw "Unexpected Winlestia executable version: $productVersion"
+          }
+
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Winlestia'
+          if (-not (Test-Path -LiteralPath $uninstallKey)) {
+            throw 'Winlestia did not register its per-user uninstall entry.'
+          }
+          $entry = Get-ItemProperty -LiteralPath $uninstallKey
+          if ($entry.DisplayVersion -ne '2.0.0') {
+            throw "Unexpected registered Winlestia version: $($entry.DisplayVersion)"
+          }
+          if ($entry.QuietUninstallString -notmatch '--uninstall.*--silent') {
+            throw "Winlestia quiet uninstall command is missing or malformed: $($entry.QuietUninstallString)"
+          }
+
+          $marker = Join-Path $env:LOCALAPPDATA 'Panneaux\.kirobucket-winlestia-persist-test'
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $marker) | Out-Null
+          Set-Content -LiteralPath $marker -Value 'Scoop uninstall must preserve user data.'
+          'WINLESTIA_DATA_MARKER_CREATED=true' | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          @(
+            '# Winlestia Scoop lifecycle test'
+            ''
+            '- Scoop installed the 2.0.0 silent setup successfully.'
+            '- Main executable, CLI, Winlestia Files, and embedded uninstaller were verified.'
+            '- The registered version and quiet-uninstall command were checked.'
+            '- A marker was placed in the user data directory for uninstall verification.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Uninstall Winlestia and verify cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:SCOOP) -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Scoop setup did not complete; there is no installed Winlestia package to clean up.'
+            exit 0
+          }
+          $current = Join-Path $env:SCOOP 'apps\winlestia\current'
+          if (Test-Path -LiteralPath $current) {
+            scoop uninstall winlestia
+            if ($LASTEXITCODE -ne 0) {
+              throw "Scoop uninstall failed for Winlestia (exit code $LASTEXITCODE)."
+            }
+          }
+
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Winlestia'
+          if (Test-Path -LiteralPath $uninstallKey) {
+            throw 'Winlestia uninstall registry entry remains after Scoop uninstall.'
+          }
+
+          $folderHandler = 'HKCU:\Software\Classes\Directory\shell\winlestia'
+          if (Test-Path -LiteralPath $folderHandler) {
+            throw 'Winlestia Files folder-handler registration remains after Scoop uninstall.'
+          }
+
+          if (Test-Path -LiteralPath $current) {
+            throw 'The Scoop current link remains after Winlestia uninstall.'
+          }
+
+          $marker = Join-Path $env:LOCALAPPDATA 'Panneaux\.kirobucket-winlestia-persist-test'
+          if ($env:WINLESTIA_DATA_MARKER_CREATED -eq 'true') {
+            if (-not (Test-Path -LiteralPath $marker)) {
+              throw 'Winlestia user data marker was not preserved.'
+            }
+            Write-Host 'PASS: Winlestia user data survived Scoop uninstall.'
+            Remove-Item -LiteralPath $marker -Force
+          }
+          Write-Host 'PASS: Winlestia uninstall cleaned up its registry, folder-handler integration, and Scoop link.'
+
