@@ -12,14 +12,14 @@
     "installer": {
         "args": [
             "/S",
-            "/D=$dir"
+            "/D=$dir\\Winlestia"
         ]
     },
     "uninstaller": {
         "script": [
             "if ($cmd -ne 'update') {",
-            "    $setup = Join-Path $dir 'Setup\\WinlestiaSetup.exe'",
-            "    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Winlestia silent uninstaller was not found in Setup\\WinlestiaSetup.exe.' }",
+            "    $setup = Join-Path $dir 'Winlestia\\Setup\\WinlestiaSetup.exe'",
+            "    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Winlestia silent uninstaller was not found in Winlestia\\Setup\\WinlestiaSetup.exe.' }",
             "    $process = Start-Process -FilePath $setup -ArgumentList @('--uninstall', '--silent') -WorkingDirectory (Split-Path -Parent $setup) -Wait -PassThru -ErrorAction Stop",
             "    if ($process.ExitCode -notin @(0, 9)) { throw ('Winlestia uninstaller exited with code {0}.' -f $process.ExitCode) }",
             "}"
@@ -27,13 +27,13 @@
     },
     "bin": [
         [
-            "Glass-v5\\cli\\winlestia.exe",
+            "Winlestia\\Glass-v5\\cli\\winlestia.exe",
             "winlestia"
         ]
     ],
     "shortcuts": [
         [
-            "Glass-v5\\Winlestia.exe",
+            "Winlestia\\Glass-v5\\Winlestia.exe",
             "Winlestia",
             "--qt-shell --show"
         ]
@@ -63,7 +63,7 @@
     },
     "notes": [
         "Uses the official WPF setup in silent mode. Releases before 2.0.0 are intentionally excluded because they do not provide the current documented silent-install contract.",
-        "Not portable: the setup writes per-user registry/settings and Start Menu integration, and enables taskbar replacement and Winlestia Files folder handling by default. It requires Windows 11 x64, a local fixed drive, and at least 100 MB free in %TEMP%. The 2.0.0 setup download is about 438 MiB.",
-        "Scoop uninstallation runs Setup\\WinlestiaSetup.exe --uninstall --silent to restore Windows integrations. User data under %LOCALAPPDATA%\\Panneaux and %LOCALAPPDATA%\\Winlestia is preserved by default."
+        "Not portable: the official setup installs its program files under the Scoop version directory's Winlestia\\ subfolder so its target is empty during installation. It writes per-user registry/settings and Start Menu integration, and enables taskbar replacement and Winlestia Files folder handling by default. It requires Windows 11 x64, a local fixed drive, and at least 100 MB free in %TEMP%. The 2.0.0 setup download is about 438 MiB.",
+        "Scoop uninstallation runs Winlestia\\Setup\\WinlestiaSetup.exe --uninstall --silent to restore Windows integrations. User data under %LOCALAPPDATA%\\Panneaux and %LOCALAPPDATA%\\Winlestia is preserved by default."
     ]
 }
