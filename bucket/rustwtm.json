@@ -1,12 +1,12 @@
 {
-    "version": "0.46.2",
+    "version": "0.46.4",
     "description": "Windows task manager and resource governor written in Rust.",
     "homepage": "https://github.com/RustWTM/RustWTM",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/RustWTM/RustWTM/releases/download/v0.46.2/rustwtm-x86_64-pc-windows-msvc.zip",
-            "hash": "385bbc01520110555d35ff338fab53a733a0c51667ca38ada4146dfb41851205"
+            "url": "https://github.com/RustWTM/RustWTM/releases/download/v0.46.4/rustwtm-x86_64-pc-windows-msvc.zip",
+            "hash": "e4174cb9067eaeb96d74f3b7f73a3c7cf0fcb253ab543e4714f6c5e10a9bd34e"
         }
     },
     "bin": [
