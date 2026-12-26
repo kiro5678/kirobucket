@@ -21,6 +21,8 @@
             "url": "https://api.github.com/repos/Ay1man2/Wintainium/releases/tags/v$version",
             "jsonpath": "$.assets[?(@.name=='Wintainium-$version-portable.zip')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
-        }
-    }
+        },
+        "extract_dir": "Wintainium-$version"
+    },
+    "extract_dir": "Wintainium-0.5.0"
 }
