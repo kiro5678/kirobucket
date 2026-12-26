@@ -10,10 +10,6 @@
         "64bit": {
             "url": "https://github.com/pavlobu/deskreen/releases/download/v3.2.16/deskreen-ce-3.2.16-x64.exe#/dl.7z",
             "hash": "de6052a0d5dc893e0d16da6a8da82aacae5803602a3efdde50037b536e3213f8"
-        },
-        "arm64": {
-            "url": "https://github.com/pavlobu/deskreen/releases/download/v3.2.16/deskreen-ce-3.2.16-arm64.exe#/dl.7z",
-            "hash": "98da0287583c25d6283c5f885479e86712bbda7e15b5f5980a8b395e4990e37b"
         }
     },
     "installer": {
