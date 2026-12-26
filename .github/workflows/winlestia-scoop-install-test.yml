@@ -81,7 +81,8 @@ jobs:
 
           $appExe = Join-Path $current 'Winlestia\Glass-v5\Winlestia.exe'
           $productVersion = (Get-Item -LiteralPath $appExe).VersionInfo.ProductVersion
-          if ($productVersion -notmatch '^2\.0\.0(?:\.|$)') {
+          $productVersionBase = ([string]$productVersion -split '\+')[0]
+          if ($productVersionBase -ne '2.0.0') {
             throw "Unexpected Winlestia executable version: $productVersion"
           }
 
