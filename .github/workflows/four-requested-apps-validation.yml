@@ -1,0 +1,31 @@
+name: Four Requested Apps Scoop Lifecycle Validation
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/docpipe.json"
+      - "bucket/ghost-proxifier-pro.json"
+      - "bucket/stillvale.json"
+      - "bucket/puw-notch.json"
+      - ".github/workflows/four-requested-apps-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Scoop lifecycle — ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - bucket/docpipe.json
+          - bucket/ghost-proxifier-pro.json
+          - bucket/stillvale.json
+          - bucket/puw-notch.json
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: ${{ matrix.manifest }}
