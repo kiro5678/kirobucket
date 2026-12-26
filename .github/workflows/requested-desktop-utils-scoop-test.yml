@@ -1,0 +1,139 @@
+name: Requested Desktop Utilities Scoop Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - ".github/workflows/requested-desktop-utils-scoop-test.yml"
+      - "bucket/WinSetView.json"
+      - "bucket/Monitorian.json"
+      - "bucket/NAPS2.json"
+      - "bucket/XMouseButtonControl.json"
+      - "bucket/Wintainium.json"
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/requested-desktop-utils-scoop-test.yml"
+      - "bucket/WinSetView.json"
+      - "bucket/Monitorian.json"
+      - "bucket/NAPS2.json"
+      - "bucket/XMouseButtonControl.json"
+      - "bucket/Wintainium.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    name: Install and verify requested desktop utilities
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop-requested-desktop-utils'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop installation did not create the scoop command.'
+          }
+          scoop --version
+
+      - name: Add local copies of the requested manifests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop bucket add requested 'https://github.com/kiro5678/kirobucket.git'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not clone the requested bucket.' }
+          $bucketPath = Join-Path $env:SCOOP 'buckets/requested/bucket'
+          $apps = @('WinSetView', 'Monitorian', 'NAPS2', 'XMouseButtonControl', 'Wintainium')
+          foreach ($app in $apps) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket/$app.json"
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Required manifest is missing: $source"
+            }
+            Get-Content -LiteralPath $source -Raw | ConvertFrom-Json -ErrorAction Stop | Out-Null
+            Copy-Item -LiteralPath $source -Destination (Join-Path $bucketPath "$app.json") -Force
+          }
+
+      - name: Install packages and verify extracted application files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apps = @(
+            @{ Name = 'WinSetView'; Exe = 'WinSetView.exe' },
+            @{ Name = 'Monitorian'; Exe = 'Monitorian.exe' },
+            @{ Name = 'NAPS2'; Exe = 'App\NAPS2.exe' },
+            @{ Name = 'XMouseButtonControl'; Exe = 'XMouseButtonControl.exe' },
+            @{ Name = 'Wintainium'; Exe = 'Wintainium.exe' }
+          )
+          foreach ($app in $apps) {
+            Write-Host "Installing $($app.Name)"
+            scoop install --no-update-scoop "requested/$($app.Name)"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $($app.Name)" }
+
+            $appRoot = Join-Path $env:SCOOP "apps/$($app.Name)/current"
+            if (-not (Test-Path -LiteralPath $appRoot -PathType Container)) {
+              throw "Scoop did not create the application directory: $($app.Name)"
+            }
+            $exe = Join-Path $appRoot $app.Exe
+            if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+              throw "Expected application executable is missing: $exe"
+            }
+            Write-Host "PASS: $($app.Name) -> $exe"
+          }
+
+      - name: Verify persistent settings and Wintainium portable data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $xmouseRoot = Join-Path $env:SCOOP 'apps/XMouseButtonControl/current'
+          $xmouseSettings = Join-Path $xmouseRoot 'XMBCSettings.xml'
+          Set-Content -LiteralPath $xmouseSettings -Value '<XMBCSettings />' -Encoding UTF8
+          scoop uninstall XMouseButtonControl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not uninstall X-Mouse Button Control.' }
+          $savedXMouse = Join-Path $env:SCOOP 'persist/XMouseButtonControl/XMBCSettings.xml'
+          if (-not (Test-Path -LiteralPath $savedXMouse -PathType Leaf)) {
+            throw 'X-Mouse Button Control settings were not preserved during uninstall.'
+          }
+
+          $wintainiumRoot = Join-Path $env:SCOOP 'apps/Wintainium/current'
+          $wintainiumExe = Join-Path $wintainiumRoot 'Wintainium.exe'
+          $dataDir = Join-Path $wintainiumRoot 'Data'
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/Scoop Apps'
+          $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter 'Wintainium.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $shortcut) { throw 'Wintainium Start Menu shortcut was not created.' }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutInfo = $shell.CreateShortcut($shortcut.FullName)
+          if ($shortcutInfo.Arguments -notmatch '--data Data') { throw "Wintainium shortcut does not direct its data into the persisted Data folder: $($shortcutInfo.Arguments)" }
+          if (-not (Test-Path -LiteralPath $dataDir -PathType Container)) {
+            throw 'Wintainium Data directory is missing.'
+          }
+          & $wintainiumExe --data $dataDir --list
+          if ($LASTEXITCODE -ne 0) { throw 'Wintainium portable --data/--list smoke test failed.' }
+          $appList = Join-Path $dataDir 'wintainium-apps.json'
+          if (-not (Test-Path -LiteralPath $appList -PathType Leaf)) {
+            throw 'Wintainium did not create its app list inside the Scoop-persisted Data directory.'
+          }
+          scoop uninstall Wintainium
+          if ($LASTEXITCODE -ne 0) { throw 'Could not uninstall Wintainium.' }
+          $savedAppList = Join-Path $env:SCOOP 'persist/Wintainium/Data/wintainium-apps.json'
+          if (-not (Test-Path -LiteralPath $savedAppList -PathType Leaf)) {
+            throw 'Wintainium app list did not survive Scoop uninstall.'
+          }
+          Write-Host 'PASS: X-Mouse Button Control settings and Wintainium data survive uninstall.'
