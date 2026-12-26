@@ -11,6 +11,9 @@ on:
       - ".github/scripts/**/*.ps1"
       - ".github/workflows/ci.yml"
       - ".github/workflows/pull_request.yml"
+      - ".github/workflows/manifest-filename-policy.yml"
+      - "manifest-filename-policy.Tests.ps1"
+      - ".github/scripts/validate-manifest-filenames.ps1"
   workflow_dispatch:
 
 permissions:
