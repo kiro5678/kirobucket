@@ -30,7 +30,8 @@
                 "hash": {
                     "mode": "json",
                     "url": "https://api.github.com/repos/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/tags/v$version",
-                    "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+                    "jsonpath": "$.assets[?(@.name == 'rbu-$version-x86_64-pc-windows-msvc.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
             },
             "arm64": {
@@ -38,7 +39,8 @@
                 "hash": {
                     "mode": "json",
                     "url": "https://api.github.com/repos/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/tags/v$version",
-                    "jsonpath": "$.assets[?(@.name == '$basename')].digest"
+                    "jsonpath": "$.assets[?(@.name == 'rbu-$version-aarch64-pc-windows-msvc.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
             }
         }
