@@ -1,0 +1,39 @@
+{
+    "version": "build-73",
+    "description": "Native macOS-style desktop shell and built-in apps for Windows 11",
+    "homepage": "https://github.com/renzyxreal/WacOS",
+    "license": "Proprietary",
+    "url": "https://gitlab.com/renzyx/WacOS/-/raw/downloads/WacOS-build-73.zip",
+    "hash": "80179865d057596472d9aa94b60be2738d0a281551aa2dd1f7d831b16cb66d5e",
+    "installer": {
+        "file": "WacOSSetup.exe"
+    },
+    "uninstaller": {
+        "file": "WacOSSetup.exe",
+        "args": "--desinstalar"
+    },
+    "shortcuts": [
+        [
+            "WacOSSetup.exe",
+            "WacOS Setup"
+        ]
+    ],
+    "notes": [
+        "Requires Windows 11 22H2 or newer.",
+        "Nonportable: the official setup installs WacOS per-user under %LOCALAPPDATA%\\Programs\\WacOS. User settings remain under %APPDATA%\\Shell and are not stored in Scoop persist.",
+        "Scoop update and uninstall use the official WacOSSetup.exe. The upstream setup supports --desinstalar and handles closing WacOS processes before removing its installation.",
+        "The full WacOS shell changes the Windows desktop and taskbar while running. Use Ctrl+Alt+Shift+F12 to exit or Ctrl+Alt+Shift+F11 for the emergency exit."
+    ],
+    "checkver": {
+        "url": "https://raw.githubusercontent.com/renzyxreal/WacOS/main/atualizacao.json",
+        "jsonpath": "$.tag_name",
+        "regex": "^(?<version>build-\\d+)$"
+    },
+    "autoupdate": {
+        "url": "https://gitlab.com/renzyx/WacOS/-/raw/downloads/WacOS-$version.zip",
+        "hash": {
+            "url": "https://raw.githubusercontent.com/renzyxreal/WacOS/main/atualizacao.json",
+            "jsonpath": "$.assets[?(@.name == 'WacOS-$version.zip')].digest"
+        }
+    }
+}

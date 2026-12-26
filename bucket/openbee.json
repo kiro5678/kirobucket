@@ -1,14 +1,14 @@
 {
-    "version": "1.0.23",
+    "version": "1.0.25",
     "description": "Native desktop app for coordinating Claude Code, Codex, or pi workers, with the OpenBee server built in.",
     "homepage": "https://www.theopenbee.com/",
     "license": "AGPL-3.0-only",
-    "url": "https://github.com/theopenbee/openbee/releases/download/v1.0.23/openbee-desktop-1.0.23-windows-amd64.exe",
-    "hash": "1540db50d7843a9dfe0fd72e5b4b45a7b9f848afefc2e79ebb36bef511cd0bd3",
-    "bin": "openbee-desktop.exe",
+    "url": "https://github.com/theopenbee/openbee/releases/download/v1.0.25/openbee-desktop-1.0.25-windows-amd64.exe",
+    "hash": "49195f0ca23d974f9b93c300807036022d78790ea7efc95deee4d7d63c14370f",
+    "bin": "openbee-desktop-1.0.25-windows-amd64.exe",
     "shortcuts": [
         [
-            "openbee-desktop.exe",
+            "openbee-desktop-1.0.25-windows-amd64.exe",
             "OpenBee"
         ]
     ],
@@ -23,6 +23,5 @@
             "jp": "$.assets[?(@.name == 'openbee-desktop-$version-windows-amd64.exe')].digest"
         }
     },
-    "notes": "Requires one of Claude Code, Codex, or pi CLI installed and signed in. The Windows release is unsigned and may trigger SmartScreen on first launch.",
-    "pre_install": "Rename-Item -LiteralPath \"$dir\\openbee-desktop-$version-windows-amd64.exe\" -NewName 'openbee-desktop.exe'"
+    "notes": "Requires one of Claude Code, Codex, or pi CLI installed and signed in. The Windows release is unsigned and may trigger SmartScreen on first launch."
 }
