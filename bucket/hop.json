@@ -1,10 +1,10 @@
 {
-    "version": "0.3.8",
+    "version": "0.3.9",
     "description": "Installs Linux alongside Windows from an internal disk without requiring a USB drive.",
     "homepage": "https://github.com/Arjun-Ingole/hop",
     "license": "MIT",
-    "url": "https://github.com/Arjun-Ingole/hop/releases/download/v0.3.8/hop.exe",
-    "hash": "1e322be67216e822fdc5bb18824a766a2a280683e1748758389480e7b666c2ff",
+    "url": "https://github.com/Arjun-Ingole/hop/releases/download/v0.3.9/hop.exe",
+    "hash": "33c18ae1e08e37c5d4ca452432a06b2248e709c52f8a2d57c3bb8dcb9c3e79ae",
     "bin": "hop.exe",
     "shortcuts": [
         [
