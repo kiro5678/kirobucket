@@ -1,16 +1,16 @@
 {
-    "version": "1.13.0",
+    "version": "1.13.1",
     "description": "Native video language-learning app with local speech transcription, bilingual subtitles and AI translation.",
     "homepage": "https://github.com/yldm-tech/Kando",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yldm-tech/Kando/releases/download/v1.13.0/kando-1.13.0-windows-x64-setup.exe",
-            "hash": "105380238952f3ae355b5b64dea5cc31c68af7b061a712bf01e2402263e4051a"
+            "url": "https://github.com/yldm-tech/Kando/releases/download/v1.13.1/kando-1.13.1-windows-x64-setup.exe",
+            "hash": "e817f406adaf7338f0eceb00108f3d79b84e4ba6c7d61aef7d7782d281677f30"
         },
         "arm64": {
-            "url": "https://github.com/yldm-tech/Kando/releases/download/v1.13.0/kando-1.13.0-windows-arm64-setup.exe",
-            "hash": "b146f9b590c02df3233c6b4a435be162353e8856d026ccb0780fec117bfa238b"
+            "url": "https://github.com/yldm-tech/Kando/releases/download/v1.13.1/kando-1.13.1-windows-arm64-setup.exe",
+            "hash": "25afb4b3fed66265c6f6f714270095f684315d1a10d583cdb2e274a9ca86560e"
         }
     },
     "installer": {
