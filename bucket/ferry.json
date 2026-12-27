@@ -1,10 +1,10 @@
 {
-    "version": "0.8.1",
+    "version": "0.9.0",
     "description": "Lightweight Windows download manager with multi-connection downloads, torrents, and browser extensions.",
     "homepage": "https://github.com/xjuanfxx/ferry",
     "license": "Unknown",
-    "url": "https://github.com/xjuanfxx/ferry/releases/download/v0.8.1/Ferry-windows-x64.zip",
-    "hash": "3456eced3922468f6c4403c33fda480ee2aa91e9fe1c524c388d26debb35e05a",
+    "url": "https://github.com/xjuanfxx/ferry/releases/download/v0.9.0/Ferry-windows-x64.zip",
+    "hash": "379a1a67e19207a002320d70bbc1d45bb935c896bdd024b447c720b7d8babda4",
     "extract_dir": "Ferry",
     "shortcuts": [
         [
