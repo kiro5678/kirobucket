@@ -34,5 +34,6 @@
                 }
             }
         }
-    }
+    },
+    "extract_dir": "RustRemote-Portable-$version"
 }
