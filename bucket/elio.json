@@ -1,18 +1,18 @@
 {
-    "version": "0.5.4",
+    "version": "0.5.5",
     "description": "Native terminal and SSH client for Windows, macOS, Linux, iOS and Android.",
     "homepage": "https://elio.sh",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/localtonet/elio/releases/download/v0.5.4/elio-win-x64.zip",
-            "hash": "1c714bfae9dac3c8da5f279da44bcdbe5cff667de372038e84e9e034cac03135",
-            "extract_dir": "elio-0.5.4-win-x64"
+            "url": "https://github.com/localtonet/elio/releases/download/v0.5.5/elio-win-x64.zip",
+            "hash": "29d1982366aa92ceef14aacc97e53587cd56beb1084bad2160f477aa21de2cfe",
+            "extract_dir": "elio-0.5.5-win-x64"
         },
         "arm64": {
-            "url": "https://github.com/localtonet/elio/releases/download/v0.5.4/elio-win-arm64.zip",
-            "hash": "8cb4c5262b7bdc2b38d06d50448cf4cfdbd7df02d358c9f3fb0429e439e2b334",
-            "extract_dir": "elio-0.5.4-win-arm64"
+            "url": "https://github.com/localtonet/elio/releases/download/v0.5.5/elio-win-arm64.zip",
+            "hash": "78b52a2e30eaa1d871cc72de4bf45f7738ead4b67211463920a2131265c872cc",
+            "extract_dir": "elio-0.5.5-win-arm64"
         }
     },
     "bin": "elio.exe",
