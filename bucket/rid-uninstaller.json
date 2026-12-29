@@ -1,0 +1,43 @@
+{
+    "version": "0.3.9",
+    "description": "Windows uninstaller with evidence-based leftover review, quarantine, and restore support.",
+    "homepage": "https://github.com/Buggo404/RID-Uninstaller",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Buggo404/RID-Uninstaller/releases/download/v0.3.9/RID-Uninstaller-0.3.9-portable.zip",
+            "hash": "10d82ff91ceaaf4192b323f7f375dfed669380b45136269be212042e2d77129e"
+        }
+    },
+    "persist": "data",
+    "bin": [
+        [
+            "rid.exe",
+            "rid"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "Rid Uninstaller.exe",
+            "RID Uninstaller"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/Buggo404/RID-Uninstaller/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Buggo404/RID-Uninstaller/releases/download/v$version/RID-Uninstaller-$version-portable.zip",
+                "hash": {
+                    "url": "https://api.github.com/repos/Buggo404/RID-Uninstaller/releases/latest",
+                    "jsonpath": "$.assets[?(@.name == 'RID-Uninstaller-$version-portable.zip')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            }
+        }
+    },
+    "notes": "Requires Microsoft Edge WebView2 Runtime."
+}
