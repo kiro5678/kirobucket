@@ -31,7 +31,8 @@
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
             }
-        }
+        },
+        "extract_dir": "wingmode-$version-windows-x64"
     },
-    "extract_dir": "wingmode-$version-windows-x64"
+    "extract_dir": "wingmode-0.2.0-windows-x64"
 }
