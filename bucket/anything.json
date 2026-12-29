@@ -1,13 +1,13 @@
 {
-    "version": "0.13.1",
+    "version": "0.13.2",
     "description": "Desktop search for file names and file contents, with a companion command-line interface.",
     "homepage": "https://github.com/prash-p/anything",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/prash-p/anything/releases/download/v0.13.1/anything-0.13.1-windows-x64.zip",
-            "hash": "9c34b92dd42882ffad1d05e6fa29b2b5d97c62c5b8420d9e69bcab6b2c99204a",
-            "extract_dir": "anything-0.13.1-windows-x64",
+            "url": "https://github.com/prash-p/anything/releases/download/v0.13.2/anything-0.13.2-windows-x64.zip",
+            "hash": "39fe14c2ed95ba18fdd7749c11f293f4b75bc76be3028ec60bd03bf0974f7f6f",
+            "extract_dir": "anything-0.13.2-windows-x64",
             "bin": "anything-cli.exe",
             "shortcuts": [
                 [
