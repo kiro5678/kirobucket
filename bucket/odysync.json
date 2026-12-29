@@ -1,12 +1,12 @@
 {
-    "version": "3.6.0",
+    "version": "3.7.0",
     "description": "CLI for checking and managing software and driver updates; the Windows desktop GUI is not included.",
     "homepage": "https://github.com/SenseiIssei/Odysync",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/SenseiIssei/Odysync/releases/download/v3.6.0/odysync-windows-x86_64.zip",
-            "hash": "5d13834c1255c7e74d658af31fb338ee42cfbdeb8623968ddeaa9a49ca953c1e"
+            "url": "https://github.com/SenseiIssei/Odysync/releases/download/v3.7.0/odysync-windows-x86_64.zip",
+            "hash": "c6a6cc0b35ba0a93747f4864edeb84642823fc99efedc055f676a4489eb4bb0e"
         }
     },
     "bin": "odysync.exe",
