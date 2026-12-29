@@ -33,7 +33,8 @@
                     "regex": "^sha256:([a-fA-F0-9]{64})$"
                 }
             }
-        }
+        },
+        "extract_dir": "RustRemote-Portable-$version"
     },
-    "extract_dir": "RustRemote-Portable-$version"
+    "extract_dir": "RustRemote-Portable-0.3.5"
 }
