@@ -1,16 +1,16 @@
 {
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "Windows disk-space analyzer for locating and permanently removing regenerable build artifacts.",
     "homepage": "https://github.com/yaffalhakim1/sweep",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yaffalhakim1/sweep/releases/download/v0.4.0/Sweep-0.4.0-windows-amd64.exe",
-            "hash": "7f2a72f78884fd6418be5e7e27fa4ab83403661d2576c90351f457fe7320d56c"
+            "url": "https://github.com/yaffalhakim1/sweep/releases/download/v0.5.0/Sweep-0.5.0-windows-amd64.exe",
+            "hash": "8ad6495a5b54360f24f5079cb96a6a03b43e9ddc73ae9b485d66f9ecad39dad3"
         },
         "arm64": {
-            "url": "https://github.com/yaffalhakim1/sweep/releases/download/v0.4.0/Sweep-0.4.0-windows-arm64.exe",
-            "hash": "4a158f346edee376401eb68874a14b5c48748c244e88760514dca8efe1100e28"
+            "url": "https://github.com/yaffalhakim1/sweep/releases/download/v0.5.0/Sweep-0.5.0-windows-arm64.exe",
+            "hash": "35aa6fe7f2ae30882a29c4b224a1fc4fb1af5f036a7aac93956015b4cb4f5240"
         }
     },
     "pre_install": "$binary = Get-ChildItem -LiteralPath $dir -Filter 'Sweep-*-windows-*.exe' -File | Select-Object -First 1; if ($null -eq $binary) { throw 'Sweep executable was not found.' }; Rename-Item -LiteralPath $binary.FullName -NewName 'Sweep.exe'",
