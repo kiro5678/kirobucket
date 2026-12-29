@@ -5,7 +5,7 @@
     "license": "AGPL-3.0",
     "url": "https://github.com/techtanic/Discounted-Udemy-Course-Enroller/releases/download/v2.3.6/DUCE-GUI-windows.exe",
     "hash": "19304bbfcae7ce2780640440549400e6086febececf1b08749e20a26c10e71de",
-    "notes": "PyInstaller one-file build extracts its runtime under %TEMP%.",
+    "notes": "PyInstaller one-file executable extracts its runtime to %TEMP%.",
     "shortcuts": [
         [
             "DUCE-GUI-windows.exe",
