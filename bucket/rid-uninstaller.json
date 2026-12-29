@@ -38,5 +38,6 @@
                 }
             }
         }
-    }
+    },
+    "notes": "Requires Microsoft Edge WebView2 Runtime."
 }
