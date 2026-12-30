@@ -39,6 +39,8 @@ on:
       - 'bucket/ghost-proxifier-pro.json'
       - 'bucket/stillvale.json'
       - 'bucket/puw-notch.json'
+      - 'bucket/peerblock-paf.json'
+      - '.github/workflows/scoop-checkver-validation.yml'
   workflow_dispatch:
     inputs:
       manifest:
