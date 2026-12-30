@@ -245,6 +245,16 @@ jobs:
               } else {
                 $applicationRoot = $outer
               }
+          if ($target.Name -eq 'PeerBlock Portable') {
+            Write-Host 'PAF extracted outer entries:'
+            Get-ChildItem -LiteralPath $outer -Force |
+              Sort-Object Name |
+              ForEach-Object {
+                if ($_.PSIsContainer) { Write-Host "  [DIR]  $($_.Name)" }
+                else { Write-Host "  [FILE] $($_.Name) ($($_.Length) bytes)" }
+              }
+            $applicationRoot = $outer
+          }
               $appFiles = @(Get-ChildItem -LiteralPath $applicationRoot -File -Recurse -Force)
               $appExes = @($appFiles | Where-Object { $_.Extension -ieq '.exe' })
               Write-Host "Outer extracted files: $($outerFiles.Count)"
