@@ -1,0 +1,151 @@
+name: Test VeloFiles and Pilune Scoop manifests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/velofiles.json"
+      - "bucket/pilune.json"
+      - ".github/workflows/velofiles-pilune-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-install-uninstall:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-manifest-test-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          scoop install 7zip
+          if (-not $?) { throw 'Could not install the 7-Zip extraction helper.' }
+
+      - name: Validate JSON, checkver, and autoupdate
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $testDir = Join-Path $env:RUNNER_TEMP 'manifest-autoupdate-tests'
+          New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+
+          foreach ($name in @('velofiles', 'pilune')) {
+            $sourcePath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $sourcePath -Raw | ConvertFrom-Json -AsHashtable
+            if (-not $manifest.version -or -not $manifest.architecture) {
+              throw "Manifest is missing version or architecture: $name"
+            }
+
+            foreach ($arch in $manifest.architecture.Keys) {
+              $item = $manifest.architecture[$arch]
+              if ($item.hash -notmatch '^[a-fA-F0-9]{64}$') {
+                throw "Invalid SHA-256 in $name ($arch)."
+              }
+            }
+
+            Write-Host "Running checkver for $name."
+            & $checkver -App $sourcePath -ThrowError
+            if (-not $?) { throw "checkver failed for $name." }
+
+            $manifest.version = '0.0.1'
+            foreach ($arch in $manifest.architecture.Keys) {
+              $manifest.architecture[$arch].hash = '0' * 64
+            }
+            $testPath = Join-Path $testDir "$name.json"
+            $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
+
+            Write-Host "Testing autoupdate for $name."
+            & $checkver -App $testPath -Update -ThrowError
+            if (-not $?) { throw "Autoupdate failed for $name." }
+
+            $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json
+            if ($updated.version -eq '0.0.1') {
+              throw "Autoupdate did not advance $name."
+            }
+            foreach ($arch in $updated.architecture.PSObject.Properties.Name) {
+              $item = $updated.architecture.$arch
+              if ($item.hash -notmatch '^[a-fA-F0-9]{64}$' -or $item.hash -eq ('0' * 64)) {
+                throw "Autoupdate did not resolve a valid SHA-256 for $name ($arch)."
+              }
+              if ($item.url -notlike "*$($updated.version)*") {
+                throw "Autoupdate URL did not include the updated version for $name ($arch)."
+              }
+            }
+            Write-Host "PASS: $name updated to $($updated.version)."
+          }
+
+      - name: Install and verify VeloFiles portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\velofiles.json'
+          scoop install $manifestPath
+          if (-not $?) { throw 'Scoop could not install VeloFiles.' }
+
+          $prefix = (& scoop prefix velofiles | Out-String).Trim()
+          $exe = Join-Path $prefix 'VeloFiles.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            $files = @(Get-ChildItem -LiteralPath $prefix -File -Recurse | Select-Object -ExpandProperty FullName)
+            throw "VeloFiles.exe was not extracted to the app root. Files: $($files -join '; ')"
+          }
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'VeloFiles.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcut) { throw 'VeloFiles Start Menu shortcut was not created.' }
+
+          scoop uninstall velofiles
+          if (-not $?) { throw 'Scoop could not uninstall VeloFiles.' }
+          if (Test-Path -LiteralPath $exe) { throw 'VeloFiles executable remained after uninstall.' }
+          if (Test-Path -LiteralPath $shortcut.FullName) { throw 'VeloFiles shortcut remained after uninstall.' }
+          Write-Host 'PASS: VeloFiles install, extraction, shortcut, and uninstall.'
+
+      - name: Install and verify Pilune vendor installer lifecycle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pilune.json'
+          scoop install $manifestPath
+          if (-not $?) { throw 'Scoop could not install Pilune.' }
+
+          $prefix = (& scoop prefix pilune | Out-String).Trim()
+          $launcher = Join-Path $prefix 'Pilune.cmd'
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Pilune'
+          $exe = Join-Path $installDir 'pilune.exe'
+          $clean = Join-Path $installDir 'pilune-clean.exe'
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pilune'
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+
+          if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'Scoop launcher was not created.' }
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Pilune was not installed to its official per-user location.' }
+          if (-not (Test-Path -LiteralPath $clean -PathType Leaf)) { throw 'Pilune helper binary is missing.' }
+          if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Pilune uninstall registration is missing.' }
+          $officialShortcut = Join-Path $startMenu 'Pilune.lnk'
+          if (-not (Test-Path -LiteralPath $officialShortcut)) { throw 'Pilune vendor Start Menu shortcut is missing.' }
+
+          scoop uninstall pilune
+          if (-not $?) { throw 'Scoop could not uninstall Pilune.' }
+          if (Test-Path -LiteralPath $exe) { throw 'Pilune executable remained after uninstall.' }
+          if (Test-Path -LiteralPath $clean) { throw 'Pilune helper binary remained after uninstall.' }
+          if (Test-Path -LiteralPath $uninstallKey) { throw 'Pilune uninstall registration remained after uninstall.' }
+          if (Test-Path -LiteralPath $officialShortcut) { throw 'Pilune vendor shortcut remained after uninstall.' }
+          if (Test-Path -LiteralPath $launcher) { throw 'Scoop launcher remained after uninstall.' }
+          Write-Host 'PASS: Pilune setup, Scoop shortcut, vendor uninstall, and cleanup.'
