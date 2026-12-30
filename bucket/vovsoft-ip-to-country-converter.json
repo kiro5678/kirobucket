@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/giveaway/free-ip-to-country-converter-2026/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ip-to-country-converter-portable.zip?v=1.3",
+    "hash": "a2bd10ebaa1dde10c90bea41b52fca2d37957ed9650752765fef3333d81e8a04",
     "checkver": {
         "url": "https://vovsoft.com/download/ip-to-country-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
