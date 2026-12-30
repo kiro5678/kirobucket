@@ -12,7 +12,8 @@
     "installer": {
         "script": [
             "$arguments = '--auto-install --lang en --dir \"' + $dir + '\" --startmenu=0 --desktop=0 --launch=0'",
-            "$setup = Start-Process -FilePath $fname -ArgumentList $arguments -PassThru",
+            "$setupPath = Join-Path $dir $fname",
+            "$setup = Start-Process -FilePath $setupPath -ArgumentList $arguments -WorkingDirectory $dir -PassThru",
             "$registryPaths = @('Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PuwPlayer', 'Registry::HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PuwPlayer')",
             "$deadline = [DateTime]::UtcNow.AddMinutes(3)",
             "$installed = $false",
@@ -28,6 +29,7 @@
             "        Start-Sleep -Seconds 2",
             "        $setup.Refresh()",
             "        if (-not $setup.HasExited) { Stop-Process -Id $setup.Id -Force -ErrorAction Stop }",
+            "        Remove-Item -LiteralPath $setupPath -Force -ErrorAction Stop",
             "        $installed = $true",
             "        break",
             "    }",
