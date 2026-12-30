@@ -274,7 +274,9 @@ jobs:
                 }
 
                 $appInfoText = Get-Content -LiteralPath $appInfoFiles[0].FullName -Raw
-                if ($appInfoText -notmatch '(?im)^\s*Name\s*=\s*PeerBlock( Plus)? Portable\s*
+                Write-Host 'PeerBlock AppInfo metadata:'
+                Write-Host $appInfoText
+                if ($appInfoText -notmatch '(?im)^\s*Name\s*=\s*PeerBlock( Plus)? Portable\s*$' -or
                     $appInfoText -notmatch '(?im)^\s*Start\s*=\s*PeerBlockPortable\.exe\s*$') {
                   throw 'PeerBlock Portable: AppInfo metadata does not identify the expected product name and launcher.'
                 }
