@@ -7,11 +7,11 @@
     "hash": "570d34e68724c35ae604c57afd8a970bb313b372bf982b07494808ff03febe57",
     "shortcuts": [
         [
-            "Bargozin.exe",
+            "PFiles\\Bargozin\\bargozin.exe",
             "Bargozin"
         ]
     ],
-    "bin": "Bargozin.exe",
+    "bin": "PFiles\\Bargozin\\bargozin.exe",
     "checkver": {
         "github": "https://github.com/403unlocker/bargozin-desktop",
         "regex": "app-v([\\d.]+)"
