@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/blur-multiple-images/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/blur-multiple-images-portable.zip?v=2.2",
+    "hash": "64f9dc5f29b211f2731a0968c06ccad3f45a6bd182fe86d2a6d36ea788fdfaa2",
     "checkver": {
         "url": "https://vovsoft.com/download/blur-multiple-images-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

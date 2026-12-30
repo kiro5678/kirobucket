@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/audio-to-lyrics-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/audio-to-lyrics-converter-portable.zip?v=1.5",
+    "hash": "6141ed7d692ec630881539c48ca356967ecfabbec1dc8e557f41d18ea2fc8482",
     "checkver": {
         "url": "https://vovsoft.com/download/audio-to-lyrics-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

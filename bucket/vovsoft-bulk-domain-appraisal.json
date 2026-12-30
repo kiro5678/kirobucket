@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/bulk-domain-appraisal/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/bulk-domain-appraisal-portable.zip?v=4.1",
+    "hash": "84b70fad6960d72c06c09b49f0d257ffd9d64f40b1b1e8e8e2cae5f88a357e30",
     "checkver": {
         "url": "https://vovsoft.com/download/bulk-domain-appraisal-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

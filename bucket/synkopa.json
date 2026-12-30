@@ -11,6 +11,7 @@
             "Synkopa"
         ]
     ],
+    "license": "AGPL-3.0-only",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/miskibin/synkopa/releases/download/v$version/Synkopa_$version_x64-setup.exe#/dl.7z",

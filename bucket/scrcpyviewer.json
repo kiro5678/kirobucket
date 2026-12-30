@@ -20,6 +20,7 @@
             "ScrcpyViewer"
         ]
     ],
+    "license": "Apache-2.0",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/jakepurple13/ScrcpyViewerV2/releases/download/v$version/ScrcpyViewer-$version-win-x64-nsis.exe",
