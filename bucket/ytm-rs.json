@@ -1,12 +1,12 @@
 {
-    "version": "0.5.1",
+    "version": "0.5.2",
     "description": "Native YouTube Music desktop client with synchronized lyrics, downloads, and system media controls.",
     "homepage": "https://github.com/grapedjuice/ytm-rs",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/grapedjuice/ytm-rs/releases/download/v0.5.1/ytm-rs-portable-0.5.1.zip",
-            "hash": "9aa54cd03bb0f10e485f968a8d9fca76cffbf9e05e09015818c5bbad04a2de20",
+            "url": "https://github.com/grapedjuice/ytm-rs/releases/download/v0.5.2/ytm-rs-portable-0.5.2.zip",
+            "hash": "b61e915754b73b7f1b822097f9da115d7c90c0b041528e7816ee424231a7a1dd",
             "shortcuts": [
                 [
                     "ytm-rs.exe",
