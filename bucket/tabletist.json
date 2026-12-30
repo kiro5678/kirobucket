@@ -22,7 +22,11 @@
             "Tabletist"
         ]
     ],
-    "checkver": "github",
+    "checkver": {
+        "url": "https://api.github.com/repos/igor-alexandrov/tabletist/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
     "autoupdate": {
         "architecture": {
             "64bit": {

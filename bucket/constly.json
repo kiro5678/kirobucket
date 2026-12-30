@@ -27,7 +27,11 @@
             "Constly"
         ]
     ],
-    "checkver": "github",
+    "checkver": {
+        "url": "https://api.github.com/repos/RunTheWall/constly-app/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
     "autoupdate": {
         "url": "https://downloads.constly.com/v$version/Constly_$version_x64-setup.exe",
         "hash": {

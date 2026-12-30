@@ -12,9 +12,7 @@
             "--take"
         ]
     ],
-    "notes": [
-        "The shortcut starts taskbar mode with --take and bypasses Lumbak's self-install flow."
-    ],
+    "notes": "The shortcut starts taskbar mode with --take and bypasses Lumbak's self-install flow.",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/Joansitoh/lumbak/releases/download/v$version/lumbak_$version_x64-setup.exe#/lumbak.exe",

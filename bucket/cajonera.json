@@ -5,9 +5,7 @@
     "license": "MIT",
     "url": "https://github.com/javicordero/cajonera/releases/download/v0.8.0/Cajonera-0.8.0-x64-portable.zip",
     "hash": "3b36a60dc891e016d061b767d4d40e634b8531a28172bc390a6bd6f6a1c599f6",
-    "persist": [
-        "data"
-    ],
+    "persist": "data",
     "shortcuts": [
         [
             "cajonera.exe",

@@ -2,7 +2,7 @@
     "version": "0.4.1",
     "description": "Native Windows file explorer with tabs, dual panes, search and archive browsing.",
     "homepage": "https://github.com/davidsmorais/vein",
-    "url": "https://github.com/davidsmorais/vein/releases/download/$version/VeinExplorer.exe",
+    "url": "https://github.com/davidsmorais/vein/releases/download/0.4.1/VeinExplorer.exe",
     "hash": "bd6df215b5927a970bef281651dca98b30aeed74f8d24b692b94417282da2b75",
     "shortcuts": [
         [
@@ -10,7 +10,11 @@
             "VeinExplorer"
         ]
     ],
-    "checkver": "github",
+    "checkver": {
+        "url": "https://api.github.com/repos/davidsmorais/vein/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^(?<version>[\\d.]+)$"
+    },
     "autoupdate": {
         "url": "https://github.com/davidsmorais/vein/releases/download/$version/VeinExplorer.exe",
         "hash": {
