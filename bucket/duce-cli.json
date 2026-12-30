@@ -12,12 +12,6 @@
             "Discounted Udemy Course Enroller (CLI)"
         ]
     ],
-    "persist": [
-        "Courses",
-        "duce-cli-settings.json",
-        "duce.log",
-        "log.txt"
-    ],
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/techtanic/Discounted-Udemy-Course-Enroller/releases/download/v$version/DUCE-CLI-windows.exe"
