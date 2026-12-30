@@ -79,8 +79,5 @@
         "  if ([string]::IsNullOrWhiteSpace($actualTarget) -or [IO.Path]::GetFullPath($actualTarget) -ine [IO.Path]::GetFullPath($persistData)) { throw 'Refusing to remove the LauncherCompanion LocalAppData reparse point because its target is not the Scoop persistent folder.' }",
         "  Remove-Item -LiteralPath $appData -Force",
         "}"
-    ],
-    "##": [
-        "Deprecated: the upstream download this manifest points at returns 404. Kept in bucket/ so the workflows that reference it still resolve; it cannot install until upstream publishes a working asset."
     ]
 }
