@@ -1,0 +1,21 @@
+name: PuwDesk Scoop Install Test
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/puwdesk.json'
+      - '.github/workflows/puwdesk-scoop-test.yml'
+      - '.github/workflows/scoop-full-install-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install and verify PuwDesk through Scoop
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/puwdesk.json
+      uninstall_after: true
