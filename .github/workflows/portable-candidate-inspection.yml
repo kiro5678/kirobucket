@@ -363,3 +363,4 @@ jobs:
           $exeSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Write-Host 'PASS: all standalone executable downloads matched their official SHA-256 digests. No application or installer was executed.'
 
+
