@@ -9,15 +9,10 @@
             "hash": "30b578cd9b3c40d1deaea3cd25b973d2960a7d9ab181eb2c59cffd064fc73651"
         }
     },
-    "pre_install": [
-        "$source = Get-ChildItem -LiteralPath $dir -Filter 'WinAppMigrator-v*.exe' -File | Select-Object -First 1",
-        "if (-not $source) { throw 'The official WinAppMigrator executable was not found in the release archive.' }",
-        "Rename-Item -LiteralPath $source.FullName -NewName 'WinAppMigrator.exe'"
-    ],
-    "bin": "WinAppMigrator.exe",
+    "bin": "winappmigrator.exe",
     "shortcuts": [
         [
-            "WinAppMigrator.exe",
+            "winappmigrator.exe",
             "WinAppMigrator"
         ]
     ],
