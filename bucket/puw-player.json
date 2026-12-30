@@ -54,7 +54,7 @@
             "    $registered = $false",
             "    foreach ($registryPath in $registryPaths) { if (Test-Path -LiteralPath $registryPath) { $registered = $true; break } }",
             "    $appExe = Join-Path $dir 'puw-player.exe'",
-            "    $languageFile = Join-Path $dir '.puw-player-language'",
+            "    $languageFile = Join-Path $dir 'language.txt'",
             "    $licenseFile = Join-Path $dir 'LICENSE.txt'",
             "    if (-not $registered -and -not (Test-Path -LiteralPath $appExe) -and -not (Test-Path -LiteralPath $languageFile) -and -not (Test-Path -LiteralPath $licenseFile)) {",
             "        Start-Sleep -Seconds 2",
