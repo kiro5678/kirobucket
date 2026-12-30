@@ -19,6 +19,8 @@ on:
       - 'bucket/ghost-proxifier-pro.json'
       - 'bucket/stillvale.json'
       - 'bucket/puw-notch.json'
+      - 'bucket/peerblock-paf.json'
+      - '.github/workflows/scoop-checkver-validation.yml'
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -37,6 +39,8 @@ on:
       - 'bucket/ghost-proxifier-pro.json'
       - 'bucket/stillvale.json'
       - 'bucket/puw-notch.json'
+      - 'bucket/peerblock-paf.json'
+      - '.github/workflows/scoop-checkver-validation.yml'
   workflow_dispatch:
     inputs:
       manifest:
@@ -219,3 +223,4 @@ jobs:
           }
 
           Write-Host 'Checkver validation completed. Only kvrt.json failures are skipped; any other manifest failure fails this workflow.' -ForegroundColor Green
+
