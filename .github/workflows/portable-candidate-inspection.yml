@@ -322,10 +322,10 @@ jobs:
                   foreach ($sectionName in $unsupportedSectionNames) {
                     $sectionMatches = [regex]::Matches(
                       $configText,
-                      "(?ims)^\\s*\\[$([regex]::Escape($sectionName))[^\\]]*\\]\\s*(?<body>.*?)(?=^\\s*\\[|\\z)"
+                      "(?ims)^\s*\[$([regex]::Escape($sectionName))[^\]]*\]\s*(?<body>.*?)(?=^\s*\[|\z)"
                     )
                     foreach ($sectionMatch in $sectionMatches) {
-                      $activeLines = @($sectionMatch.Groups['body'].Value -split '\\r?\\n' | Where-Object {
+                      $activeLines = @($sectionMatch.Groups['body'].Value -split '\r?\n' | Where-Object {
                         $_.Trim() -and $_.Trim() -notmatch '^[;#]'
                       })
                       if ($activeLines.Count -gt 0) {
