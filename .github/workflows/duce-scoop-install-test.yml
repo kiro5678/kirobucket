@@ -37,17 +37,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($name in @('duce-gui', 'duce-cli')) {
-            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\\$name.json"
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from $manifestPath"
             scoop install $manifestPath
             if (-not $?) { throw "Scoop installation failed for $name." }
 
             $prefix = (& scoop prefix $name | Out-String).Trim()
             if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
-              throw "Scoop prefix is missing for $name: $prefix"
+              throw "Scoop prefix is missing for ${name}: $prefix"
             }
 
-            foreach ($fileName in @('duce.log', 'log.txt', "$name-settings.json")) {
+            foreach ($fileName in @('duce.log', 'log.txt', "${name}-settings.json")) {
               $installedFile = Join-Path $prefix $fileName
               if (-not (Test-Path -LiteralPath $installedFile -PathType Leaf)) {
                 $item = Get-Item -LiteralPath $installedFile -Force -ErrorAction SilentlyContinue
@@ -57,7 +57,7 @@ jobs:
             }
 
             $logPath = Join-Path $prefix 'duce.log'
-            $persistLogPath = Join-Path $env:SCOOP "persist\\$name\\duce.log"
+            $persistLogPath = Join-Path $env:SCOOP "persist\$name\duce.log"
             $marker = "scoop-write-test-$name"
             Add-Content -LiteralPath $logPath -Value $marker -Encoding UTF8
             if (-not (Select-String -LiteralPath $persistLogPath -SimpleMatch $marker -Quiet)) {
