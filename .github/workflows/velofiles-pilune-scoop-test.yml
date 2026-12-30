@@ -141,7 +141,13 @@ jobs:
 
           scoop uninstall pilune
           if (-not $?) { throw 'Scoop could not uninstall Pilune.' }
-          if (Test-Path -LiteralPath $exe) { throw 'Pilune executable remained after uninstall.' }
+          # Pilune renames its running executable and deletes the staged file after process exit.
+          $cleanupDeadline = [DateTime]::UtcNow.AddSeconds(20)
+          while ((Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $clean)) {
+            if ([DateTime]::UtcNow -ge $cleanupDeadline) { break }
+            Start-Sleep -Milliseconds 500
+          }
+          if (Test-Path -LiteralPath $exe) { throw 'Pilune executable remained after its deferred cleanup window.' }
           if (Test-Path -LiteralPath $clean) { throw 'Pilune helper binary remained after uninstall.' }
           if (Test-Path -LiteralPath $uninstallKey) { throw 'Pilune uninstall registration remained after uninstall.' }
           if (Test-Path -LiteralPath $officialShortcut) { throw 'Pilune vendor shortcut remained after uninstall.' }
