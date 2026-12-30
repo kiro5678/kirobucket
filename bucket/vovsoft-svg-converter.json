@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/svg-converter/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/svg-converter-portable.zip?v=2.1",
+    "hash": "82331ea46e1dbfa1f1d47433d6a6b1c55138538295c197edd90c49ac65eb08a4",
     "checkver": {
         "url": "https://vovsoft.com/download/svg-converter-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"
