@@ -309,10 +309,10 @@ jobs:
               $exeSummary.Add("- 7-Zip SFX extraction: PASS")
               $exeSummary.Add("- Outer files: $($outerFiles.Count); nested archives: $($nestedArchives.Count)")
               $exeSummary.Add("- Application files: $($appFiles.Count); application EXEs: $($appExes.Count)")
+            } else {
               if ($target.Name -eq 'PeerBlock Portable') {
                 throw 'PeerBlock Portable: 7-Zip does not recognize the PAF package as an extractable archive; do not use #/dl.7z.'
               }
-            } else {
               Write-Host '7-Zip does not recognize the standalone executable as an archive; no installer was executed.'
               $exeSummary.Add('- 7-Zip SFX extraction: not supported; retained as a standalone PE executable')
             }
