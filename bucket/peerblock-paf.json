@@ -3,7 +3,7 @@
     "description": "Portable edition of PeerBlock, an IP filter for Windows.",
     "homepage": "https://portableapps.com/apps/security/peerblock-portable",
     "license": "BSD",
-    "url": "https://downloads.sourceforge.net/project/portableapps/PeerBlock%20Portable/PeerBlockPortable_1.2.0.1_English.paf.exe#/dl.7z",
+    "url": "https://portableapps.com/redirect/?a=PeerBlockPortable&s=s&d=pa&f=PeerBlockPortable_1.2.0.1_English.paf.exe#/dl.7z",
     "hash": "b311c28a5d28d49e6eea08d4f528b4d747f478beb7cfea80a314ebbdf13282f8",
     "shortcuts": [
         [
@@ -20,7 +20,7 @@
         "regex": "PeerBlockPortable_([\\d.]+)_English\\.paf\\.exe"
     },
     "autoupdate": {
-        "url": "https://downloads.sourceforge.net/project/portableapps/PeerBlock%20Portable/PeerBlockPortable_$version_English.paf.exe#/dl.7z",
+        "url": "https://portableapps.com/redirect/?a=PeerBlockPortable&s=s&d=pa&f=PeerBlockPortable_$version_English.paf.exe#/dl.7z",
         "hash": {
             "mode": "extract",
             "url": "https://sourceforge.net/projects/portableapps/files/PeerBlock%20Portable/PeerBlockPortable_$version_English.paf.exe/download",
