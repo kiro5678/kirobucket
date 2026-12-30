@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   install:
-    name: Inno Setup extraction and Scoop lifecycle
+    name: Embedded GZip payload extraction and Scoop lifecycle
     uses: ./.github/workflows/scoop-full-install-validation.yml
     with:
       manifest: bucket/puwvga.json
