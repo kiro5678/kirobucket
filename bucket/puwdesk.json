@@ -32,7 +32,7 @@
             "    if ($registered -and -not $startupEntry -and (Test-Path -LiteralPath $appExe -PathType Leaf) -and (Test-Path -LiteralPath $uninstallerExe -PathType Leaf) -and (Test-Path -LiteralPath $themesDir -PathType Container) -and (Test-Path -LiteralPath $licenseFile -PathType Leaf)) {",
             "        Start-Sleep -Seconds 2",
             "        $setup.Refresh()",
-            "        if (-not $setup.HasExited) { Stop-Process -Id $setup.Id -Force -ErrorAction Stop }",
+            "        if (-not $setup.HasExited) { Stop-Process -Id $setup.Id -Force -ErrorAction Stop; Wait-Process -Id $setup.Id -Timeout 10 -ErrorAction SilentlyContinue }",
             "        Remove-Item -LiteralPath $setupPath -Force -ErrorAction Stop",
             "        $installed = $true",
             "        break",
