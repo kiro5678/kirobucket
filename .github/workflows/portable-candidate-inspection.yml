@@ -9,6 +9,7 @@ on:
       - ".github/workflows/portable-candidate-inspection.yml"
       - "bucket/ctrlz.json"
       - "bucket/driverhub.json"
+      - "bucket/peerblock-paf.json"
   workflow_dispatch:
 
 permissions:
@@ -170,6 +171,12 @@ jobs:
               File = 'WinRust.exe'
               Url = 'https://github.com/Lemxy/WinRust/releases/download/v0.4.1/WinRust.exe'
               Sha256 = '1b516d0247c74a53e0518c3bb70f77b1035582de20248ad1146f2bf02604cce8'
+            },
+            @{
+              Name = 'PeerBlock Portable'
+              File = 'PeerBlockPortable_1.2.0.1_English.paf.exe'
+              Url = 'https://portableapps.com/redirect/?a=PeerBlockPortable&s=s&d=pa&f=PeerBlockPortable_1.2.0.1_English.paf.exe'
+              Sha256 = 'b311c28a5d28d49e6eea08d4f528b4d747f478beb7cfea80a314ebbdf13282f8'
             }
           )
 
@@ -243,6 +250,101 @@ jobs:
               Write-Host "Outer extracted files: $($outerFiles.Count)"
               Write-Host "Nested archives: $($nestedArchives.Count)"
               Write-Host "Application files inspected: $($appFiles.Count)"
+
+              if ($target.Name -eq 'PeerBlock Portable') {
+                $launchers = @($appFiles | Where-Object { $_.Name -ieq 'PeerBlockPortable.exe' })
+                if ($launchers.Count -ne 1) {
+                  throw "PeerBlock Portable: expected exactly one PeerBlockPortable.exe after extraction; found $($launchers.Count)."
+                }
+
+                $appInfoFiles = @($appFiles | Where-Object {
+                  $_.Name -ieq 'appinfo.ini' -and $_.FullName -match '[\\/]App[\\/]AppInfo[\\/]'
+                })
+                if ($appInfoFiles.Count -ne 1) {
+                  throw "PeerBlock Portable: expected one App\\AppInfo\\appinfo.ini; found $($appInfoFiles.Count)."
+                }
+                $appInfoText = Get-Content -LiteralPath $appInfoFiles[0].FullName -Raw
+                if ($appInfoText -notmatch '(?im)^\s*Name\s*=\s*PeerBlock Portable\s*
+                $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\', '/')
+                $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).ProductVersion
+                Write-Host "Application EXE: $relative | $($exe.Length) bytes | $version"
+              }
+              $exeSummary.Add("- 7-Zip SFX extraction: PASS")
+              $exeSummary.Add("- Outer files: $($outerFiles.Count); nested archives: $($nestedArchives.Count)")
+              $exeSummary.Add("- Application files: $($appFiles.Count); application EXEs: $($appExes.Count)")
+            } else {
+              if ($target.Name -eq 'PeerBlock Portable') {
+                throw 'PeerBlock Portable: 7-Zip does not recognize the PAF package as an extractable archive; do not use #/dl.7z.'
+              }
+              Write-Host '7-Zip does not recognize the standalone executable as an archive; no installer was executed.'
+              $exeSummary.Add('- 7-Zip SFX extraction: not supported; retained as a standalone PE executable')
+            }
+            $exeSummary.Add('')
+          }
+
+          $exeSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host 'PASS: all standalone executable downloads matched their official SHA-256 digests. No application or installer was executed.'
+ -or
+                    $appInfoText -notmatch '(?im)^\s*Start\s*=\s*PeerBlockPortable\.exe\s*
+                $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\', '/')
+                $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).ProductVersion
+                Write-Host "Application EXE: $relative | $($exe.Length) bytes | $version"
+              }
+              $exeSummary.Add("- 7-Zip SFX extraction: PASS")
+              $exeSummary.Add("- Outer files: $($outerFiles.Count); nested archives: $($nestedArchives.Count)")
+              $exeSummary.Add("- Application files: $($appFiles.Count); application EXEs: $($appExes.Count)")
+            } else {
+              Write-Host '7-Zip does not recognize the standalone executable as an archive; no installer was executed.'
+              $exeSummary.Add('- 7-Zip SFX extraction: not supported; retained as a standalone PE executable')
+            }
+            $exeSummary.Add('')
+          }
+
+          $exeSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host 'PASS: all standalone executable downloads matched their official SHA-256 digests. No application or installer was executed.'
+) {
+                  throw 'PeerBlock Portable: AppInfo metadata does not identify the expected product name and launcher.'
+                }
+
+                $launcherRoot = Split-Path -Parent $launchers[0].FullName
+                $dataPath = Join-Path $launcherRoot 'Data'
+                if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) {
+                  throw "PeerBlock Portable: Data directory is not beside PeerBlockPortable.exe; persist='Data' is not verified."
+                }
+
+                $installerConfigs = @($appFiles | Where-Object { $_.Name -ieq 'installer.ini' })
+                $inspectionSummary = [System.Collections.Generic.List[string]]::new()
+                foreach ($config in $installerConfigs) {
+                  $configText = Get-Content -LiteralPath $config.FullName -Raw
+                  $inspectionSummary.Add("installer.ini: $($config.FullName)")
+                  $inspectionSummary.Add($configText)
+                  $unsupportedSectionNames = @('DownloadFiles','CopyLocalFiles','AdvancedExtract','DoubleExtract','OptionalComponents','Custom')
+                  foreach ($sectionName in $unsupportedSectionNames) {
+                    $sectionMatches = [regex]::Matches(
+                      $configText,
+                      "(?ims)^\\s*\\[$([regex]::Escape($sectionName))[^\\]]*\\]\\s*(?<body>.*?)(?=^\\s*\\[|\\z)"
+                    )
+                    foreach ($sectionMatch in $sectionMatches) {
+                      $activeLines = @($sectionMatch.Groups['body'].Value -split '\\r?\\n' | Where-Object {
+                        $_.Trim() -and $_.Trim() -notmatch '^[;#]'
+                      })
+                      if ($activeLines.Count -gt 0) {
+                        throw "PeerBlock Portable: installer.ini contains non-empty [$sectionName] instructions; PAF extraction alone is not yet proven equivalent."
+                      }
+                    }
+                  }
+                }
+                if ($installerConfigs.Count -eq 0) {
+                  $inspectionSummary.Add('installer.ini: not present')
+                }
+
+                $pluginDir = Join-Path $launcherRoot '$PLUGINSDIR'
+                $inspectionSummary.Add("Data directory beside launcher: PASS")
+                $inspectionSummary.Add("PLUGINSDIR present: $(Test-Path -LiteralPath $pluginDir -PathType Container)")
+                $inspectionSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+                Write-Host 'PASS: PeerBlock Portable launcher, AppInfo metadata, and adjacent Data directory verified.'
+              }
+
               foreach ($exe in $appExes | Select-Object -First 40) {
                 $relative = [IO.Path]::GetRelativePath($applicationRoot, $exe.FullName).Replace('\', '/')
                 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName).ProductVersion
@@ -260,3 +362,4 @@ jobs:
 
           $exeSummary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Write-Host 'PASS: all standalone executable downloads matched their official SHA-256 digests. No application or installer was executed.'
+
