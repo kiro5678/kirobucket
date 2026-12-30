@@ -2,6 +2,7 @@
     "version": "0.1.3",
     "description": "Native Windows game launcher that finds installed games, displays Steam artwork and starts games.",
     "homepage": "https://github.com/yaffalhakim1/nova",
+    "license": "Unknown",
     "url": "https://github.com/yaffalhakim1/nova/releases/download/v0.1.3/Nova.exe",
     "hash": "d4addd3830b178c4def3bc606485bb808ef4837d37519b9d0581236b0e1222a0",
     "shortcuts": [

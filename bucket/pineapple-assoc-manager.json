@@ -12,5 +12,6 @@
             "Pineapple Association Manager"
         ]
     ],
-    "notes": "Pineapple is an alternate name for this same project; only one manifest is provided to avoid a duplicate. The utility manages file extensions from PACFG configuration files; it does not provide the full URL-protocol registration set supported by PortableRegistrator."
+    "notes": "Pineapple is an alternate name for this same project; only one manifest is provided to avoid a duplicate. The utility manages file extensions from PACFG configuration files; it does not provide the full URL-protocol registration set supported by PortableRegistrator.",
+    "checkver": "github"
 }

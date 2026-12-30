@@ -17,6 +17,7 @@
         ]
     ],
     "persist": "settings.json",
+    "license": "AGPL-3.0-only",
     "checkver": {
         "github": "https://github.com/deminimis/minimalpdfcompress"
     },

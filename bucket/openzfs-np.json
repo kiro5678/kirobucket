@@ -1,10 +1,10 @@
 {
-    "version": "2.4.4rc8-anyraid",
+    "version": "2.4.4p1",
     "description": "The open source port of OpenZFS on Windows",
     "homepage": "https://github.com/openzfsonwindows/openzfs",
     "license": "Freeware",
-    "url": "https://github.com/openzfsonwindows/openzfs/releases/download/zfswin-2.4.4rc8/OpenZFSOnWindows-debug-2.4.4rc8-anyraid.exe#/setup.exe",
-    "hash": "c67a053a03dff70af1c86ff23f86a1b4da99a6279242472e8f1e967b6fc170b0",
+    "url": "https://github.com/openzfsonwindows/openzfs/releases/download/zfswin-2.4.4p1/OpenZFSOnWindows-2.4.4p1.exe#/setup.exe",
+    "hash": "239d656ef1d2adc1c6d848b943011294acbbd55943183df34043bc1a00cc5178",
     "installer": {
         "args": [
             "/VERYSILENT",
@@ -18,17 +18,16 @@
             "$headers = @{ 'User-Agent' = 'KiroBucket-ScoopCheckver'; 'Accept' = 'application/vnd.github+json' }",
             "if ($env:GITHUB_TOKEN) { $headers.Authorization = \"Bearer $env:GITHUB_TOKEN\" }",
             "$releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/openzfsonwindows/openzfs/releases?per_page=100' -Headers $headers -TimeoutSec 30 -ErrorAction Stop",
-            "$release = $releases | Where-Object { -not $_.draft -and @($_.assets | Where-Object { $_.name -match '^OpenZFSOnWindows-debug-.+\\.exe$' }).Count -gt 0 } | Sort-Object { [datetime]$_.published_at } -Descending | Select-Object -First 1",
-            "if ($null -eq $release) { throw 'No published OpenZFS release contains a matching Windows debug installer.' }",
-            "$assets = @($release.assets | Where-Object { $_.name -match '^OpenZFSOnWindows-debug-.+\\.exe$' } | Sort-Object { [datetime]$_.updated_at })",
-            "$name = $assets[-1].name",
-            "$versionMatch = [regex]::Match($name, '^OpenZFSOnWindows-debug-(?<version>.+)\\.exe$')",
+            "$release = $releases | Where-Object { -not $_.draft -and @($_.assets | Where-Object { $_.name -match '^OpenZFSOnWindows-[0-9][^/]*\\.exe$' }).Count -gt 0 } | Sort-Object { [datetime]$_.published_at } -Descending | Select-Object -First 1",
+            "if ($null -eq $release) { throw 'No published OpenZFS release contains a Windows installer.' }",
+            "$name = (@($release.assets | Where-Object { $_.name -match '^OpenZFSOnWindows-[0-9][^/]*\\.exe$' }) | Select-Object -First 1).name",
+            "$versionMatch = [regex]::Match($name, '^OpenZFSOnWindows-(?<version>[0-9][^/]*)\\.exe$')",
             "if (-not $versionMatch.Success) { throw 'Could not extract the OpenZFS installer version from the asset name.' }",
             "Write-Output \"$($versionMatch.Groups['version'].Value) $($release.tag_name)\""
         ],
         "regex": "^(?<version>\\S+)\\s(?<tag>\\S+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/openzfsonwindows/openzfs/releases/download/$matchTag/OpenZFSOnWindows-debug-$version.exe#/setup.exe"
+        "url": "https://github.com/openzfsonwindows/openzfs/releases/download/$matchTag/OpenZFSOnWindows-$version.exe#/setup.exe"
     }
 }
