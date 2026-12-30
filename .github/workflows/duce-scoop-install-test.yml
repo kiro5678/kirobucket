@@ -1,0 +1,74 @@
+name: DUCE Scoop Install Test
+
+on:
+  pull_request:
+    paths:
+      - "bucket/duce-gui.json"
+      - "bucket/duce-cli.json"
+      - ".github/workflows/duce-scoop-install-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-check-log-files:
+    name: Install DUCE manifests and verify writable log files
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'duce-scoop-test'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if (-not $?) { throw 'Scoop installation failed.' }
+
+      - name: Install DUCE GUI and CLI, then verify log files are writable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('duce-gui', 'duce-cli')) {
+            $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            Write-Host "Installing $name from $manifestPath"
+            scoop install $manifestPath
+            if (-not $?) { throw "Scoop installation failed for $name." }
+
+            $prefix = (& scoop prefix $name | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
+              throw "Scoop prefix is missing for ${name}: $prefix"
+            }
+
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            if ($manifest.persist) {
+              throw "$name unexpectedly declares Scoop persist data."
+            }
+
+            $logPath = Join-Path $prefix 'duce.log'
+            if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {
+              $item = Get-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
+              $kind = if ($item -and $item.PSIsContainer) { 'directory' } elseif ($item) { 'non-file' } else { 'missing' }
+              throw "$name expected duce.log to be a file, but found: $kind ($logPath)"
+            }
+
+            $marker = "scoop-write-test-$name"
+            Add-Content -LiteralPath $logPath -Value $marker -Encoding UTF8
+            if (-not (Select-String -LiteralPath $logPath -SimpleMatch $marker -Quiet)) {
+              throw "$name duce.log exists but cannot be written and read through the installed path."
+            }
+
+            $persistAppPath = Join-Path $env:SCOOP "persist\$name"
+            if (Test-Path -LiteralPath $persistAppPath) {
+              throw "$name unexpectedly created a Scoop persist directory: $persistAppPath"
+            }
+
+            Write-Host "PASS: $name has no persist entry; duce.log is a writable regular file."
+          }
