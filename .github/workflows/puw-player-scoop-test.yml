@@ -1,0 +1,21 @@
+name: Puw Player Scoop Install Test
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/puw-player.json'
+      - '.github/workflows/puw-player-scoop-test.yml'
+      - '.github/workflows/scoop-full-install-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install and verify Puw Player through Scoop
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/puw-player.json
+      uninstall_after: true
