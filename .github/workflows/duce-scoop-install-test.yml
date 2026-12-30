@@ -47,27 +47,27 @@ jobs:
               throw "Scoop prefix is missing for ${name}: $prefix"
             }
 
-            foreach ($fileName in @('duce.log', 'log.txt', "${name}-settings.json")) {
-              $installedFile = Join-Path $prefix $fileName
-              if (-not (Test-Path -LiteralPath $installedFile -PathType Leaf)) {
-                $item = Get-Item -LiteralPath $installedFile -Force -ErrorAction SilentlyContinue
-                $kind = if ($item -and $item.PSIsContainer) { 'directory' } elseif ($item) { 'non-file' } else { 'missing' }
-                throw "$name expected a file for $fileName, but found: $kind ($installedFile)"
-              }
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -ErrorAction Stop
+            if ($manifest.persist) {
+              throw "$name unexpectedly declares Scoop persist data."
             }
 
             $logPath = Join-Path $prefix 'duce.log'
-            $persistLogPath = Join-Path $env:SCOOP "persist\$name\duce.log"
+            if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {
+              $item = Get-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
+              $kind = if ($item -and $item.PSIsContainer) { 'directory' } elseif ($item) { 'non-file' } else { 'missing' }
+              throw "$name expected duce.log to be a file, but found: $kind ($logPath)"
+            }
+
             $marker = "scoop-write-test-$name"
             Add-Content -LiteralPath $logPath -Value $marker -Encoding UTF8
-            if (-not (Select-String -LiteralPath $persistLogPath -SimpleMatch $marker -Quiet)) {
-              throw "$name log path is not writable through the installed path or is not linked to the expected persistent file."
+            if (-not (Select-String -LiteralPath $logPath -SimpleMatch $marker -Quiet)) {
+              throw "$name duce.log exists but cannot be written and read through the installed path."
             }
 
-            $coursesPath = Join-Path $prefix 'Courses'
-            if (-not (Test-Path -LiteralPath $coursesPath -PathType Container)) {
-              throw "$name Courses persistence directory is missing."
+            $persistAppPath = Join-Path $env:SCOOP "persist\$name"
+            if (Test-Path -LiteralPath $persistAppPath) {
+              throw "$name unexpectedly created a Scoop persist directory: $persistAppPath"
             }
 
-            Write-Host "PASS: $name duce.log is a writable file; settings, log.txt, and Courses paths are correctly initialized."
-          }
+            Write-Host "PASS: $name has no persist entry; duce.log is a writable regular file."          }
