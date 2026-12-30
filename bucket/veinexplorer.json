@@ -22,5 +22,6 @@
             "jsonpath": "$.assets[?(@.name == 'VeinExplorer.exe')].digest",
             "regex": "^sha256:([a-fA-F0-9]{64})$"
         }
-    }
+    },
+    "license": "Proprietary"
 }
