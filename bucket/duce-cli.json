@@ -12,42 +12,21 @@
             "Discounted Udemy Course Enroller (CLI)"
         ]
     ],
-    "persist": [
-        "Courses",
-        "duce-cli-settings.json",
-        "duce.log",
-        "log.txt"
-    ],
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/techtanic/Discounted-Udemy-Course-Enroller/releases/download/v$version/DUCE-CLI-windows.exe"
     },
     "pre_install": [
-        "$persistFiles = @{",
-        "'duce.log' = ''",
-        "'log.txt' = ''",
-        "'duce-cli-settings.json' = '{\"categories\":{\"Business\":true,\"Design\":true,\"Development\":true,\"Finance & Accounting\":true,\"Health & Fitness\":true,\"IT & Software\":true,\"Lifestyle\":true,\"Marketing\":true,\"Music\":true,\"Office Productivity\":true,\"Personal Development\":true,\"Photography & Video\":true,\"Teaching & Academics\":true},\"languages\":{\"Arabic\":true,\"Chinese\":true,\"Dutch\":true,\"English\":true,\"French\":true,\"German\":true,\"Hindi\":true,\"Indonesian\":true,\"Italian\":true,\"Japanese\":true,\"Korean\":true,\"Nepali\":true,\"Polish\":true,\"Portuguese\":true,\"Romanian\":true,\"Russian\":true,\"Spanish\":true,\"Thai\":true,\"Turkish\":true,\"Urdu\":true,\"Vietnamese\":true},\"sites\":{\"Real Discount\":true,\"Courson\":true,\"IDownloadCoupons\":true,\"Tutorial Bar\":true,\"E-next\":true,\"Discudemy\":true,\"Udemy Freebies\":true,\"Course Joiner\":true,\"Course Vania\":true},\"min_rating\":0,\"instructor_exclude\":[\"instructor-1\",\"instructor-2\",\"more-bad-instructor\"],\"title_exclude\":[\"keyword One\",\"noT_cAse SenSItiVe\"],\"email\":\"\",\"password\":\"\",\"save_txt\":true,\"discounted_only\":false,\"use_browser_cookies\":false,\"course_update_threshold_months\":24}'",
+        "$logPath = Join-Path $dir 'duce.log'",
+        "if (Test-Path -LiteralPath $logPath -PathType Container) {",
+        "    $backupPath = \"$logPath.scoop-directory-backup\"",
+        "    if (Test-Path -LiteralPath $backupPath) {",
+        "        $backupPath = \"$backupPath-$(Get-Date -Format 'yyyyMMddHHmmssfff')\"",
+        "    }",
+        "    Move-Item -LiteralPath $logPath -Destination $backupPath",
         "}",
-        "",
-        "foreach ($name in $persistFiles.Keys) {",
-        "$persistTarget = Join-Path $persist_dir $name",
-        "",
-        "# Older Scoop installs may have created a directory for a missing file.",
-        "if (Test-Path -LiteralPath $persistTarget -PathType Container) {",
-        "$backupPath = \"$persistTarget.scoop-directory-backup\"",
-        "if (Test-Path -LiteralPath $backupPath) {",
-        "$backupPath = \"$backupPath-$(Get-Date -Format 'yyyyMMddHHmmssfff')\"",
-        "}",
-        "Move-Item -LiteralPath $persistTarget -Destination $backupPath",
-        "}",
-        "",
-        "# Scoop must see a source file before persist_data runs; otherwise it creates a directory.",
-        "if (-not (Test-Path -LiteralPath $persistTarget)) {",
-        "$sourcePath = Join-Path $dir $name",
-        "if (-not (Test-Path -LiteralPath $sourcePath)) {",
-        "Set-Content -LiteralPath $sourcePath -Value $persistFiles[$name] -Encoding ASCII",
-        "}",
-        "}",
+        "if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {",
+        "    New-Item -ItemType File -Path $logPath -Force | Out-Null",
         "}"
     ]
 }
