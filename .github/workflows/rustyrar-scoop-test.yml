@@ -1,0 +1,22 @@
+name: RustyRAR Scoop Install Validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/rustyrar.json"
+      - ".github/workflows/rustyrar-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: NSIS 7-Zip extraction and Scoop lifecycle
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/rustyrar.json
+      uninstall_after: true

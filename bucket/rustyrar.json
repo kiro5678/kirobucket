@@ -1,0 +1,45 @@
+{
+    "version": "0.3.19",
+    "description": "Fast, memory-safe, multi-threaded desktop archive manager.",
+    "homepage": "https://github.com/Sujalx77/Rustyrar",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Sujalx77/Rustyrar/releases/download/v0.3.19/RustyRAR-v0.3.19-windows-x64-setup.exe#/dl.7z",
+            "hash": "d2020479ea30e71c025c2884be2c2a5ca7ba0fb33073a859c50c44476db19528"
+        }
+    },
+    "bin": [
+        [
+            "rustyrar.exe",
+            "rustyrar"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "rustyrar-desktop.exe",
+            "RustyRAR"
+        ]
+    ],
+    "post_install": [
+        "Remove-Item -LiteralPath (Join-Path $dir 'Uninstall.exe') -Force -ErrorAction SilentlyContinue",
+        "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR') -Recurse -Force -ErrorAction SilentlyContinue"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/Sujalx77/Rustyrar/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Sujalx77/Rustyrar/releases/download/v$version/RustyRAR-v$version-windows-x64-setup.exe#/dl.7z",
+                "hash": {
+                    "url": "https://api.github.com/repos/Sujalx77/Rustyrar/releases/latest",
+                    "jsonpath": "$.assets[?(@.name == 'RustyRAR-v$version-windows-x64-setup.exe')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            }
+        }
+    }
+}

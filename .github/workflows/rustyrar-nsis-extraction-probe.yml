@@ -1,0 +1,87 @@
+name: RustyRAR NSIS Extraction Probe
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - ".github/workflows/rustyrar-nsis-extraction-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - name: Install Scoop and 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'rustyrar-probe-scoop'
+          $env:SCOOP_GLOBAL = Join-Path $env:RUNNER_TEMP 'rustyrar-probe-scoop-global'
+          [Environment]::SetEnvironmentVariable('SCOOP', $env:SCOOP, 'Process')
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0 -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop bootstrap failed.'
+          }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip through Scoop.' }
+          if (-not (Get-Command 7z.exe -ErrorAction SilentlyContinue)) {
+            throw 'Scoop installed 7-Zip but 7z.exe is not available on PATH.'
+          }
+
+      - name: Download and verify official RustyRAR release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $asset = Join-Path $env:RUNNER_TEMP 'RustyRAR-v0.3.19-windows-x64-setup.exe'
+          $url = 'https://github.com/Sujalx77/Rustyrar/releases/download/v0.3.19/RustyRAR-v0.3.19-windows-x64-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $asset -MaximumRedirection 10 -TimeoutSec 180
+          $actual = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = 'd2020479ea30e71c025c2884be2c2a5ca7ba0fb33073a859c50c44476db19528'
+          if ($actual -ne $expected) { throw "SHA256 mismatch. Expected $expected; received $actual." }
+          Write-Host "Official release asset verified: $actual"
+          "ASSET_PATH=$asset" >> $env:GITHUB_ENV
+
+      - name: Inspect and extract NSIS payload with 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = (Get-Command 7z.exe -ErrorAction Stop).Source
+          $listing = & $sevenZip l -slt $env:ASSET_PATH 2>&1
+          $listExit = $LASTEXITCODE
+          $listing | ForEach-Object { Write-Host $_ }
+          if ($listExit -ne 0) { throw "7-Zip could not list the NSIS setup (exit code $listExit)." }
+
+          $extractRoot = Join-Path $env:RUNNER_TEMP 'rustyrar-nsis-extracted'
+          New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
+          & $sevenZip x $env:ASSET_PATH "-o$extractRoot" '-y'
+          $extractExit = $LASTEXITCODE
+          if ($extractExit -ne 0) { throw "7-Zip extraction failed (exit code $extractExit)." }
+
+          $files = @(Get-ChildItem -LiteralPath $extractRoot -File -Recurse -Force)
+          if ($files.Count -eq 0) { throw '7-Zip extraction produced no files.' }
+          $files | ForEach-Object { Write-Host ("{0} | {1} bytes" -f $_.FullName.Substring($extractRoot.Length + 1), $_.Length) }
+
+          foreach ($required in @('rustyrar-desktop.exe', 'rustyrar.exe', 'rustyrar_shell.dll')) {
+            $found = $files | Where-Object { $_.Name -ieq $required } | Select-Object -First 1
+            if (-not $found) { throw "The extracted NSIS payload is missing $required." }
+            Write-Host "FOUND: $required"
+          }
+
+          $desktop = $files | Where-Object { $_.Name -ieq 'rustyrar-desktop.exe' } | Select-Object -First 1
+          $bytes = [System.IO.File]::ReadAllBytes($desktop.FullName)
+          if ($bytes.Length -lt 512 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+            throw 'rustyrar-desktop.exe is not a valid PE executable.'
+          }
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ($peOffset -lt 0x40 -or ($peOffset + 6) -ge $bytes.Length -or
+              $bytes[$peOffset] -ne 0x50 -or $bytes[$peOffset + 1] -ne 0x45 -or
+              [BitConverter]::ToUInt16($bytes, $peOffset + 4) -ne 0x8664) {
+            throw 'rustyrar-desktop.exe is not a valid x64 Windows PE.'
+          }
+          Write-Host 'PASS: The NSIS payload is extractable with 7-Zip and contains the desktop executable, CLI, and shell DLL.'
