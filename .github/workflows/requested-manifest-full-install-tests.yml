@@ -1,0 +1,30 @@
+name: Requested Manifest Full Scoop Install Tests
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/requested-manifest-full-install-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Full Scoop install — ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - manifest: bucket/rustremote.json
+          - manifest: bucket/torto.json
+          - manifest: bucket/wingmode.json
+          - manifest: bucket/rid-uninstaller.json
+          - manifest: bucket/puwdesk.json
+          - manifest: bucket/puwbar.json
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: ${{ matrix.manifest }}
+      uninstall_after: true
