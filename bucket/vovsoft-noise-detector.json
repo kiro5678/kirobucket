@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/noise-detector/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/noise-detector-portable.zip?v=1.1",
+    "hash": "466bc6d51f2fa8e7350c993b14cad8abbb28cb414a2dc4da9c98d36c501b1622",
     "checkver": {
         "url": "https://vovsoft.com/download/noise-detector-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

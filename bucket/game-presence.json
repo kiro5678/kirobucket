@@ -2,6 +2,7 @@
     "version": "1.0.0",
     "description": "Windows tray app that shows any running game on Discord with a custom name and cover.",
     "homepage": "https://github.com/JoaoVitorOli/gamepresence",
+    "license": "Unknown",
     "url": "https://github.com/kiro5678/kirobucket/releases/download/awesome-mygo-games/game-presence-1.0.0-x64.zip",
     "hash": "414e68db8d6b734e8a1e6a71fa9b96f62f68407beaf08ec6f915b50981d682ea",
     "shortcuts": [

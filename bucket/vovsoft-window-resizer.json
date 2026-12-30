@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/window-resizer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/window-resizer-portable.zip?v=5.0",
+    "hash": "30c93431bcf520f5c1766ca665e852e27b0fe95f5dec007e00790d7bf8de528f",
     "checkver": {
         "url": "https://vovsoft.com/download/window-resizer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

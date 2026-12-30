@@ -2,6 +2,7 @@
     "version": "0.1.0",
     "description": "Native Hangman game with animated guesses, synthesized sounds and word packs.",
     "homepage": "https://github.com/zerebos/hangman-mygo",
+    "license": "Unknown",
     "url": "https://github.com/kiro5678/kirobucket/releases/download/awesome-mygo-games/hangman-0.1.0-x64.zip",
     "hash": "9e91bcefbdc2a6681ec3f7eed12ba6225499da3433777f5ce3fdf0f3efb9b8a4",
     "shortcuts": [

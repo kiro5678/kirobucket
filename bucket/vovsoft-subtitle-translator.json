@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/subtitle-translator/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/subtitle-translator-portable.zip?v=3.0",
+    "hash": "cdfcded08bb722d287873523017600251b7e37eb1f54fd441557a2c627bb073b",
     "checkver": {
         "url": "https://vovsoft.com/download/subtitle-translator-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

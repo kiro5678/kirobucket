@@ -2,6 +2,7 @@
     "version": "1.0.9",
     "description": "AI text assistant for Windows with actions at the cursor.",
     "homepage": "https://github.com/Yasine8710/orbit",
+    "license": "MIT",
     "notes": "The portable build stores settings, history, and API keys in the persisted data folder next to orbit.exe.",
     "checkver": {
         "script": [

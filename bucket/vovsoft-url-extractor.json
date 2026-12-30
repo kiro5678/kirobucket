@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/url-extractor/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/url-extractor-portable.zip?v=2.7",
+    "hash": "2d02dbde687f384d1df3cdd5351335ee8e7be691e078bde6ac5aba3a2a8c112e",
     "checkver": {
         "url": "https://vovsoft.com/download/url-extractor-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

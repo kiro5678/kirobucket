@@ -15,6 +15,7 @@
         ]
     ],
     "notes": "Microsoft Edge WebView2 Runtime is required for Markdown preview and printing if it is not already installed.",
+    "license": "Unknown",
     "checkver": {
         "url": "https://api.github.com/repos/patricks77/BlocNote/releases/latest",
         "jsonpath": "$.tag_name",

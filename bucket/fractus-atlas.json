@@ -2,9 +2,11 @@
     "version": "2.3.0",
     "description": "An image viewer that lets you move images quickly into folders",
     "homepage": "https://github.com/Jimskapt/fractus-atlas",
+    "license": "Unknown",
     "architecture": {
         "32bit": {
-            "url": "https://github.com/Jimskapt/fractus-atlas/releases/download/2.3.0/fractus-atlas-2.3.0-win-i686.exe"
+            "url": "https://github.com/Jimskapt/fractus-atlas/releases/download/2.3.0/fractus-atlas-2.3.0-win-i686.exe",
+            "hash": "a2f71376d4d60eaa201547739ce937d7337e59276629386d2703235f62593ee6"
         }
     },
     "pre_install": "Rename-Item \"$dir\\fractus-atlas-2.3.0-win-i686.exe\" \"fractus-atlas.exe\"",

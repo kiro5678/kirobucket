@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/disk-benchmark/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/disk-benchmark-portable.zip?v=2.0",
+    "hash": "4b1081baf7ef45859f40b42e2206d180d860377b0bfa2fbd5972c99c2bef277f",
     "checkver": {
         "url": "https://vovsoft.com/download/disk-benchmark-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

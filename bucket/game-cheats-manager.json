@@ -2,6 +2,7 @@
     "version": "2.5.5",
     "description": "Game cheats manager for Windows.",
     "homepage": "https://github.com/dyang886/Game-Cheats-Manager",
+    "license": "GPL-3.0-only",
     "url": "https://github.com/dyang886/Game-Cheats-Manager/releases/download/v2.5.5/Game.Cheats.Manager.Portable.2.5.5.zip",
     "hash": "73f38029d3d8d56b768c9739271c3a1f709432ae194dea0f59a8c0e7ad6ae03d",
     "bin": "Game Cheats Manager.exe",

@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/print-multiple-web-pages/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/print-multiple-web-pages-portable.zip?v=2.8",
+    "hash": "5cfd3a15b6075b782c60557f2e5c2a9241da0df05a1b6e27f0190dc4d73b8291",
     "checkver": {
         "url": "https://vovsoft.com/download/print-multiple-web-pages-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

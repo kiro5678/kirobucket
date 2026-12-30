@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/collect-url/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/collect-url-portable.zip?v=4.2",
+    "hash": "5c419aec4211aacb08cc5caecf10cbc2f35c29e3cc16fcee59f80ab7786c27dd",
     "checkver": {
         "url": "https://vovsoft.com/download/collect-url-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

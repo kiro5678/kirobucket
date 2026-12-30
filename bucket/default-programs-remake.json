@@ -2,7 +2,8 @@
     "version": "2.1",
     "description": "Recreates the classic Set Default Programs Control Panel page on Windows 10 and 11.",
     "homepage": "https://github.com/MehranAkbarii/DefaultProgramsRemake",
-    "url": "https://github.com/MehranAkbarii/DefaultProgramsRemake/releases/download/v2.1/DefaultProgramsDotNetSelfContained.zip",
+    "license": "Unknown",
+    "url": "https://github.com/MehranAkbarii/DefaultProgramsRemake/releases/download/v2.1/DefaultProgramsDotNet8.0SelfContained.zip",
     "hash": "d99d93ffd84407c84a88ad4133ae31ae59bc4f040e96d0f719a4cfb357c4a316",
     "extract_dir": "DefaultProgramsDotNetSelfContained",
     "bin": "DefaultPrograms.exe",
@@ -18,6 +19,6 @@
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/MehranAkbarii/DefaultProgramsRemake/releases/download/v$version/DefaultProgramsDotNetSelfContained.zip"
+        "url": "https://github.com/MehranAkbarii/DefaultProgramsRemake/releases/download/v$version/DefaultProgramsDotNet8.0SelfContained.zip"
     }
 }

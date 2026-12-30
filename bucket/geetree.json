@@ -12,6 +12,7 @@
             "GeeTree"
         ]
     ],
+    "license": "Unknown",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/cmzy/geetree/releases/download/v$version/GeeTree_x64-setup.exe#/dl.7z",

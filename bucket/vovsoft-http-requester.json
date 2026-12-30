@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/http-requester/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/http-requester-portable.zip?v=6.7",
+    "hash": "9de9a2d5552914437f9210ef21ef9cccd6aefa76c6dff3e42a26ba77c1e930f5",
     "checkver": {
         "url": "https://vovsoft.com/download/http-requester-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

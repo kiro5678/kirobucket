@@ -10,6 +10,7 @@
             "RSwitcher"
         ]
     ],
+    "license": "Unknown",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/andrewchuev/rswitcher/releases/download/v$version/rswitcher-portable.zip",

@@ -7,7 +7,7 @@
         "url": "https://github.com/MDYOUSUF20007-oss/notegraph/blob/main/LICENSE.txt"
     },
     "url": "https://github.com/MDYOUSUF20007-oss/notegraph/releases/download/latest/NoteGraph-Board-2.0.0-Windows-x64-Setup.exe",
-    "hash": "2dca4dc024fe63328ae85c5601ac967c649ef2d098ba709e70a29bb5667520af",
+    "hash": "6ef7c7e2c15440f0e33371d922b26d8affd3eaa4778800fef6ff4dd4462d6f15",
     "installer": {
         "args": [
             "/S",

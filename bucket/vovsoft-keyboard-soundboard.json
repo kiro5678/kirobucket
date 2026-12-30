@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/keyboard-soundboard/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/keyboard-soundboard-portable.zip?v=2.1",
+    "hash": "9f313e003d409442530fbac74a76f14eba0e6fc71547ec394711aea82aca8678",
     "checkver": {
         "url": "https://vovsoft.com/download/keyboard-soundboard-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

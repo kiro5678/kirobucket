@@ -30,5 +30,8 @@
                 }
             }
         }
-    }
+    },
+    "notes": [
+        "Deprecated 2026-12-25: the upstream GitHub repository returns 404. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }

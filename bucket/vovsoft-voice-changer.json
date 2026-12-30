@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/voice-changer/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/voice-changer-portable.zip?v=1.4",
+    "hash": "1d67a0774dcdf9d26536740c11d9b2ea0ac954ce73b78404d595fc2fd67cfe6f",
     "checkver": {
         "url": "https://vovsoft.com/download/voice-changer-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

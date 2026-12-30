@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/ram-benchmark/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/ram-benchmark-portable.zip?v=1.6",
+    "hash": "e149f4b727f04f06abfe80f64d39bc3a6060ba25dac01c5f99c2ef58f52130f0",
     "checkver": {
         "url": "https://vovsoft.com/download/ram-benchmark-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

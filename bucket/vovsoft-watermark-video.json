@@ -4,6 +4,7 @@
     "homepage": "https://vovsoft.com/software/watermark-video/",
     "license": "Proprietary",
     "url": "https://vovsoft.com/files/watermark-video-portable.zip?v=2.2",
+    "hash": "2c3be272b59a68dcf8ba53a7ac67418d006123b43c5615891bd2716161dd35ad",
     "checkver": {
         "url": "https://vovsoft.com/download/watermark-video-portable/",
         "regex": "(?is)Version\\s*(?:<[^>]*>\\s*)*:?\\s*(?:<[^>]*>\\s*)*(?<version>\\d+(?:\\.\\d+)+)"

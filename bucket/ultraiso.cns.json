@@ -7,7 +7,7 @@
         "url": "https://www.ezbsystems.com/pad/ultraiso.xml"
     },
     "url": "https://cn.ezbsystems.com/dl.php?dir=3339c892&file=uiso97cns.exe",
-    "hash": "263217e139dd6660fd1a55379300cf03a71c280cb36cf6243bd461bbde975121",
+    "hash": "2c91e81587a4025d802fe66c5ba2bfa73c7eb2476eff70bcd69119f8855fd9c8",
     "innosetup": true,
     "bin": "UltraISO.exe",
     "shortcuts": [

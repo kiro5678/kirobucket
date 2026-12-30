@@ -22,5 +22,8 @@
         "hash": {
             "mode": "download"
         }
-    }
+    },
+    "notes": [
+        "Deprecated 2026-12-25: the vendor URL now serves an HTML page that hands the installer to a MediaFire mirror, so there is no stable direct download. Moved from bucket/ so the bucket stops offering a package that cannot install."
+    ]
 }
