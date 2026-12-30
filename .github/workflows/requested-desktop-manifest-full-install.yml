@@ -1,0 +1,42 @@
+name: Requested desktop manifest full-install validation
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'bucket/lumbak.json'
+      - 'bucket/cajonera.json'
+      - 'bucket/constly.json'
+      - 'bucket/liquidnotch.json'
+      - 'bucket/solis.json'
+      - 'bucket/tabletist.json'
+      - 'bucket/silken.json'
+      - 'bucket/veinexplorer.json'
+      - 'bucket/glint-shadijhade.json'
+      - 'bucket/bridgerdroid.json'
+
+permissions:
+  contents: read
+
+jobs:
+  full-install:
+    name: Full Scoop install/uninstall — ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - lumbak
+          - cajonera
+          - constly
+          - liquidnotch
+          - solis
+          - tabletist
+          - silken
+          - veinexplorer
+          - glint-shadijhade
+          - bridgerdroid
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/${{ matrix.manifest }}.json
+      uninstall_after: true
