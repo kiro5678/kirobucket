@@ -10,6 +10,7 @@
             "Dynamic"
         ]
     ],
+    "license": "Proprietary",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/JustKoal/Dynamic-releases/releases/download/v$version/Dynamic_$version_x64-setup.exe#/dl.7z",

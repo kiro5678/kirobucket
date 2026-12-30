@@ -2,6 +2,7 @@
     "version": "0.1.9",
     "description": "Portable PDF viewer and editor for Windows.",
     "homepage": "https://github.com/robexe7/cotapdf",
+    "license": "MIT",
     "url": "https://github.com/robexe7/cotapdf/releases/download/v0.1.9/CotaPDF-0.1.9-portable-x64.exe",
     "hash": "01b66849c5a2ecf5a7438d2ad7621dcc8aadf54cffa169084ea2f216f5b603a8",
     "shortcuts": [

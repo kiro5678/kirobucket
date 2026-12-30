@@ -10,7 +10,7 @@
             "Coodesker"
         ]
     ],
-    "hash": "076b0889218ed5bd2e224c4858257cbca1acb1f686d3c8b7a9926e1db262c11b",
+    "hash": "a917839d39283de114ee37b064308d45a31075bbc1ab595f93e01d0635c52e60",
     "checkver": {
         "url": "https://discussion.coodesker.com/t/update",
         "regex": "v(?<version>2\\.2\\.2\\.\\d+)"

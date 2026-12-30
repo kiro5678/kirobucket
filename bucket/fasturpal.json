@@ -19,6 +19,7 @@
             "if ($process.ExitCode -ne 0) { throw \"Fast urPal uninstaller exited with code $($process.ExitCode).\" }"
         ]
     },
+    "license": "GPL-3.0-only",
     "checkver": {
         "url": "https://api.github.com/repos/Sh1fuIs/urPal/releases",
         "jsonpath": "$[0].tag_name",

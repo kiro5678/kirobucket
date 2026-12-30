@@ -1,25 +1,26 @@
 {
-  "version": "1.6.2",
-  "description": "Inspect, edit, add, export, and remove individual Windows clipboard objects and formats. Developer: ThioJoe.",
-  "homepage": "https://github.com/ThioJoe/Edit-Clipboard-Contents",
-  "license": "GPL-3.0",
-  "url": "https://github.com/ThioJoe/Edit-Clipboard-Contents/releases/download/v1.6.2/EditClipboardContents_1.6.2.exe",
-  "shortcuts": [
-    [
-      "EditClipboardContents_1.6.2.exe",
-      "Edit Clipboard Contents - ThioJoe"
-    ]
-  ],
-  "checkver": {
-    "github": "https://github.com/ThioJoe/Edit-Clipboard-Contents"
-  },
-  "autoupdate": {
-    "url": "https://github.com/ThioJoe/Edit-Clipboard-Contents/releases/download/v$version/EditClipboardContents_$version.exe",
+    "version": "1.6.2",
+    "description": "Inspect, edit, add, export, and remove individual Windows clipboard objects and formats. Developer: ThioJoe.",
+    "homepage": "https://github.com/ThioJoe/Edit-Clipboard-Contents",
+    "license": "GPL-3.0",
+    "url": "https://github.com/ThioJoe/Edit-Clipboard-Contents/releases/download/v1.6.2/EditClipboardContents_1.6.2.exe",
+    "hash": "d227023f1f1df56ef77fd90d5e77e1e5329931206135019e69c2fe9762a91bcd",
     "shortcuts": [
-      [
-        "EditClipboardContents_$version.exe",
-        "Edit Clipboard Contents - ThioJoe"
-      ]
-    ]
-  }
+        [
+            "EditClipboardContents_1.6.2.exe",
+            "Edit Clipboard Contents - ThioJoe"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/ThioJoe/Edit-Clipboard-Contents"
+    },
+    "autoupdate": {
+        "url": "https://github.com/ThioJoe/Edit-Clipboard-Contents/releases/download/v$version/EditClipboardContents_$version.exe",
+        "shortcuts": [
+            [
+                "EditClipboardContents_$version.exe",
+                "Edit Clipboard Contents - ThioJoe"
+            ]
+        ]
+    }
 }

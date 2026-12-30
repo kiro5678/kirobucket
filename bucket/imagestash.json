@@ -11,6 +11,7 @@
             "ImageStash"
         ]
     ],
+    "license": "MIT",
     "checkver": "github",
     "autoupdate": {
         "url": "https://github.com/BrianWeiHaoMa/ImageStash/releases/download/v$version/ImageStash-$version-win-x64.zip",

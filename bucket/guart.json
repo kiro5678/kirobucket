@@ -2,6 +2,7 @@
     "version": "1.1.2",
     "description": "Native serial-port monitor and terminal for MCU development.",
     "homepage": "https://github.com/zty012/guart",
+    "license": "Unknown",
     "url": "https://github.com/zty012/guart/releases/download/v1.1.2/guart-1.1.2-windows-amd64.tar.gz",
     "hash": "3a07e7812e400dab0921eb7ed2d6c7acc9f6b445c84ec53bc9b4d19c01dd7e0a",
     "bin": "GUART.exe",
