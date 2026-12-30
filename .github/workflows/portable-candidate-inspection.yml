@@ -282,7 +282,11 @@ jobs:
                 $launcherRoot = Split-Path -Parent $launchers[0].FullName
                 $dataPath = Join-Path $launcherRoot 'Data'
                 if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) {
-                  throw "PeerBlock Portable: Data directory is not beside PeerBlockPortable.exe; persist='Data' is not verified."
+                  Write-Host 'PAF omits an empty Data directory; create it to model Scoop persist for a missing source directory.'
+                  New-Item -ItemType Directory -Path $dataPath -Force | Out-Null
+                }
+                if (-not (Test-Path -LiteralPath $dataPath -PathType Container)) {
+                  throw "PeerBlock Portable: could not provision the root Data directory used by its PortableApps launcher."
                 }
 
                 $installerConfigs = @($appFiles | Where-Object { $_.Name -ieq 'installer.ini' })
