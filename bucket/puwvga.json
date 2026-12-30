@@ -1,0 +1,36 @@
+{
+    "version": "1.0.8",
+    "description": "One control panel for Intel, NVIDIA and AMD.",
+    "homepage": "https://github.com/erikpuw/puwvga",
+    "license": "Apache-2.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/erikpuw/puwvga/releases/download/v$version/puwvga-setup-v$version-x64.exe",
+            "hash": "cc499722fd351864365a8850dba83a41bca9444f5a8cd8f4c48a179066bf0a73"
+        }
+    },
+    "innosetup": true,
+    "shortcuts": [
+        [
+            "puwvga.exe",
+            "puwvga"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/erikpuw/puwvga/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "^v(?<version>[\\d.]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/erikpuw/puwvga/releases/download/v$version/puwvga-setup-v$version-x64.exe",
+                "hash": {
+                    "url": "https://api.github.com/repos/erikpuw/puwvga/releases/latest",
+                    "jsonpath": "$.assets[?(@.name == 'puwvga-setup-v$version-x64.exe')].digest",
+                    "regex": "^sha256:([a-fA-F0-9]{64})$"
+                }
+            }
+        }
+    }
+}
