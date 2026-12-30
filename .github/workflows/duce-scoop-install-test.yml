@@ -70,4 +70,5 @@ jobs:
               throw "$name unexpectedly created a Scoop persist directory: $persistAppPath"
             }
 
-            Write-Host "PASS: $name has no persist entry; duce.log is a writable regular file."          }
+            Write-Host "PASS: $name has no persist entry; duce.log is a writable regular file."
+          }
