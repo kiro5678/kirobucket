@@ -97,6 +97,9 @@ jobs:
             "bucket/sorta.json"
             "bucket/glassdrift.json"
             "bucket/quarkdown.json"
+            "bucket/kiro-taskbar.json"
+            "bucket/meow-browser.json"
+            "bucket/txtcaster-np.json"
           )
           run_tests=false
           for candidate in "${candidates[@]}"; do
@@ -167,7 +170,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown', 'kiro-taskbar', 'meow-browser', 'txtcaster-np')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -192,7 +195,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown', 'kiro-taskbar', 'meow-browser', 'txtcaster-np')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
@@ -403,6 +406,86 @@ jobs:
 
           'All changed Scoop manifests installed and their declared bin targets, shortcuts and persistent paths were verified.' |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Verify Kiro, Meow Browser persistence and txtCaster uninstaller
+        shell: pwsh
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:PR_BASE_SHA)) {
+            throw 'This lifecycle test requires the PR base commit SHA.'
+          }
+          git fetch --quiet --no-tags origin $env:PR_BASE_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PR base commit $env:PR_BASE_SHA." }
+          $changedFiles = @(git diff --name-only $env:PR_BASE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate files changed by this pull request.' }
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+
+          if ($changedFiles -contains 'bucket/kiro-taskbar.json') {
+            $kiroConfig = Join-Path $env:APPDATA 'com.fruyorsan.kiro'
+            $kiroPersist = Join-Path $env:SCOOP 'persist\kiro-taskbar\config'
+            if (-not (Test-Path -LiteralPath $kiroConfig -PathType Container) -or
+                -not (Test-Path -LiteralPath $kiroPersist -PathType Container)) {
+              throw 'Kiro Taskbar configuration was not linked to Scoop persist.'
+            }
+            $kiroConfigItem = Get-Item -LiteralPath $kiroConfig -Force
+            if (($kiroConfigItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+              throw 'Kiro Taskbar AppData configuration path is not a junction.'
+            }
+            $kiroSettings = Get-Content -LiteralPath (Join-Path $kiroConfig 'settings.json') -Raw | ConvertFrom-Json
+            if ($kiroSettings.'kiro-auto-update' -ne 'false') {
+              throw 'Kiro Taskbar auto-update was not disabled for Scoop-managed updates.'
+            }
+            Write-Host 'PASS: Kiro Taskbar configuration junction and Scoop update setting.'
+
+            scoop uninstall kiro-taskbar
+            if (-not $?) { throw 'Kiro Taskbar Scoop uninstall failed.' }
+            if (Test-Path -LiteralPath $kiroConfig) { throw 'Kiro Taskbar AppData junction remains after uninstall.' }
+            if (-not (Test-Path -LiteralPath $kiroPersist -PathType Container)) { throw 'Kiro Taskbar persisted config was not retained.' }
+            Write-Host 'PASS: Kiro Taskbar uninstall removed its junction and preserved config.'
+          }
+
+          if ($changedFiles -contains 'bucket/meow-browser.json') {
+            $meowPrefix = (& scoop prefix meow-browser | Out-String).Trim()
+            foreach ($name in @('MeowBrowser.exe', 'MeowEngine.exe', 'MeowJsWorker.exe', 'MeowBrowser.ico')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $meowPrefix $name) -PathType Leaf)) {
+                throw "Meow Browser embedded payload file is missing: $name"
+              }
+            }
+            $meowAppData = Join-Path $env:LOCALAPPDATA 'MeowBrowser'
+            $meowPersist = Join-Path $env:SCOOP 'persist\meow-browser\MeowBrowser'
+            if (-not (Test-Path -LiteralPath $meowPersist -PathType Container)) {
+              throw 'Meow Browser persistent profile directory is missing.'
+            }
+            $meowAppDataItem = Get-Item -LiteralPath $meowAppData -Force
+            if (($meowAppDataItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+              throw 'Meow Browser LOCALAPPDATA profile path is not a junction.'
+            }
+            Write-Host 'PASS: Meow Browser payload extracted and profile linked to Scoop persist.'
+
+            scoop uninstall meow-browser
+            if (-not $?) { throw 'Meow Browser Scoop uninstall failed.' }
+            if (Test-Path -LiteralPath $meowAppData) { throw 'Meow Browser LOCALAPPDATA junction remains after uninstall.' }
+            if (-not (Test-Path -LiteralPath $meowPersist -PathType Container)) { throw 'Meow Browser profile was not retained in Scoop persist.' }
+            Write-Host 'PASS: Meow Browser uninstall removed its junction and preserved profile.'
+          }
+
+          if ($changedFiles -contains 'bucket/txtcaster-np.json') {
+            $txtcasterPrefix = (& scoop prefix txtcaster-np | Out-String).Trim()
+            if (-not (Test-Path -LiteralPath (Join-Path $txtcasterPrefix 'uninstall.exe') -PathType Leaf)) {
+              throw 'txtCaster NSIS uninstaller was not installed into its Scoop directory.'
+            }
+            Write-Host 'PASS: txtCaster NSIS install directory and uninstaller verified.'
+
+            scoop uninstall txtcaster-np
+            if (-not $?) { throw 'txtCaster NSIS uninstaller failed through Scoop.' }
+            if (Test-Path -LiteralPath $txtcasterPrefix) { throw 'txtCaster Scoop version directory remains after NSIS uninstall.' }
+            if (Get-ChildItem -LiteralPath $startMenu -Filter 'txtCaster.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
+              throw 'txtCaster Scoop Start Menu shortcut remains after uninstall.'
+            }
+            Write-Host 'PASS: txtCaster NSIS uninstall removed its application directory and Scoop shortcut.'
+          }
 
       - name: Verify nvdriver-windows staging uninstall
         shell: pwsh
