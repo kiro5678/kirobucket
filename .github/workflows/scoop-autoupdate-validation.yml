@@ -169,6 +169,10 @@ jobs:
               Write-Host 'Skipping automatic-update validation for the pinned multi-program bundle; the bundled apps have separate update manifests.'
               continue
             }
+            if ($relativePath -ieq 'bucket/pilune.json' -and $env:EVENT_NAME -ne 'workflow_dispatch') {
+              Write-Host 'Skipping generic autoupdate validation for Pilune; its ZIP is built from upstream source and published by the dedicated portable-package workflow. Use workflow_dispatch after publication to test the live asset.'
+              continue
+            }
             if (-not $manifest.ContainsKey('checkver')) {
               $failures += "$relativePath : missing checkver; cannot verify automatic updates."
               Write-Host "FAILED: $relativePath - missing checkver." -ForegroundColor Red

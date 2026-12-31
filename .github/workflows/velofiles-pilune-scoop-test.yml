@@ -1,6 +1,11 @@
 name: Test VeloFiles and Pilune Scoop manifests
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - "bucket/pilune.json"
+      - ".github/workflows/velofiles-pilune-scoop-test.yml"
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [master]
@@ -11,15 +16,195 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate-install-uninstall:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout bucket
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+
+      - name: Read Pilune version
+        id: pilune
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pilune.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $version = [string]$manifest.version
+          if ($version -notmatch '^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$') {
+            throw "Invalid Pilune version in manifest: $version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout matching Pilune source tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JunnDung/pilune
+          ref: v${{ steps.pilune.outputs.version }}
+          path: pilune-source
+          persist-credentials: false
+
+      - name: Build standalone Pilune binaries and portable ZIP
+        id: package
+        shell: pwsh
+        env:
+          PILUNE_VERSION: ${{ steps.pilune.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sourceRoot = Join-Path $env:GITHUB_WORKSPACE 'pilune-source'
+          $cargoToml = Get-Content -LiteralPath (Join-Path $sourceRoot 'Cargo.toml') -Raw
+          $versionMatch = [regex]::Match($cargoToml, '(?ms)^\[workspace\.package\].*?^version\s*=\s*"([^"]+)"')
+          if (-not $versionMatch.Success) { throw 'Could not read Pilune workspace version.' }
+          if ($versionMatch.Groups[1].Value -ne $env:PILUNE_VERSION) {
+            throw "Manifest version $env:PILUNE_VERSION does not match source version $($versionMatch.Groups[1].Value)."
+          }
+
+          rustup update stable --no-self-update
+          if ($LASTEXITCODE -ne 0) { throw 'Could not update the stable Rust toolchain.' }
+          rustup default stable
+          if ($LASTEXITCODE -ne 0) { throw 'Could not select the stable Rust toolchain.' }
+
+          # Match the upstream packaging script: never embed the runner's user or checkout paths.
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+          $rustSysroot = (rustc --print sysroot).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($rustSysroot)) { throw 'Could not resolve the Rust sysroot.' }
+          $env:CARGO_ENCODED_RUSTFLAGS = @(
+            "--remap-path-prefix=$cargoHome=cargo",
+            "--remap-path-prefix=$sourceRoot=pilune",
+            "--remap-path-prefix=$rustSysroot=rust"
+          ) -join [char]0x1f
+
+          Push-Location $sourceRoot
+          try {
+            cargo build --locked --release -j 3 -p pilune -p pilune-clean
+            if ($LASTEXITCODE -ne 0) { throw 'Building pilune and pilune-clean failed.' }
+          } finally {
+            Pop-Location
+          }
+
+          $releaseDir = Join-Path $env:RUNNER_TEMP 'pilune-portable'
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+          foreach ($file in @('pilune.exe', 'pilune-clean.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+            $source = if ($file -in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+              Join-Path $sourceRoot $file
+            } else {
+              Join-Path $sourceRoot "target\release\$file"
+            }
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Required portable package file is missing: $source"
+            }
+            Copy-Item -LiteralPath $source -Destination (Join-Path $releaseDir $file) -Force
+          }
+
+          @(
+            "Pilune $env:PILUNE_VERSION portable build"
+            "Source: https://github.com/JunnDung/pilune/tree/v$env:PILUNE_VERSION"
+            'Built with: cargo build --locked --release -p pilune -p pilune-clean'
+            'This archive contains the standalone application and its companion helper.'
+          ) | Set-Content -LiteralPath (Join-Path $releaseDir 'SOURCE.txt') -Encoding utf8
+
+          $zipPath = Join-Path $env:RUNNER_TEMP "pilune-$env:PILUNE_VERSION-portable.zip"
+          if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+          # Stable entry order and timestamps make the manifest SHA reproducible across workflow runs.
+          Add-Type -AssemblyName System.IO.Compression
+          $archiveStream = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+          try {
+            $zip = [System.IO.Compression.ZipArchive]::new($archiveStream, [System.IO.Compression.ZipArchiveMode]::Create, $false)
+            try {
+              $fixedTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+              foreach ($file in @(Get-ChildItem -LiteralPath $releaseDir -File | Sort-Object -Property Name)) {
+                $entry = $zip.CreateEntry($file.Name, [System.IO.Compression.CompressionLevel]::Optimal)
+                $entry.LastWriteTime = $fixedTime
+                $inputStream = [System.IO.File]::OpenRead($file.FullName)
+                $outputStream = $entry.Open()
+                try {
+                  $inputStream.CopyTo($outputStream)
+                } finally {
+                  $outputStream.Dispose()
+                  $inputStream.Dispose()
+                }
+              }
+            } finally {
+              $zip.Dispose()
+            }
+          } finally {
+            $archiveStream.Dispose()
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $entries = @($archive.Entries | Select-Object -ExpandProperty FullName)
+            foreach ($required in @('pilune.exe', 'pilune-clean.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'SOURCE.txt')) {
+              if ($required -notin $entries) { throw "Portable ZIP is missing $required." }
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+          $sha256 = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          # Write the calculated checksum into the checked-out manifest, then persist it on the PR branch.
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pilune.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          $manifest.architecture['64bit'].hash = $sha256
+          $manifestJson = ConvertTo-Json -InputObject $manifest -Depth 100
+          [System.IO.File]::WriteAllText($manifestPath, $manifestJson + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- bucket/pilune.json
+          $changed = @(git diff --cached --name-only)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the generated manifest checksum change.' }
+          if ($changed.Count -gt 0) {
+            git commit -m "chore(pilune): update portable ZIP SHA-256"
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the generated Pilune SHA-256.' }
+            $targetBranch = if ($env:GITHUB_EVENT_NAME -eq 'pull_request') { $env:GITHUB_HEAD_REF } else { $env:GITHUB_REF_NAME }
+            if ([string]::IsNullOrWhiteSpace($targetBranch)) { throw 'Could not determine the branch to update with the generated SHA-256.' }
+            git push origin "HEAD:$targetBranch"
+            if ($LASTEXITCODE -ne 0) { throw "Could not push the generated SHA-256 to $targetBranch." }
+            Write-Host "Updated bucket/pilune.json on $targetBranch."
+          } else {
+            Write-Host 'The manifest already contains the SHA-256 generated by this build.'
+          }
+
+          "zip_path=$zipPath" >> $env:GITHUB_OUTPUT
+          "sha256=$sha256" >> $env:GITHUB_OUTPUT
+          Write-Host "Created $zipPath"
+          Write-Host "SHA-256: $sha256"
+          @(
+            '## Pilune portable package'
+            "- Version: $env:PILUNE_VERSION"
+            "- SHA-256: $sha256"
+            '- Manifest checksum was committed when it differed from the generated archive.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Publish portable ZIP as a bucket release
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PILUNE_VERSION: ${{ steps.pilune.outputs.version }}
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "pilune-portable-v$env:PILUNE_VERSION"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          $viewExit = $LASTEXITCODE
+          if ($viewExit -eq 0) {
+            gh release upload $tag $env:ZIP_PATH --repo $env:GITHUB_REPOSITORY --clobber
+          } elseif ($viewExit -eq 1) {
+            gh release create $tag $env:ZIP_PATH --repo $env:GITHUB_REPOSITORY --title "Pilune Portable v$env:PILUNE_VERSION" --notes "Unofficial portable package built from the official Pilune source tag v$env:PILUNE_VERSION. Source: https://github.com/JunnDung/pilune/tree/v$env:PILUNE_VERSION" --prerelease --target $env:GITHUB_SHA
+          } else {
+            throw "Could not inspect bucket release $tag (gh exit code $viewExit)."
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish the portable package for Pilune $env:PILUNE_VERSION." }
 
       - name: Install isolated Scoop
         shell: pwsh
@@ -55,14 +240,22 @@ jobs:
 
             foreach ($arch in $manifest.architecture.Keys) {
               $item = $manifest.architecture[$arch]
-              if ($item.hash -notmatch '^[a-fA-F0-9]{64}$') {
+              if ($name -eq 'pilune') {
+                if ($item.hash -notmatch '^[a-fA-F0-9]{64}$') {
+                  throw "Pilune must contain a literal SHA-256 for the current portable ZIP ($arch)."
+                }
+              } elseif ($item.hash -notmatch '^[a-fA-F0-9]{64}$') {
                 throw "Invalid SHA-256 in $name ($arch)."
               }
             }
-
             Write-Host "Running checkver for $name."
             & $checkver -App $sourcePath -ThrowError
             if (-not $?) { throw "checkver failed for $name." }
+
+            if ($name -eq 'pilune' -and $env:GITHUB_EVENT_NAME -eq 'pull_request') {
+              Write-Host 'Skipping Pilune autoupdate resolution on pull requests; the portable release is published after merge.'
+              continue
+            }
 
             $manifest.version = '0.0.1'
             foreach ($arch in $manifest.architecture.Keys) {
@@ -116,40 +309,45 @@ jobs:
           if (Test-Path -LiteralPath $shortcut.FullName) { throw 'VeloFiles shortcut remained after uninstall.' }
           Write-Host 'PASS: VeloFiles install, extraction, shortcut, and uninstall.'
 
-      - name: Install and verify Pilune vendor installer lifecycle
+      - name: Install and verify Pilune portable ZIP
         shell: pwsh
+        env:
+          PILUNE_ZIP: ${{ steps.package.outputs.zip_path }}
         run: |
           $ErrorActionPreference = 'Stop'
           $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pilune.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            # Exercise Scoop against the exact source-built ZIP before a release exists.
+            $manifest.architecture['64bit'].url = ([System.Uri]::new($env:PILUNE_ZIP)).AbsoluteUri
+            $testDir = Join-Path $env:RUNNER_TEMP 'pilune-portable-install-test'
+            New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+            $manifestPath = Join-Path $testDir 'pilune.json'
+            $json = ConvertTo-Json -InputObject $manifest -Depth 100
+            [System.IO.File]::WriteAllText($manifestPath, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+          }
           scoop install $manifestPath
-          if (-not $?) { throw 'Scoop could not install Pilune.' }
+          if (-not $?) { throw 'Scoop could not install Pilune portable ZIP.' }
 
           $prefix = (& scoop prefix pilune | Out-String).Trim()
-          $launcher = Join-Path $prefix 'Pilune.cmd'
-          $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Pilune'
-          $exe = Join-Path $installDir 'pilune.exe'
-          $clean = Join-Path $installDir 'pilune-clean.exe'
-          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pilune'
-          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $exe = Join-Path $prefix 'pilune.exe'
+          $clean = Join-Path $prefix 'pilune-clean.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'pilune.exe was not extracted to the Scoop app directory.' }
+          if (-not (Test-Path -LiteralPath $clean -PathType Leaf)) { throw 'pilune-clean.exe was not extracted beside pilune.exe.' }
 
-          if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw 'Scoop launcher was not created.' }
-          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Pilune was not installed to its official per-user location.' }
-          if (-not (Test-Path -LiteralPath $clean -PathType Leaf)) { throw 'Pilune helper binary is missing.' }
-          if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Pilune uninstall registration is missing.' }
-          $officialShortcut = Join-Path $startMenu 'Pilune.lnk'
-          if (-not (Test-Path -LiteralPath $officialShortcut)) { throw 'Pilune vendor Start Menu shortcut is missing.' }
+          $vendorDir = Join-Path $env:LOCALAPPDATA 'Programs\Pilune'
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pilune'
+          if (Test-Path -LiteralPath $vendorDir) { throw 'Portable install created the vendor install directory.' }
+          if (Test-Path -LiteralPath $uninstallKey) { throw 'Portable install created the vendor uninstall registry key.' }
+
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter 'Pilune.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $shortcut) { throw 'Scoop Start Menu shortcut was not created.' }
 
           scoop uninstall pilune
           if (-not $?) { throw 'Scoop could not uninstall Pilune.' }
-          # Pilune renames its running executable and deletes the staged file after process exit.
-          $cleanupDeadline = [DateTime]::UtcNow.AddSeconds(20)
-          while ((Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $clean)) {
-            if ([DateTime]::UtcNow -ge $cleanupDeadline) { break }
-            Start-Sleep -Milliseconds 500
-          }
-          if (Test-Path -LiteralPath $exe) { throw 'Pilune executable remained after its deferred cleanup window.' }
-          if (Test-Path -LiteralPath $clean) { throw 'Pilune helper binary remained after uninstall.' }
-          if (Test-Path -LiteralPath $uninstallKey) { throw 'Pilune uninstall registration remained after uninstall.' }
-          if (Test-Path -LiteralPath $officialShortcut) { throw 'Pilune vendor shortcut remained after uninstall.' }
-          if (Test-Path -LiteralPath $launcher) { throw 'Scoop launcher remained after uninstall.' }
-          Write-Host 'PASS: Pilune setup, Scoop shortcut, vendor uninstall, and cleanup.'
+          if (Test-Path -LiteralPath $exe) { throw 'pilune.exe remained after uninstall.' }
+          if (Test-Path -LiteralPath $clean) { throw 'pilune-clean.exe remained after uninstall.' }
+          if (Test-Path -LiteralPath $shortcut.FullName) { throw 'Pilune Start Menu shortcut remained after uninstall.' }
+          if (Test-Path -LiteralPath $uninstallKey) { throw 'Vendor uninstall key remained after portable uninstall.' }
+          Write-Host 'PASS: Pilune portable install, binaries, Scoop shortcut, and uninstall.'
