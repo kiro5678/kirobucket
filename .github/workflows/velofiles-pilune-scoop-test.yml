@@ -351,3 +351,4 @@ jobs:
           if (Test-Path -LiteralPath $shortcut.FullName) { throw 'Pilune Start Menu shortcut remained after uninstall.' }
           if (Test-Path -LiteralPath $uninstallKey) { throw 'Vendor uninstall key remained after portable uninstall.' }
           Write-Host 'PASS: Pilune portable install, binaries, Scoop shortcut, and uninstall.'
+# Re-run rebased Pilune portable validation against the current master base.
