@@ -1,16 +1,16 @@
 {
-    "version": "4.1.0",
+    "version": "4.2.0",
     "description": "Windows intrusion-prevention service that detects failed logins and blocks abusive IP addresses using Windows Firewall.",
     "homepage": "https://github.com/DigitalRuby/IPBan",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.1.0/IPBan-Windows-x64_4_1_0.zip",
-            "hash": "08867379f6fc165e71ea7c8ecb38cf3661a212737b41d9a480d721e5fb4f97d7"
+            "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.2.0/IPBan-Windows-x64_4_2_0.zip",
+            "hash": "f4d919a56af4a210f6d8559913b7e183cb6b9c96226f874f580097b8cf869327"
         },
         "32bit": {
-            "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.1.0/IPBan-Windows-x86_4_1_0.zip",
-            "hash": "471eb6656e46fa39a705616c85e18441b0856aa3281050addc2f67f5c2b14f93"
+            "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.2.0/IPBan-Windows-x86_4_2_0.zip",
+            "hash": "8f07475bb5c51ec4544bd0b273aca1fe39ccec678ae78119bc284179b48e3b0b"
         }
     },
     "checkver": {

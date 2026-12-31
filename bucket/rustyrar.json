@@ -1,12 +1,12 @@
 {
-    "version": "0.3.19",
+    "version": "0.3.21",
     "description": "Fast, memory-safe, multi-threaded desktop archive manager.",
     "homepage": "https://github.com/Sujalx77/Rustyrar",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Sujalx77/Rustyrar/releases/download/v0.3.19/RustyRAR-v0.3.19-windows-x64-setup.exe#/dl.7z",
-            "hash": "d2020479ea30e71c025c2884be2c2a5ca7ba0fb33073a859c50c44476db19528"
+            "url": "https://github.com/Sujalx77/Rustyrar/releases/download/v0.3.21/RustyRAR-v0.3.21-windows-x64-setup.exe#/dl.7z",
+            "hash": "948486d0d40c08ee7b921b452937c33ff64fd7cc632fbf4a51490123aa145bd4"
         }
     },
     "bin": [
