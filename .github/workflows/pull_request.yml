@@ -316,7 +316,7 @@ jobs:
             $manifest = Get-Content -LiteralPath $manifestPathOnDisk -Raw | ConvertFrom-Json -AsHashtable
             $prefix = (& scoop prefix $name | Out-String).Trim()
             if (-not (Test-Path -LiteralPath $prefix -PathType Container)) {
-              throw "Scoop install directory is missing for $name: $prefix"
+              throw "Scoop install directory is missing for ${name}: $prefix"
             }
 
             if ($manifest.bin) {
@@ -338,7 +338,7 @@ jobs:
               foreach ($binItem in $binItems) {
                 $binPath = Join-Path $prefix $binItem
                 if (-not (Test-Path -LiteralPath $binPath -PathType Leaf)) {
-                  throw "Manifest bin target is missing for $name: $binItem"
+                  throw "Manifest bin target is missing for ${name}: $binItem"
                 }
                 Write-Host "PASS: $name bin -> $binItem"
               }
@@ -351,13 +351,13 @@ jobs:
                 }
                 $target = Join-Path $prefix ([string]$shortcutEntry[0])
                 if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
-                  throw "Shortcut target is missing for $name: $($shortcutEntry[0])"
+                  throw "Shortcut target is missing for ${name}: $($shortcutEntry[0])"
                 }
                 $shortcutName = [string]$shortcutEntry[1] + '.lnk'
                 $shortcut = Get-ChildItem -LiteralPath $startMenu -Filter $shortcutName -File -Recurse -ErrorAction SilentlyContinue |
                   Select-Object -First 1
                 if (-not $shortcut) {
-                  throw "Start Menu shortcut is missing for $name: $shortcutName"
+                  throw "Start Menu shortcut is missing for ${name}: $shortcutName"
                 }
                 Write-Host "PASS: $name shortcut -> $shortcutName"
               }
@@ -366,7 +366,7 @@ jobs:
             if ($manifest.persist) {
               $persistRoot = Join-Path $env:SCOOP "persist\$name"
               if (-not (Test-Path -LiteralPath $persistRoot -PathType Container)) {
-                throw "Scoop persist root was not created for $name: $persistRoot"
+                throw "Scoop persist root was not created for ${name}: $persistRoot"
               }
               Write-Host "PASS: $name persist root -> $persistRoot"
             }
