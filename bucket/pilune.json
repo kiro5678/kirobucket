@@ -1,12 +1,12 @@
 {
-    "version": "0.1.8",
+    "version": "0.1.9",
     "description": "Native Rust taskbar replacement for Windows 11 with a launcher, widgets, system controls, and productivity tools.",
     "homepage": "https://github.com/JunnDung/pilune",
     "license": "GPL-3.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/JunnDung/pilune/releases/download/v0.1.8/Pilune-Setup.exe",
-            "hash": "543940d823b6ba825d0b4d8b545a518c8d8c8a8ec8502853b2003173ef3570bc"
+            "url": "https://github.com/JunnDung/pilune/releases/download/v0.1.9/Pilune-Setup.exe",
+            "hash": "634f7d890617d4e267a09eb01f1529008daf3826bf19cb560ef508761816272c"
         }
     },
     "pre_install": [
