@@ -1,5 +1,5 @@
 {
-    "version": "1.7",
+    "version": "1.8",
     "description": "Android desktop experience for controlling and mirroring Android devices.",
     "homepage": "https://github.com/Shrey113/Android-Dex",
     "license": {
@@ -8,8 +8,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Shrey113/Android-Dex/releases/download/Android-Dex-v.1.7/Android_Dex_Windows.zip",
-            "hash": "50f6f238361f176a5b51cc8d4c572c265860cbe687c2cc669129af501cfa2d9d"
+            "url": "https://github.com/Shrey113/Android-Dex/releases/download/Android-Dex-v.1.8/Android_Dex_Windows.zip",
+            "hash": "4eab4659be81d4fcce212f876e77391836445a24aff5c59eb5b4690f298ce809"
         }
     },
     "bin": "Android_Dex.exe",
