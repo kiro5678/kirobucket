@@ -256,7 +256,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate files changed by this pull request.' }
           Write-Host "Changed files from PR base diff: $($changedFiles -join ', ')"
 
-          $manifestPaths = @($changedFiles.ToArray() |
+          $manifestPaths = @($changedFiles |
             Where-Object {
               $_.StartsWith('bucket/', [StringComparison]::OrdinalIgnoreCase) -and
               $_.EndsWith('.json', [StringComparison]::OrdinalIgnoreCase)
@@ -296,7 +296,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate files changed by this pull request.' }
           Write-Host "Changed files from PR base diff: $($changedFiles -join ', ')"
 
-          $manifestPaths = @($changedFiles.ToArray() |
+          $manifestPaths = @($changedFiles |
             Where-Object {
               $_.StartsWith('bucket/', [StringComparison]::OrdinalIgnoreCase) -and
               $_.EndsWith('.json', [StringComparison]::OrdinalIgnoreCase)
