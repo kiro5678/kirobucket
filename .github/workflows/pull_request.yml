@@ -288,7 +288,7 @@ jobs:
             @{ Name = 'launchnow-for-windows'; Executable = 'LaunchNow.exe'; Shortcut = 'LaunchNow for Windows.lnk' },
             @{ Name = 'liquidbar'; Executable = 'LiquidBar.exe'; Shortcut = 'LiquidBar.lnk' },
             @{ Name = 'morphkit'; Executable = 'MorphKit.exe'; Shortcut = 'MorphKit.lnk' },
-            @{ Name = 'sorta'; Executable = 'Sorta.exe'; Shortcut = 'Sorta.lnk' },
+            @{ Name = 'sorta'; Executable = 'sorta-app.exe'; Shortcut = 'Sorta.lnk' },
             @{ Name = 'glassdrift'; Executable = 'glassdrift.exe'; Shortcut = 'GlassDrift.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
