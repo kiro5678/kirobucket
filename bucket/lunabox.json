@@ -1,18 +1,18 @@
 {
-    "version": "2.2.0",
+    "version": "2.3.0",
     "description": "Native visual novel library manager with playtime tracking, statistics, imports, backups and sync.",
     "homepage": "https://github.com/Saramanda9988/LunaBox",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Saramanda9988/LunaBox/releases/download/v2.2.0/LunaBox-2.2.0-windows-amd64-portable.zip",
-            "hash": "d88dcc97d2ec8fb5505e902c5e3509dbd4703064385c9f943ea41a2f71bedc3f",
-            "extract_dir": "LunaBox-2.2.0-windows-amd64-portable"
+            "url": "https://github.com/Saramanda9988/LunaBox/releases/download/v2.3.0/LunaBox-2.3.0-windows-amd64-portable.zip",
+            "hash": "5aba5707ece1f8bafcbc553bbb5a70398d11e77167b446a4e5732535819eafee",
+            "extract_dir": "LunaBox-2.3.0-windows-amd64-portable"
         },
         "arm64": {
-            "url": "https://github.com/Saramanda9988/LunaBox/releases/download/v2.2.0/LunaBox-2.2.0-windows-arm64-portable.zip",
-            "hash": "402240239411752fd1004d6773678f9ed838e410de1d74468e326377c0f34c37",
-            "extract_dir": "LunaBox-2.2.0-windows-arm64-portable"
+            "url": "https://github.com/Saramanda9988/LunaBox/releases/download/v2.3.0/LunaBox-2.3.0-windows-arm64-portable.zip",
+            "hash": "5955c0aff12a18b82c7e39c8ce0bc2f2eb1f78afefdc15bb9b3667dee0d707d1",
+            "extract_dir": "LunaBox-2.3.0-windows-arm64-portable"
         }
     },
     "bin": "LunaBox.exe",
