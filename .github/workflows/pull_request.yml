@@ -270,6 +270,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || '' }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $testAnkerLauncher = $true
           $applications = @(
             @{ Name = 'anker-launcher'; Executable = 'anker-launcher.exe'; Shortcut = 'Anker Launcher.lnk' },
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
