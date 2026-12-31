@@ -15,6 +15,12 @@
         "github": "https://github.com/ManuelShevin99/morphkit"
     },
     "autoupdate": {
-        "url": "https://github.com/ManuelShevin99/morphkit/releases/download/v$version/MorphKit-$version-Windows.zip"
+        "url": "https://github.com/ManuelShevin99/morphkit/releases/download/v$version/MorphKit-$version-Windows.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/ManuelShevin99/morphkit/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
     }
 }
