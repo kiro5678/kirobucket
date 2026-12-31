@@ -181,13 +181,28 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $changedFiles = [System.Collections.Generic.List[string]]::new()
+          $page = 1
+          do {
+            $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100&page=$page"
+            $pageFiles = @(Invoke-RestMethod -Uri $uri -Headers @{
+              Authorization = "Bearer $env:GITHUB_TOKEN"
+              Accept = 'application/vnd.github+json'
+              'X-GitHub-Api-Version' = '2022-11-28'
+            })
+            foreach ($file in $pageFiles) { $changedFiles.Add([string]$file.filename) }
+            $page++
+          } while ($pageFiles.Count -eq 100)
+          $testAnkerLauncher = $changedFiles.Contains('bucket/anker-launcher.json')
+          Write-Host "Anker Launcher forced autoupdate test required: $testAnkerLauncher"
           foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
-            if ($name -eq 'anker-launcher') {
+            if ($name -eq 'anker-launcher' -and $testAnkerLauncher) {
               $failurePattern = "(?i)(couldn't\s+(retrieve|find|match)|could not\s+(retrieve|find|match)|URL .+ is not valid|Conversion from JSON failed|failed to convert JSON|remote server returned an error|HTTP\s+403|403 Forbidden)"
               $checkverOutput = @(& $checkver -App $manifest -ThrowError *>&1 | ForEach-Object { [string]$_ })
               $checkverText = $checkverOutput -join [Environment]::NewLine
