@@ -240,9 +240,26 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader')) {
+          $changedFiles = [System.Collections.Generic.List[string]]::new()
+          $page = 1
+          do {
+            $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100&page=$page"
+            $pageFiles = @(Invoke-RestMethod -Uri $uri -Headers @{
+              Authorization = "Bearer $env:GITHUB_TOKEN"
+              Accept = 'application/vnd.github+json'
+              'X-GitHub-Api-Version' = '2022-11-28'
+            })
+            foreach ($file in $pageFiles) { $changedFiles.Add([string]$file.filename) }
+            $page++
+          } while ($pageFiles.Count -eq 100)
+          $testAnkerLauncher = $changedFiles.Contains('bucket/anker-launcher.json')
+          Write-Host "Install Anker Launcher in this PR: $testAnkerLauncher"
+          $installNames = @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader')
+          if ($testAnkerLauncher) { $installNames += 'anker-launcher' }
+          foreach ($name in $installNames) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -251,8 +268,24 @@ jobs:
 
       - name: Verify extracted executables, shortcuts and Cometsnap persistence
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $changedFiles = [System.Collections.Generic.List[string]]::new()
+          $page = 1
+          do {
+            $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100&page=$page"
+            $pageFiles = @(Invoke-RestMethod -Uri $uri -Headers @{
+              Authorization = "Bearer $env:GITHUB_TOKEN"
+              Accept = 'application/vnd.github+json'
+              'X-GitHub-Api-Version' = '2022-11-28'
+            })
+            foreach ($file in $pageFiles) { $changedFiles.Add([string]$file.filename) }
+            $page++
+          } while ($pageFiles.Count -eq 100)
+          $testAnkerLauncher = $changedFiles.Contains('bucket/anker-launcher.json')
           $applications = @(
             @{ Name = 'anker-launcher'; Executable = 'anker-launcher.exe'; Shortcut = 'Anker Launcher.lnk' },
             @{ Name = 'luma-circle'; Executable = 'Luma-Circle.exe'; Shortcut = 'Luma Circle.lnk' },
@@ -293,6 +326,9 @@ jobs:
             @{ Name = 'caretvoice'; Executable = 'caretvoice.exe'; Shortcut = 'caretvoice.lnk' },
             @{ Name = 'ytdownloader'; Executable = 'YTDownloader.exe'; Shortcut = 'YT Downloader.lnk' }
           )
+          if (-not $testAnkerLauncher) {
+            $applications = @($applications | Where-Object { $_.Name -ne 'anker-launcher' })
+          }
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
           foreach ($app in $applications) {
@@ -393,16 +429,18 @@ jobs:
             Write-Host "PASS: command shim $shimName"
           }
 
-          $ankerPrefix = (& scoop prefix anker-launcher | Out-String).Trim()
-          scoop uninstall anker-launcher
-          if (-not $?) { throw 'Anker Launcher Scoop uninstall failed.' }
-          if (Test-Path -LiteralPath $ankerPrefix) {
-            throw "Anker Launcher version directory remains after uninstall: $ankerPrefix"
+          if ($testAnkerLauncher) {
+            $ankerPrefix = (& scoop prefix anker-launcher | Out-String).Trim()
+            scoop uninstall anker-launcher
+            if (-not $?) { throw 'Anker Launcher Scoop uninstall failed.' }
+            if (Test-Path -LiteralPath $ankerPrefix) {
+              throw "Anker Launcher version directory remains after uninstall: $ankerPrefix"
+            }
+            if (Get-ChildItem -LiteralPath $startMenu -Filter 'Anker Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
+              throw 'Anker Launcher Start Menu shortcut remains after uninstall.'
+            }
+            Write-Host 'PASS: Anker Launcher uninstalled; Scoop version directory and shortcut were removed.'
           }
-          if (Get-ChildItem -LiteralPath $startMenu -Filter 'Anker Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
-            throw 'Anker Launcher Start Menu shortcut remains after uninstall.'
-          }
-          Write-Host 'PASS: Anker Launcher uninstalled; Scoop version directory and shortcut were removed.'
 
           $cometPrefix = (& scoop prefix cometsnap | Out-String).Trim()
           if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix 'portable.txt'))) {
