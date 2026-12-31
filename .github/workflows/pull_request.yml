@@ -265,9 +265,14 @@ jobs:
             $page++
           } while ($pageFiles.Count -eq 100)
 
-          $manifestPaths = @($changedFiles |
-            Where-Object { $_ -match '^bucket/[^/]+\.json$' } |
+          $manifestPaths = @($changedFiles.ToArray() |
+            Where-Object {
+              $_.StartsWith('bucket/', [StringComparison]::OrdinalIgnoreCase) -and
+              $_.EndsWith('.json', [StringComparison]::OrdinalIgnoreCase)
+            } |
             Sort-Object -Unique)
+          Write-Host "Changed files returned by GitHub API: $($changedFiles.Count)"
+          Write-Host "Changed Scoop manifests: $($manifestPaths -join ', ')"
           if ($manifestPaths.Count -eq 0) {
             throw 'No changed Scoop manifests were found in this pull request.'
           }
@@ -310,9 +315,14 @@ jobs:
             $page++
           } while ($pageFiles.Count -eq 100)
 
-          $manifestPaths = @($changedFiles |
-            Where-Object { $_ -match '^bucket/[^/]+\.json$' } |
+          $manifestPaths = @($changedFiles.ToArray() |
+            Where-Object {
+              $_.StartsWith('bucket/', [StringComparison]::OrdinalIgnoreCase) -and
+              $_.EndsWith('.json', [StringComparison]::OrdinalIgnoreCase)
+            } |
             Sort-Object -Unique)
+          Write-Host "Changed files returned by GitHub API: $($changedFiles.Count)"
+          Write-Host "Changed Scoop manifests: $($manifestPaths -join ', ')"
           if ($manifestPaths.Count -eq 0) {
             throw 'No changed Scoop manifests are available for application verification.'
           }
