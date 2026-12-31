@@ -319,7 +319,8 @@ jobs:
           if (-not [string]::IsNullOrWhiteSpace($env:PR_NUMBER)) {
             $headers = @{ Accept = 'application/vnd.github+json'; Authorization = "Bearer $env:GITHUB_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
             $changedFiles = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100" -Headers $headers -ErrorAction Stop)
-            if (@($changedFiles | Where-Object { $_.filename -eq 'bucket/anker-launcher.json' }).Count -eq 0) {
+            $testAnkerLauncher = @($changedFiles | Where-Object { $_.filename -eq 'bucket/anker-launcher.json' }).Count -gt 0
+            if (-not $testAnkerLauncher) {
               $applications = @($applications | Where-Object { $_.Name -ne 'anker-launcher' })
               Write-Host 'Skipping Anker Launcher executable/shortcut verification because its manifest is not changed in this PR.'
             }
@@ -432,16 +433,20 @@ jobs:
             Write-Host "PASS: command shim $shimName"
           }
 
-          $ankerPrefix = (& scoop prefix anker-launcher | Out-String).Trim()
-          scoop uninstall anker-launcher
-          if (-not $?) { throw 'Anker Launcher Scoop uninstall failed.' }
-          if (Test-Path -LiteralPath $ankerPrefix) {
-            throw "Anker Launcher version directory remains after uninstall: $ankerPrefix"
+          if ($testAnkerLauncher) {
+            $ankerPrefix = (& scoop prefix anker-launcher | Out-String).Trim()
+            scoop uninstall anker-launcher
+            if (-not $?) { throw 'Anker Launcher Scoop uninstall failed.' }
+            if (Test-Path -LiteralPath $ankerPrefix) {
+              throw "Anker Launcher version directory remains after uninstall: $ankerPrefix"
+            }
+            if (Get-ChildItem -LiteralPath $startMenu -Filter 'Anker Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
+              throw 'Anker Launcher Start Menu shortcut remains after uninstall.'
+            }
+            Write-Host 'PASS: Anker Launcher uninstalled; Scoop version directory and shortcut were removed.'
+          } else {
+            Write-Host 'Skipping Anker Launcher uninstall verification because its manifest is not changed in this PR.'
           }
-          if (Get-ChildItem -LiteralPath $startMenu -Filter 'Anker Launcher.lnk' -File -Recurse -ErrorAction SilentlyContinue) {
-            throw 'Anker Launcher Start Menu shortcut remains after uninstall.'
-          }
-          Write-Host 'PASS: Anker Launcher uninstalled; Scoop version directory and shortcut were removed.'
 
           $cometPrefix = (& scoop prefix cometsnap | Out-String).Trim()
           if (-not (Test-Path -LiteralPath (Join-Path $cometPrefix 'portable.txt'))) {
