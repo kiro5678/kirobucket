@@ -89,7 +89,7 @@ jobs:
             "bucket/caretvoice.json"
             "bucket/ytdownloader.json"
             "bucket/phaseeq.json"
-            "bucket/localtelemetry.json",
+            "bucket/localtelemetry.json"
             "bucket/sideperch.json",
             "bucket/launchnow-for-windows.json"
             "bucket/liquidbar.json"
