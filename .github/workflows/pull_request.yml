@@ -257,7 +257,7 @@ jobs:
           } while ($pageFiles.Count -eq 100)
           $testAnkerLauncher = $changedFiles.Contains('bucket/anker-launcher.json')
           Write-Host "Install Anker Launcher in this PR: $testAnkerLauncher"
-          $installNames = @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader')
+          $installNames = @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader')
           if ($testAnkerLauncher) { $installNames += 'anker-launcher' }
           foreach ($name in $installNames) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
