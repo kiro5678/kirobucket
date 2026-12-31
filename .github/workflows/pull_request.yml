@@ -244,26 +244,17 @@ jobs:
       - name: Install changed manifests and validate application files
         shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || '' }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:PR_NUMBER)) {
-            throw 'This install validation requires a pull request number.'
+          if ([string]::IsNullOrWhiteSpace($env:PR_BASE_SHA)) {
+            throw 'This changed-manifest test requires the PR base commit SHA.'
           }
-          $headers = @{
-            Authorization = "Bearer $env:GITHUB_TOKEN"
-            Accept = 'application/vnd.github+json'
-            'X-GitHub-Api-Version' = '2022-11-28'
-          }
-          $changedFiles = [System.Collections.Generic.List[string]]::new()
-          $page = 1
-          do {
-            $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100&page=$page"
-            $pageFiles = @(Invoke-RestMethod -Uri $uri -Headers $headers -ErrorAction Stop)
-            foreach ($file in $pageFiles) { $changedFiles.Add([string]$file.filename) }
-            $page++
-          } while ($pageFiles.Count -eq 100)
+          git fetch --quiet --no-tags origin $env:PR_BASE_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PR base commit $env:PR_BASE_SHA." }
+          $changedFiles = @(git diff --name-only $env:PR_BASE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate files changed by this pull request.' }
+          Write-Host "Changed files from PR base diff: $($changedFiles -join ', ')"
 
           $manifestPaths = @($changedFiles.ToArray() |
             Where-Object {
@@ -293,27 +284,17 @@ jobs:
       - name: Verify changed manifest executables, shortcuts and persistence
         shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || '' }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:PR_NUMBER)) {
-            throw 'This application verification requires a pull request number.'
+          if ([string]::IsNullOrWhiteSpace($env:PR_BASE_SHA)) {
+            throw 'This changed-manifest test requires the PR base commit SHA.'
           }
-
-          $headers = @{
-            Authorization = "Bearer $env:GITHUB_TOKEN"
-            Accept = 'application/vnd.github+json'
-            'X-GitHub-Api-Version' = '2022-11-28'
-          }
-          $changedFiles = [System.Collections.Generic.List[string]]::new()
-          $page = 1
-          do {
-            $uri = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100&page=$page"
-            $pageFiles = @(Invoke-RestMethod -Uri $uri -Headers $headers -ErrorAction Stop)
-            foreach ($file in $pageFiles) { $changedFiles.Add([string]$file.filename) }
-            $page++
-          } while ($pageFiles.Count -eq 100)
+          git fetch --quiet --no-tags origin $env:PR_BASE_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PR base commit $env:PR_BASE_SHA." }
+          $changedFiles = @(git diff --name-only $env:PR_BASE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate files changed by this pull request.' }
+          Write-Host "Changed files from PR base diff: $($changedFiles -join ', ')"
 
           $manifestPaths = @($changedFiles.ToArray() |
             Where-Object {
@@ -426,17 +407,17 @@ jobs:
       - name: Verify nvdriver-windows staging uninstall
         shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || '' }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $headers = @{
-            Authorization = "Bearer $env:GITHUB_TOKEN"
-            Accept = 'application/vnd.github+json'
-            'X-GitHub-Api-Version' = '2022-11-28'
+          if ([string]::IsNullOrWhiteSpace($env:PR_BASE_SHA)) {
+            throw 'This uninstall test requires the PR base commit SHA.'
           }
-          $changedFiles = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/pulls/$env:PR_NUMBER/files?per_page=100" -Headers $headers -ErrorAction Stop)
-          if (@($changedFiles | Where-Object { $_.filename -eq 'bucket/nvdriver-windows.json' }).Count -eq 0) {
+          git fetch --quiet --no-tags origin $env:PR_BASE_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch PR base commit $env:PR_BASE_SHA." }
+          $changedFiles = @(git diff --name-only $env:PR_BASE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not enumerate files changed by this pull request.' }
+          if ($changedFiles -notcontains 'bucket/nvdriver-windows.json') {
             Write-Host 'Skipping nvdriver-windows uninstall validation because its manifest is not changed in this PR.'
             exit 0
           }
