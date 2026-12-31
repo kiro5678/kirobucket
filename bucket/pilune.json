@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/kiro5678/kirobucket/releases/download/pilune-portable-v0.1.9/pilune-0.1.9-portable.zip",
-      "hash": "42d71ad6a2716fb6ca1352fdb04b71ba0625276b085714d34f549683f6923704"
+      "hash": "c1136ac60036b558a589c85a2f447df805a82610fea9d897e77bf6a6ea0fd959"
     }
   },
   "bin": "pilune.exe",
