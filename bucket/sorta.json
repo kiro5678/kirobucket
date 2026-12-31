@@ -16,6 +16,12 @@
         "github": "https://github.com/electr1fy0/sorta"
     },
     "autoupdate": {
-        "url": "https://github.com/electr1fy0/sorta/releases/download/v$version/sorta-app-windows-x86_64.zip"
+        "url": "https://github.com/electr1fy0/sorta/releases/download/v$version/sorta-app-windows-x86_64.zip",
+        "hash": {
+            "mode": "json",
+            "url": "https://api.github.com/repos/electr1fy0/sorta/releases/tags/v$version",
+            "jsonpath": "$.assets[?(@.name == '$basename')].digest",
+            "regex": "^sha256:([a-fA-F0-9]{64})$"
+        }
     }
 }
