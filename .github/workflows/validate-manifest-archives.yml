@@ -815,6 +815,10 @@ jobs:
             try {
               $manifestFile = Join-Path $repoRoot $relativePath
               $manifest = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json -AsHashtable
+              if ($relativePath -ieq 'bucket/pilune.json') {
+                Write-Host 'Skipping generic archive download for Pilune; the dedicated portable-package workflow builds and inspects the source-built ZIP before install/uninstall testing.'
+                continue
+              }
               if (-not $manifest.ContainsKey('version')) {
                 throw 'Manifest is missing version.'
               }
