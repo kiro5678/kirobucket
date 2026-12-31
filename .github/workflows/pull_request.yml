@@ -89,7 +89,14 @@ jobs:
             "bucket/caretvoice.json"
             "bucket/ytdownloader.json"
             "bucket/phaseeq.json"
-            "bucket/localtelemetry.json"
+            "bucket/localtelemetry.json",
+            "bucket/sideperch.json"
+            "bucket/launchnow-for-windows.json"
+            "bucket/liquidbar.json"
+            "bucket/morphkit.json"
+            "bucket/sorta.json"
+            "bucket/glassdrift.json"
+            "bucket/quarkdown.json"
           )
           run_tests=false
           for candidate in "${candidates[@]}"; do
@@ -160,7 +167,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -184,7 +191,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
@@ -227,7 +234,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Installing $name from its manifest"
             scoop install $manifest
@@ -276,7 +283,13 @@ jobs:
             @{ Name = 'getvideoslocally'; Executable = 'getvideoslocally.exe'; Shortcut = 'getvideoslocally.lnk' },
             @{ Name = 'larp'; Executable = 'larp.exe'; Shortcut = 'LARP.lnk' },
             @{ Name = 'caretvoice'; Executable = 'caretvoice.exe'; Shortcut = 'caretvoice.lnk' },
-            @{ Name = 'ytdownloader'; Executable = 'YTDownloader.exe'; Shortcut = 'YT Downloader.lnk' }
+            @{ Name = 'ytdownloader'; Executable = 'YTDownloader.exe'; Shortcut = 'YT Downloader.lnk' },
+            @{ Name = 'sideperch'; Executable = 'SidePerch.exe'; Shortcut = 'SidePerch.lnk' },
+            @{ Name = 'launchnow-for-windows'; Executable = 'LaunchNow.exe'; Shortcut = 'LaunchNow for Windows.lnk' },
+            @{ Name = 'liquidbar'; Executable = 'LiquidBar.exe'; Shortcut = 'LiquidBar.lnk' },
+            @{ Name = 'morphkit'; Executable = 'MorphKit.exe'; Shortcut = 'MorphKit.lnk' },
+            @{ Name = 'sorta'; Executable = 'Sorta.exe'; Shortcut = 'Sorta.lnk' },
+            @{ Name = 'glassdrift'; Executable = 'glassdrift.exe'; Shortcut = 'GlassDrift.lnk' }
           )
           $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 
@@ -323,6 +336,14 @@ jobs:
             }
             Write-Host "PASS: $($app.Name) -> $($executable.FullName)"
           }
+
+          $quarkdownPrefix = (& scoop prefix quarkdown | Out-String).Trim()
+          $quarkdownLauncher = Join-Path $quarkdownPrefix 'bin\quarkdown.bat'
+          if (-not (Test-Path -LiteralPath $quarkdownLauncher -PathType Leaf)) {
+            throw "Quarkdown CLI launcher is missing: $quarkdownLauncher"
+          }
+          $quarkdownCommand = Get-Command quarkdown -ErrorAction Stop
+          Write-Host "PASS: Quarkdown CLI shim: $($quarkdownCommand.Source)"
 
           $airBridgeInstall = Join-Path $env:LOCALAPPDATA 'Programs\AirBridge'
           $airBridgePrefix = (& scoop prefix airbridge | Out-String).Trim()
