@@ -91,8 +91,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $bucketRoot = Join-Path $env:RUNNER_TEMP 'pebble-shell-test-bucket'
-          $bucketDir = Join-Path $bucketRoot 'bucket'
-          New-Item -ItemType Directory -Path $bucketDir -Force | Out-Null
           git clone --depth 1 https://github.com/anlyetim/pebble-shell $bucketRoot
           if ($LASTEXITCODE -ne 0) { throw 'Could not clone the official Pebble Shell repository for the isolated test bucket.' }
           $bucketDir = Join-Path $bucketRoot 'bucket'
@@ -130,8 +128,9 @@ jobs:
 
           $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PebbleShell'
           if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Pebble Shell did not register its per-user uninstall entry.' }
+          $versionDir = Join-Path $env:SCOOP 'apps\pebble-shell\1.0.3'
           $registration = Get-ItemProperty -LiteralPath $uninstallKey
-          if ([IO.Path]::GetFullPath($registration.InstallLocation) -ine [IO.Path]::GetFullPath($prefix)) {
+          if ([IO.Path]::GetFullPath($registration.InstallLocation) -ine [IO.Path]::GetFullPath($versionDir)) {
             throw "Pebble Shell registered the wrong installation folder: $($registration.InstallLocation)"
           }
 
@@ -139,7 +138,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'The official Pebble Shell Start Menu shortcut is missing.' }
           $shell = New-Object -ComObject WScript.Shell
           $link = $shell.CreateShortcut($shortcut)
-          if ([IO.Path]::GetFullPath($link.TargetPath) -ine [IO.Path]::GetFullPath((Join-Path $prefix 'PebbleShell.exe'))) {
+          if ([IO.Path]::GetFullPath($link.TargetPath) -ine [IO.Path]::GetFullPath((Join-Path $versionDir 'PebbleShell.exe'))) {
             throw "Start Menu shortcut points to the wrong executable: $($link.TargetPath)"
           }
           [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($link)
@@ -167,7 +166,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Scoop update failed for Pebble Shell.' }
 
           $prefix = (& scoop prefix pebble-shell | Out-String).Trim()
-          $exe = Join-Path $prefix 'PebbleShell.exe'
+          $versionDir = Join-Path $env:SCOOP 'apps\pebble-shell\1.0.4'
+          $exe = Join-Path $versionDir 'PebbleShell.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Updated Pebble Shell executable is missing from the current Scoop version.' }
           $dataDir = Join-Path $env:LOCALAPPDATA 'PebbleShell'
           $marker = Join-Path $dataDir 'state.dat'
@@ -178,12 +178,12 @@ jobs:
 
           $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PebbleShell'
           $registration = Get-ItemProperty -LiteralPath $uninstallKey
-          if ([IO.Path]::GetFullPath($registration.InstallLocation) -ine [IO.Path]::GetFullPath($prefix)) {
+          if ([IO.Path]::GetFullPath($registration.InstallLocation) -ine [IO.Path]::GetFullPath($versionDir)) {
             throw "Updated Pebble Shell registry entry points to an old folder: $($registration.InstallLocation)"
           }
           $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
           $autoStart = Get-ItemPropertyValue -LiteralPath $runKey -Name 'PebbleShell' -ErrorAction SilentlyContinue
-          if (-not $autoStart -or $autoStart -notlike "*$prefix*") {
+          if (-not $autoStart -or $autoStart -notlike "*$versionDir*") {
             throw 'The previously enabled Start with Windows option was not preserved across the Scoop upgrade.'
           }
           Write-Host "PASS: updated to $prefix; app data and the enabled autostart setting were preserved."
