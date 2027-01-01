@@ -59,10 +59,23 @@ jobs:
             throw "Expected application executable was not installed in Scoop: $mainPath"
           }
 
-          $uninstaller = if ($env:APP_NAME -eq 'captae') { 'uninstall.exe' } else { 'Uninstall Cleanly.exe' }
-          $uninstallerPath = Join-Path $appDir $uninstaller
-          if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf)) {
-            throw "Expected NSIS uninstaller was not installed in Scoop: $uninstallerPath"
+          if ($env:APP_NAME -eq 'captae') {
+            $cliPath = Join-Path $appDir 'captae.exe'
+            if (-not (Test-Path -LiteralPath $cliPath -PathType Leaf)) {
+              throw "Captae CLI was not extracted into Scoop: $cliPath"
+            }
+            & $cliPath --help *> $null
+            if ($LASTEXITCODE -ne 0) { throw "Extracted Captae CLI smoke test failed: $LASTEXITCODE" }
+            $persistData = Join-Path $env:SCOOP 'persist/captae/data'
+            if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+              throw "Captae data directory was not linked to Scoop persist: $persistData"
+            }
+          }
+          else {
+            $uninstallerPath = Join-Path $appDir 'Uninstall Cleanly.exe'
+            if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf)) {
+              throw "Expected NSIS uninstaller was not installed in Scoop: $uninstallerPath"
+            }
           }
 
           "PASS: $env:APP_NAME installed through its official setup into $appDir." |
@@ -76,7 +89,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
-          $appVersionDir = Join-Path $appRoot '0.2.0'
+          $version = if ($env:APP_NAME -eq 'captae') { '0.5.0' } else { '0.2.0' }
+          $appVersionDir = Join-Path $appRoot $version
           if ($env:APP_NAME -eq 'cleanly') {
             Get-Process -Name 'Cleanly' -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Sleep -Seconds 2
@@ -94,6 +108,13 @@ jobs:
             Write-Host "Running app processes: $($running -join '; ')"
             if ($remaining.Count -gt 0) { throw "Scoop left application files behind: $appVersionDir" }
             Remove-Item -LiteralPath $appVersionDir -Force -ErrorAction SilentlyContinue
+          }
+
+          if ($env:APP_NAME -eq 'captae') {
+            $persistData = Join-Path $env:SCOOP 'persist/captae/data'
+            if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+              throw "Captae persistent data was not preserved: $persistData"
+            }
           }
 
           Write-Host "PASS: $env:APP_NAME cleanup completed."
