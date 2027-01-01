@@ -56,8 +56,8 @@ jobs:
               if ($null -eq $manifest.$field) { throw "$name is missing required field '$field'." }
             }
             $has64bit = $null -ne $manifest.architecture.'64bit'
-    $hasDefaultPackage = $manifest.url -is [string] -and -not [string]::IsNullOrWhiteSpace($manifest.url)
-    if (-not $has64bit -and -not $hasDefaultPackage) { throw "$name has no 64-bit or default Windows package." }
+            $hasDefaultPackage = $manifest.url -is [string] -and -not [string]::IsNullOrWhiteSpace($manifest.url)
+            if (-not $has64bit -and -not $hasDefaultPackage) { throw "$name has no 64-bit or default Windows package." }
             $hasShortcuts = @($manifest.shortcuts).Count -gt 0
             if (-not $hasShortcuts -and $manifest.architecture) {
               foreach ($architecture in $manifest.architecture.PSObject.Properties.Value) {
