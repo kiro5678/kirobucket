@@ -44,14 +44,7 @@ jobs:
           # The Scoop bootstrap already registers the Main bucket.
           scoop --version
 
-      - name: Install Node.js LTS test prerequisite
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          scoop install nodejs-lts
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install the Node.js LTS test prerequisite.' }
-
-      - name: Install and verify Sculta npm/WASM commands
+      - name: Install and verify Sculta native CLI/MCP commands
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -59,23 +52,15 @@ jobs:
           scoop install $manifest
           if ($LASTEXITCODE -ne 0) { throw 'Scoop failed to install Sculta.' }
 
-          $nodeVersion = (& node.exe --version).Trim()
-          if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v(?<major>\d+)\.') {
-            throw "Could not read the installed Node.js version: $nodeVersion"
-          }
-          if ([int]$Matches.major -lt 18) {
-            throw "Sculta requires Node.js 18 or newer; received: $nodeVersion"
-          }
-
           $appDir = Join-Path $env:SCOOP 'apps\sculta\current'
-          foreach ($file in @('bin\sculta.mjs', 'bin\sculta-mcp.mjs', 'sculta.cmd', 'sculta-mcp.cmd')) {
+          foreach ($file in @('sculta.exe', 'sculta-mcp.exe')) {
             $path = Join-Path $appDir $file
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-              throw "Sculta package file or generated launcher is missing: $path"
+              throw "Sculta native binary is missing: $path"
             }
           }
 
-          foreach ($command in @('sculta', 'sculta-3d', 'sculta-mcp', 'sculta-3d-mcp')) {
+          foreach ($command in @('sculta', 'sculta-mcp')) {
             if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
               throw "Scoop command shim was not created: $command"
             }
@@ -83,14 +68,29 @@ jobs:
 
           $versionOutput = (& sculta --version 2>&1 | Out-String).Trim()
           if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch '0\.6\.0') {
-            throw "Sculta command smoke test failed: $versionOutput"
+            throw "Sculta native CLI version test failed: $versionOutput"
           }
-          $aliasOutput = (& sculta-3d --version 2>&1 | Out-String).Trim()
-          if ($LASTEXITCODE -ne 0 -or $aliasOutput -notmatch '0\.6\.0') {
-            throw "Sculta alias smoke test failed: $aliasOutput"
-          }
-          Write-Host "PASS: Node $nodeVersion; all four shims exist; CLI reports $versionOutput."
 
+          $cliHelp = (& sculta --help 2>&1 | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($cliHelp)) {
+            throw "Sculta native CLI help test failed: $cliHelp"
+          }
+
+          $initializeRequest = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"kirobucket-test","version":"1.0.0"}}}'
+          $mcpOutput = ($initializeRequest | & sculta-mcp 2>&1 | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($mcpOutput)) {
+            throw "Sculta MCP initialize request failed: $mcpOutput"
+          }
+          try {
+            $mcpResponse = $mcpOutput | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            throw "Sculta MCP returned invalid JSON-RPC output: $mcpOutput"
+          }
+          if ($mcpResponse.id -ne 1 -or $mcpResponse.result.serverInfo.name -ne 'sculta-mcp' -or $mcpResponse.result.serverInfo.version -ne '0.6.0') {
+            throw "Sculta MCP initialize response was unexpected: $mcpOutput"
+          }
+
+          Write-Host "PASS: native CLI/MCP binaries and shims exist; CLI reports $versionOutput; MCP initialize returned sculta-mcp 0.6.0."
       - name: Install and verify EchoPhrase NSIS package
         shell: pwsh
         run: |
