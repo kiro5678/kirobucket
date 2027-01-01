@@ -41,10 +41,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Failed to add the KiroBucket test bucket." }
           $bucketPath = Join-Path $env:USERPROFILE "scoop\buckets\kirobucket-test"
           $manifestBranch = if ($env:GITHUB_HEAD_REF) { $env:GITHUB_HEAD_REF } else { $env:GITHUB_REF_NAME }
-          & git -C $bucketPath fetch --depth=1 origin "$manifestBranch"
+          & git -C $bucketPath fetch --depth=1 origin "refs/heads/$manifestBranch:refs/remotes/origin/$manifestBranch"
           if ($LASTEXITCODE -ne 0) { throw "Failed to fetch manifest branch '$manifestBranch'." }
-          & git -C $bucketPath checkout --detach FETCH_HEAD
+          & git -C $bucketPath checkout -B "$manifestBranch" "origin/$manifestBranch"
           if ($LASTEXITCODE -ne 0) { throw "Failed to check out manifest branch '$manifestBranch'." }
+          & git -C $bucketPath branch --set-upstream-to="origin/$manifestBranch" "$manifestBranch"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to set the upstream for manifest branch '$manifestBranch'." }
 
           & $scoop install kirobucket-test/usque
           if ($LASTEXITCODE -ne 0) { throw "Scoop failed to install Usque from the test bucket." }
