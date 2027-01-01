@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           changed_files="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          printf 'Changed paths from Git: \\n%s\\n' "$changed_files"
+          printf 'Changed paths from Git: \n%s\n' "$changed_files"
           candidates=(
             "bucket/anker-launcher.json"
             "bucket/netwatch.json"
