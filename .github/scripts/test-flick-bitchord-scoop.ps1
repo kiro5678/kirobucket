@@ -16,7 +16,7 @@ scoop install 7zip
 if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
 
 $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-$manifestNames = @('flick', 'bitchord-pc')
+$manifestNames = @('flick', 'bitchord')
 
 foreach ($name in $manifestNames) {
     $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
@@ -79,7 +79,7 @@ foreach ($name in $manifestNames) {
         throw "$name Start Menu shortcut is missing: $shortcut"
     }
 
-    if ($name -eq 'bitchord-pc') {
+    if ($name -eq 'bitchord') {
         if (Test-Path -LiteralPath (Join-Path $prefix '$PLUGINSDIR')) {
             throw 'BitChord NSIS staging folder remains after second-stage extraction.'
         }
@@ -91,7 +91,7 @@ foreach ($name in $manifestNames) {
     Write-Host "PASS: $name installed under $prefix with executable and shortcut."
 }
 
-foreach ($name in @('bitchord-pc', 'flick')) {
+foreach ($name in @('bitchord', 'flick')) {
     scoop uninstall $name
     if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
     if (Test-Path -LiteralPath (Join-Path $env:SCOOP "apps\$name\current")) {
