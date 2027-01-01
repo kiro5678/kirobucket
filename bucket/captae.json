@@ -1,10 +1,10 @@
 {
-    "version": "0.5.0",
+    "version": "1.1.0",
     "description": "Local media downloader and library with browser integration and an MCP server.",
     "homepage": "https://github.com/sol1560/Captae",
     "license": "AGPL-3.0-or-later",
-    "url": "https://github.com/sol1560/Captae/releases/download/v0.5.0/Captae_0.5.0_x64-setup.exe#/dl.7z",
-    "hash": "e6b253b471dd29bc15e1d06597420a1c881381fa1559b6e8bbb31fc5755e3db1",
+    "url": "https://github.com/sol1560/Captae/releases/download/v1.1.0/Captae_1.1.0_x64-setup.exe#/dl.7z",
+    "hash": "fecce4ecfbe3203a3ad66bff71dbe40e9fffb8c9899920a26beb3d18ce9f9974",
     "bin": "captae.exe",
     "shortcuts": [
         [
