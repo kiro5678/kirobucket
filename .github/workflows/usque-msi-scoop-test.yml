@@ -37,8 +37,17 @@ jobs:
           $scoop = Join-Path $env:USERPROFILE "scoop\shims\scoop.ps1"
           if (-not (Test-Path -LiteralPath $scoop)) { throw "Scoop command was not installed: $scoop" }
 
-          & $scoop bucket add kirobucket-test "$env:GITHUB_WORKSPACE"
+          & $scoop bucket add kirobucket-test "https://github.com/kiro5678/kirobucket.git"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to add the KiroBucket test bucket." }
+          $bucketPath = Join-Path $env:USERPROFILE "scoop\buckets\kirobucket-test"
+          $manifestBranch = if ($env:GITHUB_HEAD_REF) { $env:GITHUB_HEAD_REF } else { $env:GITHUB_REF_NAME }
+          & git -C $bucketPath fetch --depth=1 origin "$manifestBranch"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to fetch manifest branch '$manifestBranch'." }
+          & git -C $bucketPath checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Failed to check out manifest branch '$manifestBranch'." }
+
           & $scoop install kirobucket-test/usque
+          if ($LASTEXITCODE -ne 0) { throw "Scoop failed to install Usque from the test bucket." }
 
           $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque"
           $markerKey = "HKLM:\Software\KiroBucket\UsqueScoop"
