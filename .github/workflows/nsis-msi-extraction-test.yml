@@ -247,17 +247,6 @@ jobs:
               MsiSha256 = ""
               AppExePattern = "(?i)^pier\.exe$"
             }
-            @{
-              Name = "BitChord"
-              Version = "1.12.0"
-              # Diagnostic only: do not add a Scoop manifest unless extraction exposes the app itself.
-              NsisUrl = "https://github.com/TeamBitChord/BitChord-PC/releases/download/v1.12/BitChord-1.12.0-win-x64.exe#/dl.7z"
-              NsisSha256 = "eece2d3b715f490b767e125ccf84530a9b634d1f816d030a09e8009f657082a6"
-              MsiUrl = ""
-              MsiSha256 = ""
-              AppExePattern = "(?i)^BitChord\\.exe$"
-              ExpectedNonPortable = $true
-            }
           )
 
           $lessmsiExe = $null
@@ -286,7 +275,6 @@ jobs:
               MsiLessmsiExtraction = "not-tested"
               MsiMainExe = ""
               SelectedPackage = "none"
-              ExpectedNonPortable = [bool]$app.ExpectedNonPortable
             }
 
             try {
@@ -437,7 +425,7 @@ jobs:
           Add-Report ""
           Add-Report "==================== FINAL SUMMARY ===================="
           foreach ($item in $results) {
-            Add-Report "$($item.Name) $($item.Version): NSIS=$($item.NsisExtraction); MSI admin=$($item.MsiAdminExtraction); MSI lessmsi=$($item.MsiLessmsiExtraction); Selected=$($item.SelectedPackage); ExpectedNonPortable=$($item.ExpectedNonPortable)"
+            Add-Report "$($item.Name) $($item.Version): NSIS=$($item.NsisExtraction); MSI admin=$($item.MsiAdminExtraction); MSI lessmsi=$($item.MsiLessmsiExtraction); Selected=$($item.SelectedPackage)"
           }
           Add-Report "========================================================"
 
@@ -457,7 +445,7 @@ jobs:
             "No installer or extracted application was executed."
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-          if (@($results | Where-Object { $_.SelectedPackage -eq "none" -and -not $_.ExpectedNonPortable }).Count -gt 0) {
+          if (@($results | Where-Object { $_.SelectedPackage -eq "none" }).Count -gt 0) {
             throw "One or more applications had no verified NSIS or MSI extraction path. Review the report artifact."
           }
 
