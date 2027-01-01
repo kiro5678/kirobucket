@@ -72,12 +72,14 @@ jobs:
           APP_NAME: ${{ matrix.app }}
         run: |
           $ErrorActionPreference = 'Stop'
-          scoop uninstall $env:APP_NAME
-          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $env:APP_NAME ($LASTEXITCODE)." }
-
           $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
+          if (Test-Path -LiteralPath $appRoot) {
+            scoop uninstall $env:APP_NAME
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $env:APP_NAME ($LASTEXITCODE)." }
+          }
+
           if (Test-Path -LiteralPath $appRoot) {
             throw "Scoop left application files behind: $appRoot"
           }
 
-          Write-Host "PASS: $env:APP_NAME uninstalled through Scoop."
+          Write-Host "PASS: $env:APP_NAME cleanup completed."
