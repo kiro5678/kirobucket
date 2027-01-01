@@ -1,0 +1,161 @@
+name: Muninn Portable Scoop Lifecycle Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/muninn.json"
+      - ".github/workflows/muninn-scoop-lifecycle-test.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/muninn.json"
+      - ".github/workflows/muninn-scoop-lifecycle-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-lifecycle:
+    name: Verify ZIP, checkver, install, shortcut and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-muninn-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config aria2-enabled false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not disable aria2.' }
+          scoop --version
+
+      - name: Verify official release asset, SHA-256 and ZIP layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\muninn.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne '0.4.0') { throw "Unexpected manifest version: $($manifest.version)" }
+          $assetName = 'Muninn-0.4.0-x64.zip'
+          $expectedUrl = "https://github.com/Kryzern/muninn/releases/download/v$($manifest.version)/$assetName"
+          if ($manifest.architecture.'64bit'.url -ne $expectedUrl) { throw 'Manifest URL differs from the official Windows x64 ZIP.' }
+
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/Kryzern/muninn/releases/latest' -TimeoutSec 30
+          if ($release.tag_name -ne "v$($manifest.version)") { throw "Manifest version is not the latest official release: $($release.tag_name)" }
+          $asset = $release.assets | Where-Object name -eq $assetName | Select-Object -First 1
+          if (-not $asset) { throw "Official release asset is missing: $assetName" }
+          $expectedHash = ([string]$asset.digest -replace '^sha256:', '').ToLowerInvariant()
+          if ($expectedHash -notmatch '^[a-f0-9]{64}$') { throw "GitHub did not provide a SHA-256 digest: $($asset.digest)" }
+          if ($manifest.architecture.'64bit'.hash -ne $expectedHash) { throw "Manifest SHA-256 mismatch. Official: $expectedHash" }
+
+          $archivePath = Join-Path $env:RUNNER_TEMP $assetName
+          Invoke-WebRequest -Uri $expectedUrl -OutFile $archivePath -MaximumRedirection 10 -TimeoutSec 900
+          $downloadedHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($downloadedHash -ne $expectedHash) { throw "Downloaded ZIP SHA-256 mismatch: $downloadedHash" }
+
+          $zip = [IO.Compression.ZipFile]::OpenRead($archivePath)
+          try {
+            $rootExe = @($zip.Entries | Where-Object { $_.FullName -ceq 'muninn.exe' })
+            if ($rootExe.Count -ne 1) { throw 'Official ZIP does not contain muninn.exe at its root.' }
+            $runtimeDlls = @($zip.Entries | Where-Object { $_.FullName -match '^[^/\\]+\.dll$' })
+            if ($runtimeDlls.Count -eq 0) { throw 'Expected runtime DLLs were not found beside muninn.exe.' }
+          }
+          finally { $zip.Dispose() }
+
+          $extractDir = Join-Path $env:RUNNER_TEMP 'muninn-zip-preflight'
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $extractDir -Force
+          if (-not (Test-Path -LiteralPath (Join-Path $extractDir 'muninn.exe') -PathType Leaf)) {
+            throw 'Extracted ZIP does not have muninn.exe at the root; extract_dir must not be guessed.'
+          }
+          Write-Host "PASS: $assetName, official SHA-256, root executable and runtime DLLs."
+
+      - name: Validate checkver and autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\muninn.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver not found: $checkver" }
+
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed for Muninn.' }
+
+          $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          $testManifest.version = '0.0.1'
+          $testManifest.architecture.'64bit'.hash = '0' * 64
+          $testPath = Join-Path $env:RUNNER_TEMP 'muninn-autoupdate.json'
+          $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
+          & $checkver -App $testPath -Update -ThrowError
+          if (-not $?) { throw 'Scoop autoupdate failed for Muninn.' }
+
+          $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '0.4.0') { throw "Autoupdate produced unexpected version: $($updated.version)" }
+          if ($updated.architecture.'64bit'.url -notmatch '/v0\.4\.0/Muninn-0\.4\.0-x64\.zip$') {
+            throw "Autoupdate produced an unexpected URL: $($updated.architecture.'64bit'.url)"
+          }
+          $updatedHash = [string]$updated.architecture.'64bit'.hash
+          if ($updatedHash -notmatch '^[a-fA-F0-9]{64}$' -or $updatedHash -eq ('0' * 64)) {
+            throw 'Autoupdate did not resolve a real SHA-256 digest.'
+          }
+          Write-Host 'PASS: checkver and autoupdate resolved the version, URL and SHA-256.'
+
+      - name: Install and verify Scoop package and shortcut
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\muninn.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+          $prefix = (& scoop prefix muninn | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $prefix 'muninn.exe') -PathType Leaf)) {
+            throw "muninn.exe is missing from Scoop's installed app directory: $prefix"
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $env:SCOOP 'shims\muninn.exe') -PathType Leaf)) {
+            throw 'Scoop did not create the Muninn command shim.'
+          }
+
+          $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\Muninn.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) {
+            throw "Muninn Start Menu shortcut is missing: $shortcutPath"
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($shortcutPath)
+          try {
+            if ([IO.Path]::GetFullPath($shortcut.TargetPath) -ine [IO.Path]::GetFullPath((Join-Path $prefix 'muninn.exe'))) {
+              throw "Shortcut target mismatch: $($shortcut.TargetPath)"
+            }
+          }
+          finally {
+            if ($shortcut) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) }
+            if ($shell) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) }
+          }
+          Write-Host "PASS: Muninn installed under $prefix with executable, shim and shortcut."
+
+      - name: Uninstall Muninn
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall muninn
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          }
+          $appPath = Join-Path $env:SCOOP 'apps\muninn\current'
+          if (Test-Path -LiteralPath $appPath) { throw 'Muninn current directory remains after uninstall.' }
