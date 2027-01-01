@@ -104,6 +104,12 @@ jobs:
             "bucket/quarkdown.json"
             "bucket/kiro-taskbar.json"
             "bucket/meow-browser.json"
+            "bucket/batterydock.json"
+            "bucket/sumitpdf.json"
+            "bucket/pdfpiston.json"
+            "bucket/native-screen.json"
+            "bucket/endstate-substrate-systems.json"
+            "bucket/eyeguard.json"
             "bucket/txtcaster-np.json"
           )
           run_tests=false
@@ -175,7 +181,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown', 'kiro-taskbar', 'meow-browser', 'txtcaster-np')) {
+          foreach ($name in @('anker-launcher', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown', 'kiro-taskbar', 'meow-browser', 'batterydock', 'sumitpdf', 'pdfpiston', 'native-screen', 'endstate-substrate-systems', 'eyeguard', 'txtcaster-np')) {
             $manifestPath = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $hashes = @()
@@ -200,7 +206,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
-          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown', 'kiro-taskbar', 'meow-browser', 'txtcaster-np')) {
+          foreach ($name in @('luma-circle', 'cometsnap', 'shelf', 'autumndeck', 'plugged', 'notpad', 'opentodo', 'easy-notch', 'prism-monitor', 'orbit-file-manager', 'still-clock', 'screenplus-github', 'screenplus-gitlab', 'anker-launcher', 'netwatch', 'ram-control-center', 'opencdi', 'anything', 'rbu-rust-bulk-uninstaller', 'orbit', 'nvdriver-windows', 'mint', 'airbridge', 'runcat', 'velo', 'gamehours-windows-x64', 'dualzoom', 'windows-dynamic-island-heyyczer', 'zerobuilder', 'yorii-launcher', 'autocorrect-for-windows', 'pocketdiag', 'checkit', 'phonyscreen', 'forvm', 'bowsers-image-viewer', 'getvideoslocally', 'larp', 'caretvoice', 'ytdownloader', 'phaseeq', 'localtelemetry', 'sideperch', 'launchnow-for-windows', 'liquidbar', 'morphkit', 'sorta', 'glassdrift', 'quarkdown', 'kiro-taskbar', 'meow-browser', 'batterydock', 'sumitpdf', 'pdfpiston', 'native-screen', 'endstate-substrate-systems', 'eyeguard', 'txtcaster-np')) {
             $manifest = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
             Write-Host "Checking $name"
             if ($name -eq 'anker-launcher') {
