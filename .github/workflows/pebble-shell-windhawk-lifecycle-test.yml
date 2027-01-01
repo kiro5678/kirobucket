@@ -178,17 +178,18 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          Add-Type -Name KiroBucketWin32 -Namespace KiroBucket -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);'
           $windhawkService = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'Windhawk'" -ErrorAction Stop
           $windhawkServicePid = [int]$windhawkService.ProcessId
-          $uiProcesses = @(Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $windhawkServicePid -and $_.MainWindowHandle -ne 0 })
+          $uiProcesses = @(Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $windhawkServicePid -and $_.MainWindowHandle -ne 0 -and [KiroBucket.KiroBucketWin32]::IsWindowVisible($_.MainWindowHandle) })
           foreach ($process in $uiProcesses) {
             Stop-Process -Id $process.Id -Force -ErrorAction Stop
           }
           Start-Sleep -Seconds 2
           $windhawkService = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'Windhawk'" -ErrorAction Stop
           $windhawkServicePid = [int]$windhawkService.ProcessId
-          $remainingUi = @(Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $windhawkServicePid -and $_.MainWindowHandle -ne 0 })
-          if ($remainingUi.Count -gt 0) { throw "Could not close Windhawk UI windows: $(($remainingUi | ForEach-Object { "PID=$($_.Id); Handle=$($_.MainWindowHandle)" }) -join ', ')" }
+          $remainingUi = @(Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $windhawkServicePid -and $_.MainWindowHandle -ne 0 -and [KiroBucket.KiroBucketWin32]::IsWindowVisible($_.MainWindowHandle) })
+          if ($remainingUi.Count -gt 0) { throw "Could not close visible Windhawk UI windows: $(($remainingUi | ForEach-Object { "PID=$($_.Id); Handle=$($_.MainWindowHandle)" }) -join ', ')" }
 
           $service = Get-Service -Name 'Windhawk' -ErrorAction Stop
           if ($service.Status -ne 'Running') { Start-Service -Name 'Windhawk'; $service.WaitForStatus('Running', [TimeSpan]::FromSeconds(30)) }
