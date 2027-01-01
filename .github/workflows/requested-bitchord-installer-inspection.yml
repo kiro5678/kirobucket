@@ -1,0 +1,142 @@
+name: Inspect BitChord Windows installer payload
+
+on:
+  push:
+    paths:
+      - ".github/workflows/requested-bitchord-installer-inspection.yml"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - ".github/workflows/requested-bitchord-installer-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Verify and inspect official BitChord Windows setup
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download official release and verify SHA-256
+        id: download
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'bitchord-installer-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $installer = Join-Path $root 'dl.7z'
+          $url = 'https://github.com/TeamBitChord/BitChord-PC/releases/download/v1.12/BitChord-1.12.0-win-x64.exe'
+          $expected = 'eece2d3b715f490b767e125ccf84530a9b634d1f816d030a09e8009f657082a6'
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRedirection 10 -TimeoutSec 900
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Official installer download did not create a file.' }
+          $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 mismatch. Expected $expected, got $actual." }
+          "INSTALLER=$installer" >> $env:GITHUB_ENV
+          "ROOT=$root" >> $env:GITHUB_ENV
+          "SHA256=$actual" >> $env:GITHUB_OUTPUT
+          Write-Host "Official BitChord 1.12.0 installer SHA-256 verified: $actual"
+
+      - name: Inspect NSIS contents and nested archives without executing the installer
+        id: inspect
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip)) {
+            $command = Get-Command '7z.exe' -ErrorAction Stop
+            $sevenZip = $command.Source
+          }
+          $outer = Join-Path $env:ROOT 'nsis-extracted'
+          New-Item -ItemType Directory -Path $outer -Force | Out-Null
+          $listing = & $sevenZip l -slt $env:INSTALLER 2>&1
+          $listExit = $LASTEXITCODE
+          $listing | Set-Content -LiteralPath (Join-Path $env:ROOT 'outer-listing.txt') -Encoding utf8
+          if ($listExit -ne 0) { throw "7-Zip could not inspect the official NSIS setup (exit $listExit)." }
+          $extractOutput = & $sevenZip x $env:INSTALLER "-o$outer" -y -bd 2>&1
+          $extractExit = $LASTEXITCODE
+          $extractOutput | Set-Content -LiteralPath (Join-Path $env:ROOT 'outer-extraction.log') -Encoding utf8
+          if ($extractExit -gt 1) { throw "7-Zip could not extract the setup payload (exit $extractExit)." }
+
+          $searchDirs = [System.Collections.Generic.List[string]]::new()
+          $searchDirs.Add($outer)
+          $nested = @(Get-ChildItem -LiteralPath $outer -File -Recurse -Force |
+            Where-Object { $_.Extension.ToLowerInvariant() -in @('.7z','.zip','.cab','.nupkg') })
+          $nestedSummary = [System.Collections.Generic.List[string]]::new()
+          $index = 0
+          foreach ($archive in $nested) {
+            $index++
+            $dest = Join-Path $env:ROOT "nested-$index"
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            $nestedOutput = & $sevenZip x $archive.FullName "-o$dest" -y -bd 2>&1
+            $nestedExit = $LASTEXITCODE
+            $nestedOutput | Set-Content -LiteralPath (Join-Path $env:ROOT "nested-$index-extraction.log") -Encoding utf8
+            $nestedSummary.Add("$($archive.Name): exit=$nestedExit; path=$($archive.FullName)")
+            if ($nestedExit -le 1) { $searchDirs.Add($dest) }
+          }
+
+          $found = [System.Collections.Generic.List[string]]::new()
+          foreach ($dir in $searchDirs) {
+            Get-ChildItem -LiteralPath $dir -Filter 'BitChord.exe' -File -Recurse -Force -ErrorAction SilentlyContinue |
+              ForEach-Object { $found.Add([IO.Path]::GetRelativePath($env:ROOT,$_.FullName).Replace('\','/')) }
+          }
+          $allFiles = @(Get-ChildItem -LiteralPath $outer -File -Recurse -Force)
+          $inventory = @($allFiles | ForEach-Object {
+            [PSCustomObject]@{
+              Path = [IO.Path]::GetRelativePath($outer,$_.FullName).Replace('\','/')
+              Size = $_.Length
+            }
+          })
+          $inventory | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $env:ROOT 'outer-inventory.json') -Encoding utf8
+          $nestedSummary | Set-Content -LiteralPath (Join-Path $env:ROOT 'nested-archives.txt') -Encoding utf8
+
+          if ($found.Count -gt 0 -and $found[0] -notmatch '^nested-') {
+            $classification = 'DIRECT_PAYLOAD'
+          } elseif ($found.Count -gt 0) {
+            $classification = 'NESTED_ARCHIVE_PAYLOAD'
+          } else {
+            $classification = 'NO_EXTRACTABLE_EXECUTABLE'
+          }
+          "classification=$classification" >> $env:GITHUB_OUTPUT
+          "found_executables=$($found -join '; ')" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Classification: $classification"
+          Write-Host "BitChord.exe candidates: $($found -join '; ')"
+          Write-Host "Nested archives: $($nestedSummary -join ' | ')"
+          Write-Host "Files in first extraction: $($allFiles.Count)"
+
+      - name: Publish extraction decision
+        if: always()
+        shell: pwsh
+        env:
+          CLASSIFICATION: ${{ steps.inspect.outputs.classification }}
+          FOUND: ${{ steps.inspect.outputs.found_executables }}
+          SHA256: ${{ steps.download.outputs.sha256 }}
+        run: |
+          @(
+            '# BitChord Windows installer inspection'
+            ''
+            '- Source: official TeamBitChord/BitChord-PC v1.12'
+            '- Asset: BitChord-1.12.0-win-x64.exe'
+            "- SHA-256: $env:SHA256"
+            "- Extraction classification: $env:CLASSIFICATION"
+            "- BitChord.exe paths: $env:FOUND"
+            ''
+            'The installer was downloaded, checksum-verified and inspected with 7-Zip. No installer or application executable was launched.'
+            ''
+            'DIRECT_PAYLOAD: the app executable exists directly in the first extraction and is a candidate for a portable Scoop manifest.'
+            'NESTED_ARCHIVE_PAYLOAD: the app executable exists only after a second archive extraction; do not call it portable without a separately verified Scoop hook.'
+            'NO_EXTRACTABLE_EXECUTABLE: no usable app executable was exposed; use the official installer only after telling the user the manifest will be non-portable.'
+          ) | Set-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload installer inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitchord-windows-installer-inspection
+          path: ${{ runner.temp }}/bitchord-installer-inspection/
+          if-no-files-found: warn
+          retention-days: 14
