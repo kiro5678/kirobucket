@@ -1,0 +1,143 @@
+name: Test Captae, Cleanly, and Muelle Scoop lifecycle
+
+on:
+  pull_request:
+    paths:
+      - "bucket/captae.json"
+      - "bucket/cleanly.json"
+      - ".github/workflows/captae-cleanly-scoop-test.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/captae.json"
+      - "bucket/cleanly.json"
+      - ".github/workflows/captae-cleanly-scoop-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-lifecycle:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [captae, cleanly, muelle]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw "Scoop installation failed: $LASTEXITCODE" }
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "SCOOP=$scoopRoot"
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $scoopRoot 'shims')
+          & (Join-Path $scoopRoot 'shims/scoop.ps1') --version
+
+      - name: Install from the manifest
+        shell: pwsh
+        env:
+          APP_NAME: ${{ matrix.app }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install (Join-Path $env:GITHUB_WORKSPACE "bucket/$env:APP_NAME.json")
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $env:APP_NAME ($LASTEXITCODE)." }
+
+          $appDir = scoop prefix $env:APP_NAME
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $appDir -PathType Container)) {
+            throw "Scoop app directory was not created: $appDir"
+          }
+
+          $mainExe = switch ($env:APP_NAME) {
+            'captae' { 'captae-desktop.exe' }
+            'cleanly' { 'Cleanly.exe' }
+            'muelle' { 'muelle.exe' }
+          }
+          $mainPath = Join-Path $appDir $mainExe
+          if (-not (Test-Path -LiteralPath $mainPath -PathType Leaf)) {
+            throw "Expected application executable was not installed in Scoop: $mainPath"
+          }
+
+          if ($env:APP_NAME -eq 'captae') {
+            $cliPath = Join-Path $appDir 'captae.exe'
+            if (-not (Test-Path -LiteralPath $cliPath -PathType Leaf)) {
+              throw "Captae CLI was not extracted into Scoop: $cliPath"
+            }
+            & $cliPath --help *> $null
+            if ($LASTEXITCODE -ne 0) { throw "Extracted Captae CLI smoke test failed: $LASTEXITCODE" }
+            $persistData = Join-Path $env:SCOOP 'persist/captae/data'
+            $captaeHome = [Environment]::GetEnvironmentVariable('CAPTAE_HOME', 'User')
+            if ([string]::IsNullOrWhiteSpace($captaeHome) -or -not (Test-Path -LiteralPath $captaeHome -PathType Container)) {
+              throw "Scoop did not set CAPTAE_HOME to the app data directory: $captaeHome"
+            }
+            if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+              throw "Captae data directory was not linked to Scoop persist: $persistData"
+            }
+            $env:CAPTAE_HOME = $captaeHome
+          }
+          elseif ($env:APP_NAME -eq 'cleanly') {
+            $uninstallerPath = Join-Path $appDir 'Uninstall Cleanly.exe'
+            if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf)) {
+              throw "Expected NSIS uninstaller was not installed in Scoop: $uninstallerPath"
+            }
+          }
+          else {
+            $settingsPath = Join-Path $appDir 'muelle-settings.exe'
+            if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf)) {
+              throw "Muelle Settings executable was not installed in Scoop: $settingsPath"
+            }
+          }
+
+          "PASS: $env:APP_NAME installed through its official setup into $appDir." |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Uninstall through Scoop
+        if: always()
+        shell: pwsh
+        env:
+          APP_NAME: ${{ matrix.app }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
+          $version = switch ($env:APP_NAME) {
+            'captae' { '0.5.0' }
+            'cleanly' { '0.2.0' }
+            'muelle' { '0.1.60' }
+          }
+          $appVersionDir = Join-Path $appRoot $version
+          if ($env:APP_NAME -eq 'cleanly') {
+            Get-Process -Name 'Cleanly' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+          if (Test-Path -LiteralPath $appRoot) {
+            scoop uninstall $env:APP_NAME
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $env:APP_NAME ($LASTEXITCODE)." }
+          }
+
+          if (Test-Path -LiteralPath $appVersionDir) {
+            Start-Sleep -Seconds 5
+            $remaining = @(Get-ChildItem -LiteralPath $appVersionDir -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 30 -ExpandProperty FullName)
+            $running = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($appVersionDir, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -ExpandProperty ExecutablePath)
+            Write-Host "Remaining version files: $($remaining -join '; ')"
+            Write-Host "Running app processes: $($running -join '; ')"
+            if ($remaining.Count -gt 0) { throw "Scoop left application files behind: $appVersionDir" }
+            Remove-Item -LiteralPath $appVersionDir -Force -ErrorAction SilentlyContinue
+          }
+
+          if ($env:APP_NAME -eq 'captae') {
+            $persistData = Join-Path $env:SCOOP 'persist/captae/data'
+            $captaeHome = [Environment]::GetEnvironmentVariable('CAPTAE_HOME', 'User')
+            if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
+              throw "Captae persistent data was not preserved: $persistData"
+            }
+            if (-not [string]::IsNullOrWhiteSpace($captaeHome)) {
+              throw "Scoop did not remove CAPTAE_HOME during uninstall: $captaeHome"
+            }
+          }
+
+          Write-Host "PASS: $env:APP_NAME cleanup completed."
