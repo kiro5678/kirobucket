@@ -67,9 +67,14 @@ jobs:
             & $cliPath --help *> $null
             if ($LASTEXITCODE -ne 0) { throw "Extracted Captae CLI smoke test failed: $LASTEXITCODE" }
             $persistData = Join-Path $env:SCOOP 'persist/captae/data'
+            $captaeHome = [Environment]::GetEnvironmentVariable('CAPTAE_HOME', 'User')
+            if ([string]::IsNullOrWhiteSpace($captaeHome) -or -not (Test-Path -LiteralPath $captaeHome -PathType Container)) {
+              throw "Scoop did not set CAPTAE_HOME to the app data directory: $captaeHome"
+            }
             if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
               throw "Captae data directory was not linked to Scoop persist: $persistData"
             }
+            $env:CAPTAE_HOME = $captaeHome
           }
           else {
             $uninstallerPath = Join-Path $appDir 'Uninstall Cleanly.exe'
@@ -112,8 +117,12 @@ jobs:
 
           if ($env:APP_NAME -eq 'captae') {
             $persistData = Join-Path $env:SCOOP 'persist/captae/data'
+            $captaeHome = [Environment]::GetEnvironmentVariable('CAPTAE_HOME', 'User')
             if (-not (Test-Path -LiteralPath $persistData -PathType Container)) {
               throw "Captae persistent data was not preserved: $persistData"
+            }
+            if (-not [string]::IsNullOrWhiteSpace($captaeHome)) {
+              throw "Scoop did not remove CAPTAE_HOME during uninstall: $captaeHome"
             }
           }
 
