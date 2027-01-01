@@ -212,6 +212,12 @@ jobs:
           scoop install pebbletest/pebble-shell-windhawk
           if (-not $?) { throw 'Scoop could not install Pebble Shell Windhawk.' }
 
+          $setupLog = Join-Path $env:ProgramData 'PebbleShellSetup\setup.log'
+          if (Test-Path -LiteralPath $setupLog) {
+            Write-Host '--- Official Pebble Shell setup log ---'
+            Get-Content -LiteralPath $setupLog
+          }
+
           $modKey = Join-Path $env:WH_REGISTRY_ROOT 'Engine\Mods\pebble-shell'
           if (-not (Test-Path -LiteralPath $modKey)) { throw 'Pebble Shell mod registry entry was not created.' }
           $mod = Get-ItemProperty -LiteralPath $modKey
