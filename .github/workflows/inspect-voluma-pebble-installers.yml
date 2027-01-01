@@ -20,33 +20,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install extraction tools
+      - name: Locate 7-Zip
         shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $ProgressPreference = 'SilentlyContinue'
-          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'installer-inspection-scoop'
-          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
-          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
-          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
-          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
-          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
-          scoop config gh_token $env:GITHUB_TOKEN
-          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
-          scoop bucket add extras
-          if ($LASTEXITCODE -ne 0) { throw 'Could not add the extras bucket.' }
-          scoop install 7zip innounp
-          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip and Inno Setup extraction helpers.' }
-          $sevenZip = Join-Path $env:SCOOP 'apps\7zip\current\7z.exe'
-          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw '7z.exe was not installed.' }
+          $candidates = @(
+            'C:\Program Files\7-Zip\7z.exe',
+            'C:\Program Files (x86)\7-Zip\7z.exe'
+          )
+          $sevenZip = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $sevenZip) {
+            $command = Get-Command 7z.exe -ErrorAction SilentlyContinue
+            if ($command) { $sevenZip = $command.Source }
+          }
+          if (-not $sevenZip) {
+            choco install 7zip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+            $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+          }
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw '7z.exe was not found after setup.' }
           "SEVENZIP=$sevenZip" >> $env:GITHUB_ENV
-          $inno = Get-Command innounp -ErrorAction SilentlyContinue
-          if ($inno) { "INNOUNP=$($inno.Source)" >> $env:GITHUB_ENV }
           Write-Host "7-Zip: $sevenZip"
-          if ($inno) { Write-Host "innounp: $($inno.Source)" } else { Write-Host 'innounp command not found; 7-Zip will be used where supported.' }
 
       - name: Download and inspect the latest official Voluma setup
         shell: pwsh
