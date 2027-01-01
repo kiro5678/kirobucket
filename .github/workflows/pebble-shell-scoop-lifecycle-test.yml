@@ -90,18 +90,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $bucketRoot = Join-Path $env:RUNNER_TEMP 'pebble-shell-test-bucket'
-          git clone --depth 1 https://github.com/anlyetim/pebble-shell $bucketRoot
-          if ($LASTEXITCODE -ne 0) { throw 'Could not clone the official Pebble Shell repository for the isolated test bucket.' }
-          $bucketDir = Join-Path $bucketRoot 'bucket'
+          scoop bucket add pebbletest https://github.com/anlyetim/pebble-shell
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add the official Pebble Shell repository as a local test bucket.' }
+          $bucketDir = Join-Path $env:SCOOP 'buckets\pebbletest\bucket'
           New-Item -ItemType Directory -Path $bucketDir -Force | Out-Null
           $sourceManifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\pebble-shell.json') -Raw
           $oldManifest = $sourceManifest | ConvertFrom-Json -AsHashtable
           $oldManifest.version = '1.0.3'
           $oldPath = Join-Path $bucketDir 'pebble-shell.json'
           $oldManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $oldPath -Encoding utf8
-          scoop bucket add pebbletest $bucketRoot
-          if ($LASTEXITCODE -ne 0) { throw 'Could not add the isolated test bucket.' }
           Write-Host 'PASS: created the temporary pebbletest bucket at version 1.0.3.'
 
       - name: Install and verify first-run behavior
@@ -193,9 +190,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+          $appDir = Join-Path $env:SCOOP 'apps\pebble-shell'
+          if ((Get-Command scoop -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $appDir)) {
             scoop uninstall pebbletest/pebble-shell
             if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for Pebble Shell.' }
+          } else {
+            Write-Host 'Cleanup skipped because the lifecycle test did not install Pebble Shell.'
+            return
           }
 
           $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PebbleShell'
