@@ -178,15 +178,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (-not ('KiroBucket.KiroBucketWin32' -as [type])) {
-            $nativeTypeName = 'KiroBucketWin32_' + [guid]::NewGuid().ToString('N')
+          $nativeTypeName = 'KiroBucketWin32_' + [guid]::NewGuid().ToString('N')
           $nativeType = Add-Type -Name $nativeTypeName -Namespace KiroBucket -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);' -PassThru
           $windowVisibleMethod = $nativeType.GetMethod('IsWindowVisible')
           if ($null -eq $windowVisibleMethod) { throw 'Could not resolve the Windows IsWindowVisible function.' }
-          $windhawkIni = Get-Content -LiteralPath $env:WH_INI -Raw
-          $storageSection = [regex]::Match($windhawkIni, '(?ims)^\s*\[Storage\]\s*(.*?)(?=^\s*\[|\z)').Groups[1].Value
-          $uiPathMatch = [regex]::Match($storageSection, '(?im)^\s*UIPath\s*=\s*(.*?)\s*
-          }
+
           $windhawkIni = Get-Content -LiteralPath $env:WH_INI -Raw
           $storageSection = [regex]::Match($windhawkIni, '(?ims)^\s*\[Storage\]\s*(.*?)(?=^\s*\[|\z)').Groups[1].Value
           $uiPathMatch = [regex]::Match($storageSection, '(?im)^\s*UIPath\s*=\s*(.*?)\s*$')
