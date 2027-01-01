@@ -16,6 +16,7 @@
         "file": "Uninstall Cleanly.exe",
         "args": "/S"
     },
+    "post_uninstall": "Start-Sleep -Seconds 5",
     "shortcuts": [
         [
             "Cleanly.exe",
