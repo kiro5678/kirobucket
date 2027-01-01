@@ -52,7 +52,7 @@
     ],
     "checkver": {
         "url": "https://github.com/crafter-station/Muelle/releases/latest",
-        "regex": "Muelle v([\\\\d.]+)"
+        "regex": "releases/tag/v([0-9.]+)"
     },
     "autoupdate": {
         "architecture": {
