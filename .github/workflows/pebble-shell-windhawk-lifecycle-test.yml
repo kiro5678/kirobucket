@@ -1,0 +1,287 @@
+name: Pebble Shell Windhawk Scoop Lifecycle Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/pebble-shell-windhawk.json"
+      - ".github/workflows/pebble-shell-windhawk-lifecycle-test.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/pebble-shell-windhawk.json"
+      - ".github/workflows/pebble-shell-windhawk-lifecycle-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windhawk-lifecycle:
+    name: Verify Windhawk install, Scoop upgrade, and mod removal
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify elevated runner and install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+          if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw 'The Windows runner is not elevated; this lifecycle test needs administrator privileges.'
+          }
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-pebble-shell-windhawk-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop config aria2-enabled false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not disable aria2.' }
+          scoop --version
+
+      - name: Install the official normal Windhawk 1.7.3 prerequisite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup_offline.exe'
+          $expectedHash = '4d93016570f982326eebdfc9068e924ff21f6448534ea32672bb4c1d52a8193b'
+          $setup = Join-Path $env:RUNNER_TEMP 'windhawk_setup_offline.exe'
+          Invoke-WebRequest -Uri $url -OutFile $setup -MaximumRedirection 10 -TimeoutSec 900
+
+          $actualHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Windhawk offline installer SHA-256 mismatch: $actualHash" }
+          if ((Get-Item -LiteralPath $setup).Length -ne 148917720) { throw 'Unexpected Windhawk offline installer size.' }
+
+          $install = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Windhawk 1.7.3 setup failed with exit code $($install.ExitCode)." }
+
+          $windhawkDir = $null
+          foreach ($keyPath in @('HKLM:\SOFTWARE\Windhawk', 'HKLM:\SOFTWARE\WOW6432Node\Windhawk')) {
+            if (Test-Path -LiteralPath $keyPath) {
+              $value = Get-ItemProperty -LiteralPath $keyPath -Name install_dir -ErrorAction SilentlyContinue
+              if ($value.install_dir) { $windhawkDir = [Environment]::ExpandEnvironmentVariables([string]$value.install_dir); break }
+            }
+          }
+          if (-not $windhawkDir) { $windhawkDir = Join-Path $env:ProgramFiles 'Windhawk' }
+
+          $ini = Join-Path $windhawkDir 'windhawk.ini'
+          $exe = Join-Path $windhawkDir 'windhawk.exe'
+          $compiler = Join-Path $windhawkDir 'Compiler\bin\clang++.exe'
+          $lib32 = Join-Path $windhawkDir 'Engine\32\windhawk.lib'
+          $lib64 = Join-Path $windhawkDir 'Engine\64\windhawk.lib'
+          foreach ($file in @($ini, $exe, $compiler, $lib32, $lib64)) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Normal Windhawk 1.7.3 component is missing: $file" }
+          }
+          $fileVersion = (Get-Item -LiteralPath $exe).VersionInfo.FileVersion
+          if ($fileVersion -notmatch '^1\.7\.3') { throw "Expected Windhawk 1.7.3, detected $fileVersion." }
+
+          "WH_INSTALL_DIR=$windhawkDir" >> $env:GITHUB_ENV
+          "WH_INI=$ini" >> $env:GITHUB_ENV
+          "WH_COMPILER=$compiler" >> $env:GITHUB_ENV
+          Write-Host "PASS: normal Windhawk $fileVersion installed at $windhawkDir with its compiler and x86/x64 engine libraries."
+
+      - name: Verify official Pebble Shell installer asset and Scoop update metadata
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\pebble-shell-windhawk.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($manifest.version -ne '1.0.4') { throw "Unexpected manifest version: $($manifest.version)" }
+
+          $url = 'https://github.com/anlyetim/pebble-shell/releases/download/v1.0.4/PebbleShellWindhawkInstaller.exe'
+          $expectedHash = '62f1e802607013bfcdb89cd5912549ca9f1daccb9132b86a05ae64efebdb1c0c'
+          $setup = Join-Path $env:RUNNER_TEMP 'PebbleShellWindhawkInstaller.exe'
+          Invoke-WebRequest -Uri $url -OutFile $setup -MaximumRedirection 10 -TimeoutSec 600
+          $actualHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash -or $manifest.architecture.'64bit'.hash -ne $expectedHash) {
+            throw "Pebble Shell Windhawk installer SHA-256 mismatch: $actualHash"
+          }
+          if ((Get-Item -LiteralPath $setup).Length -ne 3993600) { throw 'Unexpected Pebble Shell Windhawk installer size.' }
+          $productVersion = (Get-Item -LiteralPath $setup).VersionInfo.ProductVersion
+          if ($productVersion -ne 'v1.0.4') { throw "Unexpected embedded installer version: $productVersion" }
+          Write-Host 'PASS: official v1.0.4 Windhawk installer URL, size, embedded version, and SHA-256.'
+
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/anlyetim/pebble-shell/releases/tags/v1.0.4' -Headers @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = 'application/vnd.github+json' }
+          $asset = @($release.assets | Where-Object name -eq 'PebbleShellWindhawkInstaller.exe')
+          if ($asset.Count -ne 1 -or $asset[0].digest -ne "sha256:$expectedHash") {
+            throw 'The GitHub release API digest does not match the manifest SHA-256.'
+          }
+
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Scoop Checkver failed for Pebble Shell Windhawk.' }
+
+          $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          $testManifest.version = '0.0.1'
+          $testManifest.architecture.'64bit'.hash = '0' * 64
+          $testPath = Join-Path $env:RUNNER_TEMP 'pebble-shell-windhawk-autoupdate.json'
+          $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
+          & $checkver -App $testPath -Update -ThrowError
+          if (-not $?) { throw 'Scoop Autoupdate failed for Pebble Shell Windhawk.' }
+          $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '1.0.4') { throw "Autoupdate returned unexpected version: $($updated.version)" }
+          if ($updated.architecture.'64bit'.url -notmatch '/releases/download/v1\.0\.4/PebbleShellWindhawkInstaller\.exe$') {
+            throw "Autoupdate returned an unexpected asset URL: $($updated.architecture.'64bit'.url)"
+          }
+          if ([string]$updated.architecture.'64bit'.hash -ne $expectedHash) { throw 'Autoupdate returned an incorrect SHA-256.' }
+          Write-Host 'PASS: Checkver and Autoupdate returned v1.0.4 and its verified release digest.'
+
+      - name: Confirm the official setup detects supported Windhawk without changing it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $env:RUNNER_TEMP 'PebbleShellWindhawkInstaller.exe'
+          $output = & $setup --dry-run --install --no-update --lang=en 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "Pebble Shell dry-run failed: $output" }
+          if ($output -notmatch 'Windhawk 1\.7\.3') { throw "The official setup did not detect the installed Windhawk 1.7.3: $output" }
+          if ($output -notmatch 'new install') { throw "The official setup did not plan a new mod installation: $output" }
+          Write-Host 'PASS: --dry-run detected supported normal Windhawk 1.7.3 and made no changes.'
+
+      - name: Create an isolated Scoop bucket with an older package version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop bucket add pebbletest https://github.com/kiro5678/kirobucket
+          if ($LASTEXITCODE -ne 0) { throw 'Could not add the temporary KiroBucket test bucket.' }
+
+          $bucketManifest = Join-Path $env:SCOOP 'buckets\pebbletest\bucket\pebble-shell-windhawk.json'
+          if (-not (Test-Path -LiteralPath $bucketManifest -PathType Leaf)) { throw 'The Windhawk manifest is missing from the temporary bucket.' }
+          $oldManifest = Get-Content -LiteralPath $bucketManifest -Raw | ConvertFrom-Json -AsHashtable
+          $oldManifest.version = '1.0.3'
+          $oldManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $bucketManifest -Encoding utf8
+          Write-Host 'PASS: prepared a local 1.0.3 package manifest pointing to the real, hash-verified v1.0.4 installer.'
+
+      - name: Install the Pebble Shell Windhawk mod through Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install pebbletest/pebble-shell-windhawk
+          if (-not $?) { throw 'Scoop could not install Pebble Shell Windhawk.' }
+
+          $iniLines = Get-Content -LiteralPath $env:WH_INI
+          $section = ''
+          $storage = @{}
+          foreach ($line in $iniLines) {
+            if ($line -match '^\s*\[(.+?)\]\s*$') { $section = $Matches[1]; continue }
+            if ($section -eq 'Storage' -and $line -match '^\s*([^=]+?)\s*=\s*(.*?)\s*$') {
+              $storage[$Matches[1]] = $Matches[2]
+            }
+          }
+          function Resolve-WindhawkPath([string]$value) {
+            $expanded = [Environment]::ExpandEnvironmentVariables($value.Trim('"'))
+            if ([IO.Path]::IsPathRooted($expanded)) { return [IO.Path]::GetFullPath($expanded) }
+            return [IO.Path]::GetFullPath((Join-Path $env:WH_INSTALL_DIR $expanded))
+          }
+
+          $enginePath = Resolve-WindhawkPath $storage.EnginePath
+          $dataPath = Resolve-WindhawkPath $storage.AppDataPath
+          $registryRoot = $storage.RegistryKey -replace '^HKEY_LOCAL_MACHINE', 'Registry::HKEY_LOCAL_MACHINE' -replace '^HKLM', 'Registry::HKEY_LOCAL_MACHINE'
+          $registryRoot = $registryRoot -replace '^HKEY_CURRENT_USER', 'Registry::HKEY_CURRENT_USER' -replace '^HKCU', 'Registry::HKEY_CURRENT_USER'
+          if (-not $registryRoot.StartsWith('Registry::')) { throw "Unsupported Windhawk RegistryKey in windhawk.ini: $($storage.RegistryKey)" }
+
+          $modKey = Join-Path $registryRoot 'Engine\Mods\pebble-shell'
+          if (-not (Test-Path -LiteralPath $modKey)) { throw 'Pebble Shell mod was not registered in Windhawk after the Scoop install.' }
+          $mod = Get-ItemProperty -LiteralPath $modKey
+          if ($mod.Disabled -ne 0) { throw 'Pebble Shell Windhawk mod is not enabled.' }
+          if ([string]::IsNullOrWhiteSpace([string]$mod.LibraryFileName)) { throw 'Pebble Shell Windhawk DLL registration is missing.' }
+
+          $sourceFile = Join-Path $dataPath 'ModsSource\pebble-shell.wh.cpp'
+          if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) { throw 'The Pebble Shell mod source was not installed in Windhawk data.' }
+          $modDlls = @(Get-ChildItem -LiteralPath (Join-Path $enginePath 'Mods') -Recurse -File -Filter 'pebble-shell_*.dll')
+          if ($modDlls.Count -lt 2) { throw "Expected the 32-bit and 64-bit mod DLLs; found $($modDlls.Count)." }
+
+          $settingsKey = Join-Path $modKey 'Settings'
+          if (-not (Test-Path -LiteralPath $settingsKey)) { throw 'Pebble Shell settings registry key is missing.' }
+          $settings = Get-ItemProperty -LiteralPath $settingsKey
+          if ($settings.PSObject.Properties.Name -notcontains 'palette') { throw 'Expected the Pebble Shell palette setting was not created.' }
+          Set-ItemProperty -LiteralPath $settingsKey -Name 'palette' -Value 'ocean'
+          $sentinel = Join-Path $registryRoot 'Engine\Mods\kirobucket-sentinel'
+          New-Item -Path $sentinel -Force | Out-Null
+          New-ItemProperty -LiteralPath $sentinel -Name Disabled -PropertyType DWord -Value 1 -Force | Out-Null
+          New-ItemProperty -LiteralPath $sentinel -Name LibraryFileName -PropertyType String -Value 'kirobucket-sentinel.dll' -Force | Out-Null
+
+          $settingsBefore = @{}
+          $settings = Get-ItemProperty -LiteralPath $settingsKey
+          foreach ($property in $settings.PSObject.Properties | Where-Object Name -notmatch '^PS') {
+            $settingsBefore[$property.Name] = $property.Value
+          }
+          $settingsJson = $settingsBefore | ConvertTo-Json -Depth 20 -Compress
+
+          $prefix = (& scoop prefix pebble-shell-windhawk | Out-String).Trim()
+          if (-not (Test-Path -LiteralPath (Join-Path $prefix 'PebbleShellWindhawkInstaller.exe'))) {
+            throw 'Scoop did not retain the official Windhawk installer in the package directory.'
+          }
+          "WH_REGISTRY_ROOT=$registryRoot" >> $env:GITHUB_ENV
+          "WH_MOD_KEY=$modKey" >> $env:GITHUB_ENV
+          "WH_SETTINGS_KEY=$settingsKey" >> $env:GITHUB_ENV
+          "WH_SOURCE_FILE=$sourceFile" >> $env:GITHUB_ENV
+          "WH_ENGINE_PATH=$enginePath" >> $env:GITHUB_ENV
+          "WH_DATA_PATH=$dataPath" >> $env:GITHUB_ENV
+          "WH_PACKAGE_PREFIX=$prefix" >> $env:GITHUB_ENV
+          "WH_SETTINGS_BEFORE=$settingsJson" >> $env:GITHUB_ENV
+          Write-Host 'PASS: Scoop installed and enabled the Windhawk mod, and the official setup created both DLLs and its source.'
+
+      - name: Upgrade the Scoop package and verify the mod settings survive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bucketManifest = Join-Path $env:SCOOP 'buckets\pebbletest\bucket\pebble-shell-windhawk.json'
+          $currentManifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\pebble-shell-windhawk.json') -Raw
+          Set-Content -LiteralPath $bucketManifest -Value $currentManifest -Encoding utf8
+
+          scoop update pebbletest/pebble-shell-windhawk
+          if (-not $?) { throw 'Scoop could not upgrade Pebble Shell Windhawk to 1.0.4.' }
+
+          if (-not (Test-Path -LiteralPath $env:WH_MOD_KEY)) { throw 'The Windhawk mod registry entry disappeared during the Scoop upgrade.' }
+          $mod = Get-ItemProperty -LiteralPath $env:WH_MOD_KEY
+          if ($mod.Disabled -ne 0) { throw 'The Windhawk mod was disabled during the Scoop upgrade.' }
+          if (-not (Test-Path -LiteralPath $env:WH_SOURCE_FILE -PathType Leaf)) { throw 'The Windhawk mod source disappeared during the Scoop upgrade.' }
+
+          $settings = Get-ItemProperty -LiteralPath $env:WH_SETTINGS_KEY
+          $after = @{}
+          foreach ($property in $settings.PSObject.Properties | Where-Object Name -notmatch '^PS') { $after[$property.Name] = $property.Value }
+          $expected = $env:WH_SETTINGS_BEFORE | ConvertFrom-Json -AsHashtable
+          $expectedJson = $expected | ConvertTo-Json -Depth 20 -Compress
+          $actualJson = $after | ConvertTo-Json -Depth 20 -Compress
+          if ($actualJson -ne $expectedJson) { throw 'Pebble Shell settings changed during the Scoop upgrade.' }
+          if ($after.palette -ne 'ocean') { throw 'The user-selected Pebble Shell palette was not preserved during the Scoop upgrade.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $env:WH_ENGINE_PATH 'Mods'))) { throw 'Windhawk engine folder is missing after update.' }
+          Write-Host 'PASS: Scoop updated the package while preserving the active Windhawk mod, its source, and user-selected settings.'
+
+      - name: Uninstall the Windhawk mod through Scoop and verify cleanup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall pebbletest/pebble-shell-windhawk
+          if (-not $?) { throw 'Scoop could not uninstall Pebble Shell Windhawk.' }
+
+          if (Test-Path -LiteralPath $env:WH_MOD_KEY) { throw 'Pebble Shell Windhawk registry entry remains after uninstall.' }
+          if (Test-Path -LiteralPath $env:WH_SOURCE_FILE) { throw 'Pebble Shell Windhawk source remains after uninstall.' }
+          $writableKey = Join-Path $env:WH_REGISTRY_ROOT 'Engine\ModsWritable\pebble-shell'
+          if (Test-Path -LiteralPath $writableKey) { throw 'Pebble Shell writable settings remain after uninstall.' }
+          $sentinel = Join-Path $env:WH_REGISTRY_ROOT 'Engine\Mods\kirobucket-sentinel'
+          if (-not (Test-Path -LiteralPath $sentinel)) { throw 'The unrelated Windhawk sentinel mod was changed or removed.' }
+
+          if (-not (Test-Path -LiteralPath (Join-Path $env:WH_INSTALL_DIR 'windhawk.exe'))) {
+            throw 'Uninstalling the Pebble Shell mod unexpectedly removed Windhawk itself.'
+          }
+          if (-not (Test-Path -LiteralPath $env:WH_INI)) { throw 'Windhawk configuration was removed with the Pebble Shell mod.' }
+          $packageDir = Join-Path $env:SCOOP 'apps\pebble-shell-windhawk'
+          if (Test-Path -LiteralPath $packageDir) { throw 'Scoop package directory remains after uninstall.' }
+          Write-Host 'PASS: only Pebble Shell was removed; Windhawk and the unrelated sentinel mod remain installed.'
