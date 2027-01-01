@@ -76,12 +76,21 @@ jobs:
             throw "Sculta native CLI help test failed: $cliHelp"
           }
 
-          $mcpHelp = (& sculta-mcp --help 2>&1 | Out-String).Trim()
-          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($mcpHelp)) {
-            throw "Sculta native MCP help test failed: $mcpHelp"
+          $initializeRequest = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"kirobucket-test","version":"1.0.0"}}}'
+          $mcpOutput = ($initializeRequest | & sculta-mcp 2>&1 | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($mcpOutput)) {
+            throw "Sculta MCP initialize request failed: $mcpOutput"
+          }
+          try {
+            $mcpResponse = $mcpOutput | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            throw "Sculta MCP returned invalid JSON-RPC output: $mcpOutput"
+          }
+          if ($mcpResponse.id -ne 1 -or $mcpResponse.result.serverInfo.name -ne 'sculta-mcp' -or $mcpResponse.result.serverInfo.version -ne '0.6.0') {
+            throw "Sculta MCP initialize response was unexpected: $mcpOutput"
           }
 
-          Write-Host "PASS: native CLI/MCP binaries and shims exist; CLI reports $versionOutput."
+          Write-Host "PASS: native CLI/MCP binaries and shims exist; CLI reports $versionOutput; MCP initialize returned sculta-mcp 0.6.0."
       - name: Install and verify EchoPhrase NSIS package
         shell: pwsh
         run: |
