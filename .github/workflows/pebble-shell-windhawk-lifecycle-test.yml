@@ -180,15 +180,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $windhawkService = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'Windhawk'" -ErrorAction Stop
           $windhawkServicePid = [int]$windhawkService.ProcessId
-          $uiProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.ProcessId -ne $windhawkServicePid -and $_.CommandLine -notmatch '(?i)(^| )-tray-only( |$)' })
+          $uiProcesses = @(Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $windhawkServicePid -and $_.MainWindowHandle -ne 0 })
           foreach ($process in $uiProcesses) {
-            Stop-Process -Id $process.ProcessId -Force -ErrorAction Stop
+            Stop-Process -Id $process.Id -Force -ErrorAction Stop
           }
           Start-Sleep -Seconds 2
           $windhawkService = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'Windhawk'" -ErrorAction Stop
           $windhawkServicePid = [int]$windhawkService.ProcessId
-          $remainingUi = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.ProcessId -ne $windhawkServicePid -and $_.CommandLine -notmatch '(?i)(^| )-tray-only( |$)' })
-          if ($remainingUi.Count -gt 0) { throw 'Could not close Windhawk UI processes for the isolated lifecycle test.' }
+          $remainingUi = @(Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $windhawkServicePid -and $_.MainWindowHandle -ne 0 })
+          if ($remainingUi.Count -gt 0) { throw "Could not close Windhawk UI windows: $(($remainingUi | ForEach-Object { "PID=$($_.Id); Handle=$($_.MainWindowHandle)" }) -join ', ')" }
 
           $service = Get-Service -Name 'Windhawk' -ErrorAction Stop
           if ($service.Status -ne 'Running') { Start-Service -Name 'Windhawk'; $service.WaitForStatus('Running', [TimeSpan]::FromSeconds(30)) }
