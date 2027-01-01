@@ -183,12 +183,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $uiProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^|\\s)-service(\\s|$)' })
+          $uiProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^| )-service( |$)' })
           foreach ($process in $uiProcesses) {
             Stop-Process -Id $process.ProcessId -Force -ErrorAction Stop
           }
           Start-Sleep -Seconds 2
-          $remainingUi = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^|\\s)-service(\\s|$)' })
+          $remainingUi = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^| )-service( |$)' })
           if ($remainingUi.Count -gt 0) { throw 'Could not close Windhawk UI processes for the isolated lifecycle test.' }
 
           $service = Get-Service -Name 'Windhawk' -ErrorAction Stop
