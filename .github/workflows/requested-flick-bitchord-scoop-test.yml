@@ -1,0 +1,28 @@
+name: Test Flick and BitChord Scoop packages
+
+on:
+  push:
+    paths:
+      - ".github/workflows/requested-flick-bitchord-scoop-test.yml"
+      - ".github/scripts/test-flick-bitchord-scoop.ps1"
+      - "bucket/flick.json"
+      - "bucket/bitchord-pc.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-test:
+    name: Validate, install and uninstall Flick and BitChord
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run Scoop lifecycle tests
+        shell: pwsh
+        run: ./.github/scripts/test-flick-bitchord-scoop.ps1
