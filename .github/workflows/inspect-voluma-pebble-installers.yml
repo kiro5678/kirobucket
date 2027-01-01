@@ -88,7 +88,7 @@ jobs:
             & $env:SEVENZIP x $outer "-o$outerExtract" -y
             if ($LASTEXITCODE -eq 0) { $extracted = $true }
           }
-          $portableExe = Get-ChildItem -LiteralPath $outerExtract -Filter 'voluma.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          $portableExe = Get-ChildItem -LiteralPath $outerExtract -Filter 'app.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
           $nestedArchives = @()
           if ($extracted) {
             $nestedArchives = @(Get-ChildItem -LiteralPath $outerExtract -File -Recurse | Where-Object { $_.Extension -in '.7z', '.zip' })
@@ -99,18 +99,38 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Could not extract nested archive $($archive.FullName)." }
             }
             if (-not $portableExe) {
-              $portableExe = Get-ChildItem -LiteralPath $outerExtract -Filter 'voluma.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              $portableExe = Get-ChildItem -LiteralPath $outerExtract -Filter 'app.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
             }
           }
 
           if ($portableExe) {
             $summary.Add("- Extracted application executable: $($portableExe.FullName.Replace($root, '.'))")
             $summary.Add("- Executable SHA-256: $((Get-FileHash -LiteralPath $portableExe.FullName -Algorithm SHA256).Hash.ToLowerInvariant())")
-            $summary.Add('- Result: application payload was extracted from the setup without running its installer.')
+            $summary.Add("- PE product version: $((Get-Item -LiteralPath $portableExe.FullName).VersionInfo.ProductVersion)")
+            $summary.Add('- Cargo.toml names the Tauri binary package "app"; this explains the upstream app.exe name.')
+            $summary.Add('- Result: application payload was extracted from the NSIS setup without running the installer.')
             $summary.Add('- Files beside the executable: ' + ((Get-ChildItem -LiteralPath $portableExe.DirectoryName -File | Select-Object -ExpandProperty Name) -join ', '))
+
+            $userRoot = Join-Path $root 'voluma-portable-run-test'
+            $env:APPDATA = Join-Path $userRoot 'Roaming'
+            $env:LOCALAPPDATA = Join-Path $userRoot 'Local'
+            $env:TEMP = Join-Path $userRoot 'Temp'
+            $env:TMP = $env:TEMP
+            New-Item -ItemType Directory -Path $env:APPDATA, $env:LOCALAPPDATA, $env:TEMP -Force | Out-Null
+            $process = Start-Process -FilePath $portableExe.FullName -WorkingDirectory $portableExe.DirectoryName -PassThru
+            Start-Sleep -Seconds 10
+            $process.Refresh()
+            if ($process.HasExited) {
+              $summary.Add("- Direct-run test: app.exe exited after startup with code $($process.ExitCode).")
+              $summary.Add('- This does not establish a successful portable GUI launch; inspect runtime requirements before manifest creation.')
+            } else {
+              $summary.Add('- Direct-run test: app.exe remained running for 10 seconds from the extracted folder under isolated APPDATA/LOCALAPPDATA/TEMP paths.')
+              Stop-Process -Id $process.Id -Force
+              $summary.Add('- The test process was stopped after the check.')
+            }
           } else {
             $unpackedFiles = @(Get-ChildItem -LiteralPath $outerExtract -File -Recurse -ErrorAction SilentlyContinue)
-            $summary.Add('- Result: the NSIS setup was unpacked, but no standalone voluma.exe was found in its extracted files.')
+            $summary.Add('- Result: the NSIS setup was unpacked, but no Tauri app.exe was found in its extracted files.')
             $summary.Add('- Nested archives found: ' + $(if ($nestedArchives.Count) { ($nestedArchives | ForEach-Object Name) -join ', ' } else { 'none' }))
             $summary.Add('- Files extracted from the NSIS setup:')
             foreach ($file in $unpackedFiles) {
