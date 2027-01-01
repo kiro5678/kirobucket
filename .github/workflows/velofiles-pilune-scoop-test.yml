@@ -252,8 +252,49 @@ jobs:
             & $checkver -App $sourcePath -ThrowError
             if (-not $?) { throw "checkver failed for $name." }
 
-            if ($name -eq 'pilune' -and $env:GITHUB_EVENT_NAME -eq 'pull_request') {
-              Write-Host 'Skipping Pilune autoupdate resolution on pull requests; the portable release is published after merge.'
+            if ($name -eq 'pilune') {
+              $currentVersion = [string]$manifest.version
+              $assetName = "pilune-$currentVersion-portable.zip"
+              $releaseTag = "pilune-portable-v$currentVersion"
+              $expectedUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$releaseTag/$assetName"
+              if ($manifest.architecture['64bit'].url -cne $expectedUrl) {
+                throw "Pilune release URL does not match the current packaged release ($releaseTag)."
+              }
+
+              $autoupdate = $manifest.autoupdate.architecture['64bit']
+              $expectedUrlTemplate = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/pilune-portable-v`$version/pilune-`$version-portable.zip"
+              $expectedHashUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/pilune-portable-v`$version"
+              $expectedJsonPath = '$.assets[?(@.name == ''$basename'')].digest'
+              $expectedRegex = '^sha256:([a-fA-F0-9]{64})$'
+              if ($autoupdate.url -cne $expectedUrlTemplate -or
+                  $autoupdate.hash.url -cne $expectedHashUrl -or
+                  $autoupdate.hash.jsonpath -cne $expectedJsonPath -or
+                  $autoupdate.hash.regex -cne $expectedRegex) {
+                throw 'Pilune autoupdate URL/hash template does not match the portable release naming and digest format.'
+              }
+
+              if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+                Write-Host 'PASS: Pilune current SHA-256 and autoupdate templates; live release digest is checked after publication on master.'
+                continue
+              }
+
+              $releaseApi = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$releaseTag"
+              $headers = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'KiroBucket-Pilune-Validation' }
+              if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
+              $release = Invoke-RestMethod -Uri $releaseApi -Headers $headers
+              if (-not $release.prerelease) {
+                throw "Pilune release $releaseTag is not marked as a prerelease."
+              }
+              $assets = @($release.assets | Where-Object { $_.name -eq $assetName })
+              if ($assets.Count -ne 1) {
+                throw "Pilune release $releaseTag must contain exactly one $assetName asset."
+              }
+              $publishedDigest = [string]$assets[0].digest
+              $manifestDigest = "sha256:$($manifest.architecture['64bit'].hash)"
+              if ($publishedDigest -cne $manifestDigest) {
+                throw "Pilune release digest mismatch. Release: $publishedDigest; manifest: $manifestDigest."
+              }
+              Write-Host "PASS: Pilune release $releaseTag asset SHA-256 matches the manifest."
               continue
             }
 
