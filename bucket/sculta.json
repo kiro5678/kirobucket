@@ -26,5 +26,5 @@
             }
         }
     },
-    "notes": "Native Windows x64 binaries; also runs under emulation on Windows on Arm. Commands: sculta --help and sculta-mcp --help."
+    "notes": "Native Windows x64 binaries; also runs under emulation on Windows on Arm. Run `sculta --help` for CLI usage; `sculta-mcp` is a stdio JSON-RPC server. Users migrating from the previous npm-based manifest must run `scoop uninstall sculta` and then `scoop install sculta` once because the upstream version remains 0.6.0."
 }
