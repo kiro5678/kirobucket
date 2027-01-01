@@ -226,4 +226,3 @@ jobs:
 
           Write-Host 'Checkver validation completed. Only kvrt.json failures are skipped; any other manifest failure fails this workflow.' -ForegroundColor Green
 
-
