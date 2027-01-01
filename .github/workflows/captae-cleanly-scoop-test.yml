@@ -1,4 +1,4 @@
-name: Test Captae and Cleanly Scoop installation
+name: Test Captae, Cleanly, and Muelle Scoop lifecycle
 
 on:
   pull_request:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [captae, cleanly]
+        app: [captae, cleanly, muelle]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,7 +53,11 @@ jobs:
             throw "Scoop app directory was not created: $appDir"
           }
 
-          $mainExe = if ($env:APP_NAME -eq 'captae') { 'captae-desktop.exe' } else { 'Cleanly.exe' }
+          $mainExe = switch ($env:APP_NAME) {
+            'captae' { 'captae-desktop.exe' }
+            'cleanly' { 'Cleanly.exe' }
+            'muelle' { 'muelle.exe' }
+          }
           $mainPath = Join-Path $appDir $mainExe
           if (-not (Test-Path -LiteralPath $mainPath -PathType Leaf)) {
             throw "Expected application executable was not installed in Scoop: $mainPath"
@@ -76,10 +80,16 @@ jobs:
             }
             $env:CAPTAE_HOME = $captaeHome
           }
-          else {
+          elseif ($env:APP_NAME -eq 'cleanly') {
             $uninstallerPath = Join-Path $appDir 'Uninstall Cleanly.exe'
             if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf)) {
               throw "Expected NSIS uninstaller was not installed in Scoop: $uninstallerPath"
+            }
+          }
+          else {
+            $settingsPath = Join-Path $appDir 'muelle-settings.exe'
+            if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf)) {
+              throw "Muelle Settings executable was not installed in Scoop: $settingsPath"
             }
           }
 
@@ -94,7 +104,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
-          $version = if ($env:APP_NAME -eq 'captae') { '0.5.0' } else { '0.2.0' }
+          $version = switch ($env:APP_NAME) {
+            'captae' { '0.5.0' }
+            'cleanly' { '0.2.0' }
+            'muelle' { '0.1.60' }
+          }
           $appVersionDir = Join-Path $appRoot $version
           if ($env:APP_NAME -eq 'cleanly') {
             Get-Process -Name 'Cleanly' -ErrorAction SilentlyContinue | Stop-Process -Force
