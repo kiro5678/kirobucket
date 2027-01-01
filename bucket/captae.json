@@ -19,7 +19,7 @@
     "notes": "Requires WebView2 Runtime; Scoop manages updates and keeps CAPTAE_HOME in persisted data.",
     "checkver": {
         "url": "https://github.com/sol1560/Captae/releases/latest",
-        "regex": "Captae v([\\\\d.]+)"
+        "regex": "releases/tag/v([0-9.]+)"
     },
     "autoupdate": {
         "url": "https://github.com/sol1560/Captae/releases/download/v$version/Captae_$version_x64-setup.exe#/dl.7z",
