@@ -1,13 +1,13 @@
 {
-    "version": "0.8.3-beta",
+    "version": "0.8.4-beta",
     "description": "Offline AI image and video upscaling, denoising and restoration.",
     "homepage": "https://github.com/HerRei/local-upscale",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/HerRei/local-upscale/releases/download/v0.8.3-beta/LocalSR-v0.8.3-beta-Windows-CPU-x86_64-portable.zip",
-            "hash": "02900d00b1a7779560a110cf0e93755f9546e15c06e5dacf570c531d81b81e5b",
-            "extract_dir": "LocalSR-v0.8.3-beta-Windows-CPU-x86_64-portable"
+            "url": "https://github.com/HerRei/local-upscale/releases/download/v0.8.4-beta/LocalSR-v0.8.4-beta-Windows-CPU-x86_64-portable.zip",
+            "hash": "703b107fbaef48f2174faaa14835c489ebb72ada3995101ddbfbf98f629c3cb1",
+            "extract_dir": "LocalSR-v0.8.4-beta-Windows-CPU-x86_64-portable"
         }
     },
     "persist": "LocalSR-Data",
