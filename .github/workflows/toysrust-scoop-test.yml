@@ -1,0 +1,21 @@
+name: ToysRust Scoop Lifecycle Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - master
+    paths:
+      - "bucket/toysrust.json"
+      - ".github/workflows/toysrust-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-lifecycle:
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/toysrust.json
+      uninstall_after: true
