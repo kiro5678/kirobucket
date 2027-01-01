@@ -6,7 +6,7 @@ on:
       - ".github/workflows/requested-flick-bitchord-scoop-test.yml"
       - ".github/scripts/test-flick-bitchord-scoop.ps1"
       - "bucket/flick.json"
-      - "bucket/bitchord-pc.json"
+      - "bucket/bitchord.json"
   workflow_dispatch:
 
 permissions:
