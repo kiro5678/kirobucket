@@ -3,13 +3,12 @@ $ProgressPreference = 'SilentlyContinue'
 
 $env:SCOOP = Join-Path $env:RUNNER_TEMP 'flick-bitchord-scoop'
 [Environment]::SetEnvironmentVariable('SCOOP', $env:SCOOP, 'User')
-New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
 $shimPath = Join-Path $env:SCOOP 'shims'
-New-Item -ItemType Directory -Path $shimPath -Force | Out-Null
 $shimPath | Add-Content -LiteralPath $env:GITHUB_PATH
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
 Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
 if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) { throw 'Scoop bootstrap failed.' }
+if (-not (Test-Path -LiteralPath $shimPath -PathType Container)) { throw "Scoop shims directory was not created: $shimPath" }
 
 scoop config aria2-enabled false
 if ($LASTEXITCODE -ne 0) { throw 'Could not disable aria2.' }
