@@ -1,0 +1,178 @@
+name: Madify and Bytescape portable Scoop validation
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "bucket/madify.json"
+      - "bucket/bytescape.json"
+      - ".github/workflows/madify-bytescape-scoop-test.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/madify.json"
+      - "bucket/bytescape.json"
+      - ".github/workflows/madify-bytescape-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-verify-uninstall:
+    name: Install, verify portable files and shortcuts, then uninstall
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install isolated Scoop and 7-Zip
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'madify-bytescape-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token.' }
+          scoop install 7zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+
+      - name: Validate checkver and autoupdate for both manifests
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'madify-bytescape-checkver'
+          New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+
+          foreach ($name in @('madify', 'bytescape')) {
+            $source = Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json"
+            $manifest = Get-Content -LiteralPath $source -Raw | ConvertFrom-Json -AsHashtable
+            if (-not $manifest.version -or -not $manifest.checkver -or -not $manifest.autoupdate -or -not $manifest.shortcuts) {
+              throw "$name is missing a required manifest field."
+            }
+            if ($manifest.architecture.'64bit'.hash -notmatch '^[a-fA-F0-9]{64}$') {
+              throw "$name has an invalid SHA-256 hash."
+            }
+
+            Write-Host "Checking upstream release version for $name"
+            & $checkver -App $source -ThrowError
+            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
+
+            $manifest.version = '0.0.1'
+            $manifest.architecture.'64bit'.hash = '0' * 64
+            $copy = Join-Path $testRoot "$name.json"
+            $manifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $copy -Encoding utf8
+
+            Write-Host "Testing autoupdate URL and SHA-256 template for $name"
+            & $checkver -App $copy -Update -ThrowError
+            if ($LASTEXITCODE -ne 0) { throw "Autoupdate failed for $name." }
+            $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json
+            if ($updated.version -eq '0.0.1') { throw "$name autoupdate did not update the version." }
+            if ($updated.architecture.'64bit'.url -match '\$version') { throw "$name retained a version placeholder in its URL." }
+            if ($updated.architecture.'64bit'.hash -notmatch '^[a-fA-F0-9]{64}$' -or $updated.architecture.'64bit'.hash -eq ('0' * 64)) {
+              throw "$name autoupdate did not produce a fresh SHA-256 hash."
+            }
+            Write-Host "PASS: $name checkver and autoupdate."
+          }
+
+      - name: Register a local test bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'madify-bytescape-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in @('madify', 'bytescape')) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed portable manifests for Scoop tests'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+          } finally {
+            Pop-Location
+          }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add requested-portables $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+
+      - name: Install Madify and Bytescape with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('madify', 'bytescape')) {
+            Write-Host "Scoop install $name"
+            scoop install "requested-portables/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name." }
+          }
+
+      - name: Verify extracted applications, shortcuts, and Madify persistence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $madifyRoot = Join-Path $env:SCOOP 'apps\madify\current'
+          $madifyExe = Join-Path $madifyRoot 'Madify.exe'
+          $bytescapeManifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\bytescape.json') -Raw | ConvertFrom-Json
+          $bytescapeExeName = "Bytescape-$($bytescapeManifest.version).exe"
+          $bytescapeExe = Join-Path (Join-Path $env:SCOOP 'apps\bytescape\current') $bytescapeExeName
+
+          foreach ($item in @(
+            @{ Name = 'Madify'; Path = $madifyExe },
+            @{ Name = 'Bytescape'; Path = $bytescapeExe }
+          )) {
+            if (-not (Test-Path -LiteralPath $item.Path -PathType Leaf)) {
+              throw "$($item.Name) executable is missing after Scoop installation: $($item.Path)"
+            }
+            Write-Host "PASS: $($item.Name) executable extracted in Scoop."
+          }
+
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($shortcut in @('Madify.lnk', 'Bytescape.lnk')) {
+            $found = @(Get-ChildItem -LiteralPath $programs -Filter $shortcut -File -Recurse -ErrorAction SilentlyContinue)
+            if ($found.Count -eq 0) { throw "Start Menu shortcut is missing: $shortcut" }
+            Write-Host "PASS: Start Menu shortcut created: $shortcut"
+          }
+
+          $persistData = Join-Path $env:SCOOP 'persist\madify\data'
+          New-Item -ItemType Directory -Path $persistData -Force | Out-Null
+          $marker = Join-Path $madifyRoot 'data\kirobucket-persist-test.txt'
+          Set-Content -LiteralPath $marker -Value 'persist test' -Encoding ascii
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Could not write the Madify persistence test marker.' }
+
+      - name: Uninstall both applications and confirm persisted data remains
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('madify', 'bytescape')) {
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
+            $appRoot = Join-Path $env:SCOOP "apps\$name"
+            if (Test-Path -LiteralPath $appRoot) { throw "Scoop left the application directory behind: $appRoot" }
+          }
+
+          $marker = Join-Path $env:SCOOP 'persist\madify\data\kirobucket-persist-test.txt'
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw 'Madify data was not retained under Scoop persist after uninstall.'
+          }
+          Write-Host 'PASS: both applications uninstalled; Madify user data remains in persist.'
