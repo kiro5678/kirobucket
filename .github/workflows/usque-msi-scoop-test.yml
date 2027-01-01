@@ -72,11 +72,9 @@ jobs:
           if ($service.PathName -notmatch [regex]::Escape((Join-Path $actualRoot "usque-agent.exe"))) {
             throw "UsqueAgent service is not running from the protected install directory: $($service.PathName)"
           }
-          $root = (& $scoop root).Trim()
-          $msi = Get-ChildItem -LiteralPath (Join-Path $root "apps\usque") -Filter "usque.msi_" -Recurse -File |
-            Where-Object { $_.FullName -match "\\apps\\usque\\0\.4\.1\\" } |
-            Select-Object -First 1
-          if (-not $msi) { throw "Scoop did not retain the MSI payload in its app version directory." }
+          $root = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
+          $msi = Join-Path $root "apps\usque\0.4.1\usque.msi_"
+          if (-not (Test-Path -LiteralPath $msi -PathType Leaf)) { throw "Scoop did not retain the MSI payload: $msi" }
           Write-Host "Verified Usque 0.4.1 MSI deployment at $actualRoot"
           Write-Host "Agent service path: $($service.PathName)"
           Write-Host "Scoop MSI payload: $($msi.FullName)"
@@ -85,7 +83,7 @@ jobs:
         shell: pwsh
         run: |
           $scoop = Join-Path $env:USERPROFILE "scoop\shims\scoop.ps1"
-          & $scoop uninstall kirobucket-test/usque
+          & $scoop uninstall usque
 
           $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque"
           $markerKey = "HKLM:\Software\KiroBucket\UsqueScoop"
