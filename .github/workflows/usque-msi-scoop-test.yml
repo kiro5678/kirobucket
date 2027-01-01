@@ -1,0 +1,91 @@
+name: Usque MSI Scoop Lifecycle Test
+
+on:
+  pull_request:
+    paths:
+      - "bucket/usque.json"
+      - ".github/workflows/usque-msi-scoop-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out bucket
+        uses: actions/checkout@v4
+
+      - name: Verify elevated runner
+        shell: pwsh
+        run: |
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+          if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw "This MSI lifecycle test requires an elevated Windows runner."
+          }
+
+      - name: Install Scoop and test Usque MSI lifecycle
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            Invoke-RestMethod -Uri "https://get.scoop.sh" | Invoke-Expression
+          }
+          $scoop = Join-Path $env:USERPROFILE "scoop\shims\scoop.ps1"
+          if (-not (Test-Path -LiteralPath $scoop)) { throw "Scoop command was not installed: $scoop" }
+
+          & $scoop bucket add kirobucket-test "$env:GITHUB_WORKSPACE"
+          & $scoop install kirobucket-test/usque
+
+          $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque"
+          $markerKey = "HKLM:\Software\KiroBucket\UsqueScoop"
+          $entry = Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction Stop
+          $marker = Get-ItemProperty -LiteralPath $markerKey -ErrorAction Stop
+          if ($entry.DisplayVersion -ne "0.4.1" -or $marker.InstalledVersion -ne "0.4.1") {
+            throw "Unexpected installed/managed Usque version: registry=$($entry.DisplayVersion), marker=$($marker.InstalledVersion)"
+          }
+          $expectedRoot = [IO.Path]::GetFullPath((Join-Path $env:ProgramFiles "Usque")).TrimEnd("\")
+          $actualRoot = [IO.Path]::GetFullPath([string]$entry.InstallLocation).TrimEnd("\")
+          if (-not [string]::Equals($actualRoot, $expectedRoot, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Usque was not installed in protected Program Files: $actualRoot"
+          }
+          foreach ($name in @("usque.exe", "usque-engine.exe", "usque-agent.exe", "usque-uninstall.exe")) {
+            $path = Join-Path $actualRoot $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing installed payload: $path" }
+          }
+          $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='UsqueAgent'"
+          if (-not $service) { throw "UsqueAgent service was not registered." }
+          if ($service.PathName -notmatch [regex]::Escape((Join-Path $actualRoot "usque-agent.exe"))) {
+            throw "UsqueAgent service is not running from the protected install directory: $($service.PathName)"
+          }
+          $root = (& $scoop root).Trim()
+          $msi = Get-ChildItem -LiteralPath (Join-Path $root "apps\usque") -Filter "usque.msi_" -Recurse -File |
+            Where-Object { $_.FullName -match "\\apps\\usque\\0\.4\.1\\" } |
+            Select-Object -First 1
+          if (-not $msi) { throw "Scoop did not retain the MSI payload in its app version directory." }
+          Write-Host "Verified Usque 0.4.1 MSI deployment at $actualRoot"
+          Write-Host "Agent service path: $($service.PathName)"
+          Write-Host "Scoop MSI payload: $($msi.FullName)"
+
+      - name: Uninstall through Scoop and verify cleanup
+        shell: pwsh
+        run: |
+          $scoop = Join-Path $env:USERPROFILE "scoop\shims\scoop.ps1"
+          & $scoop uninstall kirobucket-test/usque
+
+          $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque"
+          $markerKey = "HKLM:\Software\KiroBucket\UsqueScoop"
+          if (Test-Path -LiteralPath $uninstallKey) {
+            $entry = Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction SilentlyContinue
+            if ($entry -and $entry.DisplayVersion -eq "0.4.1") { throw "Usque remained registered after Scoop uninstall." }
+          }
+          if (Test-Path -LiteralPath $markerKey) { throw "KiroBucket Usque ownership marker remained after uninstall." }
+          if (Get-Service -Name "UsqueAgent" -ErrorAction SilentlyContinue) { throw "UsqueAgent service remained after Scoop uninstall." }
+          if (Test-Path -LiteralPath (Join-Path $env:ProgramFiles "Usque")) {
+            $remaining = Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles "Usque") -Force -ErrorAction SilentlyContinue
+            if ($remaining) { throw "Usque payload remains under Program Files after uninstall." }
+          }
+          Write-Host "Usque MSI install/uninstall lifecycle passed."
