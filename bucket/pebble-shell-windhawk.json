@@ -10,8 +10,16 @@
             "hash": "62f1e802607013bfcdb89cd5912549ca9f1daccb9132b86a05ae64efebdb1c0c"
         }
     },
+    "shortcuts": [
+        [
+            "PebbleShellWindhawkInstaller.exe",
+            "Install Pebble Shell Windhawk",
+            "--install --no-update --lang=en"
+        ]
+    ],
     "notes": [
         "Download-only package: Scoop stores the official installer in the package folder. It does not execute the installer or install/remove the Windhawk mod.",
+        "Scoop creates a Start Menu shortcut named Install Pebble Shell Windhawk. Launching it runs the installer with --install --no-update --lang=en and may request administrator permission.",
         "To manually install or update the mod, close the Windhawk editor and run: & \"$(scoop prefix pebble-shell-windhawk)\\PebbleShellWindhawkInstaller.exe\" --install --no-update --lang=en. Running the installer may request administrator permission.",
         "Requires Windows 11 x64 (Intel/AMD) and a normal, non-portable Windhawk 1.x installation. ARM64, portable Windhawk, and Windhawk 2.x are not supported.",
         "Scoop update only downloads the newer installer; run it manually to update the mod. Scoop uninstall removes only the downloaded installer and does not remove the mod.",
