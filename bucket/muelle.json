@@ -35,7 +35,9 @@
         "    if (Get-Process -Name 'muelle' -ErrorAction SilentlyContinue) {",
         "        Write-Warning 'Muelle is still running. Close it manually; autostart has been disabled.'",
         "    }",
-        "}"
+        "}",
+        "$settings = Get-Process -Name 'muelle-settings' -ErrorAction SilentlyContinue",
+        "if ($settings) { $settings | Stop-Process -Force }"
     ],
     "pre_uninstall": [
         "$settings = Get-Process -Name 'muelle-settings' -ErrorAction SilentlyContinue",
