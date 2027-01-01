@@ -1,0 +1,49 @@
+name: Verify Captae NSIS extraction payload
+
+on:
+  pull_request:
+    paths:
+      - "bucket/captae.json"
+      - ".github/workflows/captae-nsis-extraction-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-extracted-payload:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout official Captae source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sol1560/Captae
+          ref: v0.5.0
+          path: captae-source
+
+      - name: Install 7-Zip
+        shell: pwsh
+        run: |
+          choco install 7zip --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "7-Zip installation failed: $LASTEXITCODE" }
+
+      - name: Download official NSIS setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $env:RUNNER_TEMP 'Captae_0.5.0_x64-setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/sol1560/Captae/releases/download/v0.5.0/Captae_0.5.0_x64-setup.exe' -OutFile $setup
+          $actual = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = 'e6b253b471dd29bc15e1d06597420a1c881381fa1559b6e8bbb31fc5755e3db1'
+          if ($actual -ne $expected) { throw "Captae setup SHA-256 mismatch: $actual" }
+          "SETUP_PATH=$setup" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Inspect NSIS extraction without running setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & (Join-Path $env:GITHUB_WORKSPACE 'captae-source/scripts/check-bundle-windows.ps1') -Installer $env:SETUP_PATH
+          if ($LASTEXITCODE -ne 0) { throw "Official Captae extraction check failed: $LASTEXITCODE" }
