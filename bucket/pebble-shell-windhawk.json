@@ -14,6 +14,8 @@
         "$identity = [Security.Principal.WindowsIdentity]::GetCurrent()",
         "$principal = [Security.Principal.WindowsPrincipal]::new($identity)",
         "if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Pebble Shell Windhawk Installer requires administrator privileges. Run Scoop from an elevated PowerShell session.' }",
+        "$windhawkUi = @(Get-CimInstance -ClassName Win32_Process -Filter \"Name = 'windhawk.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^|\\\\s)-service(\\\\s|$)' })",
+        "if ($windhawkUi.Count -gt 0) { throw 'Close the Windhawk window before installing Pebble Shell. Windhawk must be able to restart without an open UI window.' }",
         "$standalonePaths = @(",
         "    (Join-Path $env:SCOOP 'apps\\pebble-shell\\current\\PebbleShell.exe'),",
         "    (Join-Path $env:LOCALAPPDATA 'Programs\\PebbleShell\\PebbleShell.exe')",
@@ -55,6 +57,8 @@
         "    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()",
         "    $principal = [Security.Principal.WindowsPrincipal]::new($identity)",
         "    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Removing Pebble Shell from Windhawk requires administrator privileges. Run Scoop from an elevated PowerShell session.' }",
+        "    $windhawkUi = @(Get-CimInstance -ClassName Win32_Process -Filter \"Name = 'windhawk.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^|\\\\s)-service(\\\\s|$)' })",
+        "    if ($windhawkUi.Count -gt 0) { throw 'Close the Windhawk window before removing Pebble Shell. Windhawk must be able to restart without an open UI window.' }",
         "    $setup = Join-Path $dir 'PebbleShellWindhawkInstaller.exe'",
         "    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official Pebble Shell Windhawk Installer is missing; refusing an incomplete removal.' }",
         "    $setupLog = Join-Path $env:ProgramData 'PebbleShellSetup\\setup.log'",
@@ -84,7 +88,7 @@
     ],
     "notes": [
         "This is a Windhawk mod installer, not the standalone Pebble Shell app. It installs the mod inside an existing normal (non-portable) Windhawk 1.x installation; Windhawk itself is not installed or removed by this package.",
-        "Requires Windows 11 x64 (Intel/AMD), normal Windhawk 1.x, and an elevated PowerShell session for Scoop install, update, and uninstall. ARM64, portable Windhawk, and Windhawk 2.x are not supported by this installer.",
+        "Requires Windows 11 x64 (Intel/AMD), normal Windhawk 1.x, and an elevated PowerShell session for Scoop install, update, and uninstall. ARM64, portable Windhawk, and Windhawk 2.x are not supported by this installer. Close the Windhawk UI window before Scoop install, update, or uninstall; the official mod installer must restart the Windhawk service.",
         "Scoop manages the embedded installer version and passes --no-update so the publisher's separate online self-updater does not bypass Scoop. The mod's settings and other Windhawk mods are preserved.",
         "The standalone Pebble Shell application and this Windhawk mod cannot run together. Remove the standalone app before installing this package."
     ],
