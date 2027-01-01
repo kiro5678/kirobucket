@@ -237,8 +237,8 @@ jobs:
 
           $sourceFile = Join-Path $env:WH_DATA_PATH 'ModsSource\pebble-shell.wh.cpp'
           if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) { throw 'Pebble Shell mod source was not installed in Windhawk data.' }
-          $dll32 = @(Get-ChildItem -LiteralPath (Join-Path $env:WH_ENGINE_PATH '32') -File -Filter 'pebble-shell_*.dll')
-          $dll64 = @(Get-ChildItem -LiteralPath (Join-Path $env:WH_ENGINE_PATH '64') -File -Filter 'pebble-shell_*.dll')
+          $dll32 = @(Get-ChildItem -LiteralPath (Join-Path $env:WH_DATA_PATH 'Engine\Mods\32') -File -Filter 'pebble-shell_*.dll')
+          $dll64 = @(Get-ChildItem -LiteralPath (Join-Path $env:WH_DATA_PATH 'Engine\Mods\64') -File -Filter 'pebble-shell_*.dll')
           if ($dll32.Count -lt 1 -or $dll64.Count -lt 1) {
             throw "Expected one 32-bit and one 64-bit mod DLL; found 32-bit=$($dll32.Count), 64-bit=$($dll64.Count)."
           }
@@ -299,8 +299,8 @@ jobs:
           }
           if ($after.palette -ne 'ocean') { throw 'The selected palette was not preserved during Scoop upgrade.' }
           foreach ($bits in '32','64') {
-            if (-not (Test-Path -LiteralPath (Join-Path $env:WH_ENGINE_PATH $bits) -PathType Container)) {
-              throw "Windhawk $bits-bit engine folder is missing after update."
+            if (-not (Test-Path -LiteralPath (Join-Path $env:WH_DATA_PATH "Engine\Mods\$bits") -PathType Container)) {
+              throw "Windhawk $bits-bit mod folder is missing after update."
             }
           }
           Write-Host 'PASS: Scoop upgraded the installer package and preserved the active mod, source, and user settings.'
@@ -315,8 +315,11 @@ jobs:
           if (Test-Path -LiteralPath $env:WH_MOD_KEY) { throw 'Pebble Shell Windhawk registry entry remains after uninstall.' }
           if (Test-Path -LiteralPath $env:WH_SOURCE_FILE) { throw 'Pebble Shell Windhawk source remains after uninstall.' }
           foreach ($bits in '32','64') {
-            $remainingDlls = @(Get-ChildItem -LiteralPath (Join-Path $env:WH_ENGINE_PATH $bits) -File -Filter 'pebble-shell_*.dll')
-            if ($remainingDlls.Count -gt 0) { throw "Pebble Shell $bits-bit DLLs remain after uninstall." }
+            $modDir = Join-Path $env:WH_DATA_PATH "Engine\Mods\$bits"
+            if (Test-Path -LiteralPath $modDir) {
+              $remainingDlls = @(Get-ChildItem -LiteralPath $modDir -File -Filter 'pebble-shell_*.dll')
+              if ($remainingDlls.Count -gt 0) { throw "Pebble Shell $bits-bit DLLs remain after uninstall." }
+            }
           }
           $writableKey = Join-Path $env:WH_REGISTRY_ROOT 'Engine\ModsWritable\pebble-shell'
           if (Test-Path -LiteralPath $writableKey) { throw 'Pebble Shell writable settings remain after uninstall.' }
