@@ -17,6 +17,7 @@
         "if (!(is_admin)) { error \"$app requires administrator rights to $cmd\"; break }",
         "$uninstallKey = 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Usque'",
         "$markerKey = 'HKLM:\\Software\\KiroBucket\\UsqueScoop'",
+        "if ($env:SCOOP -and (Test-Path -LiteralPath (Join-Path $env:SCOOP 'apps\\usque\\current'))) { throw 'This package was renamed from usque to usque-np. Run scoop uninstall usque before installing usque-np.' }",
         "if ((Test-Path -LiteralPath $uninstallKey) -and -not (Test-Path -LiteralPath $markerKey)) { throw 'Usque is already installed outside this Scoop manifest. Uninstall it through Windows Settings before installing this MSI-only package. Do not install over the interactive EXE bundle.' }"
     ],
     "installer": {
@@ -97,5 +98,5 @@
             }
         }
     },
-    "notes": "Nonportable, administrator-only MSI deployment. The official EXE setup is interactive; this manifest uses the upstream MSI-only deployment path and keeps the UsqueAgent service binaries under protected Program Files. Do not install over an existing Usque EXE-bundle or externally managed MSI installation; uninstall it through Windows Settings first. Windows x64 uses the upstream x64-v2 build."
+    "notes": "Nonportable, administrator-only MSI deployment. The official EXE setup is interactive; this manifest uses the upstream MSI-only deployment path and keeps the UsqueAgent service binaries under protected Program Files. Do not install over an existing Usque EXE-bundle or externally managed MSI installation; uninstall it through Windows Settings first. Windows x64 uses the upstream x64-v2 build. This manifest was renamed from usque to usque-np; existing users must run 'scoop uninstall usque' before installing 'usque-np'."
 }
