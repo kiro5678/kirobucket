@@ -86,6 +86,11 @@ jobs:
           }
 
           if (Test-Path -LiteralPath $appRoot) {
+            Start-Sleep -Seconds 5
+            $remaining = @(Get-ChildItem -LiteralPath $appRoot -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 30 -ExpandProperty FullName)
+            $running = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith((Join-Path $appRoot '0.2.0'), [StringComparison]::OrdinalIgnoreCase) } | Select-Object -ExpandProperty ExecutablePath)
+            Write-Host "Remaining files: $($remaining -join '; ')"
+            Write-Host "Running app processes: $($running -join '; ')"
             throw "Scoop left application files behind: $appRoot"
           }
 
