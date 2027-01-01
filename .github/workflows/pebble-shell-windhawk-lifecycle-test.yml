@@ -161,8 +161,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not add the temporary KiroBucket test bucket.' }
 
           $bucketManifest = Join-Path $env:SCOOP 'buckets\pebbletest\bucket\pebble-shell-windhawk.json'
-          if (-not (Test-Path -LiteralPath $bucketManifest -PathType Leaf)) { throw 'The Windhawk manifest is missing from the temporary bucket.' }
-          $oldManifest = Get-Content -LiteralPath $bucketManifest -Raw | ConvertFrom-Json -AsHashtable
+          $sourceManifest = Join-Path $env:GITHUB_WORKSPACE 'bucket\pebble-shell-windhawk.json'
+          if (-not (Test-Path -LiteralPath $sourceManifest -PathType Leaf)) { throw 'The candidate Windhawk manifest is missing from the workflow checkout.' }
+          $oldManifest = Get-Content -LiteralPath $sourceManifest -Raw | ConvertFrom-Json -AsHashtable
           $oldManifest.version = '1.0.3'
           $oldManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $bucketManifest -Encoding utf8
           Write-Host 'PASS: prepared a local 1.0.3 package manifest pointing to the real, hash-verified v1.0.4 installer.'
@@ -257,9 +258,12 @@ jobs:
           $after = @{}
           foreach ($property in $settings.PSObject.Properties | Where-Object Name -notmatch '^PS') { $after[$property.Name] = $property.Value }
           $expected = $env:WH_SETTINGS_BEFORE | ConvertFrom-Json -AsHashtable
-          $expectedJson = $expected | ConvertTo-Json -Depth 20 -Compress
-          $actualJson = $after | ConvertTo-Json -Depth 20 -Compress
-          if ($actualJson -ne $expectedJson) { throw 'Pebble Shell settings changed during the Scoop upgrade.' }
+          if ($after.Count -ne $expected.Count) { throw 'Pebble Shell settings count changed during the Scoop upgrade.' }
+          foreach ($name in $expected.Keys) {
+            if (-not $after.ContainsKey($name) -or [string]$after[$name] -cne [string]$expected[$name]) {
+              throw "Pebble Shell setting '$name' changed during the Scoop upgrade."
+            }
+          }
           if ($after.palette -ne 'ocean') { throw 'The user-selected Pebble Shell palette was not preserved during the Scoop upgrade.' }
           if (-not (Test-Path -LiteralPath (Join-Path $env:WH_ENGINE_PATH 'Mods'))) { throw 'Windhawk engine folder is missing after update.' }
           Write-Host 'PASS: Scoop updated the package while preserving the active Windhawk mod, its source, and user-selected settings.'
