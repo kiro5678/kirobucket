@@ -55,7 +55,7 @@ jobs:
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
 
           if ($manifest.version -ne '1.0.4') { throw "Unexpected manifest version: $($manifest.version)" }
-          foreach ($forbidden in 'installer','uninstaller','pre_install','post_install','pre_uninstall','post_uninstall','bin','shortcuts') {
+          foreach ($forbidden in 'installer','uninstaller','pre_install','post_install','pre_uninstall','post_uninstall','bin') {
             if ($manifest.ContainsKey($forbidden)) { throw "Download-only manifest must not define '$forbidden'." }
           }
           if ($manifest.architecture.'64bit'.url -notmatch 'PebbleShellWindhawkInstaller\.exe$') {
@@ -63,6 +63,15 @@ jobs:
           }
           if ($manifest.notes -join "`n" -notmatch 'does not execute') {
             throw 'Manifest notes do not explain that Scoop will not execute the installer.'
+          }
+
+          $shortcuts = @($manifest.shortcuts)
+          if ($shortcuts.Count -ne 1) { throw "Expected exactly one Start Menu shortcut; found $($shortcuts.Count)." }
+          $shortcut = $shortcuts[0]
+          if ($shortcut[0] -ne 'PebbleShellWindhawkInstaller.exe' -or
+              $shortcut[1] -ne 'Install Pebble Shell Windhawk' -or
+              $shortcut[2] -ne '--install --no-update --lang=en') {
+            throw 'Start Menu shortcut target, name, or arguments are incorrect.'
           }
 
           $expectedHash = '62f1e802607013bfcdb89cd5912549ca9f1daccb9132b86a05ae64efebdb1c0c'
@@ -109,6 +118,16 @@ jobs:
           $setup = Join-Path $prefix 'PebbleShellWindhawkInstaller.exe'
           if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Scoop did not retain the downloaded installer in the package folder.' }
 
+          $shortcutPath = Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs\Scoop Apps\Install Pebble Shell Windhawk.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw 'Scoop did not create the expected Start Menu shortcut.' }
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
+          if ([System.IO.Path]::GetFullPath($shortcut.TargetPath) -ne [System.IO.Path]::GetFullPath($setup)) {
+            throw "Start Menu shortcut points to an unexpected target: $($shortcut.TargetPath)"
+          }
+          if ($shortcut.Arguments -ne '--install --no-update --lang=en') {
+            throw "Start Menu shortcut has unexpected arguments: $($shortcut.Arguments)"
+          }
+
           $actualHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actualHash -ne '62f1e802607013bfcdb89cd5912549ca9f1daccb9132b86a05ae64efebdb1c0c') {
             throw "Downloaded installer SHA-256 mismatch: $actualHash"
@@ -149,6 +168,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           scoop uninstall pebbletest/pebble-shell-windhawk
           if (-not $?) { throw 'Scoop could not uninstall the download-only package.' }
+
+          $shortcutPath = Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs\Scoop Apps\Install Pebble Shell Windhawk.lnk'
+          if (Test-Path -LiteralPath $shortcutPath) { throw 'Scoop did not remove the Start Menu shortcut.' }
 
           $packageDir = Join-Path $env:SCOOP 'apps\pebble-shell-windhawk'
           if (Test-Path -LiteralPath $packageDir) { throw 'Scoop package directory remains after uninstall.' }
