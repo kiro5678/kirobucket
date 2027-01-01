@@ -37,6 +37,10 @@
         "    }",
         "}"
     ],
+    "pre_uninstall": [
+        "$settings = Get-Process -Name 'muelle-settings' -ErrorAction SilentlyContinue",
+        "if ($settings) { $settings | Stop-Process -Force }"
+    ],
     "bin": "muelle-settings.exe",
     "shortcuts": [
         [
