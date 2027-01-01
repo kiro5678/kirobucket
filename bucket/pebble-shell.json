@@ -14,11 +14,14 @@
         "$setup = Join-Path $dir 'PebbleShellAppSetup.exe'",
         "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official Pebble Shell setup executable is missing.' }",
         "$runKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
-        "$autoStart = Get-ItemPropertyValue -Path $runKey -Name 'PebbleShell' -ErrorAction SilentlyContinue",
+        "$runProperties = Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue",
+        "$autoStart = if ($runProperties) { $runProperties.PSObject.Properties['PebbleShell'].Value } else { $null }",
         "$setupArgs = @('--install', \"--dir=$dir\", '--no-launch', '--no-look', '--lang=en')",
         "if ($autoStart) { $setupArgs += '--autostart' }",
         "& $setup @setupArgs",
-        "if ($LASTEXITCODE -ne 0) { throw \"Pebble Shell setup failed with exit code $LASTEXITCODE.\" }"
+        "$setupSucceeded = $?",
+        "$setupExitCode = $LASTEXITCODE",
+        "if (-not $setupSucceeded -or ($null -ne $setupExitCode -and $setupExitCode -ne 0)) { throw \"Pebble Shell setup failed with exit code $setupExitCode.\" }"
     ],
     "pre_uninstall": [
         "$isScoopUpgrade = $false",
