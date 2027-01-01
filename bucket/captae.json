@@ -13,7 +13,10 @@
         ]
     ],
     "persist": "data",
-    "notes": "Requires WebView2 Runtime; updates are managed by Scoop, not the bundled NSIS updater.",
+    "env_set": {
+        "CAPTAE_HOME": "$dir\\data"
+    },
+    "notes": "Requires WebView2 Runtime; Scoop manages updates and keeps CAPTAE_HOME in persisted data.",
     "checkver": {
         "url": "https://api.github.com/repos/sol1560/Captae/releases/latest",
         "jsonpath": "$.tag_name",
