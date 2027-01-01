@@ -282,6 +282,27 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $nativeTypeName = 'KiroBucketWin32_' + [guid]::NewGuid().ToString('N')
+          $nativeType = Add-Type -Name $nativeTypeName -Namespace KiroBucket -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);' -PassThru
+          $windowVisibleMethod = $nativeType.GetMethod('IsWindowVisible')
+          if ($null -eq $windowVisibleMethod) { throw 'Could not resolve the Windows IsWindowVisible function.' }
+
+          $windhawkIni = Get-Content -LiteralPath $env:WH_INI -Raw
+          $storageSection = [regex]::Match($windhawkIni, '(?ims)^\s*\[Storage\]\s*(.*?)(?=^\s*\[|\z)').Groups[1].Value
+          $uiPathMatch = [regex]::Match($storageSection, '(?im)^\s*UIPath\s*=\s*(.*?)\s*$')
+          $uiPathValue = [Environment]::ExpandEnvironmentVariables($uiPathMatch.Groups[1].Value.Trim())
+          if ([string]::IsNullOrWhiteSpace($uiPathValue)) { throw 'Windhawk UIPath is missing from windhawk.ini.' }
+          $windhawkUIPath = [IO.Path]::GetFullPath([IO.Path]::Combine($env:WH_INSTALL_DIR, $uiPathValue))
+          $windhawkUIExePaths = @((Join-Path $windhawkUIPath 'VSCodium.exe'), (Join-Path $windhawkUIPath 'Code.exe'))
+          $uiProcesses = @(Get-Process -Name 'VSCodium','Code' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and [bool]$windowVisibleMethod.Invoke($null, [object[]]@([IntPtr]$_.MainWindowHandle)) -and $windhawkUIExePaths -contains $_.Path })
+          foreach ($process in $uiProcesses) {
+            Stop-Process -Id $process.Id -Force -ErrorAction Stop
+          }
+          Start-Sleep -Seconds 2
+          $remainingUi = @(Get-Process -Name 'VSCodium','Code' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and [bool]$windowVisibleMethod.Invoke($null, [object[]]@([IntPtr]$_.MainWindowHandle)) -and $windhawkUIExePaths -contains $_.Path })
+          if ($remainingUi.Count -gt 0) { throw "Windhawk editor is still open before update: $(($remainingUi | ForEach-Object { "PID=$($_.Id); Path=$($_.Path)" }) -join ', ')" }
+          Write-Host 'PASS: closed the Windhawk editor before Scoop upgrade.'
+
           $bucketManifest = Join-Path $env:SCOOP 'buckets\pebbletest\bucket\pebble-shell-windhawk.json'
           $currentManifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\pebble-shell-windhawk.json') -Raw
           Set-Content -LiteralPath $bucketManifest -Value $currentManifest -Encoding utf8
