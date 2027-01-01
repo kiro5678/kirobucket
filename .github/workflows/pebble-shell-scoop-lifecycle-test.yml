@@ -142,7 +142,8 @@ jobs:
           [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
 
           $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-          $autoStart = Get-ItemPropertyValue -LiteralPath $runKey -Name 'PebbleShell' -ErrorAction SilentlyContinue
+          $runProperties = Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue
+          $autoStart = if ($runProperties) { $runProperties.PSObject.Properties['PebbleShell'].Value } else { $null }
           if ($autoStart) { throw 'Pebble Shell unexpectedly enabled Start with Windows on first install.' }
 
           $dataDir = Join-Path $env:LOCALAPPDATA 'PebbleShell'
@@ -179,7 +180,8 @@ jobs:
             throw "Updated Pebble Shell registry entry points to an old folder: $($registration.InstallLocation)"
           }
           $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-          $autoStart = Get-ItemPropertyValue -LiteralPath $runKey -Name 'PebbleShell' -ErrorAction SilentlyContinue
+          $runProperties = Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue
+          $autoStart = if ($runProperties) { $runProperties.PSObject.Properties['PebbleShell'].Value } else { $null }
           if (-not $autoStart -or $autoStart -notlike "*$versionDir*") {
             throw 'The previously enabled Start with Windows option was not preserved across the Scoop upgrade.'
           }
@@ -204,7 +206,8 @@ jobs:
           $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Pebble Shell.lnk'
           if (Test-Path -LiteralPath $shortcut) { throw 'Pebble Shell Start Menu shortcut remains after Scoop uninstall.' }
           $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-          $autoStart = Get-ItemPropertyValue -LiteralPath $runKey -Name 'PebbleShell' -ErrorAction SilentlyContinue
+          $runProperties = Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue
+          $autoStart = if ($runProperties) { $runProperties.PSObject.Properties['PebbleShell'].Value } else { $null }
           if ($autoStart) { throw 'Pebble Shell autostart registration remains after Scoop uninstall.' }
           $dataDir = Join-Path $env:LOCALAPPDATA 'PebbleShell'
           if (Test-Path -LiteralPath $dataDir) { throw 'Pebble Shell per-user data directory remains after Scoop uninstall.' }
