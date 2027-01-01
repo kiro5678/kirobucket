@@ -21,13 +21,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/flarewaveLTD/bytescape/releases/download/v$version/Bytescape-$version.exe",
-                "hash": {
-                    "mode": "json",
-                    "url": "https://api.github.com/repos/flarewaveLTD/bytescape/releases/tags/v$version",
-                    "jsonpath": "$.assets[?(@.name == 'Bytescape-$version.exe')].digest",
-                    "regex": "^sha256:([a-fA-F0-9]{64})$"
-                }
+                "url": "https://github.com/flarewaveLTD/bytescape/releases/download/v$version/Bytescape-$version.exe"
             }
         },
         "shortcuts": [
