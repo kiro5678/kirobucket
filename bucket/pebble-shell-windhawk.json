@@ -25,7 +25,6 @@
         "$setup = Join-Path $dir 'PebbleShellWindhawkInstaller.exe'",
         "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official Pebble Shell Windhawk Installer is missing.' }",
         "$setupLog = Join-Path $env:ProgramData 'PebbleShellSetup\\setup.log'",
-        "$setupLog = Join-Path $env:ProgramData 'PebbleShellSetup\\setup.log'",
         "if (Test-Path -LiteralPath $setupLog) { Remove-Item -LiteralPath $setupLog -Force }",
         "& $setup --install --no-update --lang=en",
         "$setupSucceeded = $?",
@@ -33,10 +32,7 @@
         "if (-not $setupSucceeded -or $setupExitCode -ne 0) { throw \"Pebble Shell Windhawk command failed with exit code $setupExitCode.\" }",
         "if (-not (Test-Path -LiteralPath $setupLog -PathType Leaf)) { throw 'Pebble Shell Windhawk setup.log was not created.' }",
         "$setupOutput = Get-Content -LiteralPath $setupLog -Raw",
-        "if ($setupOutput -notmatch '(?m)done: pebble-shell_') { throw \"Pebble Shell Windhawk setup did not report completion. $((Get-Content -LiteralPath $setupLog -Tail 40) -join \"`n\")\" }",
-        "    $logTail = if (Test-Path -LiteralPath $setupLog) { (Get-Content -LiteralPath $setupLog -Tail 40) -join \"`n\" } else { 'setup.log was not created' }",
-        "    throw \"Pebble Shell Windhawk install did not report completion within five minutes. $logTail\"",
-        "}"
+        "if ($setupOutput -notmatch '(?m)done: pebble-shell_') { throw \"Pebble Shell Windhawk setup did not report completion. $((Get-Content -LiteralPath $setupLog -Tail 40) -join \"`n\")\" }"
     ],
     "pre_uninstall": [
         "$isScoopUpgrade = $false",
@@ -60,9 +56,6 @@
         "    if (-not (Test-Path -LiteralPath $setupLog -PathType Leaf)) { throw 'Pebble Shell Windhawk setup.log was not created during removal.' }",
         "    $removeOutput = Get-Content -LiteralPath $setupLog -Raw",
         "    if ($removeOutput -notmatch '(?m)done: removed') { throw \"Pebble Shell Windhawk removal did not report completion. $((Get-Content -LiteralPath $setupLog -Tail 40) -join \"`n\")\" }",
-        "        $logTail = if (Test-Path -LiteralPath $setupLog) { (Get-Content -LiteralPath $setupLog -Tail 40) -join \"`n\" } else { 'setup.log was not created' }",
-        "        throw \"Pebble Shell Windhawk removal did not report completion within five minutes. $logTail\"",
-        "    }",
         "}"
     ],
     "notes": [
