@@ -72,7 +72,7 @@ jobs:
 
             Write-Host "Checking upstream release version for $name"
             & $checkver -App $source -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "checkver failed for $name." }
+            if (-not $?) { throw "checkver failed for $name." }
 
             $manifest.version = '0.0.1'
             $manifest.architecture.'64bit'.hash = '0' * 64
@@ -81,12 +81,104 @@ jobs:
 
             Write-Host "Testing autoupdate URL and SHA-256 template for $name"
             & $checkver -App $copy -Update -ThrowError
-            if ($LASTEXITCODE -ne 0) { throw "Autoupdate failed for $name." }
+            if (-not $?) { throw "Autoupdate failed for $name." }
             $updated = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json
             if ($updated.version -eq '0.0.1') { throw "$name autoupdate did not update the version." }
             if ($updated.architecture.'64bit'.url -match '\$version') { throw "$name retained a version placeholder in its URL." }
-            if ($updated.architecture.'64bit'.hash -notmatch '^[a-fA-F0-9]{64}$' -or $updated.architecture.'64bit'.hash -eq ('0' * 64)) {
+            if ($updated.architecture.'64bit'.hash -notmatch '^[a-fA-F0-9]{64}
+            Write-Host "PASS: $name checkver and autoupdate."
+          }
+
+      - name: Register a local test bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $localBucket = Join-Path $env:RUNNER_TEMP 'madify-bytescape-local'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          foreach ($name in @('madify', 'bytescape')) {
+            Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "bucket\$name.json") -Destination $manifestDir
+          }
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed portable manifests for Scoop tests'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit the local test bucket.' }
+          } finally {
+            Pop-Location
+          }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add requested-portables $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register the local test bucket.' }
+
+      - name: Install Madify and Bytescape with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('madify', 'bytescape')) {
+            Write-Host "Scoop install $name"
+            scoop install "requested-portables/$name"
+            if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $name." }
+          }
+
+      - name: Verify extracted applications, shortcuts, and Madify persistence
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $madifyRoot = Join-Path $env:SCOOP 'apps\madify\current'
+          $madifyExe = Join-Path $madifyRoot 'Madify.exe'
+          $bytescapeManifest = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\bytescape.json') -Raw | ConvertFrom-Json
+          $bytescapeExeName = "Bytescape-$($bytescapeManifest.version).exe"
+          $bytescapeExe = Join-Path (Join-Path $env:SCOOP 'apps\bytescape\current') $bytescapeExeName
+
+          foreach ($item in @(
+            @{ Name = 'Madify'; Path = $madifyExe },
+            @{ Name = 'Bytescape'; Path = $bytescapeExe }
+          )) {
+            if (-not (Test-Path -LiteralPath $item.Path -PathType Leaf)) {
+              throw "$($item.Name) executable is missing after Scoop installation: $($item.Path)"
+            }
+            Write-Host "PASS: $($item.Name) executable extracted in Scoop."
+          }
+
+          $programs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          foreach ($shortcut in @('Madify.lnk', 'Bytescape.lnk')) {
+            $found = @(Get-ChildItem -LiteralPath $programs -Filter $shortcut -File -Recurse -ErrorAction SilentlyContinue)
+            if ($found.Count -eq 0) { throw "Start Menu shortcut is missing: $shortcut" }
+            Write-Host "PASS: Start Menu shortcut created: $shortcut"
+          }
+
+          $persistData = Join-Path $env:SCOOP 'persist\madify\data'
+          New-Item -ItemType Directory -Path $persistData -Force | Out-Null
+          $marker = Join-Path $madifyRoot 'data\kirobucket-persist-test.txt'
+          Set-Content -LiteralPath $marker -Value 'persist test' -Encoding ascii
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Could not write the Madify persistence test marker.' }
+
+      - name: Uninstall both applications and confirm persisted data remains
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('madify', 'bytescape')) {
+            scoop uninstall $name
+            if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $name." }
+            $appRoot = Join-Path $env:SCOOP "apps\$name"
+            if (Test-Path -LiteralPath $appRoot) { throw "Scoop left the application directory behind: $appRoot" }
+          }
+
+          $marker = Join-Path $env:SCOOP 'persist\madify\data\kirobucket-persist-test.txt'
+          if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) {
+            throw 'Madify data was not retained under Scoop persist after uninstall.'
+          }
+          Write-Host 'PASS: both applications uninstalled; Madify user data remains in persist.'
+ -or $updated.architecture.'64bit'.hash -eq ('0' * 64)) {
               throw "$name autoupdate did not produce a fresh SHA-256 hash."
+            }
+            if ($name -eq 'bytescape' -and $updated.shortcuts[0][0] -ne "Bytescape-$($updated.version).exe") {
+              throw 'Bytescape autoupdate did not advance the versioned shortcut target.'
             }
             Write-Host "PASS: $name checkver and autoupdate."
           }
