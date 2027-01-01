@@ -32,7 +32,9 @@
         "    $setup = Join-Path $dir 'PebbleShellAppSetup.exe'",
         "    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official Pebble Shell setup executable is missing; refusing an incomplete uninstall.' }",
         "    & $setup --remove --no-look",
-        "    if ($LASTEXITCODE -ne 0) { throw \"Pebble Shell removal failed with exit code $LASTEXITCODE.\" }",
+        "    $removeSucceeded = $?",
+        "    $removeExitCode = $LASTEXITCODE",
+        "    if (-not $removeSucceeded -or ($null -ne $removeExitCode -and $removeExitCode -ne 0)) { throw \"Pebble Shell removal failed with exit code $removeExitCode.\" }",
         "}"
     ],
     "notes": [
