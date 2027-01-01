@@ -1,4 +1,4 @@
-name: ToysRust Scoop Lifecycle Test
+name: ToysRust and Stillvale Scoop Lifecycle Tests
 
 on:
   pull_request:
@@ -14,8 +14,14 @@ permissions:
   contents: read
 
 jobs:
-  scoop-lifecycle:
+  toysrust-scoop-lifecycle:
     uses: ./.github/workflows/scoop-full-install-validation.yml
     with:
       manifest: bucket/toysrust.json
+      uninstall_after: true
+
+  stillvale-scoop-lifecycle:
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: bucket/stillvale.json
       uninstall_after: true
