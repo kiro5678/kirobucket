@@ -76,6 +76,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
+          if ($env:APP_NAME -eq 'cleanly') {
+            Get-Process -Name 'Cleanly' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
           if (Test-Path -LiteralPath $appRoot) {
             scoop uninstall $env:APP_NAME
             if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $env:APP_NAME ($LASTEXITCODE)." }
