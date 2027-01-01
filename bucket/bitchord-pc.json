@@ -13,16 +13,6 @@
             "hash": "eece2d3b715f490b767e125ccf84530a9b634d1f816d030a09e8009f657082a6"
         }
     },
-    "post_install": [
-        "$innerArchive = Join-Path $dir '$PLUGINSDIR\\app-64.7z'",
-        "if (-not (Test-Path -LiteralPath $innerArchive -PathType Leaf)) { throw 'BitChord installer payload app-64.7z was not found.' }",
-        "$sevenZip = Join-Path $env:SCOOP 'apps\\7zip\\current\\7z.exe'",
-        "if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw 'The 7-Zip dependency is not available.' }",
-        "& $sevenZip x $innerArchive \"-o$dir\" -y -bd | Out-Null",
-        "if ($LASTEXITCODE -gt 1) { throw \"Could not extract BitChord app-64.7z (7-Zip exit code $LASTEXITCODE).\" }",
-        "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR') -Recurse -Force",
-        "if (-not (Test-Path -LiteralPath (Join-Path $dir 'BitChord.exe') -PathType Leaf)) { throw 'BitChord.exe is missing after the second-stage extraction.' }"
-    ],
     "bin": "BitChord.exe",
     "shortcuts": [
         [
@@ -45,5 +35,15 @@
                 }
             }
         }
-    }
+    },
+    "pre_install": [
+        "$innerArchive = Join-Path $dir '$PLUGINSDIR\\app-64.7z'",
+        "if (-not (Test-Path -LiteralPath $innerArchive -PathType Leaf)) { throw 'BitChord installer payload app-64.7z was not found.' }",
+        "$sevenZip = Join-Path $env:SCOOP 'apps\\7zip\\current\\7z.exe'",
+        "if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw 'The 7-Zip dependency is not available.' }",
+        "& $sevenZip x $innerArchive \"-o$dir\" -y -bd | Out-Null",
+        "if ($LASTEXITCODE -gt 1) { throw \"Could not extract BitChord app-64.7z (7-Zip exit code $LASTEXITCODE).\" }",
+        "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR') -Recurse -Force",
+        "if (-not (Test-Path -LiteralPath (Join-Path $dir 'BitChord.exe') -PathType Leaf)) { throw 'BitChord.exe is missing after the second-stage extraction.' }"
+    ]
 }
