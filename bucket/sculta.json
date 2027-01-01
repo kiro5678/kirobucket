@@ -1,16 +1,10 @@
 {
     "version": "0.6.0",
-    "description": "CLI and MCP server for 3D model generation using a WebAssembly engine.",
+    "description": "Pure-Rust 3D modeling engine with a CLI and MCP server for AI agents.",
     "homepage": "https://github.com/wrong-nebula/sculta",
-    "license": {
-        "identifier": "GPL-3.0-or-later",
-        "url": "https://github.com/wrong-nebula/sculta/blob/main/LICENSE"
-    },
-    "notes": [
-        "Installs the official cross-platform npm/WASM package; upstream GitHub release binaries are Linux-only.",
-        "Requires Node.js 18 or newer. Install Node.js separately before installing or running Sculta; this manifest does not install Node.js.",
-        "Commands: sculta, sculta-3d, sculta-mcp, sculta-3d-mcp."
-    ],
+    "license": "MIT",
+    "depends": "nodejs-lts",
+    "notes": "Requires Node.js 18 or newer; nodejs-lts is installed as a Scoop dependency. Commands: sculta, sculta-3d, sculta-mcp, sculta-3d-mcp.",
     "url": "https://registry.npmjs.org/sculta-3d/-/sculta-3d-0.6.0.tgz",
     "hash": "sha512:3c92200f28d868c86eb809fd596e5c517bd9f374403932cb93473d5bcf331a433207e8a9423f6c104aa137f14f0f66f70bd101c05465d41442968cb5d444becb",
     "extract_dir": "package",
