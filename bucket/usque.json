@@ -10,7 +10,7 @@
         },
         "arm64": {
             "url": "https://github.com/GeorgeXie2333/usque-app/releases/download/v0.4.1/usque-v0.4.1-windows-arm64.msi#/usque.msi_",
-            "hash": "42ff429790daefa85250958131c7f13693bab6b32d9cd7698696d4bd84217"
+            "hash": "42ff429790daefa85250958131c7f13693bab6b32d9cd7699998696d4bd84217"
         }
     },
     "pre_install": [
