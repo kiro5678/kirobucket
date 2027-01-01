@@ -51,7 +51,8 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/crafter-station/Muelle"
+        "url": "https://github.com/crafter-station/Muelle/releases/latest",
+        "regex": "Muelle v([\\\\d.]+)"
     },
     "autoupdate": {
         "architecture": {
