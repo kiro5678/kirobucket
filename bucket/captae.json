@@ -3,32 +3,24 @@
     "description": "Local media downloader and library with browser integration and an MCP server.",
     "homepage": "https://github.com/sol1560/Captae",
     "license": "AGPL-3.0-or-later",
-    "url": "https://github.com/sol1560/Captae/releases/download/v0.5.0/Captae_0.5.0_x64-setup.exe",
+    "url": "https://github.com/sol1560/Captae/releases/download/v0.5.0/Captae_0.5.0_x64-setup.exe#/dl.7z",
     "hash": "e6b253b471dd29bc15e1d06597420a1c881381fa1559b6e8bbb31fc5755e3db1",
-    "installer": {
-        "args": [
-            "/S",
-            "/D=$dir"
-        ]
-    },
-    "uninstaller": {
-        "file": "uninstall.exe",
-        "args": "/S"
-    },
-    "bin": "captae-desktop.exe",
+    "bin": "captae.exe",
     "shortcuts": [
         [
             "captae-desktop.exe",
             "Captae"
         ]
     ],
+    "persist": "data",
+    "notes": "Requires WebView2 Runtime; updates are managed by Scoop, not the bundled NSIS updater.",
     "checkver": {
         "url": "https://api.github.com/repos/sol1560/Captae/releases/latest",
         "jsonpath": "$.tag_name",
         "regex": "^v(?<version>[\\d.]+)$"
     },
     "autoupdate": {
-        "url": "https://github.com/sol1560/Captae/releases/download/v$version/Captae_$version_x64-setup.exe",
+        "url": "https://github.com/sol1560/Captae/releases/download/v$version/Captae_$version_x64-setup.exe#/dl.7z",
         "hash": {
             "mode": "json",
             "url": "https://api.github.com/repos/sol1560/Captae/releases/tags/v$version",
