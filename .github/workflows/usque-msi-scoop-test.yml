@@ -73,7 +73,7 @@ jobs:
             throw "UsqueAgent service is not running from the protected install directory: $($service.PathName)"
           }
           $root = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
-          $msi = Join-Path $root "apps\usque\0.4.1\usque.msi_"
+          $msi = Join-Path $root "apps\usque-np\0.4.1\usque.msi_"
           if (-not (Test-Path -LiteralPath $msi -PathType Leaf)) { throw "Scoop did not retain the MSI payload: $msi" }
           Write-Host "Verified Usque 0.4.1 MSI deployment at $actualRoot"
           Write-Host "Agent service path: $($service.PathName)"
