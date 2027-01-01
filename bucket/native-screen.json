@@ -10,10 +10,15 @@
             "hash": "2fd77222ebbe373b8299f9781a90b7d067f286b7c0b925f74dc4493c0a1a7409"
         }
     },
-    "bin": "NativeScreen.App.exe",
+    "bin": [
+        [
+            "Native Screen.exe",
+            "native-screen"
+        ]
+    ],
     "shortcuts": [
         [
-            "NativeScreen.App.exe",
+            "Native Screen.exe",
             "Native Screen"
         ]
     ],

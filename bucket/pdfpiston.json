@@ -34,5 +34,6 @@
                 }
             }
         }
-    }
+    },
+    "extract_dir": "PdfPiston"
 }
