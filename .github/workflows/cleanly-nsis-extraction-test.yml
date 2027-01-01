@@ -1,4 +1,4 @@
-name: Cleanly NSIS Extraction Test
+name: Inspect Cleanly NSIS setup payload (diagnostic only)
 
 on:
   pull_request:
@@ -18,12 +18,12 @@ permissions:
 
 jobs:
   inspect:
-    name: Extract Cleanly NSIS payload without running setup
+    name: Inspect Electron payload; manifest remains Setup-based
     runs-on: windows-latest
     timeout-minutes: 20
 
     steps:
-      - name: Download and inspect official NSIS setup
+      - name: Inspect nested payload for diagnostics only (not a portable install)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -133,7 +133,8 @@ jobs:
             "Main executable: $mainRelative"
             "Electron app bundle: $asarRelative"
             "The setup executable was never launched."
-            "The extracted application was never launched."
+            "The extracted application was never launched.",
+            "Diagnostic extraction only: the Scoop manifest runs the official Cleanly setup; it does not use this extracted Electron payload."
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Remove downloaded and extracted binaries before uploading logs

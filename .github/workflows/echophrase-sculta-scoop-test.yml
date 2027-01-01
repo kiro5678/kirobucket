@@ -82,11 +82,11 @@ jobs:
           }
 
           $versionOutput = (& sculta --version 2>&1 | Out-String).Trim()
-          if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch '0\.4\.6') {
+          if ($LASTEXITCODE -ne 0 -or $versionOutput -notmatch '0\.6\.0') {
             throw "Sculta command smoke test failed: $versionOutput"
           }
           $aliasOutput = (& sculta-3d --version 2>&1 | Out-String).Trim()
-          if ($LASTEXITCODE -ne 0 -or $aliasOutput -notmatch '0\.4\.6') {
+          if ($LASTEXITCODE -ne 0 -or $aliasOutput -notmatch '0\.6\.0') {
             throw "Sculta alias smoke test failed: $aliasOutput"
           }
           Write-Host "PASS: Node $nodeVersion; all four shims exist; CLI reports $versionOutput."

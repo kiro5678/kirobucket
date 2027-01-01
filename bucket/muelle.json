@@ -35,7 +35,13 @@
         "    if (Get-Process -Name 'muelle' -ErrorAction SilentlyContinue) {",
         "        Write-Warning 'Muelle is still running. Close it manually; autostart has been disabled.'",
         "    }",
-        "}"
+        "}",
+        "$settings = Get-Process -Name 'muelle-settings' -ErrorAction SilentlyContinue",
+        "if ($settings) { $settings | Stop-Process -Force }"
+    ],
+    "pre_uninstall": [
+        "$settings = Get-Process -Name 'muelle-settings' -ErrorAction SilentlyContinue",
+        "if ($settings) { $settings | Stop-Process -Force }"
     ],
     "bin": "muelle-settings.exe",
     "shortcuts": [
@@ -45,7 +51,8 @@
         ]
     ],
     "checkver": {
-        "github": "https://github.com/crafter-station/Muelle"
+        "url": "https://github.com/crafter-station/Muelle/releases/latest",
+        "regex": "releases/tag/v([0-9.]+)"
     },
     "autoupdate": {
         "architecture": {
