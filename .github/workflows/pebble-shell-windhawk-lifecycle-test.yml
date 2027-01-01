@@ -183,6 +183,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $uiProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^|\\s)-service(\\s|$)' })
+          foreach ($process in $uiProcesses) {
+            Stop-Process -Id $process.ProcessId -Force -ErrorAction Stop
+          }
+          Start-Sleep -Seconds 2
+          $remainingUi = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'windhawk.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch '(?i)(^|\\s)-service(\\s|$)' })
+          if ($remainingUi.Count -gt 0) { throw 'Could not close Windhawk UI processes for the isolated lifecycle test.' }
+
+          $service = Get-Service -Name 'Windhawk' -ErrorAction Stop
+          if ($service.Status -ne 'Running') { Start-Service -Name 'Windhawk'; $service.WaitForStatus('Running', [TimeSpan]::FromSeconds(30)) }
+
           $setup = Join-Path $env:RUNNER_TEMP 'PebbleShellWindhawkInstaller.exe'
           $output = & $setup --dry-run --install --no-update --lang=en 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0) { throw "Pebble Shell dry-run failed: $output" }
