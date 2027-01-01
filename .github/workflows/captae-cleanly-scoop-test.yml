@@ -34,7 +34,10 @@ jobs:
           Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
           Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
           if ($LASTEXITCODE -ne 0) { throw "Scoop installation failed: $LASTEXITCODE" }
-          scoop --version
+          $scoopRoot = Join-Path $env:USERPROFILE 'scoop'
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "SCOOP=$scoopRoot"
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $scoopRoot 'shims')
+          & (Join-Path $scoopRoot 'shims/scoop.ps1') --version
 
       - name: Install from the manifest
         shell: pwsh
