@@ -1,10 +1,10 @@
 {
-    "version": "3.3.3",
+    "version": "3.4.0",
     "description": "Portable Windows video and audio downloader and converter for more than 1,000 supported sites.",
     "homepage": "https://github.com/FCGLITCHES/GetVideosLocally",
     "license": "MIT",
-    "url": "https://github.com/FCGLITCHES/GetVideosLocally/releases/download/v3.3.3/GetVideosLocally-Portable-3.3.3.zip",
-    "hash": "6f0ec10abe627f8b7f0036d8b73575a4de6a351a29d818b56ca81936b87a840c",
+    "url": "https://github.com/FCGLITCHES/GetVideosLocally/releases/download/v3.4.0/GetVideosLocally-Portable-3.4.0.zip",
+    "hash": "126daf09cbac409863fe3008fa0f2fb5dbfe96bef66e45d6df8be290a4eedeb9",
     "bin": "GetVideosLocally.exe",
     "shortcuts": [
         [
