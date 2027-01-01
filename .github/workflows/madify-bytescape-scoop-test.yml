@@ -147,10 +147,21 @@ jobs:
           }
 
           $programs = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs'
-          foreach ($shortcut in @('Madify.lnk', 'Bytescape.lnk')) {
-            $found = @(Get-ChildItem -LiteralPath $programs -Filter $shortcut -File -Recurse -ErrorAction SilentlyContinue)
-            if ($found.Count -eq 0) { throw "Start Menu shortcut is missing: $shortcut" }
-            Write-Host "PASS: Start Menu shortcut created: $shortcut"
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcutChecks = @(
+            @{ Name = 'Madify'; Shortcut = 'Madify.lnk'; Target = $madifyExe },
+            @{ Name = 'Bytescape'; Shortcut = 'Bytescape.lnk'; Target = $bytescapeExe }
+          )
+          foreach ($check in $shortcutChecks) {
+            $found = @(Get-ChildItem -LiteralPath $programs -Filter $check.Shortcut -File -Recurse -ErrorAction SilentlyContinue)
+            if ($found.Count -eq 0) { throw "Start Menu shortcut is missing: $($check.Shortcut)" }
+            $link = $shell.CreateShortcut($found[0].FullName)
+            $expectedTarget = [System.IO.Path]::GetFullPath($check.Target)
+            $actualTarget = [System.IO.Path]::GetFullPath($link.TargetPath)
+            if ($actualTarget -ine $expectedTarget) {
+              throw "$($check.Name) shortcut points to '$actualTarget' instead of '$expectedTarget'."
+            }
+            Write-Host "PASS: $($check.Name) shortcut points to its Scoop executable."
           }
 
           $marker = Join-Path $madifyRoot 'data/kirobucket-persist-test.txt'
