@@ -6,7 +6,7 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/jorjanion/BatteryDock/releases/download/v$version/BatteryDock-Windows-Portable.zip",
+            "url": "https://github.com/jorjanion/BatteryDock/releases/download/v1.5.4/BatteryDock-Windows-Portable.zip",
             "hash": "77d63b7234ac163c0a34e20ca04d2e708a13972572120e8d35c20aeb54db7a2f"
         }
     },

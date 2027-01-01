@@ -6,7 +6,7 @@
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/gvrubio/PdfPiston/releases/download/v$version/PdfPiston-windows.zip",
+            "url": "https://github.com/gvrubio/PdfPiston/releases/download/v1.0.1/PdfPiston-windows.zip",
             "hash": "896b63d9362b0350cfaee5a1571ef4b596266fdad15237460ea0603398a89942"
         }
     },

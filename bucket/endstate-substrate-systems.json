@@ -6,7 +6,7 @@
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/substrate-systems/endstate/releases/download/v$version/endstate.exe",
+            "url": "https://github.com/substrate-systems/endstate/releases/download/v2.45.1/endstate.exe",
             "hash": "67f778f2f9277409683648a8bfe8ea005f826bab86927ae03065b210362fbb28"
         }
     },

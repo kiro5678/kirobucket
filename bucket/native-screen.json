@@ -6,7 +6,7 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/maitrungduc1410/NativeScreen/releases/download/v$version/NativeScreen-win-Portable.zip",
+            "url": "https://github.com/maitrungduc1410/NativeScreen/releases/download/v1.0.18/NativeScreen-win-Portable.zip",
             "hash": "2fd77222ebbe373b8299f9781a90b7d067f286b7c0b925f74dc4493c0a1a7409"
         }
     },
