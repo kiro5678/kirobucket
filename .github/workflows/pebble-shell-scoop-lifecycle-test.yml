@@ -106,7 +106,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           scoop install pebbletest/pebble-shell
-          if ($LASTEXITCODE -ne 0) { throw 'Scoop could not install Pebble Shell.' }
+          if (-not $?) { throw 'Scoop could not install Pebble Shell.' }
 
           $prefix = (& scoop prefix pebble-shell | Out-String).Trim()
           $files = @(
@@ -160,7 +160,7 @@ jobs:
           $bucketManifest = Join-Path $env:SCOOP 'buckets\pebbletest\bucket\pebble-shell.json'
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'bucket\pebble-shell.json') -Destination $bucketManifest -Force
           scoop update pebbletest/pebble-shell
-          if ($LASTEXITCODE -ne 0) { throw 'Scoop update failed for Pebble Shell.' }
+          if (-not $?) { throw 'Scoop update failed for Pebble Shell.' }
 
           $prefix = (& scoop prefix pebble-shell | Out-String).Trim()
           $versionDir = Join-Path $env:SCOOP 'apps\pebble-shell\1.0.4'
@@ -193,7 +193,7 @@ jobs:
           $appDir = Join-Path $env:SCOOP 'apps\pebble-shell'
           if ((Get-Command scoop -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $appDir)) {
             scoop uninstall pebbletest/pebble-shell
-            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed for Pebble Shell.' }
+            if (-not $?) { throw 'Scoop uninstall failed for Pebble Shell.' }
           } else {
             Write-Host 'Cleanup skipped because the lifecycle test did not install Pebble Shell.'
             return
