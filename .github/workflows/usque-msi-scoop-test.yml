@@ -1,9 +1,9 @@
-name: Usque MSI Scoop Lifecycle Test
+name: Usque Nonportable MSI Scoop Lifecycle Test
 
 on:
   pull_request:
     paths:
-      - "bucket/usque.json"
+      - "bucket/usque-np.json"
       - ".github/workflows/usque-msi-scoop-test.yml"
   workflow_dispatch:
 
@@ -48,7 +48,7 @@ jobs:
           & git -C $bucketPath branch --set-upstream-to="origin/$manifestBranch" "$manifestBranch"
           if ($LASTEXITCODE -ne 0) { throw "Failed to set the upstream for manifest branch '$manifestBranch'." }
 
-          & $scoop install kirobucket-test/usque
+          & $scoop install kirobucket-test/usque-np
           if ($LASTEXITCODE -ne 0) { throw "Scoop failed to install Usque from the test bucket." }
 
           $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque"
@@ -83,7 +83,7 @@ jobs:
         shell: pwsh
         run: |
           $scoop = Join-Path $env:USERPROFILE "scoop\shims\scoop.ps1"
-          & $scoop uninstall usque
+          & $scoop uninstall usque-np
 
           $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Usque"
           $markerKey = "HKLM:\Software\KiroBucket\UsqueScoop"
