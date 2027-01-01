@@ -1,0 +1,149 @@
+name: Voluma Portable Scoop Lifecycle Test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - "bucket/voluma.json"
+      - ".github/workflows/voluma-scoop-lifecycle-test.yml"
+  push:
+    branches: [master]
+    paths:
+      - "bucket/voluma.json"
+      - ".github/workflows/voluma-scoop-lifecycle-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable-lifecycle:
+    name: Verify NSIS extraction, checkver, install and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install isolated Scoop
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'kirobucket-voluma-scoop'
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop bootstrap failed.' }
+          $env:PATH = (Join-Path $env:SCOOP 'shims') + ';' + $env:PATH
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure the GitHub API token for Scoop.' }
+          scoop config aria2-enabled false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not disable aria2.' }
+          scoop --version
+
+      - name: Verify official NSIS asset, SHA-256 and direct extraction
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $url = 'https://github.com/aaditb528-web/voluma/releases/download/v.1.0.0/voluma_0.1.0_x64-setup.exe'
+          $expectedHash = '63e090fdcc10114c530ae8bd333a7bb7bedeb953f82a91b6e1e47589cdd75220'
+          $archive = Join-Path $env:RUNNER_TEMP 'voluma-official-setup.exe'
+          $destination = Join-Path $env:RUNNER_TEMP 'voluma-nsis-extracted'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRedirection 10 -TimeoutSec 600
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Official Voluma setup SHA-256 mismatch: $actualHash" }
+
+          $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw 'Windows runner 7-Zip was not found.' }
+          $listing = & $sevenZip l -slt $archive 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $listing -notmatch 'Type = Nsis') { throw 'Voluma release is not the NSIS archive previously inspected.' }
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          & $sevenZip x $archive "-o$destination" -y
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip could not extract the Voluma NSIS package.' }
+
+          $app = Join-Path $destination 'app.exe'
+          if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Extracted NSIS package does not contain app.exe.' }
+          $appHash = (Get-FileHash -LiteralPath $app -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($appHash -ne '09a6385edbd3a06ded60e375fa5b24825fdc0600d61dd8220067c454172eae6d') {
+            throw "Extracted Voluma app.exe hash changed: $appHash"
+          }
+          $fileVersion = (Get-Item -LiteralPath $app).VersionInfo.ProductVersion
+          if ($fileVersion -ne '0.1.0') { throw "Unexpected Voluma executable version: $fileVersion" }
+          Write-Host "PASS: official NSIS v.1.0.0 setup, SHA-256, app.exe payload and PE version $fileVersion."
+
+      - name: Validate checkver and autoupdate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\voluma.json'
+          $checkver = Join-Path $env:SCOOP 'apps\scoop\current\bin\checkver.ps1'
+          if (-not (Test-Path -LiteralPath $checkver -PathType Leaf)) { throw "Scoop checkver not found: $checkver" }
+
+          & $checkver -App $manifestPath -ThrowError
+          if (-not $?) { throw 'Scoop checkver failed for Voluma.' }
+
+          $testManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+          $testManifest.version = '0.0.1'
+          $testManifest.architecture.'64bit'.hash = '0' * 64
+          $testPath = Join-Path $env:RUNNER_TEMP 'voluma-autoupdate.json'
+          $testManifest | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $testPath -Encoding utf8
+          & $checkver -App $testPath -Update -ThrowError
+          if (-not $?) { throw 'Scoop autoupdate failed for Voluma.' }
+
+          $updated = Get-Content -LiteralPath $testPath -Raw | ConvertFrom-Json -AsHashtable
+          if ($updated.version -ne '0.1.0') { throw "Autoupdate produced unexpected version: $($updated.version)" }
+          if ($updated.architecture.'64bit'.url -notmatch '/releases/latest/download/voluma_0\.1\.0_x64-setup\.exe#/dl\.7z$') {
+            throw "Autoupdate produced an unexpected URL: $($updated.architecture.'64bit'.url)"
+          }
+          $updatedHash = [string]$updated.architecture.'64bit'.hash
+          if ($updatedHash -notmatch '^[a-fA-F0-9]{64}$' -or $updatedHash -eq ('0' * 64)) {
+            throw 'Autoupdate did not resolve a real SHA-256 digest.'
+          }
+          Write-Host 'PASS: checkver and autoupdate resolved Voluma 0.1.0, URL and SHA-256.'
+
+      - name: Install from the manifest and verify Scoop layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'bucket\voluma.json'
+          scoop install $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed: $LASTEXITCODE" }
+
+          $prefix = (& scoop prefix voluma | Out-String).Trim()
+          $app = Join-Path $prefix 'app.exe'
+          if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { throw "Voluma app.exe is missing from Scoop's installed directory: $prefix" }
+          if (Test-Path -LiteralPath (Join-Path $prefix 'uninstall.exe')) { throw 'The NSIS uninstaller was not removed by pre_install.' }
+          if (Test-Path -LiteralPath (Join-Path $prefix '$PLUGINSDIR')) { throw 'NSIS installer plugins were not removed by pre_install.' }
+          $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps\Voluma.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw "Voluma Start Menu shortcut is missing: $shortcutPath" }
+
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'voluma-scoop-run\Roaming'
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'voluma-scoop-run\Local'
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'voluma-scoop-run\Temp'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Path $env:APPDATA, $env:LOCALAPPDATA, $env:TEMP -Force | Out-Null
+          $process = Start-Process -FilePath $app -WorkingDirectory $prefix -PassThru
+          Start-Sleep -Seconds 10
+          $process.Refresh()
+          if ($process.HasExited) { throw "Voluma app.exe exited after install with code $($process.ExitCode)." }
+          Stop-Process -Id $process.Id -Force
+          Write-Host "PASS: Voluma runs from Scoop directory $prefix and has a Start Menu shortcut."
+
+      - name: Uninstall Voluma
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Command scoop -ErrorAction SilentlyContinue) {
+            scoop uninstall voluma
+            if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+          }
+          $appPath = Join-Path $env:SCOOP 'apps\voluma\current'
+          if (Test-Path -LiteralPath $appPath) { throw 'Voluma current directory remains after uninstall.' }
+          Write-Host 'PASS: Scoop removed the Voluma package directory.'

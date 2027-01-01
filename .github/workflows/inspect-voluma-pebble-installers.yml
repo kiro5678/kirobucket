@@ -1,0 +1,243 @@
+name: Inspect Voluma and Pebble Shell Windows installers
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths:
+      - ".github/workflows/inspect-voluma-pebble-installers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-installers:
+    name: Verify and inspect official Windows setup payloads
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Locate 7-Zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $candidates = @(
+            'C:\Program Files\7-Zip\7z.exe',
+            'C:\Program Files (x86)\7-Zip\7z.exe'
+          )
+          $sevenZip = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $sevenZip) {
+            $command = Get-Command 7z.exe -ErrorAction SilentlyContinue
+            if ($command) { $sevenZip = $command.Source }
+          }
+          if (-not $sevenZip) {
+            choco install 7zip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install 7-Zip.' }
+            $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+          }
+          if (-not (Test-Path -LiteralPath $sevenZip -PathType Leaf)) { throw '7z.exe was not found after setup.' }
+          "SEVENZIP=$sevenZip" >> $env:GITHUB_ENV
+          Write-Host "7-Zip: $sevenZip"
+
+      - name: Download and inspect the latest official Voluma setup
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v.1.0.0'
+          $assetName = 'voluma_0.1.0_x64-setup.exe'
+          $expectedHash = '63e090fdcc10114c530ae8bd333a7bb7bedeb953f82a91b6e1e47589cdd75220'
+          $downloadUrl = 'https://github.com/aaditb528-web/voluma/releases/download/v.1.0.0/voluma_0.1.0_x64-setup.exe'
+          $root = Join-Path $env:RUNNER_TEMP 'voluma-installer-inspection'
+          $outer = Join-Path $root $assetName
+          $outerExtract = Join-Path $root '7z-extracted'
+          New-Item -ItemType Directory -Path $outerExtract -Force | Out-Null
+          Invoke-WebRequest -Uri $downloadUrl -OutFile $outer -MaximumRedirection 10 -TimeoutSec 600
+          $actualHash = (Get-FileHash -LiteralPath $outer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Downloaded Voluma setup hash mismatch: $actualHash" }
+
+          $summary = New-Object System.Collections.Generic.List[string]
+          $summary.Add('## Voluma installer inspection')
+          $summary.Add("- Release: $tag")
+          $summary.Add("- Asset: $assetName")
+          $summary.Add("- SHA-256: $actualHash")
+          $summary.Add("- File size: $((Get-Item -LiteralPath $outer).Length) bytes")
+          $listFile = Join-Path $root '7z-list.txt'
+          & $env:SEVENZIP l -slt $outer *> $listFile
+          $listExit = $LASTEXITCODE
+          $summary.Add("- 7-Zip listing exit code: $listExit")
+          $summary.Add('- 7-Zip archive type and item names:')
+          $summary.Add('  ' + ((Get-Content -LiteralPath $listFile | Select-String -Pattern '^(Type|Path|Folder|Size) = ' | ForEach-Object Line) -join '; '))
+          $extracted = $false
+          if ($listExit -eq 0) {
+            & $env:SEVENZIP x $outer "-o$outerExtract" -y
+            if ($LASTEXITCODE -eq 0) { $extracted = $true }
+          }
+          $portableExe = Get-ChildItem -LiteralPath $outerExtract -Filter 'app.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          $nestedArchives = @()
+          if ($extracted) {
+            $nestedArchives = @(Get-ChildItem -LiteralPath $outerExtract -File -Recurse | Where-Object { $_.Extension -in '.7z', '.zip' })
+            foreach ($archive in $nestedArchives) {
+              $dest = Join-Path $archive.DirectoryName ($archive.BaseName + '-extracted')
+              New-Item -ItemType Directory -Path $dest -Force | Out-Null
+              & $env:SEVENZIP x $archive.FullName "-o$dest" -y
+              if ($LASTEXITCODE -ne 0) { throw "Could not extract nested archive $($archive.FullName)." }
+            }
+            if (-not $portableExe) {
+              $portableExe = Get-ChildItem -LiteralPath $outerExtract -Filter 'app.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            }
+          }
+
+          if ($portableExe) {
+            $summary.Add("- Extracted application executable: $($portableExe.FullName.Replace($root, '.'))")
+            $summary.Add("- Executable SHA-256: $((Get-FileHash -LiteralPath $portableExe.FullName -Algorithm SHA256).Hash.ToLowerInvariant())")
+            $summary.Add("- PE product version: $((Get-Item -LiteralPath $portableExe.FullName).VersionInfo.ProductVersion)")
+            $summary.Add('- Cargo.toml names the Tauri binary package "app"; this explains the upstream app.exe name.')
+            $summary.Add('- Result: application payload was extracted from the NSIS setup without running the installer.')
+            $summary.Add('- Files beside the executable: ' + ((Get-ChildItem -LiteralPath $portableExe.DirectoryName -File | Select-Object -ExpandProperty Name) -join ', '))
+
+            $userRoot = Join-Path $root 'voluma-portable-run-test'
+            $env:APPDATA = Join-Path $userRoot 'Roaming'
+            $env:LOCALAPPDATA = Join-Path $userRoot 'Local'
+            $env:TEMP = Join-Path $userRoot 'Temp'
+            $env:TMP = $env:TEMP
+            New-Item -ItemType Directory -Path $env:APPDATA, $env:LOCALAPPDATA, $env:TEMP -Force | Out-Null
+            $process = Start-Process -FilePath $portableExe.FullName -WorkingDirectory $portableExe.DirectoryName -PassThru
+            Start-Sleep -Seconds 10
+            $process.Refresh()
+            if ($process.HasExited) {
+              $summary.Add("- Direct-run test: app.exe exited after startup with code $($process.ExitCode).")
+              $summary.Add('- This does not establish a successful portable GUI launch; inspect runtime requirements before manifest creation.')
+            } else {
+              $summary.Add('- Direct-run test: app.exe remained running for 10 seconds from the extracted folder under isolated APPDATA/LOCALAPPDATA/TEMP paths.')
+              Stop-Process -Id $process.Id -Force
+              $summary.Add('- The test process was stopped after the check.')
+            }
+          } else {
+            $unpackedFiles = @(Get-ChildItem -LiteralPath $outerExtract -File -Recurse -ErrorAction SilentlyContinue)
+            $summary.Add('- Result: the NSIS setup was unpacked, but no Tauri app.exe was found in its extracted files.')
+            $summary.Add('- Nested archives found: ' + $(if ($nestedArchives.Count) { ($nestedArchives | ForEach-Object Name) -join ', ' } else { 'none' }))
+            $summary.Add('- Files extracted from the NSIS setup:')
+            foreach ($file in $unpackedFiles) {
+              $relative = $file.FullName.Substring($outerExtract.Length).TrimStart('\\')
+              $summary.Add("  $relative ($($file.Length) bytes)")
+            }
+            $summary.Add('- No portable manifest should be based on this extracted tree unless a runnable application payload is identified.')
+          }
+          $summary -join "`n" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          Write-Host ($summary -join "`n")
+
+      - name: Download, extract and test Pebble Shell embedded package
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v1.0.4'
+          $assetName = 'PebbleShellAppSetup.exe'
+          $expectedHash = '8d3c627f518900c25fdcbfad2ad50383caea978edcdde7ef80e2ba602a1246cd'
+          $downloadUrl = 'https://github.com/anlyetim/pebble-shell/releases/download/v1.0.4/PebbleShellAppSetup.exe'
+          $root = Join-Path $env:RUNNER_TEMP 'pebble-shell-installer-inspection'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $setup = Join-Path $root $assetName
+          Invoke-WebRequest -Uri $downloadUrl -OutFile $setup -MaximumRedirection 10 -TimeoutSec 600
+          $actualHash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "Downloaded Pebble Shell setup hash mismatch: $actualHash" }
+
+          $extractorSource = @'
+          using System;
+          using System.IO;
+          using System.Runtime.InteropServices;
+          public static class PeResourceExtractor {
+              [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true, EntryPoint="LoadLibraryExW")]
+              static extern IntPtr LoadLibraryEx(string file, IntPtr fileHandle, uint flags);
+              [DllImport("kernel32.dll", SetLastError=true, EntryPoint="FindResourceW")]
+              static extern IntPtr FindResource(IntPtr module, IntPtr name, IntPtr type);
+              [DllImport("kernel32.dll", SetLastError=true)]
+              static extern uint SizeofResource(IntPtr module, IntPtr resource);
+              [DllImport("kernel32.dll", SetLastError=true)]
+              static extern IntPtr LoadResource(IntPtr module, IntPtr resource);
+              [DllImport("kernel32.dll", SetLastError=true)]
+              static extern IntPtr LockResource(IntPtr resourceData);
+              [DllImport("kernel32.dll", SetLastError=true)]
+              static extern bool FreeLibrary(IntPtr module);
+              public static long Extract(string executable, int resourceId, string destination) {
+                  IntPtr module = LoadLibraryEx(executable, IntPtr.Zero, 0x00000002);
+                  if (module == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                  try {
+                      IntPtr resource = FindResource(module, new IntPtr(resourceId), new IntPtr(10));
+                      if (resource == IntPtr.Zero) throw new InvalidOperationException("RT_RCDATA resource " + resourceId + " was not found.");
+                      uint size = SizeofResource(module, resource);
+                      IntPtr loaded = LoadResource(module, resource);
+                      IntPtr data = LockResource(loaded);
+                      if (size == 0 || data == IntPtr.Zero) throw new InvalidOperationException("Resource " + resourceId + " is empty.");
+                      byte[] bytes = new byte[size];
+                      Marshal.Copy(data, bytes, 0, (int)size);
+                      Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                      File.WriteAllBytes(destination, bytes);
+                      return size;
+                  } finally { FreeLibrary(module); }
+              }
+          }
+          '@
+          Add-Type -TypeDefinition $extractorSource -Language CSharp
+
+          $names = @(
+            'PebbleShell.exe',
+            'PebbleShellHelper64.exe',
+            'PebbleShellHelper32.exe',
+            'PebbleShellHost64.dll',
+            'PebbleShellHost32.dll'
+          )
+          $payload = Join-Path $root 'payload'
+          New-Item -ItemType Directory -Path $payload -Force | Out-Null
+          $report = New-Object System.Collections.Generic.List[string]
+          $report.Add('## Pebble Shell installer inspection')
+          $report.Add("- Release: $tag")
+          $report.Add("- Setup SHA-256: $actualHash")
+          $report.Add('- Source code identifies this as a custom resource-based setup (RT_RCDATA resources 101–105).')
+          $report.Add('')
+          $report.Add('| Resource | Extracted bytes | SHA-256 |')
+          $report.Add('| --- | ---: | --- |')
+          for ($i = 0; $i -lt $names.Count; $i++) {
+            $dest = Join-Path $payload $names[$i]
+            $size = [PeResourceExtractor]::Extract($setup, 101 + $i, $dest)
+            $hash = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant()
+            $report.Add("| $($names[$i]) | $size | $hash |")
+          }
+
+          $testRoot = Join-Path $root 'isolated-test-root'
+          $installDir = Join-Path $testRoot 'programs\PebbleShell'
+          $installArgs = @('--install', '--no-launch', '--no-look', '--lang=en', "--test-root=$testRoot", "--dir=$installDir")
+          $process = Start-Process -FilePath $setup -ArgumentList $installArgs -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode -ne 0) { throw "Pebble Shell isolated installation failed with exit code $($process.ExitCode)." }
+
+          foreach ($name in $names) {
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir $name) -PathType Leaf)) {
+              throw "Pebble Shell isolated setup did not install $name into the target folder."
+            }
+          }
+          $uninstallKey = 'Registry::HKEY_CURRENT_USER\Software\PebbleShellAppSetupTest\Uninstall'
+          if (-not (Test-Path -LiteralPath $uninstallKey)) { throw 'Pebble Shell isolated setup did not create its test uninstall registration.' }
+          $shortcut = Join-Path $testRoot 'Pebble Shell.lnk'
+          if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Pebble Shell isolated setup did not create its test shortcut.' }
+
+          $report.Add('')
+          $report.Add("- Isolated setup exit code: $($process.ExitCode)")
+          $report.Add("- Installed executable folder: $installDir")
+          $report.Add('- Verified five files under the selected install directory, a per-user uninstall registration under the dedicated test key, and the isolated Start Menu shortcut.')
+          $report.Add('- The setup also applies AppContainer ACL permissions to the installed folder and data folder.')
+          $report.Add('- The upstream default target is %LOCALAPPDATA%\Programs\PebbleShell; this test redirected files, data and shortcuts under a temporary isolated root.')
+          $report -join "`n" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+
+          $remove = Start-Process -FilePath $setup -ArgumentList @('--remove', '--no-look', "--test-root=$testRoot") -Wait -PassThru -WindowStyle Hidden
+          if ($remove.ExitCode -ne 0) { throw "Pebble Shell isolated removal failed with exit code $($remove.ExitCode)." }
+          if (Test-Path -LiteralPath $installDir) { throw 'Pebble Shell app folder remains after isolated removal.' }
+          if (Test-Path -LiteralPath $uninstallKey) { throw 'Pebble Shell test uninstall registration remains after isolated removal.' }
+          if (Test-Path -LiteralPath $shortcut) { throw 'Pebble Shell test shortcut remains after isolated removal.' }
+          Write-Host 'PASS: Pebble Shell resources extracted, isolated install verified, isolated uninstall cleaned up.'
+          Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
