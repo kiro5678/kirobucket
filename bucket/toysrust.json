@@ -8,11 +8,11 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/iagoesteevezz/toysRust/releases/download/v$version/toysrust-$version-x64.exe#/toysrust.exe",
+            "url": "https://github.com/iagoesteevezz/toysRust/releases/download/v0.8.1/toysrust-0.8.1-x64.exe#/toysrust.exe",
             "hash": "eb76b3c7d02655393b296d998d7622f69f980939d0030d611258daf31e2d8a4e"
         },
         "arm64": {
-            "url": "https://github.com/iagoesteevezz/toysRust/releases/download/v$version/toysrust-$version-arm64.exe#/toysrust.exe",
+            "url": "https://github.com/iagoesteevezz/toysRust/releases/download/v0.8.1/toysrust-0.8.1-arm64.exe#/toysrust.exe",
             "hash": "0a5f7ae03b13332dabb0b5f7965ee1281ea7f0bfc9a8e0911ee4ee9ebfbc29af"
         }
     },
