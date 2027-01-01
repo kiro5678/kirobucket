@@ -87,7 +87,8 @@ jobs:
           & $env:SEVENZIP l -slt $outer *> $listFile
           $listExit = $LASTEXITCODE
           $summary.Add("- 7-Zip listing exit code: $listExit")
-          $summary.Add('- Full 7-Zip listing saved in the job workspace log.')
+          $summary.Add('- 7-Zip archive type and item names:')
+          $summary.Add('  ' + ((Get-Content -LiteralPath $listFile | Select-String -Pattern '^(Type|Path|Folder|Size) = ' | ForEach-Object Line) -join '; '))
           $extracted = $false
           if ($listExit -eq 0) {
             & $env:SEVENZIP x $outer "-o$outerExtract" -y
@@ -108,26 +109,21 @@ jobs:
             }
           }
 
-          if (-not $portableExe -and $env:INNOUNP -and (Test-Path -LiteralPath $env:INNOUNP)) {
-            $innoOut = Join-Path $root 'innounp-extracted'
-            New-Item -ItemType Directory -Path $innoOut -Force | Out-Null
-            & $env:INNOUNP -x "-d$innoOut" $outer
-            $innoExit = $LASTEXITCODE
-            $summary.Add("- Inno extraction exit code: $innoExit")
-            if ($innoExit -eq 0) {
-              $portableExe = Get-ChildItem -LiteralPath $innoOut -Filter 'voluma.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-            }
-          }
-
           if ($portableExe) {
             $summary.Add("- Extracted application executable: $($portableExe.FullName.Replace($root, '.'))")
             $summary.Add("- Executable SHA-256: $((Get-FileHash -LiteralPath $portableExe.FullName -Algorithm SHA256).Hash.ToLowerInvariant())")
             $summary.Add('- Result: application payload was extracted from the setup without running its installer.')
             $summary.Add('- Files beside the executable: ' + ((Get-ChildItem -LiteralPath $portableExe.DirectoryName -File | Select-Object -ExpandProperty Name) -join ', '))
           } else {
-            $summary.Add('- Result: no standalone voluma.exe was recovered through 7-Zip or Inno extraction.')
+            $unpackedFiles = @(Get-ChildItem -LiteralPath $outerExtract -File -Recurse -ErrorAction SilentlyContinue)
+            $summary.Add('- Result: the NSIS setup was unpacked, but no standalone voluma.exe was found in its extracted files.')
             $summary.Add('- Nested archives found: ' + $(if ($nestedArchives.Count) { ($nestedArchives | ForEach-Object Name) -join ', ' } else { 'none' }))
-            $summary.Add('- Review the job log before deciding whether the setup requires a nonportable install.')
+            $summary.Add('- Files extracted from the NSIS setup:')
+            foreach ($file in $unpackedFiles) {
+              $relative = $file.FullName.Substring($outerExtract.Length).TrimStart('\\')
+              $summary.Add("  $relative ($($file.Length) bytes)")
+            }
+            $summary.Add('- No portable manifest should be based on this extracted tree unless a runnable application payload is identified.')
           }
           $summary -join "`n" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           Write-Host ($summary -join "`n")
