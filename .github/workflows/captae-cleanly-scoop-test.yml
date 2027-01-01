@@ -1,0 +1,83 @@
+name: Test Captae and Cleanly Scoop installation
+
+on:
+  pull_request:
+    paths:
+      - "bucket/captae.json"
+      - "bucket/cleanly.json"
+      - ".github/workflows/captae-cleanly-scoop-test.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "bucket/captae.json"
+      - "bucket/cleanly.json"
+      - ".github/workflows/captae-cleanly-scoop-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  scoop-lifecycle:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [captae, cleanly]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+          if ($LASTEXITCODE -ne 0) { throw "Scoop installation failed: $LASTEXITCODE" }
+          scoop --version
+
+      - name: Install from the manifest
+        shell: pwsh
+        env:
+          APP_NAME: ${{ matrix.app }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop install (Join-Path $env:GITHUB_WORKSPACE "bucket/$env:APP_NAME.json")
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed for $env:APP_NAME ($LASTEXITCODE)." }
+
+          $appDir = scoop prefix $env:APP_NAME
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $appDir -PathType Container)) {
+            throw "Scoop app directory was not created: $appDir"
+          }
+
+          $mainExe = if ($env:APP_NAME -eq 'captae') { 'captae-desktop.exe' } else { 'Cleanly.exe' }
+          $mainPath = Join-Path $appDir $mainExe
+          if (-not (Test-Path -LiteralPath $mainPath -PathType Leaf)) {
+            throw "Expected application executable was not installed in Scoop: $mainPath"
+          }
+
+          $uninstaller = if ($env:APP_NAME -eq 'captae') { 'uninstall.exe' } else { 'Uninstall Cleanly.exe' }
+          $uninstallerPath = Join-Path $appDir $uninstaller
+          if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf)) {
+            throw "Expected NSIS uninstaller was not installed in Scoop: $uninstallerPath"
+          }
+
+          "PASS: $env:APP_NAME installed through its official setup into $appDir." |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Uninstall through Scoop
+        if: always()
+        shell: pwsh
+        env:
+          APP_NAME: ${{ matrix.app }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall $env:APP_NAME
+          if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $env:APP_NAME ($LASTEXITCODE)." }
+
+          $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
+          if (Test-Path -LiteralPath $appRoot) {
+            throw "Scoop left application files behind: $appRoot"
+          }
+
+          Write-Host "PASS: $env:APP_NAME uninstalled through Scoop."
