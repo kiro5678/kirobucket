@@ -1,4 +1,4 @@
-name: Test renamed WinOrbit, Ghost Downloader, Tools3000, and Cleanly manifests
+name: Test WinOrbit, Ghost Downloader, Tools3000, and Cleanly manifests
 
 on:
   pull_request:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   scoop-install:
-    name: Install and verify portable app payloads
+    name: Install and verify application payloads
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -55,7 +55,9 @@ jobs:
             foreach ($field in @('version', 'description', 'homepage', 'license', 'checkver', 'autoupdate')) {
               if ($null -eq $manifest.$field) { throw "$name is missing required field '$field'." }
             }
-            if ($null -eq $manifest.architecture.'64bit') { throw "$name has no 64-bit Windows package." }
+            $has64bit = $null -ne $manifest.architecture.'64bit'
+            $hasDefaultPackage = $manifest.url -is [string] -and -not [string]::IsNullOrWhiteSpace($manifest.url)
+            if (-not $has64bit -and -not $hasDefaultPackage) { throw "$name has no 64-bit or default Windows package." }
             $hasShortcuts = @($manifest.shortcuts).Count -gt 0
             if (-not $hasShortcuts -and $manifest.architecture) {
               foreach ($architecture in $manifest.architecture.PSObject.Properties.Value) {
@@ -63,7 +65,7 @@ jobs:
               }
             }
             if (-not $hasShortcuts) { throw "$name does not define a Start Menu shortcut." }
-            Write-Host "PASS: $name JSON, metadata, 64-bit payload, and shortcut."
+            Write-Host "PASS: $name JSON, metadata, Windows package, and shortcut."
           }
 
       - name: Register the candidate manifests in a local Scoop bucket
@@ -112,7 +114,7 @@ jobs:
           }
           Write-Host 'PASS: Ghost Downloader ARM64 ZIP checksum and archive integrity.'
 
-      - name: Install the four applications without launching them
+      - name: Install the four applications through their declared Scoop package methods
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -175,7 +177,7 @@ jobs:
 
           @(
             'WinOrbit, Ghost Downloader 3, Tools3000, and Cleanly installed via Scoop.'
-            'Ghost Downloader x64 GUI and Cleanly nested NSIS payload were verified.'
+            'Ghost Downloader x64 GUI and Cleanly NSIS Setup payload were verified; Cleanly was installed through Setup, not extracted as portable.'
             'WinOrbit and Tools3000 data directories are linked into Scoop persist.'
             'All Start Menu shortcuts exist; no application was launched.'
           ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
