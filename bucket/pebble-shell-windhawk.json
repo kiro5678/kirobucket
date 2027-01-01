@@ -23,8 +23,7 @@
         "$setup = Join-Path $dir 'PebbleShellWindhawkInstaller.exe'",
         "if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official Pebble Shell Windhawk Installer is missing.' }",
         "$setupProcess = Start-Process -FilePath $setup -ArgumentList @('--install', '--no-update', '--lang=en') -Wait -PassThru",
-        "if ($setupProcess.ExitCode -ne 0) { throw \"Pebble Shell Windhawk installation failed with exit code $($setupProcess.ExitCode).\" }",
-        "if (-not $setupSucceeded -or $setupExitCode -ne 0) { throw \"Pebble Shell Windhawk installation failed with exit code $setupExitCode.\" }"
+        "if ($setupProcess.ExitCode -ne 0) { throw \"Pebble Shell Windhawk installation failed with exit code $($setupProcess.ExitCode).\" }"
     ],
     "pre_uninstall": [
         "$isScoopUpgrade = $false",
@@ -39,7 +38,6 @@
         "    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official Pebble Shell Windhawk Installer is missing; refusing an incomplete removal.' }",
         "    $removeProcess = Start-Process -FilePath $setup -ArgumentList @('--remove', '--no-update', '--lang=en') -Wait -PassThru",
         "    if ($removeProcess.ExitCode -ne 0) { throw \"Pebble Shell Windhawk removal failed with exit code $($removeProcess.ExitCode).\" }",
-        "    if (-not $removeSucceeded -or $removeExitCode -ne 0) { throw \"Pebble Shell Windhawk removal failed with exit code $removeExitCode.\" }",
         "}"
     ],
     "notes": [
