@@ -11,6 +11,7 @@
             "/D=$dir"
         ]
     },
+    "pre_uninstall": "Get-Process -Name 'Cleanly' -ErrorAction SilentlyContinue | Stop-Process -Force",
     "uninstaller": {
         "file": "Uninstall Cleanly.exe",
         "args": "/S"
