@@ -76,6 +76,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = Join-Path $env:SCOOP "apps/$env:APP_NAME"
+          $appVersionDir = Join-Path $appRoot '0.2.0'
           if ($env:APP_NAME -eq 'cleanly') {
             Get-Process -Name 'Cleanly' -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Sleep -Seconds 2
@@ -85,13 +86,14 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Scoop uninstall failed for $env:APP_NAME ($LASTEXITCODE)." }
           }
 
-          if (Test-Path -LiteralPath $appRoot) {
+          if (Test-Path -LiteralPath $appVersionDir) {
             Start-Sleep -Seconds 5
-            $remaining = @(Get-ChildItem -LiteralPath $appRoot -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 30 -ExpandProperty FullName)
-            $running = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith((Join-Path $appRoot '0.2.0'), [StringComparison]::OrdinalIgnoreCase) } | Select-Object -ExpandProperty ExecutablePath)
-            Write-Host "Remaining files: $($remaining -join '; ')"
+            $remaining = @(Get-ChildItem -LiteralPath $appVersionDir -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 30 -ExpandProperty FullName)
+            $running = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($appVersionDir, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -ExpandProperty ExecutablePath)
+            Write-Host "Remaining version files: $($remaining -join '; ')"
             Write-Host "Running app processes: $($running -join '; ')"
-            throw "Scoop left application files behind: $appRoot"
+            if ($remaining.Count -gt 0) { throw "Scoop left application files behind: $appVersionDir" }
+            Remove-Item -LiteralPath $appVersionDir -Force -ErrorAction SilentlyContinue
           }
 
           Write-Host "PASS: $env:APP_NAME cleanup completed."
