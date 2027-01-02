@@ -5,65 +5,67 @@
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe",
-            "hash": "05712c10d0e27b88a2e16ae62b807a77afd2d11c48847fccb2e51d004bd4252b",
+            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_x64_1.26.31.msi",
+            "hash": "6b0dbcc1d6910ec9f045689dd29172b4ae825b5fdcdae1a2d5f1e5b692782265",
+            "extract_dir": "Program Files\\VeraCrypt",
             "bin": [
                 [
-                    "VeraCrypt-x64.exe",
+                    "VeraCrypt.exe",
                     "veracrypt"
                 ],
                 [
-                    "VeraCrypt Format-x64.exe",
+                    "VeraCrypt Format.exe",
                     "veracrypt-format"
                 ],
                 [
-                    "VeraCryptExpander-x64.exe",
+                    "VeraCryptExpander.exe",
                     "veracrypt-expander"
                 ]
             ],
             "shortcuts": [
                 [
-                    "VeraCrypt-x64.exe",
+                    "VeraCrypt.exe",
                     "VeraCrypt"
                 ],
                 [
-                    "VeraCrypt Format-x64.exe",
+                    "VeraCrypt Format.exe",
                     "VeraCrypt Format"
                 ],
                 [
-                    "VeraCryptExpander-x64.exe",
+                    "VeraCryptExpander.exe",
                     "VeraCrypt Expander"
                 ]
             ]
         },
         "arm64": {
-            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe",
-            "hash": "05712c10d0e27b88a2e16ae62b807a77afd2d11c48847fccb2e51d004bd4252b",
+            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_arm64_1.26.31.msi",
+            "hash": "5b1dc8286f00c147c8d18a20e3da4c3d6680bd23552d533c5c4d88a6352e8bf8",
+            "extract_dir": "Program Files\\VeraCrypt",
             "bin": [
                 [
-                    "VeraCrypt-arm64.exe",
+                    "VeraCrypt.exe",
                     "veracrypt"
                 ],
                 [
-                    "VeraCrypt Format-arm64.exe",
+                    "VeraCrypt Format.exe",
                     "veracrypt-format"
                 ],
                 [
-                    "VeraCryptExpander-arm64.exe",
+                    "VeraCryptExpander.exe",
                     "veracrypt-expander"
                 ]
             ],
             "shortcuts": [
                 [
-                    "VeraCrypt-arm64.exe",
+                    "VeraCrypt.exe",
                     "VeraCrypt"
                 ],
                 [
-                    "VeraCrypt Format-arm64.exe",
+                    "VeraCrypt Format.exe",
                     "VeraCrypt Format"
                 ],
                 [
-                    "VeraCryptExpander-arm64.exe",
+                    "VeraCryptExpander.exe",
                     "VeraCrypt Expander"
                 ]
             ]
@@ -71,18 +73,10 @@
     },
     "installer": {
         "script": [
-            "$setupPath = Join-Path $dir $fname",
-            "$extractPath = Join-Path $dir 'VeraCrypt'",
-            "Start-Process -FilePath $setupPath -Wait",
-            "$mainFiles = @('VeraCrypt-x64.exe', 'VeraCrypt-arm64.exe')",
-            "if (-not (@($mainFiles | Where-Object { Test-Path -LiteralPath (Join-Path $extractPath $_) }).Count -gt 0)) {",
-            "    throw 'VeraCrypt extraction was not completed to the default Scoop folder. Re-run installation and keep the default extraction location.'",
-            "}",
-            "Remove-Item -LiteralPath $setupPath -Force",
-            "Get-ChildItem -LiteralPath $extractPath -Force | Move-Item -Destination $dir -Force",
-            "Remove-Item -LiteralPath $extractPath -Recurse -Force",
             "$configPath = Join-Path $dir 'Configuration.xml'",
-            "if (-not (Test-Path -LiteralPath $configPath)) { New-Item -Path $configPath -ItemType File | Out-Null }"
+            "if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {",
+            "    New-Item -Path $configPath -ItemType File -Force | Out-Null",
+            "}"
         ]
     },
     "persist": "Configuration.xml",
@@ -93,14 +87,14 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt.Portable.$version.exe",
+                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt_Setup_x64_$version.msi",
                 "hash": {
                     "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/veracrypt-$version-sha256sum.txt",
                     "regex": "$sha256\\s+\\*?$basename"
                 }
             },
             "arm64": {
-                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt.Portable.$version.exe",
+                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt_Setup_arm64_$version.msi",
                 "hash": {
                     "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/veracrypt-$version-sha256sum.txt",
                     "regex": "$sha256\\s+\\*?$basename"
@@ -109,7 +103,7 @@
         }
     },
     "notes": [
-        "Mounting volumes requires administrator privileges and loads a Windows driver. In some unmount scenarios, the driver may remain loaded until Windows restarts.",
-        "Configuration.xml is persisted across Scoop updates. Mounted volumes and the runtime driver are managed by Windows."
+        "Scoop extracts the official MSI administrative image without running the MSI installation or registering the VeraCrypt driver.",
+        "Configuration.xml is persisted across Scoop updates. Mounting encrypted volumes may require administrator privileges to load the VeraCrypt driver."
     ]
 }

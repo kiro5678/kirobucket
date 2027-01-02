@@ -1,4 +1,4 @@
-name: VeraCrypt Scoop Actual Install Test
+name: VeraCrypt Scoop MSI Install Test
 
 on:
   push:
@@ -13,9 +13,9 @@ permissions:
 
 jobs:
   install:
-    name: Actual Scoop install, payload, shortcuts, shims, persist, and uninstall
+    name: Actual Scoop MSI extraction, shortcuts, shims, persist, and uninstall
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Checkout the exact tested commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,15 +42,35 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not configure GitHub API token.' }
           scoop --version
 
-      - name: Validate manifest and register an isolated local bucket
+      - name: Validate the MSI manifest and register an isolated local bucket
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $source = Join-Path $env:GITHUB_WORKSPACE 'bucket\veracrypt.json'
           $manifest = Get-Content -LiteralPath $source -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
           if ($manifest.version -ne '1.26.31') { throw "Unexpected test manifest version: $($manifest.version)" }
-          if (-not $manifest.architecture.'64bit'.url) { throw '64-bit download URL is missing.' }
-          if ($manifest.architecture.'64bit'.hash -notmatch '^[a-fA-F0-9]{64}$') { throw '64-bit SHA-256 is malformed.' }
+
+          $x64 = $manifest.architecture.'64bit'
+          $arm64 = $manifest.architecture.arm64
+          if ($x64.url -ne 'https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_x64_1.26.31.msi') {
+            throw 'The 64-bit URL is not the official VeraCrypt x64 MSI.'
+          }
+          if ($x64.hash -ne '6b0dbcc1d6910ec9f045689dd29172b4ae825b5fdcdae1a2d5f1e5b692782265') {
+            throw 'The 64-bit MSI SHA-256 does not match the GitHub release asset digest.'
+          }
+          if ($arm64.url -ne 'https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_arm64_1.26.31.msi') {
+            throw 'The ARM64 URL is not the official VeraCrypt ARM64 MSI.'
+          }
+          if ($arm64.hash -ne '5b1dc8286f00c147c8d18a20e3da4c3d6680bd23552d533c5c4d88a6352e8bf8') {
+            throw 'The ARM64 MSI SHA-256 does not match the GitHub release asset digest.'
+          }
+          foreach ($arch in @($x64, $arm64)) {
+            if ($arch.url -notmatch '\.msi$') { throw 'Expected an MSI package for each architecture.' }
+            if ($arch.extract_dir -ne 'Program Files\VeraCrypt') { throw 'Unexpected MSI extraction directory.' }
+          }
+          if ($manifest.installer.script -join ' ' -match 'Start-Process') {
+            throw 'The installer script must not launch an interactive setup wizard.'
+          }
 
           $localBucket = Join-Path $env:RUNNER_TEMP 'veracrypt-local-bucket'
           $manifestDir = Join-Path $localBucket 'bucket'
@@ -63,7 +83,7 @@ jobs:
             git config user.name 'GitHub Actions'
             git config user.email 'actions@github.com'
             git add bucket
-            git commit -m 'Seed isolated VeraCrypt manifest test bucket'
+            git commit -m 'Seed isolated VeraCrypt MSI manifest test bucket'
             if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
           }
           finally {
@@ -75,13 +95,15 @@ jobs:
           @(
             '## Manifest under test'
             ''
-            '- Manifest: bucket/veracrypt.json'
-            "- Version: $($manifest.version)"
-            '- Architecture: 64-bit'
+            '- Version: 1.26.31'
+            '- x64 source: official VeraCrypt MSI'
+            '- ARM64 source: official VeraCrypt MSI'
+            '- x64 SHA-256: matched GitHub release asset digest'
+            '- ARM64 SHA-256: matched GitHub release asset digest'
+            '- Scoop extraction: administrative MSI image, not a system installation'
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
-      - name: Run the real Scoop install with a hard timeout
-        id: install
+      - name: Run the actual Scoop install with a hard timeout
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -98,13 +120,13 @@ jobs:
           '@ | Set-Content -LiteralPath $installScript -Encoding utf8
 
           $pwsh = (Get-Command pwsh).Source
-          $argumentLine = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $installScript + '"'
-          $proc = Start-Process -FilePath $pwsh -ArgumentList $argumentLine -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $arguments = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$installScript`"")
+          $proc = Start-Process -FilePath $pwsh -ArgumentList $arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $completed = $proc.WaitForExit(300000)
 
-          $completed = $proc.WaitForExit(180000)
           if (-not $completed) {
             $live = @(Get-CimInstance Win32_Process |
-              Where-Object { $_.Name -match 'VeraCrypt|pwsh|powershell' } |
+              Where-Object { $_.Name -match 'msiexec|pwsh|powershell|scoop' } |
               Select-Object ProcessId, ParentProcessId, Name, CommandLine)
             $live | Format-Table -AutoSize | Out-String |
               Set-Content -LiteralPath (Join-Path $report 'processes-at-timeout.txt')
@@ -112,7 +134,7 @@ jobs:
               Set-Content -LiteralPath (Join-Path $report 'timeout-cleanup.log')
             Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue
             Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue
-            throw 'Scoop install did not finish within 180 seconds. The setup process tree was stopped; inspect the uploaded logs and process snapshot.'
+            throw 'Scoop MSI extraction/install did not finish within 300 seconds.'
           }
 
           $proc.Refresh()
@@ -125,20 +147,32 @@ jobs:
           $appRoot = Join-Path $env:SCOOP 'apps\veracrypt'
           $current = Join-Path $appRoot 'current'
           if (-not (Test-Path -LiteralPath $current -PathType Container)) {
-            throw "Scoop returned success but current app directory is missing: $current"
+            throw "Scoop returned success but the current app directory is missing: $current"
           }
 
-          $required = @(
-            'VeraCrypt-x64.exe',
-            'VeraCrypt Format-x64.exe',
-            'VeraCryptExpander-x64.exe'
-          )
+          $required = @('VeraCrypt.exe', 'VeraCrypt Format.exe', 'VeraCryptExpander.exe')
           foreach ($name in $required) {
             $path = Join-Path $current $name
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-              throw "Required extracted executable is missing: $path"
+              throw "Required extracted MSI payload file is missing: $path"
             }
             Write-Host "PASS: extracted $name"
+          }
+
+          $mainExe = Join-Path $current 'VeraCrypt.exe'
+          $versionInfo = (Get-Item -LiteralPath $mainExe).VersionInfo
+          if ($versionInfo.ProductVersion -notlike '1.26.31*' -and $versionInfo.FileVersion -notlike '1.26.31*') {
+            throw "Unexpected VeraCrypt executable version: Product=$($versionInfo.ProductVersion), File=$($versionInfo.FileVersion)"
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $mainExe
+          if ($signature.Status -ne 'Valid') {
+            throw "VeraCrypt.exe Authenticode signature is not valid: $($signature.Status)"
+          }
+
+          foreach ($folder in @('Languages', 'docs')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $current $folder) -PathType Container)) {
+              throw "Expected MSI payload folder is missing: $folder"
+            }
           }
 
           $persistFile = Join-Path $env:SCOOP 'persist\veracrypt\Configuration.xml'
@@ -147,7 +181,7 @@ jobs:
           }
           $configInCurrent = Join-Path $current 'Configuration.xml'
           if (-not (Test-Path -LiteralPath $configInCurrent -PathType Leaf)) {
-            throw 'Configuration.xml is missing from the installed application directory.'
+            throw 'Configuration.xml was not created next to VeraCrypt.exe.'
           }
 
           $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
@@ -178,9 +212,12 @@ jobs:
           Set-Content -LiteralPath $persistFile -Value $marker -Encoding utf8
           @(
             ''
-            '- Scoop installation: PASS'
+            '- Actual Scoop MSI install: PASS'
             "- Installed files: $($files.Count)"
-            '- Required x64 executables: PASS'
+            '- Required VeraCrypt executables: PASS'
+            '- Executable product version: 1.26.31'
+            '- VeraCrypt.exe Authenticode signature: Valid'
+            '- Languages and docs directories: PASS'
             '- Start Menu shortcuts: 3 found'
             '- Scoop shims: 3 discoverable'
             '- Configuration.xml persist target: PASS'
@@ -215,11 +252,19 @@ jobs:
             }
           }
 
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          foreach ($name in @('VeraCrypt.lnk', 'VeraCrypt Format.lnk', 'VeraCrypt Expander.lnk')) {
+            $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter $name -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -ne $shortcut) { throw "Start Menu shortcut remains after uninstall: $name" }
+          }
+
           @(
             ''
             '- Scoop uninstall: PASS'
             '- Application directory removed: PASS'
             '- Shims removed: PASS'
+            '- Start Menu shortcuts removed: PASS'
             '- Configuration.xml retained in persist: PASS'
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
@@ -227,7 +272,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: veracrypt-scoop-install-report
+          name: veracrypt-scoop-msi-install-report
           path: ${{ runner.temp }}/veracrypt-install-report/
           if-no-files-found: warn
           retention-days: 14
