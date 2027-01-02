@@ -71,9 +71,7 @@
     },
     "installer": {
         "script": [
-            "$setupFile = Get-ChildItem -LiteralPath $dir -Filter \"VeraCrypt.Portable.$version.exe\" -File | Select-Object -First 1",
-            "if (-not $setupFile) { throw 'Downloaded VeraCrypt Portable executable was not found.' }",
-            "$setupPath = $setupFile.FullName",
+            "$setupPath = Join-Path $dir $fname",
             "$extractPath = Join-Path $dir 'VeraCrypt'",
             "Start-Process -FilePath $setupPath -Wait",
             "$mainFiles = @('VeraCrypt-x64.exe', 'VeraCrypt-arm64.exe')",
