@@ -7,7 +7,7 @@
         "64bit": {
             "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_x64_1.26.31.msi",
             "hash": "6b0dbcc1d6910ec9f045689dd29172b4ae825b5fdcdae1a2d5f1e5b692782265",
-            "extract_dir": "Program Files\\VeraCrypt",
+            "extract_dir": "VeraCrypt",
             "bin": [
                 [
                     "VeraCrypt.exe",
@@ -40,7 +40,7 @@
         "arm64": {
             "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_arm64_1.26.31.msi",
             "hash": "5b1dc8286f00c147c8d18a20e3da4c3d6680bd23552d533c5c4d88a6352e8bf8",
-            "extract_dir": "Program Files\\VeraCrypt",
+            "extract_dir": "VeraCrypt",
             "bin": [
                 [
                     "VeraCrypt.exe",

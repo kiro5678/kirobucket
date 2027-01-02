@@ -66,7 +66,7 @@ jobs:
           }
           foreach ($arch in @($x64, $arm64)) {
             if ($arch.url -notmatch '\.msi$') { throw 'Expected an MSI package for each architecture.' }
-            if ($arch.extract_dir -ne 'Program Files\VeraCrypt') { throw 'Unexpected MSI extraction directory.' }
+            if ($arch.extract_dir -ne 'VeraCrypt') { throw 'Unexpected MSI extraction directory.' }
           }
           if ($manifest.installer.script -join ' ' -match 'Start-Process') {
             throw 'The installer script must not launch an interactive setup wizard.'
@@ -126,15 +126,24 @@ jobs:
             Set-Content -LiteralPath (Join-Path $report 'msi-admin-extract-exit.txt')
           if ($proc.ExitCode -ne 0) { throw "MSI administrative extraction failed with exit code $($proc.ExitCode)." }
 
-          $inventory = @(Get-ChildItem -LiteralPath $target -Force -Recurse |
-            Select-Object FullName, PSIsContainer, Length)
-          $inventory | Format-Table -AutoSize | Out-String |
-            Set-Content -LiteralPath (Join-Path $report 'msi-admin-image-layout.txt')
-          $found = @(Get-ChildItem -LiteralPath $target -Filter 'VeraCrypt.exe' -File -Recurse |
-            Select-Object -ExpandProperty FullName)
-          if (-not $found) { throw 'Administrative image does not contain VeraCrypt.exe.' }
-          Get-Content -LiteralPath (Join-Path $report 'msi-admin-image-layout.txt')
-          "VERACRYPT_EXE=$($found[0])" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $programDirectory = Join-Path $target 'VeraCrypt'
+          $mainExecutable = Join-Path $programDirectory 'VeraCrypt.exe'
+          if (-not (Test-Path -LiteralPath $mainExecutable -PathType Leaf)) {
+            $found = @(Get-ChildItem -LiteralPath $target -Filter 'VeraCrypt.exe' -File -Recurse |
+              Select-Object -ExpandProperty FullName)
+            if (-not $found) { throw 'Administrative image does not contain VeraCrypt.exe.' }
+            throw "Unexpected VeraCrypt.exe location in administrative image: $($found[0])"
+          }
+          $rootItems = @(Get-ChildItem -LiteralPath $target -Force | Select-Object -ExpandProperty Name)
+          $rootItems | Set-Content -LiteralPath (Join-Path $report 'msi-admin-image-root.txt')
+          'VeraCrypt\\VeraCrypt.exe' |
+            Set-Content -LiteralPath (Join-Path $report 'msi-admin-image-executable-path.txt')
+          Write-Host 'Verified MSI image layout: VeraCrypt\\VeraCrypt.exe'
+          Write-Host "Administrative image root entries: $($rootItems -join ', ')"
+          "VERACRYPT_EXE=VeraCrypt\\VeraCrypt.exe" |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Remove-Item -LiteralPath $target -Recurse -Force
+          Remove-Item -LiteralPath $msi -Force
 
       - name: Run the actual Scoop install with a hard timeout
         shell: pwsh
