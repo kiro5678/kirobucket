@@ -103,6 +103,39 @@ jobs:
             '- Scoop extraction: administrative MSI image, not a system installation'
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
+      - name: Probe official MSI administrative extraction layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $report = Join-Path $env:RUNNER_TEMP 'veracrypt-install-report'
+          New-Item -ItemType Directory -Path $report -Force | Out-Null
+          $msi = Join-Path $report 'VeraCrypt_Setup_x64_1.26.31.msi'
+          $uri = 'https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt_Setup_x64_1.26.31.msi'
+          Invoke-WebRequest -Uri $uri -OutFile $msi
+          $expected = '6b0dbcc1d6910ec9f045689dd29172b4ae825b5fdcdae1a2d5f1e5b692782265'
+          $actual = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "MSI probe SHA-256 mismatch: $actual" }
+
+          $target = Join-Path $report 'msi-admin-image'
+          New-Item -ItemType Directory -Path $target -Force | Out-Null
+          $msiLog = Join-Path $report 'msi-admin-extract.log'
+          $argumentLine = '/a "' + $msi + '" /qn TARGETDIR="' + $target + '" /l*v "' + $msiLog + '"'
+          $proc = Start-Process -FilePath 'msiexec.exe' -ArgumentList $argumentLine -PassThru -Wait -WindowStyle Hidden
+          "MSI administrative extraction exit code: $($proc.ExitCode)" |
+            Set-Content -LiteralPath (Join-Path $report 'msi-admin-extract-exit.txt')
+          if ($proc.ExitCode -ne 0) { throw "MSI administrative extraction failed with exit code $($proc.ExitCode)." }
+
+          $inventory = @(Get-ChildItem -LiteralPath $target -Force -Recurse |
+            Select-Object FullName, PSIsContainer, Length)
+          $inventory | Format-Table -AutoSize | Out-String |
+            Set-Content -LiteralPath (Join-Path $report 'msi-admin-image-layout.txt')
+          $found = @(Get-ChildItem -LiteralPath $target -Filter 'VeraCrypt.exe' -File -Recurse |
+            Select-Object -ExpandProperty FullName)
+          if (-not $found) { throw 'Administrative image does not contain VeraCrypt.exe.' }
+          Get-Content -LiteralPath (Join-Path $report 'msi-admin-image-layout.txt')
+          "VERACRYPT_EXE=$($found[0])" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
       - name: Run the actual Scoop install with a hard timeout
         shell: pwsh
         run: |
