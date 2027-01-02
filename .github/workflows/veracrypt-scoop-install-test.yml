@@ -1,0 +1,233 @@
+name: VeraCrypt Scoop Actual Install Test
+
+on:
+  push:
+    branches:
+      - test/veracrypt-full-install-20270102
+    paths:
+      - '.github/workflows/veracrypt-scoop-install-test.yml'
+      - 'bucket/veracrypt.json'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Actual Scoop install, payload, shortcuts, shims, persist, and uninstall
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout the exact tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Bootstrap an isolated Scoop installation
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'veracrypt-scoop-test'
+          New-Item -ItemType Directory -Path $env:SCOOP -Force | Out-Null
+          "SCOOP=$env:SCOOP" >> $env:GITHUB_ENV
+          (Join-Path $env:SCOOP 'shims') >> $env:GITHUB_PATH
+          Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          Invoke-RestMethod -Uri 'https://get.scoop.sh' | Invoke-Expression
+          if ($LASTEXITCODE -ne 0 -or -not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw 'Scoop bootstrap failed.'
+          }
+          scoop config gh_token $env:GITHUB_TOKEN
+          if ($LASTEXITCODE -ne 0) { throw 'Could not configure GitHub API token.' }
+          scoop --version
+
+      - name: Validate manifest and register an isolated local bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:GITHUB_WORKSPACE 'bucket\veracrypt.json'
+          $manifest = Get-Content -LiteralPath $source -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop
+          if ($manifest.version -ne '1.26.31') { throw "Unexpected test manifest version: $($manifest.version)" }
+          if (-not $manifest.architecture.'64bit'.url) { throw '64-bit download URL is missing.' }
+          if ($manifest.architecture.'64bit'.hash -notmatch '^[a-fA-F0-9]{64}$') { throw '64-bit SHA-256 is malformed.' }
+
+          $localBucket = Join-Path $env:RUNNER_TEMP 'veracrypt-local-bucket'
+          $manifestDir = Join-Path $localBucket 'bucket'
+          New-Item -ItemType Directory -Path $manifestDir -Force | Out-Null
+          Copy-Item -LiteralPath $source -Destination (Join-Path $manifestDir 'veracrypt.json')
+          Push-Location $localBucket
+          try {
+            git init --initial-branch=master
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize local test bucket.' }
+            git config user.name 'GitHub Actions'
+            git config user.email 'actions@github.com'
+            git add bucket
+            git commit -m 'Seed isolated VeraCrypt manifest test bucket'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not commit local test bucket.' }
+          }
+          finally {
+            Pop-Location
+          }
+          $bucketUrl = 'file:///' + $localBucket.Replace('\', '/')
+          scoop bucket add veracrypt-test $bucketUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Could not register isolated local bucket.' }
+          @(
+            '## Manifest under test'
+            ''
+            '- Manifest: bucket/veracrypt.json'
+            "- Version: $($manifest.version)"
+            '- Architecture: 64-bit'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Run the real Scoop install with a hard timeout
+        id: install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $report = Join-Path $env:RUNNER_TEMP 'veracrypt-install-report'
+          New-Item -ItemType Directory -Path $report -Force | Out-Null
+          $installScript = Join-Path $report 'run-scoop-install.ps1'
+          $stdout = Join-Path $report 'scoop-install.stdout.log'
+          $stderr = Join-Path $report 'scoop-install.stderr.log'
+          @'
+          $ErrorActionPreference = 'Stop'
+          scoop install veracrypt-test/veracrypt
+          exit $LASTEXITCODE
+          '@ | Set-Content -LiteralPath $installScript -Encoding utf8
+
+          $pwsh = (Get-Command pwsh).Source
+          $argumentLine = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $installScript + '"'
+          $proc = Start-Process -FilePath $pwsh -ArgumentList $argumentLine -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+          $completed = $proc.WaitForExit(180000)
+          if (-not $completed) {
+            $live = @(Get-CimInstance Win32_Process |
+              Where-Object { $_.Name -match 'VeraCrypt|pwsh|powershell' } |
+              Select-Object ProcessId, ParentProcessId, Name, CommandLine)
+            $live | Format-Table -AutoSize | Out-String |
+              Set-Content -LiteralPath (Join-Path $report 'processes-at-timeout.txt')
+            & taskkill.exe /PID $proc.Id /T /F | Out-String |
+              Set-Content -LiteralPath (Join-Path $report 'timeout-cleanup.log')
+            Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue
+            Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue
+            throw 'Scoop install did not finish within 180 seconds. The setup process tree was stopped; inspect the uploaded logs and process snapshot.'
+          }
+
+          $proc.Refresh()
+          Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue
+          Get-Content -LiteralPath $stderr -ErrorAction SilentlyContinue
+          if ($proc.ExitCode -ne 0) {
+            throw "Scoop install failed with exit code $($proc.ExitCode)."
+          }
+
+          $appRoot = Join-Path $env:SCOOP 'apps\veracrypt'
+          $current = Join-Path $appRoot 'current'
+          if (-not (Test-Path -LiteralPath $current -PathType Container)) {
+            throw "Scoop returned success but current app directory is missing: $current"
+          }
+
+          $required = @(
+            'VeraCrypt-x64.exe',
+            'VeraCrypt Format-x64.exe',
+            'VeraCryptExpander-x64.exe'
+          )
+          foreach ($name in $required) {
+            $path = Join-Path $current $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Required extracted executable is missing: $path"
+            }
+            Write-Host "PASS: extracted $name"
+          }
+
+          $persistFile = Join-Path $env:SCOOP 'persist\veracrypt\Configuration.xml'
+          if (-not (Test-Path -LiteralPath $persistFile -PathType Leaf)) {
+            throw "Scoop persist target was not created: $persistFile"
+          }
+          $configInCurrent = Join-Path $current 'Configuration.xml'
+          if (-not (Test-Path -LiteralPath $configInCurrent -PathType Leaf)) {
+            throw 'Configuration.xml is missing from the installed application directory.'
+          }
+
+          $shortcutRoot = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Scoop Apps'
+          $expectedShortcuts = @('VeraCrypt.lnk', 'VeraCrypt Format.lnk', 'VeraCrypt Expander.lnk')
+          foreach ($name in $expectedShortcuts) {
+            $shortcut = Get-ChildItem -LiteralPath $shortcutRoot -Filter $name -File -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($null -eq $shortcut) { throw "Start Menu shortcut was not created: $name" }
+          }
+
+          foreach ($name in @('veracrypt', 'veracrypt-format', 'veracrypt-expander')) {
+            if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
+              throw "Scoop shim is not discoverable on PATH: $name"
+            }
+          }
+
+          $files = @(Get-ChildItem -LiteralPath $current -File -Recurse -Force)
+          @($files | ForEach-Object {
+            [PSCustomObject]@{
+              Path = [IO.Path]::GetRelativePath($current, $_.FullName).Replace('\', '/')
+              Size = $_.Length
+              SHA256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          }) | ConvertTo-Json -Depth 5 |
+            Set-Content -LiteralPath (Join-Path $report 'installed-files.json') -Encoding utf8
+
+          $marker = '<VeraCrypt><configuration><config key="kirobucket-persist-test">keep</config></configuration></VeraCrypt>'
+          Set-Content -LiteralPath $persistFile -Value $marker -Encoding utf8
+          @(
+            ''
+            '- Scoop installation: PASS'
+            "- Installed files: $($files.Count)"
+            '- Required x64 executables: PASS'
+            '- Start Menu shortcuts: 3 found'
+            '- Scoop shims: 3 discoverable'
+            '- Configuration.xml persist target: PASS'
+            '- Uninstall cleanup and persistence retention: pending'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Uninstall and verify cleanup without deleting persisted configuration
+        if: ${{ success() }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          scoop uninstall veracrypt-test/veracrypt
+          if ($LASTEXITCODE -ne 0) { throw 'Scoop uninstall failed.' }
+
+          $appRoot = Join-Path $env:SCOOP 'apps\veracrypt'
+          if (Test-Path -LiteralPath $appRoot) {
+            throw "Application directory remains after uninstall: $appRoot"
+          }
+
+          $persistFile = Join-Path $env:SCOOP 'persist\veracrypt\Configuration.xml'
+          if (-not (Test-Path -LiteralPath $persistFile -PathType Leaf)) {
+            throw 'Configuration.xml was removed during uninstall; persistence failed.'
+          }
+          $persistContent = Get-Content -LiteralPath $persistFile -Raw
+          if ($persistContent -notmatch 'kirobucket-persist-test') {
+            throw 'Persisted Configuration.xml marker was not retained after uninstall.'
+          }
+
+          foreach ($name in @('veracrypt', 'veracrypt-format', 'veracrypt-expander')) {
+            if (Get-Command $name -ErrorAction SilentlyContinue) {
+              throw "Shim still resolves after uninstall: $name"
+            }
+          }
+
+          @(
+            ''
+            '- Scoop uninstall: PASS'
+            '- Application directory removed: PASS'
+            '- Shims removed: PASS'
+            '- Configuration.xml retained in persist: PASS'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload install logs and file inventory
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: veracrypt-scoop-install-report
+          path: ${{ runner.temp }}/veracrypt-install-report/
+          if-no-files-found: warn
+          retention-days: 14
