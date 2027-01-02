@@ -1,12 +1,12 @@
 {
-    "version": "0.3.11",
+    "version": "0.3.12",
     "description": "Windows uninstaller with evidence-based leftover review, quarantine, and restore support.",
     "homepage": "https://github.com/Buggo404/RID-Uninstaller",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Buggo404/RID-Uninstaller/releases/download/v0.3.11/RID-Uninstaller-0.3.11-portable.zip",
-            "hash": "15336e0582ad5109f2052c395f1c651ba0b9a51b5f0219afa881aa7efcee6393"
+            "url": "https://github.com/Buggo404/RID-Uninstaller/releases/download/v0.3.12/RID-Uninstaller-0.3.12-portable.zip",
+            "hash": "87af9eb762246397e4b7d86e4953651062e392c8fa356a6d34633142cc9fab48"
         }
     },
     "persist": "data",
