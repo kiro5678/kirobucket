@@ -1,0 +1,35 @@
+name: VLC Redesigned and BloodVault Scoop Lifecycle Tests
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'bucket/vlc-redesigned.json'
+      - 'bucket/bloodvault.json'
+      - '.github/workflows/vlc-redesigned-bloodvault-scoop-test.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/vlc-redesigned.json'
+      - 'bucket/bloodvault.json'
+      - '.github/workflows/vlc-redesigned-bloodvault-scoop-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    name: Scoop install and uninstall — ${{ matrix.manifest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest:
+          - bucket/bloodvault.json
+          - bucket/vlc-redesigned.json
+    uses: ./.github/workflows/scoop-full-install-validation.yml
+    with:
+      manifest: ${{ matrix.manifest }}
+      uninstall_after: true
