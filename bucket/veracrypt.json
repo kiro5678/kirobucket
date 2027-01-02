@@ -5,7 +5,7 @@
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe#/setup.exe",
+            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe",
             "hash": "05712c10d0e27b88a2e16ae62b807a77afd2d11c48847fccb2e51d004bd4252b",
             "bin": [
                 [
@@ -37,7 +37,7 @@
             ]
         },
         "arm64": {
-            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe#/setup.exe",
+            "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.31/VeraCrypt.Portable.1.26.31.exe",
             "hash": "05712c10d0e27b88a2e16ae62b807a77afd2d11c48847fccb2e51d004bd4252b",
             "bin": [
                 [
@@ -71,7 +71,7 @@
     },
     "installer": {
         "script": [
-            "$setupPath = Join-Path $dir 'setup.exe'",
+            "$setupPath = Join-Path $dir $fname",
             "$extractPath = Join-Path $dir 'VeraCrypt'",
             "Start-Process -FilePath $setupPath -Wait",
             "$mainFiles = @('VeraCrypt-x64.exe', 'VeraCrypt-arm64.exe')",
@@ -93,14 +93,14 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt.Portable.$version.exe#/setup.exe",
+                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt.Portable.$version.exe",
                 "hash": {
                     "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/veracrypt-$version-sha256sum.txt",
                     "regex": "$sha256\\s+\\*?$basename"
                 }
             },
             "arm64": {
-                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt.Portable.$version.exe#/setup.exe",
+                "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/VeraCrypt.Portable.$version.exe",
                 "hash": {
                     "url": "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_$version/veracrypt-$version-sha256sum.txt",
                     "regex": "$sha256\\s+\\*?$basename"
